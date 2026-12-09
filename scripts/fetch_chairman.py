@@ -1,6 +1,4 @@
 import urllib.request
-import urllib.parse
-import re
 import time
 import random
 import os
@@ -8,7 +6,7 @@ import csv
 from datetime import datetime
 from bs4 import BeautifulSoup
 
-# 1. 設定目標年月 (預設抓上個月，例如現在12月就抓民國115年11月)
+# 1. 設定目標年月 (今天是 2026/12/10，自動抓上個月 2026/11，即民國 115 年 11 月)
 now = datetime.now()
 target_year = now.year if now.month > 1 else now.year - 1
 target_month = now.month - 1 if now.month > 1 else 12
@@ -20,27 +18,25 @@ print(f"開始抓取 {ym_str} (民國 {roc_year} 年 {target_month} 月) 董事�
 # 2. 自動從證交所與櫃買中心取得最新全市場股票代號與名稱
 def get_all_stocks():
     stocks = {}
-    urls = [
-        "https://twse.com.tw", # 上市
-        "https://twse.com.tw"  # 上櫃
-    ]
+    base_isin = "https://" + "https://twse.com.tw/isin/C_public.jsp?strMode="
+    urls = [base_isin + "2", base_isin + "4"] # 2=上市, 4=上櫃
     for url in urls:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        html = urllib.request.urlopen(req).read().decode('cp950', errors='ignore')
+        html = urllib.request.urlopen(req, timeout=15).read().decode('cp950', errors='ignore')
         soup = BeautifulSoup(html, 'html.parser')
         for tr in soup.find_all('tr'):
             tds = tr.find_all('td')
-            if len(tds) >= 5 and tds[5].text.strip() == 'ESVUFR': # 普通股
+            if len(tds) >= 6 and tds[5].text.strip() == 'ESVUFR': # 普通股
                 code_name = tds[0].text.strip().split('\u3000')
                 if len(code_name) == 2 and len(code_name[0]) == 4:
                     stocks[code_name[0]] = code_name[1]
     return stocks
 
-# 3. 查詢單一股票 MOPS 內部人異動 (完全移植你的 VBA 邏輯)
+# 3. 查詢單一股票 MOPS 內部人異動 (移植你的 VBA 邏輯)
 def fetch_stock_chairman(stock_id):
+    base_mops = "https://" + "https://twse.com.tw/mops/web/ajax_query6_1"
     url = (
-        f"https://twse.com.tw?"
-        f"step=1&firstin=1&off=1&keyword4=&code1=&TYPEK2=&checkbtn="
+        f"{base_mops}?step=1&firstin=1&off=1&keyword4=&code1=&TYPEK2=&checkbtn="
         f"&queryName=co_id&inpuType=co_id&TYPEK=all&isnew=false"
         f"&co_id={stock_id}&year={roc_year}&month={target_month}"
     )
@@ -60,7 +56,7 @@ def fetch_stock_chairman(stock_id):
                     title = tds[1].text.strip().replace('\u3000', '')
                     if not name:
                         continue
-                    # 移植你的「子女修正」邏輯：職稱空白繼承上一列並標記★家人
+                    # 移植「子女修正」：職稱空白繼承上一列並標記★家人
                     if title == "" and last_title != "":
                         title = last_title + "★家人"
                     else:
@@ -111,7 +107,6 @@ if ym_str not in headers:
     headers.append(ym_str)
 col_idx = headers.index(ym_str)
 
-# 合併新舊資料並輸出
 all_codes = sorted(set(list(existing_data.keys()) + list(stocks.keys())))
 output_rows = [headers]
 
@@ -129,4 +124,3 @@ with open(csv_path, "w", encoding="utf-8-sig", newline="") as f:
     writer.writerows(output_rows)
 
 print(f"完成！已成功將 {ym_str} 數據寫入 {csv_path}")
-
