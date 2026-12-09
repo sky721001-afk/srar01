@@ -1,6 +1,6 @@
 import urllib.request
 import time
-import random
+import random 
 import os
 import csv
 from datetime import datetime
