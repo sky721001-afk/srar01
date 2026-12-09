@@ -158,9 +158,16 @@ def main():
     if not dates:
         raise SystemExit("沒有抓到任何資料，結束（不寫檔）")
 
-    date = dates.most_common(1)[0][0]  # 以多數股票的日期為準
-    values = {c: net for c, (d, net) in results.items() if d == date}
-    print(f"資料日期 {date}，有資料 {len(values)} 檔，無資料 {total - len(values)} 檔", flush=True)
+    # 每檔股票依「自己頁面上的資料日期」記到對應的日期欄。
+    # 只收有一定檔數的日期，避免停牌股的舊日期產生零星欄位。
+    threshold = max(20, int(len(results) * 0.03))
+    keep = sorted(d for d, n in dates.items() if n >= threshold)
+    if not keep:
+        raise SystemExit("沒有任何日期達到收錄門檻，結束（不寫檔）")
+    for d in keep:
+        print(f"資料日期 {d}：{dates[d]} 檔", flush=True)
+    ignored = sum(n for d, n in dates.items() if d not in keep)
+    print(f"無資料或日期較舊而略過：{total - len(results) + ignored} 檔", flush=True)
 
     os.makedirs("data", exist_ok=True)
     if os.path.exists(OUT_FILE):
@@ -174,7 +181,13 @@ def main():
     if new_rows:
         df = pd.concat([df, pd.DataFrame(new_rows)], ignore_index=True)
 
-    df[date] = df["代號"].map(values)  # 同一天重跑會直接覆蓋該欄
+    for d in keep:
+        values = {c: net for c, (dd, net) in results.items() if dd == d}
+        mapped = df["代號"].map(values)
+        if d in df.columns:
+            # 同一天重跑：新抓到的覆蓋舊的，沒抓到的保留原本的數字（不會被清空）
+            mapped = mapped.combine_first(pd.to_numeric(df[d], errors="coerce"))
+        df[d] = mapped
 
     # 數字欄位統一成整數（沒資料的留空白）
     for c in df.columns:
