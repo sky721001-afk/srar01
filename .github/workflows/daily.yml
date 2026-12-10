@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: data-write          # 和價量回補共用，避免兩個流程同時存檔
+  cancel-in-progress: false
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -22,8 +26,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -u scraper.py
+      - run: python -u price.py
+        continue-on-error: true   # 價量抓不到也不要影響主力資料存檔
       - run: python -u capital.py
+        continue-on-error: true   # 股本抓不到也不要影響主力資料存檔
       - run: python -u summarize.py
+        continue-on-error: true   # 彙總出錯也不要影響主力資料存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
