@@ -1,7 +1,9 @@
 """把每日主力淨買超（data/主力淨買超.csv）彙總成 5 日、10 日、20 日合計，輸出 data/netbuy_summary.csv。
 Excel 策略表只要讀這一份小檔案，不用自己算。
 """
+import glob
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -11,7 +13,71 @@ CAPITAL = "data/capital.csv"   # 代號、股本億（由 capital.py 產生，�
 OUT = "data/netbuy_summary.csv"
 WINDOWS = [5, 10, 20, 60]   # 短、中、長線籌碼：單日 + 5／10／20／60 日
 NEWHIGH_WINDOWS = [20]   # 籌碼創幾日新高。之後想加半年（約 120 個交易日）就改成 [20, 120]
+VOL_AVG_WINDOWS = [5, 10]      # 均量（單位：張）
+INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合計」。Excel 算法：N 日均線 =（合計 ＋ 即時價）÷ N
+CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
+PRICE_COVER = 0.9              # 價量某一天，上市、上櫃都要有近期最多檔數的 90%，才當成完整的一天
 MIN_COVER = 0.8         # 最新一天至少要有「近期最多檔數」的 80% 股票有資料，才當成完整的一天
+
+
+def load_price():
+    """讀所有年度價量檔（price_2025.csv、price_2026.csv…）接成一張表，跨年自然接起來。"""
+    paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
+    if not paths:
+        return None
+    parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
+    return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
+
+
+def add_price_columns(out):
+    """收盤價、單日成交量（張）、5／10 日均量（張）、盤中均線用的前 N-1 日收盤合計。"""
+    px = load_price()
+    if px is None:
+        print("找不到 data/price_*.csv，這次不計算價量欄位", flush=True)
+        return
+    counts = px.groupby(["日期", "市場"]).size().unstack(fill_value=0).sort_index()
+    cal = list(counts.index)
+    ref = counts.tail(30).max()
+    incomplete = [d for d in cal[-30:] if (counts.loc[d] < ref * PRICE_COVER).any()]
+    while cal and cal[-1] in incomplete:          # 最新幾天如果還沒抓完整（例如上櫃還沒公布），先不用
+        print(f"注意：價量 {cal[-1]} 還沒抓完整（{ {k: int(v) for k, v in counts.loc[cal[-1]].items()} }），這次彙總改用更早一天", flush=True)
+        incomplete.remove(cal[-1])
+        cal.pop()
+    for d in incomplete:                           # 中間缺的日子只提醒，不處理
+        print(f"警告：價量 {d} 的檔數偏少 { {k: int(v) for k, v in counts.loc[d].items()} }，均量可能被拉低，建議重抓該日", flush=True)
+    last = cal[-1]
+    px = px[px["日期"].isin(cal)]
+    close = px.pivot(index="代號", columns="日期", values="收").reindex(columns=cal)
+    vol = px.pivot(index="代號", columns="日期", values="成交股數").reindex(columns=cal)
+    first = px.groupby("代號")["日期"].min().reindex(vol.index)
+    code = out["代號"]
+    out["價量日"] = last
+    out["收盤價"] = code.map(close[last])
+    out["成交量張"] = code.map((vol[last] / 1000).round(0)).astype("Int64")
+    for n in VOL_AVG_WINDOWS:
+        col = f"{n}日均量"
+        if len(cal) < n:
+            out[col] = pd.NA
+            continue
+        win = cal[-n:]
+        avg = (vol[win].fillna(0).mean(axis=1) / 1000).where(first <= win[0]).round(0)   # 窗口第一天前就上市的才算；沒成交的日子算 0 張
+        out[col] = code.map(avg).astype("Int64")
+    filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一天
+    for n in INTRADAY_MA_WINDOWS:
+        k, col = n - 1, f"前{n - 1}日收盤合計"
+        if len(cal) < k:
+            out[col] = pd.NA
+            continue
+        win = cal[-k:]
+        total = filled[win].sum(axis=1, min_count=k).where(first <= win[0]).round(2)
+        out[col] = code.map(total)
+    print(f"價量：用到 {cal[0]} ~ {last}，共 {len(cal)} 個交易日；收盤價 {int(out['收盤價'].notna().sum())} 檔、5日均量 {int(out['5日均量'].notna().sum()) if '5日均量' in out else 0} 檔有數字", flush=True)
+    for c in CHECK_CODES:
+        r = out[out["代號"] == c]
+        if len(r) and c in filled.index and len(cal) >= 20:
+            r = r.iloc[0]
+            ma20 = filled.loc[c, cal[-20:]].mean()
+            print(f"核對 {c} {r['名稱']}（{last}）：收盤 {r['收盤價']}、量 {r['成交量張']} 張、5日均量 {r['5日均量']}、10日均量 {r['10日均量']}、20MA {ma20:.2f}、前19日合計 {r['前19日收盤合計']}", flush=True)
 
 
 def main():
@@ -75,6 +141,11 @@ def main():
         flag = (newest_first.cumsum(axis=1) > 0).all(axis=1).astype(int)
         out[col] = pd.Series(flag, index=out.index).astype("Int64")
         print(f"{col}：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有", flush=True)
+
+    try:
+        add_price_columns(out)
+    except Exception as e:                       # 價量算不出來也要讓主力彙總照常輸出
+        print(f"價量欄位這次沒算出來：{type(e).__name__}: {e}", flush=True)
 
     out.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(out)} 檔，資料日 {latest}，視窗 {WINDOWS} 日", flush=True)
