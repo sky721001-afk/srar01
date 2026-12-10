@@ -1,12 +1,13 @@
 """每天抓取各股「主力買賣超」，記錄 (合計買超張數 - 合計賣超張數) 到 data/主力淨買超.csv
 來源：富邦 e-brokerdj 券商分點進出明細（近一日）
-v2：多條線同時抓、即時顯示進度、整數輸出、同一天重跑會覆蓋該欄
+v3：多條線同時抓、即時顯示進度、整數輸出；改用歷史資料網址，一次回補約 45 個交易日，漏掉的日子也補得回來
 """
 import os
 import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import requests
@@ -15,6 +16,7 @@ from bs4 import BeautifulSoup
 OUT_FILE = "data/主力淨買超.csv"
 URL = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+SERIES_URL = "https://fubon-ebrokerdj.fbs.com.tw/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
 WORKERS = 5           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
@@ -135,39 +137,87 @@ def fetch_one(code):
     return result
 
 
+def today_tw():
+    return datetime.now(timezone(timedelta(hours=8))).date()
+
+
+def parse_series(text, today):
+    """解析 CZCO.DJBCD。內容是三段、以空白隔開：日期(MMDD)、股價、主力買賣超，各段以逗號分隔。
+    回傳 {'YYYY/MM/DD': 主力買賣超}；格式不對回傳 None。"""
+    parts = text.strip().split()
+    if len(parts) < 3:
+        return None
+    dates, nets = parts[0].split(","), parts[2].split(",")
+    if not dates or len(dates) != len(nets) or not all(re.fullmatch(r"\d{4}", d) for d in dates):
+        return None
+    try:
+        values = [int(float(x)) for x in nets]
+    except ValueError:
+        return None
+    # 日期只有月日：最後一天視為今年（若月份比今天大很多就是去年），往回推時月份變大代表跨年
+    n = len(dates)
+    year = today.year
+    if int(dates[-1][:2]) > today.month + 1:
+        year -= 1
+    out, prev_m = {}, int(dates[-1][:2])
+    for k in range(n - 1, -1, -1):
+        m = int(dates[k][:2])
+        if k < n - 1 and m > prev_m:
+            year -= 1
+        prev_m = m
+        out[f"{year}/{dates[k][:2]}/{dates[k][2:]}"] = values[k]
+    return dict(sorted(out.items()))
+
+
+def fetch_series(code):
+    """先用歷史資料網址（一次拿到約 45 天）；失敗就退回抓當天網頁。
+    回傳 ({日期: 淨買超}, 來源)，來源是 'series'、'page' 或 'none'。"""
+    headers = dict(HEADERS, Referer=URL.format(code=code))
+    series = None
+    for attempt in range(3):
+        try:
+            r = requests.get(SERIES_URL.format(code=code), headers=headers, timeout=TIMEOUT)
+            if r.status_code == 200:
+                series = parse_series(r.content.decode("utf-8", errors="ignore"), today_tw())
+            break
+        except Exception:
+            time.sleep(2 * (attempt + 1))
+    time.sleep(SLEEP_SEC)
+    if series:
+        return series, "series"
+    d, net = fetch_one(code)
+    if d:
+        return {d: net}, "page"
+    return {}, "none"
+
+
 def main():
     stocks = get_stock_list()
     total = len(stocks)
     print(f"共 {total} 檔，同時抓 {WORKERS} 檔", flush=True)
 
-    results, dates = {}, Counter()
+    results, source = {}, Counter()
     done = 0
     start = time.time()
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futures = {pool.submit(fetch_one, code): code for code, _ in stocks}
+        futures = {pool.submit(fetch_series, code): code for code, _ in stocks}
         for fut in as_completed(futures):
             code = futures[fut]
-            d, net = fut.result()
-            if d:
-                dates[d] += 1
-                results[code] = (d, net)
+            s, src_kind = fut.result()
+            source[src_kind] += 1
+            if s:
+                results[code] = s
             done += 1
             if done % 100 == 0 or done == total:
                 print(f"進度 {done}/{total}，已用 {int(time.time() - start)} 秒", flush=True)
 
-    if not dates:
+    print(f"來源統計：歷史網址 {source['series']} 檔、退回網頁 {source['page']} 檔、都沒有資料 {source['none']} 檔", flush=True)
+    if not results:
         raise SystemExit("沒有抓到任何資料，結束（不寫檔）")
 
-    # 每檔股票依「自己頁面上的資料日期」記到對應的日期欄。
-    # 只收有一定檔數的日期，避免停牌股的舊日期產生零星欄位。
-    threshold = max(20, int(len(results) * 0.03))
-    keep = sorted(d for d, n in dates.items() if n >= threshold)
-    if not keep:
-        raise SystemExit("沒有任何日期達到收錄門檻，結束（不寫檔）")
-    for d in keep:
-        print(f"資料日期 {d}：{dates[d]} 檔", flush=True)
-    ignored = sum(n for d, n in dates.items() if d not in keep)
-    print(f"無資料或日期較舊而略過：{total - len(results) + ignored} 檔", flush=True)
+    counts = Counter(d for s in results.values() for d in s)
+    all_dates = sorted(counts)
+    print(f"日期範圍 {all_dates[0]} ~ {all_dates[-1]}，共 {len(all_dates)} 個交易日；最新一天 {counts[all_dates[-1]]} 檔有資料", flush=True)
 
     os.makedirs("data", exist_ok=True)
     if os.path.exists(OUT_FILE):
@@ -181,22 +231,23 @@ def main():
     if new_rows:
         df = pd.concat([df, pd.DataFrame(new_rows)], ignore_index=True)
 
-    for d in keep:
-        values = {c: net for c, (dd, net) in results.items() if dd == d}
+    for d in all_dates:
+        values = {c: s[d] for c, s in results.items() if d in s}
         mapped = df["代號"].map(values)
         if d in df.columns:
-            # 同一天重跑：新抓到的覆蓋舊的，沒抓到的保留原本的數字（不會被清空）
+            # 已有的日期：新抓到的覆蓋舊的，沒抓到的保留原本的數字（不會被清空）
             mapped = mapped.combine_first(pd.to_numeric(df[d], errors="coerce"))
         df[d] = mapped
 
-    # 數字欄位統一成整數（沒資料的留空白）
-    for c in df.columns:
-        if c not in ("代號", "名稱"):
-            df[c] = pd.to_numeric(df[c], errors="coerce").astype("Int64")
+    # 日期欄位由舊到新排好；數字統一成整數（沒資料的留空白）
+    date_cols = sorted(c for c in df.columns if c not in ("代號", "名稱"))
+    df = df[["代號", "名稱"] + date_cols]
+    for c in date_cols:
+        df[c] = pd.to_numeric(df[c], errors="coerce").astype("Int64")
 
     df = df.sort_values("代號")
     df.to_csv(OUT_FILE, index=False, encoding="utf-8-sig")
-    print(f"已寫入 {OUT_FILE}", flush=True)
+    print(f"已寫入 {OUT_FILE}，共 {len(date_cols)} 個日期欄", flush=True)
 
 
 if __name__ == "__main__":
