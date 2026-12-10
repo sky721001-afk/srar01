@@ -15,6 +15,8 @@ WINDOWS = [5, 10, 20, 60]   # 短、中、長線籌碼：單日 + 5／10／20／
 NEWHIGH_WINDOWS = [20]   # 籌碼創幾日新高。之後想加半年（約 120 個交易日）就改成 [20, 120]
 VOL_AVG_WINDOWS = [5, 10]      # 均量（單位：張）
 INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合計」。Excel 算法：N 日均線 =（合計 ＋ 即時價）÷ N
+PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱: 交易日數（1 年 = 240 個交易日）
+NEWHIGH_PRICE_BASIS = "收"     # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
 PRICE_COVER = 0.9              # 價量某一天，上市、上櫃都要有近期最多檔數的 90%，才當成完整的一天
 MIN_COVER = 0.8         # 最新一天至少要有「近期最多檔數」的 80% 股票有資料，才當成完整的一天
@@ -25,7 +27,7 @@ def load_price():
     paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
     if not paths:
         return None
-    parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
+    parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "高", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
     return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
 
 
@@ -71,6 +73,21 @@ def add_price_columns(out):
         win = cal[-k:]
         total = filled[win].sum(axis=1, min_count=k).where(first <= win[0]).round(2)
         out[col] = code.map(total)
+    # 價格創新高：今天的價格 >= 前 N 個交易日（不含今天）每一天的價格，打平也算。
+    # 今天沒成交不算；歷史不到 N 天的新股留空白。沒成交的日子沿用前一個價格，不影響前 N 天的最高值。
+    basis = px.pivot(index="代號", columns="日期", values=NEWHIGH_PRICE_BASIS).reindex(columns=cal)
+    basis_filled = basis.ffill(axis=1)
+    for col, n in PRICE_NEWHIGH.items():
+        if len(cal) < n + 1:
+            out[col] = pd.NA
+            print(f"{col}需要至少 {n + 1} 個交易日的價量，目前只有 {len(cal)} 個", flush=True)
+            continue
+        prior = cal[-(n + 1):-1]
+        hit = (basis[last] >= basis_filled[prior].max(axis=1)) & basis[last].notna()
+        eligible = first <= prior[0]
+        flag = pd.Series(np.where(eligible, hit.astype(int), -1), index=basis.index).replace(-1, pd.NA).astype("Int64")
+        out[col] = code.map(flag).astype("Int64")
+        print(f"{col}（用{'收盤價' if NEWHIGH_PRICE_BASIS == '收' else '最高價'}，前 {n} 個交易日）：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int(flag.isna().sum())} 檔歷史不夠（留空白）", flush=True)
     print(f"價量：用到 {cal[0]} ~ {last}，共 {len(cal)} 個交易日；收盤價 {int(out['收盤價'].notna().sum())} 檔、5日均量 {int(out['5日均量'].notna().sum()) if '5日均量' in out else 0} 檔有數字", flush=True)
     for c in CHECK_CODES:
         r = out[out["代號"] == c]
