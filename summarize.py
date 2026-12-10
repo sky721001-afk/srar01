@@ -3,12 +3,14 @@ Excel 策略表只要讀這一份小檔案，不用自己算。
 """
 import os
 
+import numpy as np
 import pandas as pd
 
 SRC = "data/主力淨買超.csv"
 CAPITAL = "data/capital.csv"   # 代號、股本億（由 capital.py 產生，沒有這個檔案就不算股本比）
 OUT = "data/netbuy_summary.csv"
 WINDOWS = [5, 10, 20, 60]   # 短、中、長線籌碼：單日 + 5／10／20／60 日
+NEWHIGH_WINDOWS = [20]   # 籌碼創幾日新高。之後想加半年（約 120 個交易日）就改成 [20, 120]
 MIN_COVER = 0.8         # 最新一天至少要有「近期最多檔數」的 80% 股票有資料，才當成完整的一天
 
 
@@ -58,6 +60,24 @@ def main():
         print(f"股本比：{len(out) - missing} 檔有基準資料（其中 {int(lots.where(lots > 0).notna().sum())} 檔用實際發行張數），{missing} 檔沒有（該檔股本比留空白）", flush=True)
     else:
         print("找不到 data/capital.csv，這次不計算股本比", flush=True)
+
+    # 籌碼新高：把每天的主力買賣超一天一天加起來變成「累積籌碼線」，
+    # 今天的累積值比前 N 個交易日的每一天都高 → 1，否則 0。
+    # 等價寫法：最近 1 天、2 天、…、N 天的合計全部大於 0（所以今天一定要是買超）。
+    for n in NEWHIGH_WINDOWS:
+        col = f"{n}日籌碼新高"
+        if len(cols) < n:
+            out[col] = pd.NA
+            print(f"{col}需要至少 {n} 個交易日，目前只有 {len(cols)} 個，還要約 {n - len(cols)} 個交易日才會有數字", flush=True)
+            continue
+        sub = vals[cols[-n:]]
+        newest_first = sub.fillna(0).to_numpy(dtype=float)[:, ::-1]       # 沒資料的日子當作沒有變動
+        all_positive = (newest_first.cumsum(axis=1) > 0).all(axis=1)
+        enough = sub.notna().sum(axis=1).to_numpy() >= np.ceil(n * MIN_COVER)   # 有效天數不夠不判斷
+        today_ok = sub.iloc[:, -1].notna().to_numpy()                         # 今天要有資料
+        flag = np.where(enough & today_ok, all_positive.astype(int), -1)
+        out[col] = pd.Series(flag, index=out.index).replace(-1, pd.NA).astype("Int64")
+        print(f"{col}：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int((flag == -1).sum())} 檔資料不足（留空白）", flush=True)
 
     out.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(out)} 檔，資料日 {latest}，視窗 {WINDOWS} 日", flush=True)
