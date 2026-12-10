@@ -19,7 +19,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 SERIES_URL = "https://fubon-ebrokerdj.fbs.com.tw/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
-WORKERS = 8           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
+WORKERS = 5           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
 SLEEP_SEC = 0.2       # 每條線抓完一檔後的停頓
 TIMEOUT = 15          # 單次請求最久等幾秒
 
@@ -137,6 +137,29 @@ def fetch_one(code):
     return result
 
 
+def norm_date(c):
+    """日期標題統一成 YYYY/MM/DD（補零）。不是日期的標題原樣回傳。"""
+    m = re.fullmatch(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", str(c).strip())
+    return f"{int(m[1]):04d}/{int(m[2]):02d}/{int(m[3]):02d}" if m else c
+
+
+def clean_columns(df):
+    """同一天出現不同寫法（例如 2026/12/08 和 2026/12/8）時合併成一欄，數字取第一個有值的。"""
+    groups = {}
+    for c in df.columns:
+        groups.setdefault(c if c in ("代號", "名稱") else norm_date(c), []).append(c)
+    out = {}
+    for name, srcs in groups.items():
+        if name in ("代號", "名稱"):
+            out[name] = df[srcs[0]]
+        else:
+            s = pd.to_numeric(df[srcs[0]], errors="coerce")
+            for o in srcs[1:]:
+                s = s.combine_first(pd.to_numeric(df[o], errors="coerce"))
+            out[name] = s
+    return pd.DataFrame(out)
+
+
 def today_tw():
     return datetime.now(timezone(timedelta(hours=8))).date()
 
@@ -250,6 +273,10 @@ def main():
     os.makedirs("data", exist_ok=True)
     if os.path.exists(OUT_FILE):
         df = pd.read_csv(OUT_FILE, dtype={"代號": str}, encoding="utf-8-sig")
+        n_before = len(df.columns) - 2
+        df = clean_columns(df)
+        if len(df.columns) - 2 != n_before:
+            print(f"日期標題寫法不一致，已合併：{n_before} 欄 → {len(df.columns) - 2} 欄", flush=True)
     else:
         df = pd.DataFrame({"代號": [c for c, _ in stocks], "名稱": [n for _, n in stocks]})
 
@@ -272,6 +299,15 @@ def main():
     df = df[["代號", "名稱"] + date_cols]
     for c in date_cols:
         df[c] = pd.to_numeric(df[c], errors="coerce").astype("Int64")
+
+    # 只有極少數股票有資料的日期欄（例如停牌股往前延伸出的零星日期）不收；最近兩天一律保留
+    threshold = min(max(20, int(len(df) * 0.03)), max(1, len(df) // 2))
+    cnt = df[date_cols].notna().sum()
+    sparse = [c for c in date_cols[:-2] if cnt[c] < threshold]
+    if sparse:
+        print(f"移除 {len(sparse)} 個稀疏日期欄（每欄不到 {threshold} 檔有資料），例：{sparse[:3]}", flush=True)
+        df = df.drop(columns=sparse)
+        date_cols = [c for c in date_cols if c not in sparse]
 
     df = df.sort_values("代號")
     df.to_csv(OUT_FILE, index=False, encoding="utf-8-sig")
