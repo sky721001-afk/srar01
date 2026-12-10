@@ -62,7 +62,7 @@ def main():
         print("找不到 data/capital.csv，這次不計算股本比", flush=True)
 
     # 籌碼新高：把每天的主力買賣超一天一天加起來變成「累積籌碼線」，
-    # 今天的累積值比前 N 個交易日的每一天都高 → 1，否則 0。
+    # 今天的累積值比前 N 個交易日的每一天都高 → 1，否則 0。空白的日子當作 0，不看有效天數。
     # 等價寫法：最近 1 天、2 天、…、N 天的合計全部大於 0（所以今天一定要是買超）。
     for n in NEWHIGH_WINDOWS:
         col = f"{n}日籌碼新高"
@@ -71,13 +71,10 @@ def main():
             print(f"{col}需要至少 {n} 個交易日，目前只有 {len(cols)} 個，還要約 {n - len(cols)} 個交易日才會有數字", flush=True)
             continue
         sub = vals[cols[-n:]]
-        newest_first = sub.fillna(0).to_numpy(dtype=float)[:, ::-1]       # 沒資料的日子當作沒有變動
-        all_positive = (newest_first.cumsum(axis=1) > 0).all(axis=1)
-        enough = sub.notna().sum(axis=1).to_numpy() >= np.ceil(n * MIN_COVER)   # 有效天數不夠不判斷
-        today_ok = sub.iloc[:, -1].notna().to_numpy()                         # 今天要有資料
-        flag = np.where(enough & today_ok, all_positive.astype(int), -1)
-        out[col] = pd.Series(flag, index=out.index).replace(-1, pd.NA).astype("Int64")
-        print(f"{col}：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int((flag == -1).sum())} 檔資料不足（留空白）", flush=True)
+        newest_first = sub.fillna(0).to_numpy(dtype=float)[:, ::-1]       # 空白（沒成交或沒資料）一律當作 0，照樣計算
+        flag = (newest_first.cumsum(axis=1) > 0).all(axis=1).astype(int)
+        out[col] = pd.Series(flag, index=out.index).astype("Int64")
+        print(f"{col}：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有", flush=True)
 
     out.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(out)} 檔，資料日 {latest}，視窗 {WINDOWS} 日", flush=True)
