@@ -1,1 +1,63 @@
+"""把每日主力淨買超（data/主力淨買超.csv）彙總成 5 日、10 日、20 日合計，輸出 data/netbuy_summary.csv。
+Excel 策略表只要讀這一份小檔案，不用自己算。
+"""
+import os
 
+import pandas as pd
+
+SRC = "data/主力淨買超.csv"
+CAPITAL = "data/capital.csv"   # 代號、股本億（由 capital.py 產生，沒有這個檔案就不算股本比）
+OUT = "data/netbuy_summary.csv"
+WINDOWS = [5, 10, 20, 60]   # 短、中、長線籌碼：單日 + 5／10／20／60 日
+MIN_COVER = 0.8         # 最新一天至少要有「近期最多檔數」的 80% 股票有資料，才當成完整的一天
+
+
+def main():
+    df = pd.read_csv(SRC, dtype={"代號": str}, encoding="utf-8-sig")
+    date_cols = sorted(c for c in df.columns if c not in ("代號", "名稱"))
+    vals = df[date_cols].apply(pd.to_numeric, errors="coerce")
+    cnt = vals.notna().sum()
+
+    # 找出「完整的最新一天」：富邦還在陸續更新時，最新那天可能只有一部分股票有資料
+    ref = cnt.tail(10).max()
+    complete = [d for d in date_cols if cnt[d] >= ref * MIN_COVER]
+    latest = complete[-1]
+    if latest != date_cols[-1]:
+        print(f"注意：最新欄位 {date_cols[-1]} 只有 {cnt[date_cols[-1]]} 檔有資料（還沒更新完），彙總改用 {latest}", flush=True)
+    cols = [d for d in date_cols if d <= latest]
+
+    out = pd.DataFrame({"代號": df["代號"], "名稱": df["名稱"], "資料日": latest})
+    out["單日"] = vals[latest]
+    for n in WINDOWS:
+        if len(cols) < n:
+            # 歷史還不夠長：留空白，避免拿 45 天的合計冒充 60 日
+            out[f"{n}日合計"] = pd.NA
+            out[f"{n}日有效天數"] = pd.NA
+            print(f"{n} 日需要至少 {n} 個交易日，目前只有 {len(cols)} 個，還要約 {n - len(cols)} 個交易日才會有數字", flush=True)
+            continue
+        sub = vals[cols[-n:]]
+        out[f"{n}日合計"] = sub.sum(axis=1, min_count=1)      # 整段都沒資料就留空白
+        out[f"{n}日有效天數"] = sub.notna().sum(axis=1)       # 這段期間實際有幾天有資料
+    for c in out.columns:
+        if c not in ("代號", "名稱", "資料日"):
+            out[c] = pd.to_numeric(out[c], errors="coerce").astype("Int64")
+
+    # 股本比 = 主力買賣超張數 ÷ 股本（億元）。每億元股本的買賣超張數，大型股和小型股可以直接比較。
+    if os.path.exists(CAPITAL):
+        cap = pd.read_csv(CAPITAL, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號").set_index("代號")["股本億"]
+        out["股本億"] = out["代號"].map(cap)
+        base = out["股本億"].where(out["股本億"] > 0)
+        ratio_sources = [("單日", "單日")] + [(f"{n}日", f"{n}日合計") for n in WINDOWS]
+        for label, col in ratio_sources:
+            out[f"{label}股本比"] = (pd.to_numeric(out[col], errors="coerce").astype("float64") / base).round(4)
+        missing = int(out["股本億"].isna().sum())
+        print(f"股本比：{len(out) - missing} 檔有股本資料，{missing} 檔沒有（該檔股本比留空白）", flush=True)
+    else:
+        print("找不到 data/capital.csv，這次不計算股本比", flush=True)
+
+    out.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
+    print(f"已寫入 {OUT}：{len(out)} 檔，資料日 {latest}，視窗 {WINDOWS} 日", flush=True)
+
+
+if __name__ == "__main__":
+    main()
