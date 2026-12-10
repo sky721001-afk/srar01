@@ -126,12 +126,10 @@ def main():
         if len(cols) < n:
             # 歷史還不夠長：留空白，避免拿 45 天的合計冒充 60 日
             out[f"{n}日合計"] = pd.NA
-            out[f"{n}日有效天數"] = pd.NA
             print(f"{n} 日需要至少 {n} 個交易日，目前只有 {len(cols)} 個，還要約 {n - len(cols)} 個交易日才會有數字", flush=True)
             continue
         sub = vals[cols[-n:]]
         out[f"{n}日合計"] = sub.sum(axis=1, min_count=1)      # 整段都沒資料就留空白
-        out[f"{n}日有效天數"] = sub.notna().sum(axis=1)       # 這段期間實際有幾天有資料
     for c in out.columns:
         if c not in ("代號", "名稱", "資料日"):
             out[c] = pd.to_numeric(out[c], errors="coerce").astype("Int64")
