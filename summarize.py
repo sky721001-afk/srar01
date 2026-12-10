@@ -42,16 +42,20 @@ def main():
         if c not in ("代號", "名稱", "資料日"):
             out[c] = pd.to_numeric(out[c], errors="coerce").astype("Int64")
 
-    # 股本比 = 主力買賣超張數 ÷ 股本（億元）。每億元股本的買賣超張數，大型股和小型股可以直接比較。
+    # 股本比 = 主力買賣超張數 ÷ 發行張數。存成小數（0.0232 = 2.32%），Excel 用百分比格式顯示。
+    # 發行張數取自證交所／櫃買的已發行股數；抓不到的股票，改用「股本億 × 10,000 張」估算（以面額 10 元計）。
     if os.path.exists(CAPITAL):
-        cap = pd.read_csv(CAPITAL, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號").set_index("代號")["股本億"]
-        out["股本億"] = out["代號"].map(cap)
-        base = out["股本億"].where(out["股本億"] > 0)
+        cap = pd.read_csv(CAPITAL, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號").set_index("代號")
+        out["股本億"] = out["代號"].map(cap["股本億"])
+        lots = out["代號"].map(cap["發行張數"]) if "發行張數" in cap.columns else pd.Series(float("nan"), index=out.index)
+        estimate = (out["股本億"] * 10000).where(out["股本億"] > 0)
+        base = lots.where(lots > 0).fillna(estimate)
         ratio_sources = [("單日", "單日")] + [(f"{n}日", f"{n}日合計") for n in WINDOWS]
         for label, col in ratio_sources:
-            out[f"{label}股本比"] = (pd.to_numeric(out[col], errors="coerce").astype("float64") / base).round(4)
-        missing = int(out["股本億"].isna().sum())
-        print(f"股本比：{len(out) - missing} 檔有股本資料，{missing} 檔沒有（該檔股本比留空白）", flush=True)
+            out[f"{label}股本比"] = (pd.to_numeric(out[col], errors="coerce").astype("float64") / base).round(6)
+        out["發行張數"] = lots   # 放在最後一欄，不影響前面欄位的位置
+        missing = int(base.isna().sum())
+        print(f"股本比：{len(out) - missing} 檔有基準資料（其中 {int(lots.where(lots > 0).notna().sum())} 檔用實際發行張數），{missing} 檔沒有（該檔股本比留空白）", flush=True)
     else:
         print("找不到 data/capital.csv，這次不計算股本比", flush=True)
 
