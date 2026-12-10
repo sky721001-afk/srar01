@@ -273,15 +273,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    for test_code in ("1101", "1103"):
-        test_url = SERIES_URL.format(code=test_code)
-        tr = requests.get(
-            test_url,
-            headers=dict(HEADERS, Referer=URL.format(code=test_code)),
-            timeout=TIMEOUT,
-        )
-        print(
-            f"[DEBUG {test_code}] status={tr.status_code} len={len(tr.content)} "
-            f"preview={repr(tr.content.decode('utf-8', errors='replace')[:250])}",
-            flush=True,
-        )
+ 
