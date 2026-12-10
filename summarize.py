@@ -73,6 +73,11 @@ def add_price_columns(out):
         win = cal[-k:]
         total = filled[win].sum(axis=1, min_count=k).where(first <= win[0]).round(2)
         out[col] = code.map(total)
+        # 盤後：20MA 與 20 日乖離率（乖離率 = (收盤 - MA) / MA，小數，例如 0.0332 = 3.32%）
+        ma = (filled[cal[-n:]].mean(axis=1, skipna=False)).where(first <= cal[-n]) if len(cal) >= n else None
+        if ma is not None:
+            out[f"{n}MA"] = code.map(ma.round(2))
+            out[f"{n}日乖離率"] = code.map(((filled[last] - ma) / ma).round(4))
     # 價格創新高：今天的價格 >= 前 N 個交易日（不含今天）每一天的價格，打平也算。
     # 今天沒成交不算；歷史不到 N 天的新股留空白。沒成交的日子沿用前一個價格，不影響前 N 天的最高值。
     basis = px.pivot(index="代號", columns="日期", values=NEWHIGH_PRICE_BASIS).reindex(columns=cal)
@@ -87,6 +92,10 @@ def add_price_columns(out):
         eligible = first <= prior[0]
         flag = pd.Series(np.where(eligible, hit.astype(int), -1), index=basis.index).replace(-1, pd.NA).astype("Int64")
         out[col] = code.map(flag).astype("Int64")
+        # 盤中用：前 N 個交易日（不含今天）的最高價位。Excel 即時價 >= 這個數字 就是盤中創新高（打平也算）
+        thr_col = f"前{n}日最高{'收盤' if NEWHIGH_PRICE_BASIS == '收' else '價'}"
+        thr = basis_filled[prior].max(axis=1).where(eligible)
+        out[thr_col] = code.map(thr)
         print(f"{col}（用{'收盤價' if NEWHIGH_PRICE_BASIS == '收' else '最高價'}，前 {n} 個交易日）：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int(flag.isna().sum())} 檔歷史不夠（留空白）", flush=True)
     print(f"價量：用到 {cal[0]} ~ {last}，共 {len(cal)} 個交易日；收盤價 {int(out['收盤價'].notna().sum())} 檔、5日均量 {int(out['5日均量'].notna().sum()) if '5日均量' in out else 0} 檔有數字", flush=True)
     for c in CHECK_CODES:
