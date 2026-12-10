@@ -19,7 +19,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 SERIES_URL = "https://fubon-ebrokerdj.fbs.com.tw/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
-WORKERS = 10           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
+WORKERS = 5           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
 SLEEP_SEC = 0.2       # 每條線抓完一檔後的停頓
 TIMEOUT = 15          # 單次請求最久等幾秒
 
@@ -150,9 +150,15 @@ def parse_series(text, today):
     dates, nets = parts[0].split(","), parts[2].split(",")
     if not dates or len(dates) != len(nets) or not all(re.fullmatch(r"\d{4}", d) for d in dates):
         return None
-    try:
-        values = [int(float(x)) for x in nets]
-    except ValueError:
+    def to_int(x):
+        """空白或「-」代表那天沒有資料，記成缺值，不影響其他天。"""
+        try:
+            return int(float(x))
+        except ValueError:
+            return None
+
+    values = [to_int(x) for x in nets]
+    if all(v is None for v in values):
         return None
     # 日期只有月日：最後一天視為今年（若月份比今天大很多就是去年），往回推時月份變大代表跨年
     n = len(dates)
@@ -165,7 +171,8 @@ def parse_series(text, today):
         if k < n - 1 and m > prev_m:
             year -= 1
         prev_m = m
-        out[f"{year}/{dates[k][:2]}/{dates[k][2:]}"] = values[k]
+        if values[k] is not None:
+            out[f"{year}/{dates[k][:2]}/{dates[k][2:]}"] = values[k]
     return dict(sorted(out.items()))
 
 
@@ -273,4 +280,3 @@ def main():
 
 if __name__ == "__main__":
     main()
- 
