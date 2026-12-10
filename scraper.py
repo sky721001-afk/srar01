@@ -170,25 +170,34 @@ def parse_series(text, today):
 
 
 def fetch_series(code):
-    """先用歷史資料網址（一次拿到約 45 天）；失敗就退回抓當天網頁。
-    回傳 ({日期: 淨買超}, 來源)，來源是 'series'、'page' 或 'none'。"""
+    """先用歷史資料網址（一次拿到好幾十天）；失敗就退回抓當天網頁。
+    回傳 ({日期: 淨買超}, 來源, 失敗原因)，來源是 'series'、'page' 或 'none'。"""
     headers = dict(HEADERS, Referer=URL.format(code=code))
-    series = None
+    series, reason = None, ""
     for attempt in range(3):
         try:
             r = requests.get(SERIES_URL.format(code=code), headers=headers, timeout=TIMEOUT)
             if r.status_code == 200:
-                series = parse_series(r.content.decode("utf-8", errors="ignore"), today_tw())
+                text = r.content.decode("utf-8", errors="ignore")
+                series = parse_series(text, today_tw())
+                if not series:
+                    reason = "解析失敗：" + text.strip()[:60].replace("\n", " ")
+            else:
+                reason = f"HTTP {r.status_code}"
+                if r.status_code in (403, 429, 500, 502, 503, 504):  # 太頻繁或對方忙碌：等一下再試
+                    time.sleep(3 * (attempt + 1))
+                    continue
             break
-        except Exception:
+        except Exception as e:
+            reason = f"例外 {type(e).__name__}"
             time.sleep(2 * (attempt + 1))
     time.sleep(SLEEP_SEC)
     if series:
-        return series, "series"
+        return series, "series", ""
     d, net = fetch_one(code)
     if d:
-        return {d: net}, "page"
-    return {}, "none"
+        return {d: net}, "page", reason
+    return {}, "none", reason
 
 
 def main():
@@ -197,14 +206,21 @@ def main():
     print(f"共 {total} 檔，同時抓 {WORKERS} 檔", flush=True)
 
     results, source = {}, Counter()
+    reasons, samples = Counter(), {}
     done = 0
     start = time.time()
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = {pool.submit(fetch_series, code): code for code, _ in stocks}
         for fut in as_completed(futures):
             code = futures[fut]
-            s, src_kind = fut.result()
+            s, src_kind, reason = fut.result()
             source[src_kind] += 1
+            if reason:
+                key = reason.split("：")[0]
+                reasons[key] += 1
+                samples.setdefault(key, [])
+                if len(samples[key]) < 3:
+                    samples[key].append((code, reason))
             if s:
                 results[code] = s
             done += 1
@@ -212,12 +228,17 @@ def main():
                 print(f"進度 {done}/{total}，已用 {int(time.time() - start)} 秒", flush=True)
 
     print(f"來源統計：歷史網址 {source['series']} 檔、退回網頁 {source['page']} 檔、都沒有資料 {source['none']} 檔", flush=True)
+    for key, n in reasons.most_common():
+        eg = "；".join(f"{c} → {r}" for c, r in samples[key])
+        print(f"歷史網址沒成功的原因：{key} × {n} 檔（例：{eg}）", flush=True)
     if not results:
         raise SystemExit("沒有抓到任何資料，結束（不寫檔）")
 
     counts = Counter(d for s in results.values() for d in s)
     all_dates = sorted(counts)
     print(f"日期範圍 {all_dates[0]} ~ {all_dates[-1]}，共 {len(all_dates)} 個交易日；最新一天 {counts[all_dates[-1]]} 檔有資料", flush=True)
+    edge = sorted(set(all_dates[:3] + all_dates[-3:]))
+    print("各日期有資料的檔數（最早 3 天、最近 3 天）：" + "、".join(f"{d}:{counts[d]}" for d in edge), flush=True)
 
     os.makedirs("data", exist_ok=True)
     if os.path.exists(OUT_FILE):
