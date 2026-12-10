@@ -52,17 +52,17 @@ def add_price_columns(out):
     first = px.groupby("代號")["日期"].min().reindex(vol.index)
     code = out["代號"]
     out["價量日"] = last
-    out["收盤價"] = code.map(close[last])
-    out["成交量張"] = code.map((vol[last] / 1000).round(0)).astype("Int64")
+    filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一個收盤價（和看盤軟體一樣）
+    out["收盤價"] = code.map(filled[last])
+    out["成交量張"] = code.map(np.floor(vol[last] / 1000 + 1e-9)).astype("Int64")   # 無條件捨去，和看盤軟體一致
     for n in VOL_AVG_WINDOWS:
         col = f"{n}日均量"
         if len(cal) < n:
             out[col] = pd.NA
             continue
         win = cal[-n:]
-        avg = (vol[win].fillna(0).mean(axis=1) / 1000).where(first <= win[0]).round(0)   # 窗口第一天前就上市的才算；沒成交的日子算 0 張
+        avg = np.floor(vol[win].fillna(0).mean(axis=1) / 1000 + 1e-9).where(first <= win[0])   # 無條件捨去；窗口第一天前就上市的才算；沒成交的日子算 0 張
         out[col] = code.map(avg).astype("Int64")
-    filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一天
     for n in INTRADAY_MA_WINDOWS:
         k, col = n - 1, f"前{n - 1}日收盤合計"
         if len(cal) < k:
