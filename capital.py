@@ -17,7 +17,9 @@ SOURCES = {
         "https://openapi.tpex.org.tw/v1/mopsfin_t187ap03_O",
     ],
 }
-CODE_KEY, CAP_KEY = "公司代號", "實收資本額"
+# 證交所的欄位是中文，櫃買中心的欄位是英文，兩種都認
+CODE_KEYS = ["公司代號", "SecuritiesCompanyCode"]
+CAP_KEYS = ["實收資本額", "Paidin.Capital.NTDollars"]
 
 
 def to_float(x):
@@ -46,13 +48,15 @@ def main():
         if not data:
             print(f"{label}：取不到資料", flush=True)
             continue
-        if CODE_KEY not in data[0] or CAP_KEY not in data[0]:
-            print(f"{label}：找不到欄位「{CODE_KEY}」或「{CAP_KEY}」，實際欄位有：{list(data[0].keys())}", flush=True)
+        code_key = next((k for k in CODE_KEYS if k in data[0]), None)
+        cap_key = next((k for k in CAP_KEYS if k in data[0]), None)
+        if not code_key or not cap_key:
+            print(f"{label}：找不到代號或股本欄位，實際欄位有：{list(data[0].keys())}", flush=True)
             continue
         n = 0
         for d in data:
-            code = str(d.get(CODE_KEY, "")).strip()
-            cap = to_float(d.get(CAP_KEY))
+            code = str(d.get(code_key, "")).strip()
+            cap = to_float(d.get(cap_key))
             if re.fullmatch(r"\d{4}", code) and cap and cap > 0:
                 rows.append((code, round(cap / 1e8, 4)))   # 實收資本額是「元」，除以 1 億 = 億元
                 n += 1
