@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -u scraper.py
+      - run: python -u capital.py
+      - run: python -u summarize.py
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
