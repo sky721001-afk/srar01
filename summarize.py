@@ -78,6 +78,13 @@ def add_price_columns(out):
         if ma is not None:
             out[f"{n}MA"] = code.map(ma.round(2))
             out[f"{n}日乖離率"] = code.map(((filled[last] - ma) / ma).round(4))
+    # 新股提示：首次出現日 = 價量資料裡第一次看到這檔的日期；已交易天數 = 到最新價量日為止，有幾個交易日在價量檔裡有這檔。
+    # 價量資料起點（cal[0]）當天就有的股票，無法判斷是不是新股，首次出現日留空白，已交易天數照算。
+    seen = px.groupby("代號")["日期"].nunique()
+    out["已交易天數"] = code.map(seen).astype("Int64")
+    out["首次出現日"] = code.map(first.where(first > cal[0]))
+    new_today = int((out["首次出現日"] == last).sum())
+    print(f"新股：最新價量日 {last} 首次出現的有 {new_today} 檔；最近 5 個交易日內首次出現的有 {int(out['首次出現日'].isin(cal[-5:]).sum())} 檔", flush=True)
     # 價格創新高：今天的價格 >= 前 N 個交易日（不含今天）每一天的價格，打平也算。
     # 今天沒成交不算；歷史不到 N 天的新股留空白。沒成交的日子沿用前一個價格，不影響前 N 天的最高值。
     basis = px.pivot(index="代號", columns="日期", values=NEWHIGH_PRICE_BASIS).reindex(columns=cal)
