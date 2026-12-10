@@ -53,19 +53,32 @@ def main():
         if not code_key or not cap_key:
             print(f"{label}：找不到代號或股本欄位，實際欄位有：{list(data[0].keys())}", flush=True)
             continue
+        # 已發行普通股數：證交所是中文欄位（已發行普通股數或TDR原股發行股數），櫃買是 IssueShares
+        shares_key = next((k for k in data[0] if k == "IssueShares" or "已發行普通股數" in k), None)
+        if not shares_key:
+            print(f"{label}：找不到已發行股數欄位，這個市場的股本比會改用「股本 ÷ 面額10元」估算", flush=True)
         n = 0
         for d in data:
             code = str(d.get(code_key, "")).strip()
             cap = to_float(d.get(cap_key))
             if re.fullmatch(r"\d{4}", code) and cap and cap > 0:
-                rows.append((code, round(cap / 1e8, 4)))   # 實收資本額是「元」，除以 1 億 = 億元
+                shares = to_float(d.get(shares_key)) if shares_key else None
+                lots = round(shares / 1000, 3) if shares and shares > 0 else None   # 1 張 = 1000 股
+                rows.append((code, round(cap / 1e8, 4), lots))   # 實收資本額是「元」，除以 1 億 = 億元
                 n += 1
         print(f"{label}：{n} 檔（來源 {u}）", flush=True)
 
     if not rows:
         print("沒有取得任何股本資料，保留舊檔（如果有的話）", flush=True)
         return
-    df = pd.DataFrame(rows, columns=["代號", "股本億"]).drop_duplicates("代號")
+    df = pd.DataFrame(rows, columns=["代號", "股本億", "發行張數"]).drop_duplicates("代號")
+    have = df["發行張數"].notna()
+    print(f"有發行張數的股票：{int(have.sum())} 檔", flush=True)
+    if have.any():
+        # 發行張數 × 1000 股 × 10 元 ≈ 股本；差很多代表面額不是 10 元（例如部分外國公司）或有特別股
+        implied = df.loc[have, "發行張數"] * 1000 * 10 / (df.loc[have, "股本億"] * 1e8)
+        odd = df.loc[have][(implied - 1).abs() > 0.05]
+        print(f"面額可能不是 10 元（或有特別股）的股票：{len(odd)} 檔，例：{list(odd['代號'][:5])}", flush=True)
     med = df["股本億"].median()
     print(f"共 {len(df)} 檔，股本中位數 {med:.2f} 億", flush=True)
     if not (0.5 <= med <= 200):
