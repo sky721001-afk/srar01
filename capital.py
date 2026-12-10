@@ -1,1 +1,78 @@
+"""抓每檔股票的股本（實收資本額，換算成億元）→ data/capital.csv
+來源：證交所「上市公司基本資料」、櫃買中心「上櫃公司基本資料」開放資料。
+這支程式不會讓整個流程失敗：抓不到就保留舊檔，只印出提醒。
+"""
+import os
+import re
 
+import pandas as pd
+import requests
+
+OUT = "data/capital.csv"
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+SOURCES = {
+    "上市": ["https://openapi.twse.com.tw/v1/opendata/t187ap03_L"],
+    "上櫃": [
+        "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
+        "https://openapi.tpex.org.tw/v1/mopsfin_t187ap03_O",
+    ],
+}
+CODE_KEY, CAP_KEY = "公司代號", "實收資本額"
+
+
+def to_float(x):
+    try:
+        return float(re.sub(r"[^\d.]", "", str(x)))
+    except ValueError:
+        return None
+
+
+def fetch(urls):
+    for u in urls:
+        try:
+            data = requests.get(u, headers=HEADERS, timeout=30).json()
+            if isinstance(data, list) and data:
+                return u, data
+            print(f"  {u} 回傳內容不是清單或是空的", flush=True)
+        except Exception as e:
+            print(f"  {u} 失敗：{type(e).__name__}", flush=True)
+    return None, []
+
+
+def main():
+    rows = []
+    for label, urls in SOURCES.items():
+        u, data = fetch(urls)
+        if not data:
+            print(f"{label}：取不到資料", flush=True)
+            continue
+        if CODE_KEY not in data[0] or CAP_KEY not in data[0]:
+            print(f"{label}：找不到欄位「{CODE_KEY}」或「{CAP_KEY}」，實際欄位有：{list(data[0].keys())}", flush=True)
+            continue
+        n = 0
+        for d in data:
+            code = str(d.get(CODE_KEY, "")).strip()
+            cap = to_float(d.get(CAP_KEY))
+            if re.fullmatch(r"\d{4}", code) and cap and cap > 0:
+                rows.append((code, round(cap / 1e8, 4)))   # 實收資本額是「元」，除以 1 億 = 億元
+                n += 1
+        print(f"{label}：{n} 檔（來源 {u}）", flush=True)
+
+    if not rows:
+        print("沒有取得任何股本資料，保留舊檔（如果有的話）", flush=True)
+        return
+    df = pd.DataFrame(rows, columns=["代號", "股本億"]).drop_duplicates("代號")
+    med = df["股本億"].median()
+    print(f"共 {len(df)} 檔，股本中位數 {med:.2f} 億", flush=True)
+    if not (0.5 <= med <= 200):
+        print("提醒：股本中位數看起來不合理，單位可能不是「元」，請檢查後再使用", flush=True)
+    os.makedirs("data", exist_ok=True)
+    df.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
+    print(f"已寫入 {OUT}", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:      # 股本是附加資訊，出錯也不要讓每日流程中斷
+        print(f"capital.py 發生錯誤（已略過）：{type(e).__name__}: {e}", flush=True)
