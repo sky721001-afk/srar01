@@ -54,7 +54,7 @@ def add_price_columns(out):
     out["價量日"] = last
     filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一個收盤價（和看盤軟體一樣）
     out["收盤價"] = code.map(filled[last])
-    out["成交量張"] = code.map(np.floor(vol[last] / 1000 + 1e-9)).astype("Int64")   # 無條件捨去，和看盤軟體一致
+    out["成交量張"] = code.map(np.floor(vol[last].fillna(0) / 1000 + 1e-9)).astype("Int64")   # 無條件捨去，和看盤軟體一致
     for n in VOL_AVG_WINDOWS:
         col = f"{n}日均量"
         if len(cal) < n:
