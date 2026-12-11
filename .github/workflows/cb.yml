@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python -u cb_list.py
+        continue-on-error: true      # 清單抓不到就沿用舊的 cb_base.csv，不要影響每日行情
       - run: python -u cb.py
       - name: 存回 GitHub
         run: |
