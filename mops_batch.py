@@ -12,10 +12,13 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
-from mops_insider import fetch_page, parse_page, summarize
+from collections import deque
+
+from mops_insider import Blocked, fetch_page, parse_page, summarize
 
 COLS = ["資料年月", "代號", "統計買賣超", "私募", "設質", "董事長", "總經理", "財務主管", "原始列數", "狀態"]
-WORKERS = 3
+DELAY = (1.5, 3.0)          # 每檔之間隨機等待秒數（單執行緒，慢慢抓比較不會被擋）
+COOLDOWNS = [180, 300, 600, 600, 900, 900]   # 被擋時依序等待的秒數，全部用完仍被擋就先存檔結束
 SAVE_EVERY = 150
 
 
@@ -63,8 +66,11 @@ def save_out(ym, new_rows):
 
 
 def work(code, ym):
-    time.sleep(random.uniform(0.3, 1.2))
-    html = fetch_page(code, int(ym[:-2]), int(ym[-2:]))
+    time.sleep(random.uniform(*DELAY))
+    try:
+        html = fetch_page(code, int(ym[:-2]), int(ym[-2:]))
+    except Blocked as e:
+        return code, None, "BLOCKED"
     if html is None:
         return code, None, "連線失敗"
     page_ym, rows = parse_page(html)
@@ -104,21 +110,36 @@ def main():
         return
     t0 = time.time()
     buf, fails, n_ok, n_empty = [], [], 0, 0
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        futs = [ex.submit(work, c, ym) for c in todo]
-        for k, f in enumerate(as_completed(futs), 1):
-            code, row, err = f.result()
-            if row is None:
-                fails.append((code, err))
-            else:
-                buf.append(row)
-                n_ok += row["狀態"] == "ok"
-                n_empty += row["狀態"] == "無資料"
-            if len(buf) >= SAVE_EVERY:
-                save_out(ym, buf)
-                buf = []
-            if k % 100 == 0 or k == len(todo):
-                print(f"進度 {k}/{len(todo)}，已用 {time.time() - t0:.0f} 秒；成功 {n_ok}、無資料 {n_empty}、失敗 {len(fails)}", flush=True)
+    queue, blocks, k, aborted = deque(todo), 0, 0, False
+    while queue:
+        code = queue.popleft()
+        code, row, err = work(code, ym)
+        if err == "BLOCKED":
+            queue.appendleft(code)
+            if blocks >= len(COOLDOWNS):
+                print("⚠ 一直被網站擋住，先存檔結束；過一陣子（或隔天）再跑一次會從這裡接著抓", flush=True)
+                aborted = True
+                break
+            wait = COOLDOWNS[blocks]
+            blocks += 1
+            save_out(ym, buf)
+            buf = []
+            print(f"  被擋（{code}），已完成 {k} 檔，休息 {wait} 秒後再試（第 {blocks} 次）", flush=True)
+            time.sleep(wait)
+            continue
+        blocks = 0
+        k += 1
+        if row is None:
+            fails.append((code, err))
+        else:
+            buf.append(row)
+            n_ok += row["狀態"] == "ok"
+            n_empty += row["狀態"] == "無資料"
+        if len(buf) >= SAVE_EVERY:
+            save_out(ym, buf)
+            buf = []
+        if k % 100 == 0 or not queue:
+            print(f"進度 {k}/{len(todo)}，已用 {time.time() - t0:.0f} 秒；成功 {n_ok}、無資料 {n_empty}、失敗 {len(fails)}", flush=True)
     save_out(ym, buf)
     print(f"完成：成功 {n_ok}、無資料 {n_empty}、失敗 {len(fails)}，用 {time.time() - t0:.0f} 秒 → {out_path(ym)}", flush=True)
     if fails:
