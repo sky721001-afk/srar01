@@ -23,6 +23,7 @@ WORKERS = 5
 SLEEP_SEC = 0.2
 TIMEOUT = 20
 RETRIES = 3
+STALE_DAYS = 5               # CB 清單超過幾天沒更新就在 log 提醒（統一一週可能更新兩次，所以抓 5 天）
 MAX_FAIL_RATIO = 0.3          # 失敗超過 30% 就不寫檔（多半是網站出問題，不要用殘缺的資料）
 LABELS = {"開盤": "開", "最高價": "高", "最低價": "低", "收盤價": "收", "漲跌": "漲跌", "漲跌幅": "漲跌幅", "成交量": "量"}
 COLS = ["日期", "債券代號", "債券名稱", "開", "高", "低", "收", "漲跌", "漲跌幅", "量"]
@@ -89,8 +90,14 @@ def load_codes():
     if "清單日期" in df.columns and df["清單日期"].notna().any():
         base_day = datetime.strptime(df["清單日期"].dropna().max(), "%Y/%m/%d").date()
         age = (today_tw() - base_day).days
-        flag = "⚠ 超過 10 天沒更新，可能少了新發行的 CB，請更新 data/cb_base.csv" if age > 10 else "OK"
+        flag = f"⚠ 超過 {STALE_DAYS} 天沒更新，可能少了新發行的 CB，請更新 data/cb_base.csv" if age > STALE_DAYS else "OK"
         print(f"CB 清單日期 {base_day:%Y/%m/%d}（{age} 天前）：{flag}", flush=True)
+    if "發行日期" in df.columns:        # 還沒發行的 CB（統一會先列出預計發行的）MoneyDJ 還沒有頁面，先略過，等發行日到了再抓
+        issue = pd.to_datetime(df["發行日期"], format="%Y/%m/%d", errors="coerce").dt.date
+        future = issue.notna() & (issue > today_tw())
+        if future.any():
+            print(f"略過 {int(future.sum())} 檔尚未發行的 CB（發行日在今天之後）", flush=True)
+        df = df[~future]
     name_col = "標的債券" if "標的債券" in df.columns else None
     return {c: (str(n).strip() if name_col and pd.notna(n) else "") for c, n in zip(df["債券代號"], df[name_col] if name_col else [""] * len(df)) if c}
 
