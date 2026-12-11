@@ -86,7 +86,7 @@ def parse_page(html):
 
 
 def has_role(ident, k):
-    """身份別是不是這個職稱。「副總經理」裡面含有「總經理」，不能算成總經理。"""
+    """去重排優先順序用：「副總經理」裡面含有「總經理」，但排序時不算總經理（和 Excel 一樣）。"""
     if k == "總經理":
         return "總經理" in ident.replace("副總經理", "")
     return k in ident
@@ -121,7 +121,7 @@ def summarize(rows):
         "設質": sum(r["pledge"] - r["unpledge"] for r in uniq if r["pledge"] > 0) / 1000,
     }
     for k, col in (("董事長", "董事長"), ("總經理", "總經理"), ("財務部門主管", "財務主管")):
-        out[col] = net([r for r in uniq if has_role(r["ident"], k)])
+        out[col] = net([r for r in uniq if k in r["ident"]])      # 分欄統計：副總經理仍算在總經理欄（和 Excel 一樣）
     return out, len(rows), len(uniq)
 
 
