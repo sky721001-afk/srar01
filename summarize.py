@@ -33,6 +33,21 @@ def load_price():
     return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
 
 
+def _tick(p):
+    """台股股票升降單位（依價格區間）。"""
+    return np.select([p < 10, p < 50, p < 100, p < 500, p < 1000], [0.01, 0.05, 0.1, 0.5, 1.0], default=5.0)
+
+
+def limit_prices(prev):
+    """用前一日收盤算漲停價（+10% 後依升降單位無條件捨去）、跌停價（-10% 後無條件進位）。"""
+    p = pd.to_numeric(prev, errors="coerce").to_numpy(dtype=float)
+    up_raw, dn_raw = p * 1.1, p * 0.9
+    up_t, dn_t = _tick(up_raw), _tick(dn_raw)
+    up = np.round(np.floor(up_raw / up_t + 1e-9) * up_t, 2)
+    dn = np.round(np.ceil(dn_raw / dn_t - 1e-9) * dn_t, 2)
+    return pd.Series(up, index=prev.index), pd.Series(dn, index=prev.index)
+
+
 def add_price_columns(out):
     """收盤價、單日成交量（張）、5／10 日均量（張）、盤中均線用的前 N-1 日收盤合計。"""
     px = load_price()
@@ -58,6 +73,7 @@ def add_price_columns(out):
     out["價量日"] = last
     filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一個收盤價（和看盤軟體一樣）
     out["收盤價"] = code.map(filled[last])
+    out["漲停價"], out["跌停價"] = limit_prices(out["收盤價"])   # 盤中 Excel 拿成交價跟它比，就知道有沒有鎖漲停
     out["成交量張"] = code.map(np.floor(vol[last].fillna(0) / 1000 + 1e-9)).astype("Int64")   # 無條件捨去，和看盤軟體一致
     for n in VOL_AVG_WINDOWS:
         col = f"{n}日均量"
