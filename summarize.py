@@ -99,9 +99,11 @@ def add_price_columns(out):
         eligible = first <= prior[0]
         flag = pd.Series(np.where(eligible, hit.astype(int), -1), index=basis.index).replace(-1, pd.NA).astype("Int64")
         out[col] = code.map(flag).astype("Int64")
-        # 盤中用：前 N 個交易日（不含今天）的最高價位。Excel 即時價 >= 這個數字 就是盤中創新高（打平也算）
-        thr_col = f"前{n}日最高{'收盤' if NEWHIGH_PRICE_BASIS == '收' else '價'}"
-        thr = basis_filled[prior].max(axis=1).where(eligible)
+        # 盤中用：「到最新價量日為止（含最新日）」最近 N 個交易日的最高價位。
+        # 明天盤中的「前 N 個交易日」就是這一段，Excel 即時價 >= 這個數字 就是盤中創新高（打平也算）。
+        # 注意：和上面盤後旗標用的區間不同，盤後旗標是拿最新日去比「不含最新日」的前 N 日。
+        thr_col = f"近{n}日最高{'收盤' if NEWHIGH_PRICE_BASIS == '收' else '價'}"
+        thr = basis_filled[cal[-n:]].max(axis=1).where(first <= cal[-n])
         out[thr_col] = code.map(thr)
         print(f"{col}（用{'收盤價' if NEWHIGH_PRICE_BASIS == '收' else '最高價'}，前 {n} 個交易日）：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int(flag.isna().sum())} 檔歷史不夠（留空白）", flush=True)
     print(f"價量：用到 {cal[0]} ~ {last}，共 {len(cal)} 個交易日；收盤價 {int(out['收盤價'].notna().sum())} 檔、5日均量 {int(out['5日均量'].notna().sum()) if '5日均量' in out else 0} 檔有數字", flush=True)
