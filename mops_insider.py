@@ -100,9 +100,11 @@ def summarize(rows):
         return len(KEYS)
     seen, uniq = set(), []
     for r in sorted(rows, key=rank):          # sorted 是穩定排序，同等級維持原本順序
-        if r["name"] in seen:
+        # 「利用他人名義持有者」是同一個人另一筆獨立持股，不能和他自己的本人列算成重複
+        key = (r["name"], "利用他人名義" in r["ident"])
+        if key in seen:
             continue
-        seen.add(r["name"])
+        seen.add(key)
         uniq.append(r)
     # 3) 彙總（股 → 張）
     net = lambda rs: sum(r["buy"] - r["sell"] for r in rs) / 1000
