@@ -46,6 +46,18 @@ RENAME = {
     "conversion_value": "轉換價值",
     "the_degree_of_price_inside_and_outside": "價內外程度",
     "premium_rate": "溢(折)價率",
+    "latest_sale_date": "最新賣回日",
+    "latest_sale_price": "最新賣回價",
+    "period": "期間",
+    "sell_back_yield": "賣回收益率",
+    "ten_percent_interest_tax_deduction": "扣10%利息所得稅",
+    "stop_conversion_date": "停止轉換起日",
+    "stop_converting_until_date": "停止轉換迄日",
+    "mandatory_redemption_date": "強制贖回日",
+    "reset_conversion_price": "重設轉換價(反稀釋)",
+    "reset_conversion_day": "重設轉換日",
+    "reset_price": "重設價格",
+    "create_date": "統一資料時間",
 }
 
 
