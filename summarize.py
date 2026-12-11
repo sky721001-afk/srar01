@@ -17,6 +17,8 @@ VOL_AVG_WINDOWS = [5, 10]      # 均量（單位：張）
 INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合計」。Excel 算法：N 日均線 =（合計 ＋ 即時價）÷ N
 PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱: 交易日數（1 年 = 240 個交易日）
 NEWHIGH_PRICE_BASIS = "收"     # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
+INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
+INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
 PRICE_COVER = 0.9              # 價量某一天，上市、上櫃都要有近期最多檔數的 90%，才當成完整的一天
 MIN_COVER = 0.8         # 最新一天至少要有「近期最多檔數」的 80% 股票有資料，才當成完整的一天
@@ -115,6 +117,20 @@ def add_price_columns(out):
             print(f"核對 {c} {r['名稱']}（{last}）：收盤 {r['收盤價']}、量 {r['成交量張']} 張、5日均量 {r['5日均量']}、10日均量 {r['10日均量']}、20MA {ma20:.2f}、前19日合計 {r['前19日收盤合計']}", flush=True)
 
 
+def add_industry_columns(out):
+    """主產業（富邦列在最前面的）、所屬產業（前 INDUSTRY_TOP 個，用「｜」串起來）、產業數。沒有資料的留空白。"""
+    if not os.path.exists(INDUSTRY_FILE):
+        print("找不到 data/industry.csv，這次不加產業欄位", flush=True)
+        return
+    ind = pd.read_csv(INDUSTRY_FILE, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號").set_index("代號")
+    ind["所屬產業"] = ind["所屬產業"].fillna("")
+    top = ind["所屬產業"].map(lambda x: "｜".join(x.split("｜")[:INDUSTRY_TOP]) if x else "")
+    out["主產業"] = out["代號"].map(ind["主產業"]).fillna("")
+    out["所屬產業"] = out["代號"].map(top).fillna("")
+    out["產業數"] = out["代號"].map(ind["產業數"]).astype("Int64")
+    print(f"產業：{int((out['主產業'] != '').sum())} 檔有產業、{int((out['主產業'] == '').sum())} 檔沒有（留空白）；所屬產業只放前 {INDUSTRY_TOP} 個", flush=True)
+
+
 def main():
     df = pd.read_csv(SRC, dtype={"代號": str}, encoding="utf-8-sig")
     date_cols = sorted(c for c in df.columns if c not in ("代號", "名稱"))
@@ -179,6 +195,11 @@ def main():
         add_price_columns(out)
     except Exception as e:                       # 價量算不出來也要讓主力彙總照常輸出
         print(f"價量欄位這次沒算出來：{type(e).__name__}: {e}", flush=True)
+
+    try:
+        add_industry_columns(out)
+    except Exception as e:                       # 產業算不出來也不影響其他欄位
+        print(f"產業欄位這次沒加進去：{type(e).__name__}: {e}", flush=True)
 
     out.sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(out)} 檔，資料日 {latest}，視窗 {WINDOWS} 日", flush=True)
