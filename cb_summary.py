@@ -35,9 +35,14 @@ def main():
     if cbp is None or stk is None:
         raise SystemExit("缺 cb_price 或 price 檔，這次不產生 CB 彙總")
 
+    EN = {"最新賣回日": "latest_sale_date", "最新賣回價": "latest_sale_price", "強制贖回日": "mandatory_redemption_date"}   # 統一接口的英文欄位名（舊清單還沒改成中文時用）
+
     def col(name):
-        """欄位不存在（例如統一接口的賣回日欄位還是英文名）就回傳空值，不讓整支程式掛掉。"""
-        return base[name] if name in base.columns else pd.Series([None] * len(base), index=base.index, dtype="object")
+        """先找中文欄位，找不到再找英文名，都沒有就回傳空值，不讓整支程式掛掉。"""
+        for k in (name, EN.get(name)):
+            if k and k in base.columns:
+                return base[k]
+        return pd.Series([None] * len(base), index=base.index, dtype="object")
 
     b = pd.DataFrame({
         "債券代號": base["債券代號"].str.strip(),
