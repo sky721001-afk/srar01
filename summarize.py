@@ -75,6 +75,13 @@ def add_price_columns(out):
     filled = close.ffill(axis=1)                   # 沒成交的日子，收盤價沿用前一個收盤價（和看盤軟體一樣）
     out["收盤價"] = code.map(filled[last])
     out["漲停價"], out["跌停價"] = limit_prices(out["收盤價"])   # 盤中 Excel 拿成交價跟它比，就知道有沒有鎖漲停
+    if len(cal) >= 2:          # 盤後用：今天是否收在漲停（今天的漲停價 = 前一個交易日收盤 +10%；沒有前一天的，例如今天才上市，留空白）
+        prev_close = code.map(filled[cal[-2]])
+        up_today, _ = limit_prices(prev_close)
+        last_close = pd.to_numeric(code.map(close[last]), errors="coerce")
+        hit_up = (last_close.round(2) >= up_today - 1e-9) & last_close.notna() & up_today.notna()
+        out["今日漲停"] = pd.Series(np.where(up_today.isna(), np.nan, hit_up.astype(float)), index=out.index).astype("Int64")
+        print(f"今日漲停（{last} 收盤 >= 用前一日收盤算的漲停價）：{int((out['今日漲停'] == 1).sum())} 檔", flush=True)
     out["成交量張"] = code.map(np.floor(vol[last].fillna(0) / 1000 + 1e-9)).astype("Int64")   # 無條件捨去，和看盤軟體一致
     for n in VOL_AVG_WINDOWS:
         col = f"{n}日均量"
