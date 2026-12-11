@@ -1,1 +1,88 @@
+"""CB 每檔彙總：一檔 CB 一列，輸出 data/cb_summary.csv。
+資料來源：data/cb_base.csv（統一清單）＋ data/cb_price_YYYY.csv（CB 每日行情）＋ data/price_YYYY.csv（股票收盤）。
+溢價率用「同一天」的 CB 收盤與股票收盤算，不會有盤後 CB 價配盤中股價的誤差。
+  轉換價值 = 股價 ÷ 轉換價 × 100
+  溢價率(%) = CB收盤 ÷ 轉換價值 − 1
+  價內外(%) = 股價 ÷ 轉換價 − 1      （正＝價內，負＝價外）
+  閉鎖期剩餘天數 = 發行日 + 3 個月 − 今天（≤0 顯示 0，代表已過）
+  到期剩餘天數 = 到期日 − 今天
+"""
+import glob, os, re
+from datetime import datetime, timedelta, timezone
+import numpy as np
+import pandas as pd
 
+OUT = "data/cb_summary.csv"
+
+
+def read_years(prefix, **kw):
+    paths = sorted(p for p in glob.glob(f"data/{prefix}_*.csv")
+                   if re.fullmatch(prefix + r"_\d{4}\.csv", os.path.basename(p)))
+    if not paths:
+        return None
+    return pd.concat([pd.read_csv(p, encoding="utf-8-sig", **kw) for p in paths], ignore_index=True)
+
+
+def num(s):
+    return pd.to_numeric(s.astype(str).str.replace(",", "").str.strip().replace({"-": None, "nan": None, "": None}), errors="coerce")
+
+
+def main():
+    today = pd.Timestamp((datetime.now(timezone.utc) + timedelta(hours=8)).date())
+    base = pd.read_csv("data/cb_base.csv", dtype=str, encoding="utf-8-sig")
+    cbp = read_years("cb_price", dtype={"債券代號": str})
+    stk = read_years("price", dtype={"代號": str})
+    if cbp is None or stk is None:
+        raise SystemExit("缺 cb_price 或 price 檔，這次不產生 CB 彙總")
+
+    b = pd.DataFrame({
+        "債券代號": base["債券代號"].str.strip(),
+        "債券名稱": base["標的債券"],
+        "股票代號": base["轉換標的代碼"].str.strip(),
+        "發行日": pd.to_datetime(base["發行日期"], errors="coerce"),
+        "到期日": pd.to_datetime(base["到期日"], errors="coerce"),
+        "轉換價": num(base["轉換價格"]),
+        "餘額張數": num(base["流通餘額(張數)"]),
+        "餘額比例": num(base["餘額比例"]),
+        "最新賣回日": pd.to_datetime(base["最新賣回日"], errors="coerce"),
+        "最新賣回價": num(base["最新賣回價"]),
+        "強制贖回日": pd.to_datetime(base["強制贖回日"], errors="coerce"),
+    })
+
+    # 每檔 CB 取最新一筆行情
+    cbp["日期"] = pd.to_datetime(cbp["日期"])
+    last = cbp.sort_values("日期").groupby("債券代號").tail(1)[["債券代號", "日期", "收", "量", "漲跌幅"]]
+    last = last.rename(columns={"日期": "CB行情日", "收": "CB收盤", "量": "CB成交量", "漲跌幅": "CB漲跌幅"})
+    b = b.merge(last, on="債券代號", how="left")
+
+    # 股票收盤：同一天；沒有同一天就留空（避免日期不同步算出錯誤溢價）
+    stk["日期"] = pd.to_datetime(stk["日期"])
+    s = stk[["日期", "代號", "收"]].rename(columns={"代號": "股票代號", "收": "股價", "日期": "CB行情日"})
+    s = s.drop_duplicates(["CB行情日", "股票代號"], keep="last")
+    b = b.merge(s, on=["CB行情日", "股票代號"], how="left")
+
+    b["轉換價值"] = (b["股價"] / b["轉換價"] * 100).round(2)
+    b["溢價率"] = ((b["CB收盤"] / b["轉換價值"] - 1) * 100).round(2)
+    b["價內外"] = ((b["股價"] / b["轉換價"] - 1) * 100).round(2)
+    lock_end = b["發行日"].apply(lambda d: d + pd.DateOffset(months=3) if pd.notna(d) else pd.NaT)
+    b["閉鎖期剩餘天數"] = (lock_end - today).dt.days.clip(lower=0)
+    b["到期剩餘天數"] = (b["到期日"] - today).dt.days
+    b["賣回剩餘天數"] = (b["最新賣回日"] - today).dt.days
+
+    for c in ["發行日", "到期日", "最新賣回日", "強制贖回日", "CB行情日"]:
+        b[c] = b[c].dt.strftime("%Y/%m/%d")
+    b["CB成交量"] = b["CB成交量"].astype("Int64")
+    cols = ["債券代號", "債券名稱", "股票代號", "CB行情日", "CB收盤", "CB漲跌幅", "CB成交量",
+            "股價", "轉換價", "轉換價值", "溢價率", "價內外", "餘額張數", "餘額比例",
+            "發行日", "閉鎖期剩餘天數", "到期日", "到期剩餘天數", "最新賣回日", "賣回剩餘天數", "最新賣回價", "強制贖回日"]
+    b = b[cols].sort_values(["股票代號", "債券代號"])
+    b.to_csv(OUT, index=False, encoding="utf-8-sig")
+    print(f"已寫入 {OUT}：{len(b)} 檔 CB；有算出溢價率 {b['溢價率'].notna().sum()} 檔；"
+          f"行情日 {b['CB行情日'].dropna().max()}", flush=True)
+    miss = b[b["CB收盤"].notna() & b["股價"].isna()]
+    if len(miss):
+        print(f"⚠ {len(miss)} 檔 CB 當天找不到同日股票收盤（溢價率留空），例：{', '.join(miss['債券名稱'].head(5))}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
