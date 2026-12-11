@@ -1,0 +1,22 @@
+name: 探測MOPS連線
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -u probe_mops.py
+      - name: 把抓到的原始頁面存成附件（方便我看真實格式）
+        uses: actions/upload-artifact@v4
+        with:
+          name: mops-old-1101
+          path: probe_mops_old_1101.html
+          if-no-files-found: ignore
