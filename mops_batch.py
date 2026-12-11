@@ -1,0 +1,135 @@
+"""內部人持股異動：全市場批次抓取（一個月一輪），存成年度檔 data/insider_YYYY.csv。
+用法：
+  python mops_batch.py                 抓「上個月」全部股票（沒抓過的才抓，可續跑）
+  python mops_batch.py --ym 11510      指定民國年月
+  python mops_batch.py --limit 30      只抽 30 檔（均勻分布，含上櫃）先試跑
+  python mops_batch.py --refresh       已抓過的也重抓（補晚申報的資料）
+輸出欄位：資料年月, 代號, 統計買賣超, 私募, 設質, 董事長, 總經理, 財務主管, 原始列數, 狀態（單位：張）
+"""
+import argparse, glob, os, random, re, sys, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from mops_insider import fetch_page, parse_page, summarize
+
+COLS = ["資料年月", "代號", "統計買賣超", "私募", "設質", "董事長", "總經理", "財務主管", "原始列數", "狀態"]
+WORKERS = 3
+SAVE_EVERY = 150
+
+
+def today_tw():
+    return (datetime.now(timezone.utc) + timedelta(hours=8)).date()
+
+
+def default_ym():
+    d = today_tw()
+    y, m = (d.year - 1, 12) if d.month == 1 else (d.year, d.month - 1)
+    return f"{y - 1911}{m:02d}"
+
+
+def out_path(ym):
+    return f"data/insider_{int(ym[:-2]) + 1911}.csv"
+
+
+def stock_codes():
+    """股票代號清單：從價量檔取最近出現過的 4 碼個股（1xxx~9xxx，排除 00xx 的 ETF）。"""
+    paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
+    if not paths:
+        raise SystemExit("找不到 data/price_*.csv，沒有股票清單")
+    df = pd.read_csv(paths[-1], usecols=["代號"], dtype=str, encoding="utf-8-sig")
+    codes = sorted({c.strip() for c in df["代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip())})
+    return codes
+
+
+def load_out(ym):
+    p = out_path(ym)
+    if os.path.exists(p):
+        return pd.read_csv(p, dtype={"資料年月": str, "代號": str}, encoding="utf-8-sig")
+    return pd.DataFrame(columns=COLS)
+
+
+def save_out(ym, new_rows):
+    if not new_rows:
+        return
+    old = load_out(ym)
+    add = pd.DataFrame(new_rows, columns=COLS)
+    key = set(zip(add["資料年月"], add["代號"]))
+    old = old[[k not in key for k in zip(old["資料年月"], old["代號"])]]
+    allr = pd.concat([old, add], ignore_index=True).sort_values(["資料年月", "代號"])
+    os.makedirs("data", exist_ok=True)
+    allr.to_csv(out_path(ym), index=False, encoding="utf-8-sig")
+
+
+def work(code, ym):
+    time.sleep(random.uniform(0.3, 1.2))
+    html = fetch_page(code, int(ym[:-2]), int(ym[-2:]))
+    if html is None:
+        return code, None, "連線失敗"
+    page_ym, rows = parse_page(html)
+    if page_ym and page_ym != ym:
+        return code, None, f"頁面年月{page_ym}≠{ym}"
+    if not rows:
+        return code, dict(zip(COLS, [ym, code, 0, 0, 0, 0, 0, 0, 0, "無資料"])), ""
+    res, n_raw, _ = summarize(rows)
+    r = [ym, code] + [round(res[c], 3) for c in ["統計買賣超", "私募", "設質", "董事長", "總經理", "財務主管"]] + [n_raw, "ok"]
+    return code, dict(zip(COLS, r)), ""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ym", default="")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--refresh", action="store_true")
+    a = ap.parse_args()
+    ym = a.ym.strip() or default_ym()
+    if not re.fullmatch(r"\d{5}", ym):
+        raise SystemExit(f"資料年月格式要像 11510，收到：{ym!r}")
+    codes = stock_codes()
+    print(f"資料年月 {ym}：股票清單 {len(codes)} 檔", flush=True)
+    if a.limit and a.limit < len(codes):
+        step = len(codes) / a.limit
+        codes = [codes[int(i * step)] for i in range(a.limit)]
+        print(f"試跑：均勻抽 {len(codes)} 檔（{codes[0]} … {codes[-1]}）", flush=True)
+    if not a.refresh:
+        done = load_out(ym)
+        done = set(done.loc[done["資料年月"] == ym, "代號"])
+        todo = [c for c in codes if c not in done]
+        print(f"已抓過 {len(codes) - len(todo)} 檔，這次要抓 {len(todo)} 檔", flush=True)
+    else:
+        todo = codes
+    if not todo:
+        print("沒有需要抓的，結束", flush=True)
+        return
+    t0 = time.time()
+    buf, fails, n_ok, n_empty = [], [], 0, 0
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        futs = [ex.submit(work, c, ym) for c in todo]
+        for k, f in enumerate(as_completed(futs), 1):
+            code, row, err = f.result()
+            if row is None:
+                fails.append((code, err))
+            else:
+                buf.append(row)
+                n_ok += row["狀態"] == "ok"
+                n_empty += row["狀態"] == "無資料"
+            if len(buf) >= SAVE_EVERY:
+                save_out(ym, buf)
+                buf = []
+            if k % 100 == 0 or k == len(todo):
+                print(f"進度 {k}/{len(todo)}，已用 {time.time() - t0:.0f} 秒；成功 {n_ok}、無資料 {n_empty}、失敗 {len(fails)}", flush=True)
+    save_out(ym, buf)
+    print(f"完成：成功 {n_ok}、無資料 {n_empty}、失敗 {len(fails)}，用 {time.time() - t0:.0f} 秒 → {out_path(ym)}", flush=True)
+    if fails:
+        print("失敗的股票（重跑一次會自動補）：" + "、".join(f"{c}({e})" for c, e in fails[:30]) + (" …" if len(fails) > 30 else ""), flush=True)
+    if len(fails) > 0.3 * len(todo):
+        print("⚠ 失敗超過 30%，可能被擋或網站異常，請查看上面的訊息", flush=True)
+    d = load_out(ym)
+    t = d[d["代號"] == "1101"]
+    if len(t):
+        print("核對 1101 台泥：" + str(t.iloc[0].to_dict()), flush=True)
+
+
+if __name__ == "__main__":
+    main()
