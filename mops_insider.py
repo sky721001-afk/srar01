@@ -85,6 +85,13 @@ def parse_page(html):
     return ym, rows
 
 
+def has_role(ident, k):
+    """身份別是不是這個職稱。「副總經理」裡面含有「總經理」，不能算成總經理。"""
+    if k == "總經理":
+        return "總經理" in ident.replace("副總經理", "")
+    return k in ident
+
+
 def summarize(rows):
     # 1) 家人：姓名空白 → 前一列姓名 + ★家人（連續空白會一直疊上去，和 Excel 一樣）
     prev = ""
@@ -95,7 +102,7 @@ def summarize(rows):
     # 2) 優先順序 + 依姓名去重
     def rank(r):
         for i, k in enumerate(KEYS):
-            if k in r["ident"]:
+            if has_role(r["ident"], k):
                 return i
         return len(KEYS)
     seen, uniq = set(), []
@@ -114,7 +121,7 @@ def summarize(rows):
         "設質": sum(r["pledge"] - r["unpledge"] for r in uniq if r["pledge"] > 0) / 1000,
     }
     for k, col in (("董事長", "董事長"), ("總經理", "總經理"), ("財務部門主管", "財務主管")):
-        out[col] = net([r for r in uniq if k in r["ident"]])
+        out[col] = net([r for r in uniq if has_role(r["ident"], k)])
     return out, len(rows), len(uniq)
 
 
