@@ -15,6 +15,10 @@ on:
         description: "已抓過的也重抓（true/false）"
         required: false
         default: "false"
+      codes:
+        description: "只重抓這幾檔（逗號隔開，例如 6869,5876；留空＝照上面設定）"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -39,6 +43,7 @@ jobs:
           if [ -n "${{ github.event.inputs.ym }}" ]; then ARGS="$ARGS --ym ${{ github.event.inputs.ym }}"; fi
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ "${{ github.event.inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
+          if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
           python -u mops_batch.py $ARGS
       - name: 存回 GitHub
         if: always()
