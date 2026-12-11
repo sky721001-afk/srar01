@@ -35,6 +35,10 @@ def main():
     if cbp is None or stk is None:
         raise SystemExit("缺 cb_price 或 price 檔，這次不產生 CB 彙總")
 
+    def col(name):
+        """欄位不存在（例如統一接口的賣回日欄位還是英文名）就回傳空值，不讓整支程式掛掉。"""
+        return base[name] if name in base.columns else pd.Series([None] * len(base), index=base.index, dtype="object")
+
     b = pd.DataFrame({
         "債券代號": base["債券代號"].str.strip(),
         "債券名稱": base["標的債券"],
@@ -44,9 +48,9 @@ def main():
         "轉換價": num(base["轉換價格"]),
         "餘額張數": num(base["流通餘額(張數)"]),
         "餘額比例": num(base["餘額比例"]),
-        "最新賣回日": pd.to_datetime(base["最新賣回日"], errors="coerce"),
-        "最新賣回價": num(base["最新賣回價"]),
-        "強制贖回日": pd.to_datetime(base["強制贖回日"], errors="coerce"),
+        "最新賣回日": pd.to_datetime(col("最新賣回日"), errors="coerce"),
+        "最新賣回價": num(col("最新賣回價")),
+        "強制贖回日": pd.to_datetime(col("強制贖回日"), errors="coerce"),
     })
 
     # 每檔 CB 取最新一筆行情
