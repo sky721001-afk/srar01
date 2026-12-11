@@ -1,4 +1,4 @@
-"""每天抓取各股「主力買賣超」，記錄 (合計買超張數 - 合計賣超張數) 到 data/主力淨買超.csv
+"""每天抓取各股「主力買賣超」，記錄 (合計買超張數 - 合計賣超張數) 到 data/主力淨買超_年度.csv（一年一個檔，讀寫見 netbuy_io.py）
 來源：富邦 e-brokerdj 券商分點進出明細（近一日）
 v3：多條線同時抓、即時顯示進度、整數輸出；改用歷史資料網址，一次回補約 45 個交易日，漏掉的日子也補得回來
 """
@@ -13,13 +13,14 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-OUT_FILE = "data/主力淨買超.csv"
+from netbuy_io import load_netbuy, save_netbuy
+
 URL = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 SERIES_URL = "https://fubon-ebrokerdj.fbs.com.tw/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
-WORKERS = 8           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
+WORKERS = 5           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
 SLEEP_SEC = 0.2       # 每條線抓完一檔後的停頓
 TIMEOUT = 15          # 單次請求最久等幾秒
 
@@ -271,8 +272,9 @@ def main():
     print("各日期有資料的檔數（最早 3 天、最近 3 天）：" + "、".join(f"{d}:{counts[d]}" for d in edge), flush=True)
 
     os.makedirs("data", exist_ok=True)
-    if os.path.exists(OUT_FILE):
-        df = pd.read_csv(OUT_FILE, dtype={"代號": str}, encoding="utf-8-sig")
+    df, src = load_netbuy()
+    if df is not None:
+        print(f"讀入主力資料：{src}", flush=True)
         n_before = len(df.columns) - 2
         df = clean_columns(df)
         if len(df.columns) - 2 != n_before:
@@ -310,8 +312,10 @@ def main():
         date_cols = [c for c in date_cols if c not in sparse]
 
     df = df.sort_values("代號")
-    df.to_csv(OUT_FILE, index=False, encoding="utf-8-sig")
-    print(f"已寫入 {OUT_FILE}，共 {len(date_cols)} 個日期欄", flush=True)
+    info = save_netbuy(df)
+    for y, (path, n_dates, n_rows) in info.items():
+        print(f"已寫入 {path}：{n_dates} 個日期欄、{n_rows} 檔", flush=True)
+    print(f"主力資料合計 {len(date_cols)} 個日期欄", flush=True)
 
 
 if __name__ == "__main__":
