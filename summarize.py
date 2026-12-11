@@ -19,6 +19,7 @@ INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合
 PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱: 交易日數（1 年 = 240 個交易日）
 PRICE_NEWLOW_WINDOWS = [100, 240]   # 盤中創新低用：近 100 日、近 240 日（1 年）最低收盤
 NEWHIGH_PRICE_BASIS = "收"    # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
+RETURN_WINDOWS = [5, 10, 20]   # 近 N 個交易日漲幅（小數，0.3 = 30%）；5 日 = 一週
 INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
 INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
@@ -105,6 +106,14 @@ def add_price_columns(out):
         if ma is not None:
             out[f"{n}MA"] = code.map(ma.round(2))
             out[f"{n}日乖離率"] = code.map(((filled[last] - ma) / ma).round(4))
+    for n in RETURN_WINDOWS:    # 近 N 日漲幅 = 最新收盤 ÷ N 個交易日前收盤 - 1；N 個交易日前還沒上市的新股留空白
+        col = f"{n}日漲幅"
+        if len(cal) <= n:
+            out[col] = pd.NA
+            continue
+        base_day = cal[-1 - n]
+        ret = (filled[last] / filled[base_day] - 1).where(first <= base_day).round(4)
+        out[col] = code.map(ret)
     # 新股提示：首次出現日 = 價量資料裡第一次看到這檔的日期；已交易天數 = 到最新價量日為止，有幾個交易日在價量檔裡有這檔。
     # 價量資料起點（cal[0]）當天就有的股票，無法判斷是不是新股，首次出現日留空白，已交易天數照算。
     seen = px.groupby("代號")["日期"].nunique()
