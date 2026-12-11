@@ -88,6 +88,7 @@ def main():
     ap.add_argument("--ym", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--max-minutes", type=float, default=300, help="超過這個分鐘數就存檔收工（工作流程上限 330 分鐘）")
     a = ap.parse_args()
     ym = a.ym.strip() or default_ym()
     if not re.fullmatch(r"\d{5}", ym):
@@ -112,6 +113,10 @@ def main():
     buf, fails, n_ok, n_empty = [], [], 0, 0
     queue, blocks, k, aborted = deque(todo), 0, 0, False
     while queue:
+        if time.time() - t0 > a.max_minutes * 60:
+            print(f"⏱ 已跑滿 {a.max_minutes:.0f} 分鐘，先存檔收工；還剩 {len(queue)} 檔，再跑一次會接著抓", flush=True)
+            aborted = True
+            break
         code = queue.popleft()
         code, row, err = work(code, ym)
         if err == "BLOCKED":
@@ -121,6 +126,8 @@ def main():
                 aborted = True
                 break
             wait = COOLDOWNS[blocks]
+            if time.time() - t0 + wait > a.max_minutes * 60:
+                wait = max(0, a.max_minutes * 60 - (time.time() - t0))
             blocks += 1
             save_out(ym, buf)
             buf = []
