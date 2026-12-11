@@ -16,7 +16,8 @@ NEWHIGH_WINDOWS = [20]   # 籌碼創幾日新高。之後想加半年（約 120 
 VOL_AVG_WINDOWS = [5, 10]      # 均量（單位：張）
 INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合計」。Excel 算法：N 日均線 =（合計 ＋ 即時價）÷ N
 PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱: 交易日數（1 年 = 240 個交易日）
-NEWHIGH_PRICE_BASIS = "收"     # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
+PRICE_NEWLOW_WINDOWS = [100, 240]   # 盤中創新低用：近 100 日、近 240 日（1 年）最低收盤
+NEWHIGH_PRICE_BASIS = "收"    # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
 INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
 INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
@@ -124,6 +125,14 @@ def add_price_columns(out):
         thr = basis_filled[cal[-n:]].max(axis=1).where(first <= cal[-n])
         out[thr_col] = code.map(thr)
         print(f"{col}（用{'收盤價' if NEWHIGH_PRICE_BASIS == '收' else '最高價'}，前 {n} 個交易日）：{int((flag == 1).sum())} 檔創新高，{int((flag == 0).sum())} 檔沒有，{int(flag.isna().sum())} 檔歷史不夠（留空白）", flush=True)
+    for n in PRICE_NEWLOW_WINDOWS:     # 盤中創新低：只輸出門檻（近 N 日最低收盤，含最新日），Excel 即時價 <= 門檻 就是創新低（打平也算）
+        if len(cal) < n:
+            print(f"創新低 {n} 日需要至少 {n} 個交易日的價量，目前只有 {len(cal)} 個", flush=True)
+            continue
+        low_thr = filled[cal[-n:]].min(axis=1).where(first <= cal[-n])
+        out[f"近{n}日最低收盤"] = code.map(low_thr)
+        today_low = int(((filled[last] <= low_thr) & low_thr.notna()).sum())
+        print(f"近{n}日最低收盤（用收盤價，含最新日）：{int(low_thr.notna().sum())} 檔有門檻；最新一天收在最低的有 {today_low} 檔", flush=True)
     print(f"價量：用到 {cal[0]} ~ {last}，共 {len(cal)} 個交易日；收盤價 {int(out['收盤價'].notna().sum())} 檔、5日均量 {int(out['5日均量'].notna().sum()) if '5日均量' in out else 0} 檔有數字", flush=True)
     for c in CHECK_CODES:
         r = out[out["代號"] == c]
