@@ -8,7 +8,8 @@ import re
 import numpy as np
 import pandas as pd
 
-SRC = "data/主力淨買超.csv"
+from netbuy_io import load_netbuy
+
 CAPITAL = "data/capital.csv"   # 代號、股本億（由 capital.py 產生，沒有這個檔案就不算股本比）
 OUT = "data/netbuy_summary.csv"
 WINDOWS = [5, 10, 20, 60]   # 短、中、長線籌碼：單日 + 5／10／20／60 日
@@ -164,7 +165,10 @@ def add_industry_columns(out):
 
 
 def main():
-    df = pd.read_csv(SRC, dtype={"代號": str}, encoding="utf-8-sig")
+    df, src = load_netbuy()
+    if df is None:
+        raise SystemExit("找不到 data/主力淨買超_年度.csv（也沒有舊的 data/主力淨買超.csv）")
+    print(f"讀入主力資料：{src}", flush=True)
     date_cols = sorted(c for c in df.columns if c not in ("代號", "名稱"))
     vals = df[date_cols].apply(pd.to_numeric, errors="coerce")
     cnt = vals.notna().sum()
