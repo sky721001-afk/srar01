@@ -88,6 +88,7 @@ def main():
     ap.add_argument("--ym", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--codes", default="", help="只重抓這幾檔（逗號隔開，會覆蓋舊結果）")
     ap.add_argument("--max-minutes", type=float, default=300, help="超過這個分鐘數就存檔收工（工作流程上限 330 分鐘）")
     a = ap.parse_args()
     ym = a.ym.strip() or default_ym()
@@ -99,6 +100,10 @@ def main():
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
         print(f"試跑：均勻抽 {len(codes)} 檔（{codes[0]} … {codes[-1]}）", flush=True)
+    if a.codes.strip():
+        codes = [c.strip() for c in a.codes.split(",") if c.strip()]
+        a.refresh = True
+        print(f"只重抓指定的 {len(codes)} 檔：{','.join(codes)}", flush=True)
     if not a.refresh:
         done = load_out(ym)
         done = set(done.loc[done["資料年月"] == ym, "代號"])
