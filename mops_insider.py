@@ -30,7 +30,7 @@ def fetch_page(co, roc_year, month, tries=3):
     verify = True
     for k in range(tries):
         try:
-            r = requests.get(URL.format(co=co, y=roc_year, m=month), headers=UA, timeout=45,
+            r = requests.get(URL.format(co=co, y=roc_year, m=month), headers=UA, timeout=(15, 45),
                              verify=verify, allow_redirects=False)
             if r.status_code in (301, 302, 303, 307, 308, 403, 429, 503):
                 raise Blocked(f"HTTP {r.status_code}")
@@ -39,6 +39,8 @@ def fetch_page(co, roc_year, month, tries=3):
             print(f"  {co} 第{k+1}次：HTTP {r.status_code}，{'有' if '資料年月' in r.text else '沒有'}資料年月", flush=True)
         except Blocked:
             raise
+        except (requests.exceptions.ConnectTimeout, requests.exceptions.ConnectionError) as e:
+            raise Blocked(f"連不上：{type(e).__name__}")
         except requests.exceptions.SSLError:
             verify = False
         except Exception as e:
