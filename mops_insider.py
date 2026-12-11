@@ -22,14 +22,23 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 KEYS = ["總經理", "董事長", "財務部門主管"]       # 去重時的優先順序（和 Excel 排序後的結果一致）
 
 
+class Blocked(Exception):
+    """公開資訊觀測站回 307/403/429/503：被限流或暫時擋住，要等一陣子再試。"""
+
+
 def fetch_page(co, roc_year, month, tries=3):
     verify = True
     for k in range(tries):
         try:
-            r = requests.get(URL.format(co=co, y=roc_year, m=month), headers=UA, timeout=45, verify=verify)
+            r = requests.get(URL.format(co=co, y=roc_year, m=month), headers=UA, timeout=45,
+                             verify=verify, allow_redirects=False)
+            if r.status_code in (301, 302, 303, 307, 308, 403, 429, 503):
+                raise Blocked(f"HTTP {r.status_code}")
             if r.status_code == 200 and ("資料年月" in r.text or "查無" in r.text):
                 return r.text
             print(f"  {co} 第{k+1}次：HTTP {r.status_code}，{'有' if '資料年月' in r.text else '沒有'}資料年月", flush=True)
+        except Blocked:
+            raise
         except requests.exceptions.SSLError:
             verify = False
         except Exception as e:
