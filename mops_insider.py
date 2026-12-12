@@ -36,7 +36,8 @@ def fetch_page(co, roc_year, month, tries=3):
                 raise Blocked(f"HTTP {r.status_code}")
             if r.status_code == 200 and ("資料年月" in r.text or "查無" in r.text):
                 return r.text
-            print(f"  {co} 第{k+1}次：HTTP {r.status_code}，{'有' if '資料年月' in r.text else '沒有'}資料年月", flush=True)
+            snippet = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text)).strip()[:150]
+            print(f"  {co} 第{k+1}次：HTTP {r.status_code}，{'有' if '資料年月' in r.text else '沒有'}資料年月；長度 {len(r.text)}；開頭：{snippet}", flush=True)
         except Blocked:
             raise
         except (requests.exceptions.ConnectTimeout, requests.exceptions.ConnectionError) as e:
