@@ -30,7 +30,7 @@ def fetch_page(co, roc_year, month, tries=3):
     verify = True
     for k in range(tries):
         try:
-            r = requests.get(URL.format(co=co, y=roc_year, m=month), headers=UA, timeout=(15, 45),
+            r = requests.get(URL.format(co=co, y=roc_year, m=(str(int(month)) if k % 2 == 0 else f'{int(month):02d}')), headers=UA, timeout=(15, 45),
                              verify=verify, allow_redirects=False)
             if r.status_code in (301, 302, 303, 307, 308, 403, 429, 503):
                 raise Blocked(f"HTTP {r.status_code}")
