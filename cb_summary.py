@@ -6,6 +6,12 @@
   價內外(%) = 股價 ÷ 轉換價 − 1      （正＝價內，負＝價外）
   閉鎖期剩餘天數 = 發行日 + 3 個月 − 今天（≤0 顯示 0，代表已過）
   到期剩餘天數 = 到期日 − 今天
+策略欄位（用每檔 CB 自己的行情歷史算）：
+  已有行情天數   這檔 CB 目前有幾筆行情
+  近20日最高收盤 最近 20 筆行情的最高收盤（含最新一天）；不足 20 筆留空
+  創20日新高     最新收盤 ≥ 近20日最高收盤 → 1，否則 0；資料不足 20 筆、或這檔最新行情不是全市場最新一天 → 留空
+  近5日均量      最新一天「之前」5 筆行情的平均成交量（不含最新一天）；不足 5 筆留空
+  量比           最新成交量 ÷ 近5日均量；均量為 0 或留空時留空
 """
 import glob, os, re
 from datetime import datetime, timedelta, timezone
@@ -64,6 +70,30 @@ def main():
     last = last.rename(columns={"日期": "CB行情日", "收": "CB收盤", "量": "CB成交量", "漲跌幅": "CB漲跌幅"})
     b = b.merge(last, on="債券代號", how="left")
 
+    # 策略欄位：每檔 CB 一筆一筆往回看
+    cbp["收"] = pd.to_numeric(cbp["收"], errors="coerce")
+    cbp["量"] = pd.to_numeric(cbp["量"], errors="coerce")
+    latest_day = cbp["日期"].max()
+    rows = []
+    for code, g in cbp.dropna(subset=["收"]).drop_duplicates(["債券代號", "日期"], keep="last").sort_values("日期").groupby("債券代號"):
+        n = len(g)
+        r = {"債券代號": code, "已有行情天數": n}
+        fresh = g["日期"].iloc[-1] == latest_day          # 這檔在全市場最新一天有行情才算
+        if n >= 20:
+            hi = g["收"].iloc[-20:].max()
+            r["近20日最高收盤"] = hi
+            if fresh:
+                r["創20日新高"] = int(g["收"].iloc[-1] >= hi)
+        if n >= 6:
+            avg5 = g["量"].iloc[-6:-1].mean()
+            r["近5日均量"] = round(avg5, 1)
+            if fresh and avg5 and avg5 > 0 and pd.notna(g["量"].iloc[-1]):
+                r["量比"] = round(g["量"].iloc[-1] / avg5, 2)
+        rows.append(r)
+    b = b.merge(pd.DataFrame(rows), on="債券代號", how="left")
+    b["已有行情天數"] = b["已有行情天數"].fillna(0).astype(int)
+    b["創20日新高"] = b["創20日新高"].astype("Int64")
+
     # 股票收盤：同一天；沒有同一天就留空（避免日期不同步算出錯誤溢價）
     stk["日期"] = pd.to_datetime(stk["日期"])
     s = stk[["日期", "代號", "收"]].rename(columns={"代號": "股票代號", "收": "股價", "日期": "CB行情日"})
@@ -83,7 +113,8 @@ def main():
     b["CB成交量"] = b["CB成交量"].astype("Int64")
     cols = ["債券代號", "債券名稱", "股票代號", "CB行情日", "CB收盤", "CB漲跌幅", "CB成交量",
             "股價", "轉換價", "轉換價值", "溢價率", "價內外", "餘額張數", "餘額比例",
-            "發行日", "閉鎖期剩餘天數", "到期日", "到期剩餘天數", "最新賣回日", "賣回剩餘天數", "最新賣回價", "強制贖回日"]
+            "發行日", "閉鎖期剩餘天數", "到期日", "到期剩餘天數", "最新賣回日", "賣回剩餘天數", "最新賣回價", "強制贖回日",
+            "已有行情天數", "近20日最高收盤", "創20日新高", "近5日均量", "量比"]
     b = b[cols].sort_values(["股票代號", "債券代號"])
     b.to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(b)} 檔 CB；有算出溢價率 {b['溢價率'].notna().sum()} 檔；"
