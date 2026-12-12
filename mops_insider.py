@@ -85,11 +85,38 @@ def parse_page(html):
     return ym, rows
 
 
-def has_role(ident, k):
-    """去重排優先順序用：「副總經理」裡面含有「總經理」，但排序時不算總經理（和 Excel 一樣）。"""
-    if k == "總經理":
-        return "總經理" in ident.replace("副總經理", "")
-    return k in ident
+def dedupe(rows):
+    """去重：姓名和數字都一樣的只留一列，留哪一列依職稱順序（rows 的姓名要先補好家人）。"""
+    #    你的 VBA 是：身份別含「總經理／財務部門主管／董事長」的前面加「騰」→ 依身份別由大到小排序（注音）→ 依姓名刪除重複。
+    #    注音由大到小：總(ㄗ) > 財(ㄘ) > 董(ㄉ) > 副(ㄈ)；同樣職稱時：利用他人名義(ㄌ) > 法人代表人(ㄈ) > 本人(ㄅ)。
+    def rank(r):
+        ident = r["ident"]
+        if "副總經理" in ident:
+            role = 3                                   # 含「總經理」但注音排在董事長之後
+        elif "總經理" in ident:
+            role = 0
+        elif "財務部門主管" in ident:
+            role = 1
+        elif "董事長" in ident:
+            role = 2
+        else:
+            role = 4
+        if "利用他人名義" in ident:
+            sub = 0
+        elif "法人代表人" in ident:
+            sub = 1
+        else:
+            sub = 2
+        return (role, sub)
+    seen, uniq = set(), []
+    for r in sorted(rows, key=rank):          # sorted 是穩定排序，同等級維持原本順序
+        # 姓名和所有數字都一樣才算重複（同一人掛多個職稱，兩列一模一樣）；同名但數字不同是不同的持股，都要算
+        key = (r["name"], r["buy"], r["sell"], r["pri"], r["pledge"], r["unpledge"])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(r)
+    return uniq
 
 
 def summarize(rows):
@@ -99,20 +126,7 @@ def summarize(rows):
         if r["name"] == "":
             r["name"] = prev + "★家人"
         prev = r["name"]
-    # 2) 優先順序 + 依姓名去重
-    def rank(r):
-        for i, k in enumerate(KEYS):
-            if has_role(r["ident"], k):
-                return i
-        return len(KEYS)
-    seen, uniq = set(), []
-    for r in sorted(rows, key=rank):          # sorted 是穩定排序，同等級維持原本順序
-        # 「利用他人名義持有者」是同一個人另一筆獨立持股，不能和他自己的本人列算成重複
-        key = (r["name"], "利用他人名義" in r["ident"])
-        if key in seen:
-            continue
-        seen.add(key)
-        uniq.append(r)
+    uniq = dedupe(rows)
     # 3) 彙總（股 → 張）
     net = lambda rs: sum(r["buy"] - r["sell"] for r in rs) / 1000
     out = {
