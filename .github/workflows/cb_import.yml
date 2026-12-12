@@ -21,6 +21,9 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 匯入 CB 歷史
         run: python -u cb_import.py
+      - name: 列出還沒上傳歷史的 CB
+        if: always()
+        run: python -u cb_status.py
       - name: 存回 GitHub
         if: always()
         run: |
