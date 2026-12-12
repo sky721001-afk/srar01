@@ -154,7 +154,7 @@ def summarize(rows):
     out = {
         "統計買賣超": net(uniq),
         "私募": sum(r["pri"] for r in uniq) / 1000,
-        "設質": sum(r["pledge"] - r["unpledge"] for r in uniq if r["pledge"] > 0) / 1000,
+        "設質": sum(r["pledge"] - r["unpledge"] for r in uniq) / 1000,
     }
     for k, col in (("董事長", "董事長"), ("總經理", "總經理"), ("財務部門主管", "財務主管")):
         out[col] = net([r for r in uniq if k in r["ident"]])      # 分欄統計：副總經理仍算在總經理欄（和 Excel 一樣）
