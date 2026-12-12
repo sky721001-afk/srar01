@@ -145,6 +145,9 @@ def summarize(rows):
         if r["name"] == "":
             r["name"] = prev + "★家人"
         prev = r["name"]
+    # 2) 只算普通股：特別股（例如 中租-KY 特別股）是另一檔證券，買賣不代表普通股的內部人動向，和你 VBA 的結果一致
+    n_all = len(rows)
+    rows = [r for r in rows if "特別" not in r["kind"]]
     uniq = dedupe(rows)
     # 3) 彙總（股 → 張）
     net = lambda rs: sum(r["buy"] - r["sell"] for r in rs) / 1000
@@ -155,7 +158,7 @@ def summarize(rows):
     }
     for k, col in (("董事長", "董事長"), ("總經理", "總經理"), ("財務部門主管", "財務主管")):
         out[col] = net([r for r in uniq if k in r["ident"]])      # 分欄統計：副總經理仍算在總經理欄（和 Excel 一樣）
-    return out, len(rows), len(uniq)
+    return out, n_all, len(uniq)
 
 
 # 你 Excel（統計表，資料年月 11510）裡的數字：統計買賣超, 私募, 設質, 董事長, 總經理, 財務主管
