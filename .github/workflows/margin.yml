@@ -41,6 +41,9 @@ jobs:
             if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
           fi
           python -u margin.py $ARGS
+      - name: 更新 CB 彙總（帶入最新融資融券）
+        continue-on-error: true
+        run: python -u cb_summary.py
       - name: 存回 GitHub
         if: always()
         run: |
