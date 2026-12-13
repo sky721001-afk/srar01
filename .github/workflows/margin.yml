@@ -2,7 +2,7 @@ name: 抓取融資融券
 
 on:
   schedule:
-    # 融資融券晚上 9 點後才更新，富邦再晚一點：週一到週五 台灣時間 22:07、23:07；週二到週六 08:37（補前一天）。只抓 CB 母股約 300 檔，幾分鐘就跑完
+    # 融資融券晚上 9 點後才更新，富邦再晚一點：週一到週五 台灣時間 22:07、23:07；週二到週六 08:37（補前一天）。全部上市櫃約 2000 檔，約 10 分鐘跑完
     - cron: "7 14,15 * * 1-5"
     - cron: "37 0 * * 2-6"
   workflow_dispatch:
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   margin:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
