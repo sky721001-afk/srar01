@@ -30,11 +30,11 @@ def fetch_page(co, roc_year, month, tries=3):
     verify = True
     for k in range(tries):
         try:
-            r = requests.get(URL.format(co=co, y=roc_year, m=(f'{int(month):02d}' if k % 2 == 0 else str(int(month)))), headers=UA, timeout=(15, 45),
+            r = requests.get(URL.format(co=co, y=roc_year, m=f'{int(month):02d}'), headers=UA, timeout=(15, 45),
                              verify=verify, allow_redirects=False)
             if r.status_code in (301, 302, 303, 307, 308, 403, 429, 503):
                 raise Blocked(f"HTTP {r.status_code}")
-            if r.status_code == 200 and ("資料年月" in r.text or "查無" in r.text):
+            if r.status_code == 200 and any(w in r.text for w in ("資料年月", "查無", "不繼續公開發行", "免申報")):
                 return r.text
             snippet = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text)).strip()[:150]
             print(f"  {co} 第{k+1}次：HTTP {r.status_code}，{'有' if '資料年月' in r.text else '沒有'}資料年月；長度 {len(r.text)}；開頭：{snippet}", flush=True)
