@@ -1,6 +1,9 @@
 name: 抓取內部人持股異動
 
 on:
+  schedule:
+    # 每月 5、8、11、14、18 號台灣時間 23:37：自動重抓「上個月」全部（公司最晚 15 號申報，遇假日會順延，18 號是最後確認）
+    - cron: "37 15 5,8,11,14,18 * *"
   workflow_dispatch:
     inputs:
       ym:
@@ -40,10 +43,14 @@ jobs:
       - name: 抓內部人持股異動
         run: |
           ARGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="--refresh"
+          else
           if [ -n "${{ github.event.inputs.ym }}" ]; then ARGS="$ARGS --ym ${{ github.event.inputs.ym }}"; fi
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ "${{ github.event.inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          fi
           python -u mops_batch.py $ARGS
       - name: 存回 GitHub
         if: always()
