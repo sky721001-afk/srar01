@@ -15,6 +15,7 @@
 融資融券欄位（讀 data/margin_YYYYMM.csv，用「全市場最近 10 個交易日」算，沒有紀錄的日子當 0）：
   近10日融資增減  這檔股票最近 10 個交易日融資增減（張）加總；這檔完全沒有融資融券紀錄 → 留空
   近10日融券增減  同上，融券
+  券資比          最新一個交易日的券資比（%，已是 6.1 這種數字）；那天沒紀錄 → 留空
 """
 import glob, os, re
 from datetime import datetime, timedelta, timezone
@@ -42,10 +43,12 @@ def margin_10d(n=10):
     if not paths:
         return None, []
     m = pd.concat([pd.read_csv(p, encoding="utf-8-sig", dtype={"代號": str, "日期": str},
-                               usecols=["日期", "代號", "融資增減", "融券增減"]) for p in paths], ignore_index=True)
+                               usecols=["日期", "代號", "融資增減", "融券增減", "券資比"]) for p in paths], ignore_index=True)
     days = sorted(m["日期"].dropna().unique())[-n:]
     w = m[m["日期"].isin(days)].groupby("代號")[["融資增減", "融券增減"]].sum()
     w = w.reindex(sorted(set(m["代號"]))).fillna(0)          # 有紀錄但這 10 天都沒動 → 0
+    last = m[m["日期"] == days[-1]].drop_duplicates("代號", keep="last").set_index("代號")["券資比"]
+    w["券資比"] = last.reindex(w.index)                      # 最新一個交易日的券資比（%）；那天沒紀錄 → 空
     return w, days
 
 
@@ -128,9 +131,11 @@ def main():
     if w is None:
         b["近10日融資增減"] = pd.NA
         b["近10日融券增減"] = pd.NA
+        b["券資比"] = pd.NA
     else:
         b["近10日融資增減"] = b["股票代號"].map(w["融資增減"]).round().astype("Int64")
         b["近10日融券增減"] = b["股票代號"].map(w["融券增減"]).round().astype("Int64")
+        b["券資比"] = pd.to_numeric(b["股票代號"].map(w["券資比"]), errors="coerce").round(2)
         print(f"融資融券：用 {mdays[0]} ~ {mdays[-1]} 共 {len(mdays)} 個交易日；有數字 {b['近10日融資增減'].notna().sum()} 檔 CB", flush=True)
 
     for c in ["發行日", "到期日", "最新賣回日", "強制贖回日", "CB行情日"]:
@@ -139,7 +144,7 @@ def main():
     cols = ["債券代號", "債券名稱", "股票代號", "CB行情日", "CB收盤", "CB漲跌幅", "CB成交量",
             "股價", "轉換價", "轉換價值", "溢價率", "價內外", "餘額張數", "餘額比例",
             "發行日", "閉鎖期剩餘天數", "到期日", "到期剩餘天數", "最新賣回日", "賣回剩餘天數", "最新賣回價", "強制贖回日",
-            "已有行情天數", "近20日最高收盤", "創20日新高", "近5日均量", "量比", "近10日融資增減", "近10日融券增減"]
+            "已有行情天數", "近20日最高收盤", "創20日新高", "近5日均量", "量比", "近10日融資增減", "近10日融券增減", "券資比"]
     b = b[cols].sort_values(["股票代號", "債券代號"])
     b.to_csv(OUT, index=False, encoding="utf-8-sig")
     print(f"已寫入 {OUT}：{len(b)} 檔 CB；有算出溢價率 {b['溢價率'].notna().sum()} 檔；"
