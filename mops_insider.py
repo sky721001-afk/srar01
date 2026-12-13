@@ -8,7 +8,7 @@
 彙總規則（照你的 VBA）：
   1. 姓名是空白的列＝前一列那個人的家人，姓名補成「前一列姓名★家人」
   2. 身份別含 總經理／董事長／財務部門主管 的列排最前面，再依姓名去重（同一人只留第一列，不重複累計）
-  3. 統計買賣超 = Σ買進 − Σ賣出；私募 = Σ私募增加；設質 = Σ(設定質權 − 解除質權)，只計設定質權>0 的列；股數除以 1000 換成張
+  3. 統計買賣超 = Σ買進 − Σ賣出；私募 = Σ私募增加；設質 = Σ(設定質權 − 解除質權)，每列都算（只有解質的列也算）；股數除以 1000 換成張
   4. 董事長／總經理／財務主管 = 去重後身份別含該職稱的列，各自 Σ(買進 − 賣出)
 """
 import random, re, sys, time
@@ -30,7 +30,7 @@ def fetch_page(co, roc_year, month, tries=3):
     verify = True
     for k in range(tries):
         try:
-            r = requests.get(URL.format(co=co, y=roc_year, m=(str(int(month)) if k % 2 == 0 else f'{int(month):02d}')), headers=UA, timeout=(15, 45),
+            r = requests.get(URL.format(co=co, y=roc_year, m=(f'{int(month):02d}' if k % 2 == 0 else str(int(month)))), headers=UA, timeout=(15, 45),
                              verify=verify, allow_redirects=False)
             if r.status_code in (301, 302, 303, 307, 308, 403, 429, 503):
                 raise Blocked(f"HTTP {r.status_code}")
