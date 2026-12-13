@@ -1,0 +1,45 @@
+name: 抓取公司互動（集團關係）
+
+on:
+  # 先只開手動測試；確認資料沒問題後，再加每月排程
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "只抽幾檔試跑（0＝全部）"
+        required: false
+        default: "20"
+      codes:
+        description: "只抓這幾檔（逗號隔開，例如 6913,2330；留空＝照上面設定）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  relations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓公司互動
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
+          if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          python -u relations.py $ARGS
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "update relations data" && git pull --rebase && git push)
