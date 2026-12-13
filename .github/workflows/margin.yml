@@ -1,0 +1,50 @@
+name: 抓取融資融券
+
+on:
+  schedule:
+    # 融資融券晚上 9 點後才更新，富邦再晚一點：週一到週五 台灣時間 22:07、23:07；週二到週六 08:37（補前一天）。只抓 CB 母股約 300 檔，幾分鐘就跑完
+    - cron: "7 14,15 * * 1-5"
+    - cron: "37 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "只抽幾檔試跑（0＝全部）"
+        required: false
+        default: "20"
+      codes:
+        description: "只抓這幾檔（逗號隔開，例如 6715,2330；留空＝照上面設定）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  margin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓融資融券
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
+            if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          fi
+          python -u margin.py $ARGS
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "update margin data" && git pull --rebase && git push)
