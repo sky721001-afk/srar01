@@ -36,13 +36,17 @@ def out_path(ym):
     return f"data/insider_{int(ym[:-2]) + 1911}.csv"
 
 
+# 不用抓的股票：金控股（內部人資料用不到，MOPS 對它們回應也不穩）
+EXCLUDE = {"2880", "2881", "2882", "2883", "2884", "2885", "2886", "2887", "2889", "2890", "2891", "2892"}
+
+
 def stock_codes():
     """股票代號清單：從價量檔取最近出現過的 4 碼個股（1xxx~9xxx，排除 00xx 的 ETF）。"""
     paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
     if not paths:
         raise SystemExit("找不到 data/price_*.csv，沒有股票清單")
     df = pd.read_csv(paths[-1], usecols=["代號"], dtype=str, encoding="utf-8-sig")
-    codes = sorted({c.strip() for c in df["代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip())})
+    codes = sorted({c.strip() for c in df["代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip()) and c.strip() not in EXCLUDE})
     return codes
 
 
