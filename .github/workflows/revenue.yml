@@ -49,6 +49,9 @@ jobs:
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
           fi
           python -u revenue.py $ARGS
+      - name: 算創高月數摘要
+        if: always()
+        run: python -u revenue_summary.py
       - name: 存回 GitHub
         if: always()
         run: |
