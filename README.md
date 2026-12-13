@@ -30,6 +30,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `mops_insider.py` | 公開資訊觀測站「公司高層持股異動」單檔單月抓取＋解析＋彙總（月份用兩位數，如 `05`） | — |
 | `mops_batch.py` | 批次跑內部人：全市場某月，可只補沒抓過的、可指定代號 | `insider_YYYY.csv`（每年一檔，依民國年+1911） |
 | `revenue.py` | 抓富邦月營收（每檔約 48 個月），依日曆年存檔 | `revenue_YYYY.csv` |
+| `finance.py` | 抓富邦季財報（營收、毛利、營益、稅後淨利、EPS，每檔約 85 季，單位百萬元），依日曆年存檔 | `finance_YYYY.csv` |
 | `cb_summary.py` | 每檔 CB 一列：同日股價配 CB 收盤算溢價率、價內外、閉鎖期/到期/賣回剩餘天數 | `cb_summary.csv` |
 
 ## 排程
@@ -38,8 +39,9 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 |---|---|---|---|
 | 每日主力與彙總 | `daily.yml` | 週一至五 19:23、20:07、22:23；週二至六 08:07（補漏） | scraper → price → capital → summarize → cb_summary → 存回 |
 | CB 每日行情 | `cb.yml` | 週一至五 18:07、21:07；週二至六 08:37（補漏） | cb_list → cb → 存回 |
-| 內部人持股異動 | `insider.yml` | 手動（輸入 ym、limit、refresh、codes） | mops_batch → 存回。limit 0＝全部；refresh 勾選＝覆蓋已抓過的；codes＝只重抓指定股票 |
-| 月營收 | `revenue.yml` | 手動（limit、refresh、codes） | revenue.py → 存回 |
+| 內部人持股異動 | `insider.yml` | 手動（輸入 ym、limit、refresh、codes）；自動：每月 5–18 日 23:37 重抓上個月 | mops_batch → 存回。limit 0＝全部；refresh 勾選＝覆蓋已抓過的；codes＝只重抓指定股票 |
+| 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → 存回 |
+| 季財報 | `finance.yml` | 手動（limit、refresh、codes）；自動：5/8/11 月 1–18 日與 3 月每天 12:37、20:37 | finance.py → 存回 |
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
 
