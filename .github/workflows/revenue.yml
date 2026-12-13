@@ -1,6 +1,11 @@
 name: 抓取月營收
 
 on:
+  schedule:
+    # 每月 1~11 號（台灣時間 12:07、18:37、22:37）：公司陸續公布上月營收，全部重抓
+    - cron: "7 4 1-11 * *"
+    - cron: "37 10 1-11 * *"
+    - cron: "37 14 1-11 * *"
   workflow_dispatch:
     inputs:
       limit:
@@ -36,9 +41,13 @@ jobs:
       - name: 抓月營收
         run: |
           ARGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="--refresh"
+          else
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ "${{ github.event.inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          fi
           python -u revenue.py $ARGS
       - name: 存回 GitHub
         if: always()
