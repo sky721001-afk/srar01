@@ -28,9 +28,11 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `cb_import.py` | 一次性匯入 CB 歷史行情（已完成） | `cb_price_YYYY.csv` |
 | `cb_status.py` | CB 發行／賣回等狀態輔助 | — |
 | `mops_insider.py` | 公開資訊觀測站「公司高層持股異動」單檔單月抓取＋解析＋彙總（月份用兩位數，如 `05`） | — |
-| `mops_batch.py` | 批次跑內部人：全市場某月，可只補沒抓過的、可指定代號 | `insider_YYYY.csv`（每年一檔，依民國年+1911） |
+| `mops_batch.py` | 批次跑內部人：全市場某月，可只補沒抓過的、可指定代號（排除 13 檔金控股，MOPS 查不到） | `insider_YYYY.csv`（每年一檔，依民國年+1911） |
 | `revenue.py` | 抓富邦月營收（每檔約 48 個月），依日曆年存檔 | `revenue_YYYY.csv` |
+| `revenue_summary.py` | 每檔最新月營收「創幾個月新高」（讀 revenue_YYYY.csv，不連網；月營收流程跑完自動執行） | `revenue_summary.csv`（Excel 的「營收摘要」） |
 | `finance.py` | 抓富邦季財報（營收、毛利、營益、稅後淨利、EPS，每檔約 85 季，單位百萬元），依日曆年存檔 | `finance_YYYY.csv` |
+| `margin.py` | 抓富邦融資融券（只抓 CB 母股約 310 檔，每檔近 40 個交易日，單位張），同日同股只留最新一筆、持續累計 | `margin_YYYY.csv` |
 | `cb_summary.py` | 每檔 CB 一列：同日股價配 CB 收盤算溢價率、價內外、閉鎖期/到期/賣回剩餘天數 | `cb_summary.csv` |
 
 ## 排程
@@ -40,7 +42,8 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | 每日主力與彙總 | `daily.yml` | 週一至五 19:23、20:07、22:23；週二至六 08:07（補漏） | scraper → price → capital → summarize → cb_summary → 存回 |
 | CB 每日行情 | `cb.yml` | 週一至五 18:07、21:07；週二至六 08:37（補漏） | cb_list → cb → 存回 |
 | 內部人持股異動 | `insider.yml` | 手動（輸入 ym、limit、refresh、codes）；自動：每月 5–18 日 23:37 重抓上個月 | mops_batch → 存回。limit 0＝全部；refresh 勾選＝覆蓋已抓過的；codes＝只重抓指定股票 |
-| 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → 存回 |
+| 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → revenue_summary.py → 存回 |
+| 融資融券 | `margin.yml` | 手動（limit、codes）；自動：週一至五 22:07、23:07（融資晚上 9 點後才更新），週二至六 08:37 補漏 | margin.py → 存回 |
 | 季財報 | `finance.yml` | 手動（limit、refresh、codes）；自動：5/8/11 月 1–18 日與 3 月每天 12:37、20:37 | finance.py → 存回 |
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
@@ -57,6 +60,8 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 - 去重：同一人多列依 總經理 > 董事長 > 財務部門主管 的順序保留；特別股不計。
 - 補歷史：每次跑一個月，limit 0、勾 refresh；中途被限流就用同一個月、不勾 refresh 再跑，只會補缺的。
 - Excel 端 Power Query 表 `內部人` 讀 `insider_<年>.csv`（2024 起）。
+- 金控股（2880–2887、2889–2892、5880）MOPS 回「請點選欲查詢之公司」，抓不到，已在 `mops_batch.py` 的 `EXCLUDE` 排除。2888 已併入 2887。
+- 免申報（9103、9105、9110、9136）與不繼續公開發行（8183）會記成「無資料」，不再重試。
 
 ## 資料流
 
