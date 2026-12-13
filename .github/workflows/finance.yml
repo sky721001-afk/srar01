@@ -1,0 +1,49 @@
+name: 抓取季財報
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "只抽幾檔試跑（0＝全部）"
+        required: false
+        default: "20"
+      refresh:
+        description: "全部重抓（true/false）；每季更新用 true"
+        required: false
+        default: "false"
+      codes:
+        description: "只抓這幾檔（逗號隔開，例如 2330,2317；留空＝照上面設定）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  finance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓季財報
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
+          if [ "${{ github.event.inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
+          if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          python -u finance.py $ARGS
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "update finance data" && git pull --rebase && git push)
