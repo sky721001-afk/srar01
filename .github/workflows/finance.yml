@@ -1,6 +1,12 @@
 name: 抓取季財報
 
 on:
+  schedule:
+    # 財報公布月份，每天兩次（台灣時間 12:37、20:37）全部重抓：
+    #   5、8、11 月：1~18 號（Q1/半年報/Q3 最晚 5/15、8/14、11/14）
+    #   3 月：1~31 號（年報最晚 3/31）
+    - cron: "37 4,12 1-18 5,8,11 *"
+    - cron: "37 4,12 * 3 *"
   workflow_dispatch:
     inputs:
       limit:
@@ -36,9 +42,13 @@ jobs:
       - name: 抓季財報
         run: |
           ARGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="--refresh"
+          else
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ "${{ github.event.inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          fi
           python -u finance.py $ARGS
       - name: 存回 GitHub
         if: always()
