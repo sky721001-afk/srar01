@@ -38,9 +38,6 @@ jobs:
       - name: CB 每檔彙總
         run: python -u cb_summary.py
         continue-on-error: true   # 彙總出錯也不要影響主力資料存檔
-      - name: 算新高新低家數
-        run: python -u breadth.py
-        continue-on-error: true   # 算不出來也不要影響主力資料存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
