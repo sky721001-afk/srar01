@@ -27,6 +27,7 @@ STALE_DAYS = 5               # CB 清單超過幾天沒更新就在 log 提醒�
 MAX_FAIL_RATIO = 0.3          # 失敗超過 30% 就不寫檔（多半是網站出問題，不要用殘缺的資料）
 LABELS = {"開盤": "開", "最高價": "高", "最低價": "低", "收盤價": "收", "漲跌": "漲跌", "漲跌幅": "漲跌幅", "成交量": "量"}
 COLS = ["日期", "債券代號", "債券名稱", "開", "高", "低", "收", "漲跌", "漲跌幅", "量"]
+SAMPLE = []                   # 第一個抓不到的頁面開頭（診斷用：看是被擋、維護頁、還是改版）
 CHECK_CODES = ["11011"]       # 核對用：log 會印出這幾檔的數字
 
 
@@ -73,6 +74,9 @@ def fetch(code, today):
                     time.sleep(SLEEP_SEC)
                     return code, row, None
                 last_err = "頁面沒有最近交易日或收盤價"
+                if not SAMPLE:
+                    txt = BeautifulSoup(r.content.decode("cp950", errors="ignore"), "html.parser").get_text(" ", strip=True)
+                    SAMPLE.append(f"{code} 狀態 {r.status_code}、長度 {len(r.content)}、開頭：{txt[:200]!r}")
             else:
                 last_err = f"HTTP {r.status_code}"
         except Exception as e:
@@ -140,6 +144,8 @@ def main():
     for reason, k in Counter(fails.values()).most_common():
         eg = [c for c, r in fails.items() if r == reason][:5]
         print(f"失敗原因：{reason} × {k} 檔（例：{eg}）", flush=True)
+    if SAMPLE:
+        print("診斷：第一個失敗頁面 → " + SAMPLE[0], flush=True)
     if len(fails) > len(codes) * MAX_FAIL_RATIO or not rows:
         raise SystemExit("失敗太多，這次不寫檔（避免用殘缺資料）")
     dates = Counter(r["日期"] for r in rows)
