@@ -7,7 +7,7 @@
 輸出：
   data/relations.csv（明細，一家一列）：代號, 名稱, 關係, 對象代號, 對象名稱, 類型
   data/relations_summary.csv（摘要，一檔一列，給 Excel 查表）：代號, 被投資, 家數
-    被投資 例：「2395 研華」、「8069 元太、8070 長華*」；超過 2 家只列前 2 家再寫「等 N 家」
+    被投資 例：「2395 研華」、「8069 元太、8070 長華*」；超過 3 家只列前 3 家再寫「等 N 家」
 試跑時檔名加 _test（relations_test.csv、relations_summary_test.csv）
   關係：只留「被投資」（網頁上其他格：供應商、競爭者、客戶、轉投資、策略聯盟都不要）
   類型：台股（有 4 碼代號）／外股（有代號但是國外，例如 8159.HK）／無代號（只有名稱，例如 DIC Group）
@@ -72,7 +72,7 @@ def parse_page(html, code):
     return rows, "ok"
 
 
-def summarize(df, show=2):
+def summarize(df, show=3):
     """明細 → 一檔一列。對象有代號就寫「代號 名稱」，沒代號只寫名稱。"""
     out = []
     for code, g in df.groupby("代號", sort=True):
