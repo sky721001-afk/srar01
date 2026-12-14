@@ -6,7 +6,7 @@ on:
       test:
         description: "試跑（只輸出 breadth_test.csv，不動正式檔）：填 yes；正式跑留空"
         required: false
-        default: "yes"
+        default: "no"
 
 permissions:
   contents: write
