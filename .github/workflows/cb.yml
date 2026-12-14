@@ -1,6 +1,10 @@
 name: 抓取CB每日行情
 on:
-  workflow_dispatch:       # 先手動跑，確認沒問題再加排程
+  schedule:
+    - cron: "7 10 * * 1-5"    # 台灣 18:07（收盤後；統一 17:00 更新）
+    - cron: "7 13 * * 1-5"    # 台灣 21:07（備援，同一天重跑只會覆蓋）
+    - cron: "37 0 * * 2-6"    # 台灣隔天 08:37（開盤前再補一次；MoneyDJ 只有最近一天，漏跑就補不回來）
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -19,6 +23,9 @@ jobs:
       - run: python -u cb_list.py
         continue-on-error: true      # 清單抓不到就沿用舊的 cb_base.csv，不要影響每日行情
       - run: python -u cb.py
+      - name: CB 每檔彙總
+        run: python -u cb_summary.py
+        continue-on-error: true      # 彙總出錯也不要影響 CB 行情存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
