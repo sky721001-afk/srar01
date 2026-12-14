@@ -19,8 +19,8 @@ INTRADAY_MA_WINDOWS = [20]     # 盤中均線用：輸出「前 N-1 日收盤合
 PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱: 交易日數（1 年 = 240 個交易日）
 PRICE_NEWLOW_WINDOWS = [100, 240]   # 盤中創新低用：近 100 日、近 240 日（1 年）最低收盤
 NEWHIGH_PRICE_BASIS = "收"    # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
-RETURN_WINDOWS = [5, 10, 20]   # 近 N 個交易日漲幅（小數，0.3 = 30%）；5 日 = 一週
-RS_WINDOWS = [3, 10, 20]   # 相對強度（N日強於大盤）要算哪些週期；Excel 想用哪個週期的門檻，這裡就要有。想加週期就在這裡加數字，例如 [3, 5, 10, 20, 60]
+RETURN_WINDOWS = [5, 10, 20, 60]   # 近 N 個交易日漲幅（小數，0.3 = 30%）；5 日 = 一週
+RS_WINDOWS = [3, 10, 20, 60]   # 相對強度（N日強於大盤）要算哪些週期；Excel 想用哪個週期的門檻，這裡就要有。想加週期就在這裡加數字，例如 [3, 5, 10, 20, 60]
 INDEX_FILE = "data/index.csv"          # 大盤指數（index_price.py 產生）：日期、加權指數、櫃買指數
 INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
 INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
