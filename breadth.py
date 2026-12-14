@@ -5,7 +5,8 @@
   新低 = 當天收盤 <= 前 N 個交易日（不含當天）每一天的收盤（打平也算）
   N = 100（創100日）、240（創1年）；當天沒成交不算；歷史不到 N 天的（新股）不算；沒成交的日子沿用前一個收盤價
 每次都用全部歷史重算（很快），所以不用擔心接不接得起來；之後資料補抓、修正也會自動跟著更新。
-輸出欄位：日期、創100日新高、創100日新低、創1年新高、創1年新低、有交易家數
+輸出欄位：日期、創100日新高、創100日新低、創1年新高、創1年新低、有交易家數（全市場）；
+  上市／上櫃各自的創100日新高、新低、有交易家數；全市場／上市／上櫃的淨值（新高 − 新低）和淨值 5 日平均
 """
 import glob
 import os
@@ -57,16 +58,29 @@ def main():
     close = px.pivot(index="日期", columns="代號", values="收").reindex(cal)      # 列 = 日期、欄 = 股票
     filled = close.ffill(axis=0)
     out = pd.DataFrame(index=close.index)
+    mk = px.groupby("代號")["市場"].last().reindex(close.columns)       # 每檔股票屬於上市或上櫃
+    cols = {m: list(mk.index[mk == m]) for m in ("上市", "上櫃")}
     for name, n in WINDOWS.items():
         prior_max = filled.shift(1).rolling(n, min_periods=n).max()      # 前 n 個交易日（不含當天）的最高收盤；不到 n 天或新股 = NaN
         prior_min = filled.shift(1).rolling(n, min_periods=n).min()
         has = close.notna() & prior_max.notna()
-        hi = ((close >= prior_max) & has).sum(axis=1)
-        lo = ((close <= prior_min) & has).sum(axis=1)
+        hi_df = (close >= prior_max) & has
+        lo_df = (close <= prior_min) & has
         enough = prior_max.notna().any(axis=1)                            # 歷史還不到 n 天的日子留空白
-        out[f"創{name}新高"] = hi.where(enough).astype("Int64")
-        out[f"創{name}新低"] = lo.where(enough).astype("Int64")
-    out["有交易家數"] = close.notna().sum(axis=1).astype("Int64")
+        out[f"創{name}新高"] = hi_df.sum(axis=1).where(enough).astype("Int64")
+        out[f"創{name}新低"] = lo_df.sum(axis=1).where(enough).astype("Int64")
+        if n == 100:                                                      # 分市場、淨值（新高 - 新低）、淨值 5 日平均：只做 100 日
+            out["有交易家數"] = close.notna().sum(axis=1).astype("Int64")
+            for m, cs in cols.items():
+                out[f"{m}創100日新高"] = hi_df[cs].sum(axis=1).where(enough).astype("Int64")
+                out[f"{m}創100日新低"] = lo_df[cs].sum(axis=1).where(enough).astype("Int64")
+                out[f"{m}有交易家數"] = close[cs].notna().sum(axis=1).astype("Int64")
+            for label, hi_c, lo_c in (("全市場", "創100日新高", "創100日新低"), ("上市", "上市創100日新高", "上市創100日新低"), ("上櫃", "上櫃創100日新高", "上櫃創100日新低")):
+                net = out[hi_c].astype("Float64") - out[lo_c].astype("Float64")
+                out[f"{label}淨值"] = net.astype("Int64")
+                out[f"{label}淨值5日均"] = net.astype("float64").rolling(5, min_periods=5).mean().round(1)
+    if "有交易家數" not in out:
+        out["有交易家數"] = close.notna().sum(axis=1).astype("Int64")
     out = out.reset_index().rename(columns={"index": "日期"})
     out = out.rename(columns={out.columns[0]: "日期"})
     path = OUT.replace(".csv", "_test.csv") if TEST else OUT
