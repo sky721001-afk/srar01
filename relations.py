@@ -4,7 +4,11 @@
   python relations.py                  抓全部股票 → data/relations.csv（整份重寫）
   python relations.py --limit 20       只抽 20 檔試跑 → data/relations_test.csv
   python relations.py --codes 6913,2330  只抓這幾檔 → data/relations_test.csv
-輸出欄位：代號, 名稱, 關係, 對象代號, 對象名稱, 類型
+輸出：
+  data/relations.csv（明細，一家一列）：代號, 名稱, 關係, 對象代號, 對象名稱, 類型
+  data/relations_summary.csv（摘要，一檔一列，給 Excel 查表）：代號, 被投資, 家數
+    被投資 例：「2395 研華」、「8069 元太、8070 長華*」；超過 2 家只列前 2 家再寫「等 N 家」
+試跑時檔名加 _test（relations_test.csv、relations_summary_test.csv）
   關係：只留「被投資」（網頁上其他格：供應商、競爭者、客戶、轉投資、策略聯盟都不要）
   類型：台股（有 4 碼代號）／外股（有代號但是國外，例如 8159.HK）／無代號（只有名稱，例如 DIC Group）
 """
@@ -68,6 +72,16 @@ def parse_page(html, code):
     return rows, "ok"
 
 
+def summarize(df, show=2):
+    """明細 → 一檔一列。對象有代號就寫「代號 名稱」，沒代號只寫名稱。"""
+    out = []
+    for code, g in df.groupby("代號", sort=True):
+        items = [f"{r.對象代號} {r.對象名稱}".strip() for r in g.itertuples()]
+        text = "、".join(items[:show]) + (f" 等{len(items)}家" if len(items) > show else "")
+        out.append([code, text, len(items)])
+    return pd.DataFrame(out, columns=["代號", "被投資", "家數"])
+
+
 def fetch(code):
     time.sleep(random.uniform(*DELAY))
     for i in range(3):
@@ -118,8 +132,12 @@ def main():
 
     df = pd.DataFrame(rows, columns=COLS).sort_values(["代號", "關係", "對象代號", "對象名稱"]).reset_index(drop=True)
     os.makedirs("data", exist_ok=True)
-    path = "data/relations_test.csv" if test else "data/relations.csv"
+    suffix = "_test" if test else ""
+    path = f"data/relations{suffix}.csv"
     df.to_csv(path, index=False, encoding="utf-8-sig")
+    sm = summarize(df)
+    sm.to_csv(f"data/relations_summary{suffix}.csv", index=False, encoding="utf-8-sig")
+    print(f"摘要：{len(sm)} 檔有被投資對象，寫入 data/relations_summary{suffix}.csv")
     print(f"完成：成功 {ok}、無互動表 {empty}、格式異常 {len(bad)}、失敗 {len(fail)}，共 {len(df)} 筆關係，寫入 {path}，用 {time.time() - t0:.0f} 秒")
     if len(df):
         print("各關係筆數：", df["關係"].value_counts().to_dict())
@@ -129,8 +147,8 @@ def main():
     if fail:
         print("失敗代號：", ",".join(fail[:30]))
     if len(df):
-        print("--- 前 15 筆 ---")
-        print(df.head(15).to_string(index=False))
+        print("--- 摘要前 15 筆 ---")
+        print(sm.head(15).to_string(index=False))
 
 
 if __name__ == "__main__":
