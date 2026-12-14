@@ -35,6 +35,9 @@ jobs:
         continue-on-error: true   # 股本抓不到也不要影響主力資料存檔
       - run: python -u summarize.py
         continue-on-error: true   # 彙總出錯也不要影響主力資料存檔
+      - name: 每月股價彙總
+        run: python -u price_monthly.py
+        continue-on-error: true   # 月價彙總出錯也不要影響主力資料存檔
       - name: CB 每檔彙總
         run: python -u cb_summary.py
         continue-on-error: true   # 彙總出錯也不要影響主力資料存檔
