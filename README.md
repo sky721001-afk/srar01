@@ -22,7 +22,8 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `price.py` | 抓上市＋上櫃每日開高低收量 | `price_YYYY.csv`、`price_closed_days.csv`（休市日） |
 | `capital.py` | 抓股本 | `capital.csv` |
 | `industry.py` | 抓產業分類 | `industry.csv`、`industry_long.csv` |
-| `summarize.py` | 彙總每檔股票：主力 5/10/20/60 日、20MA、乖離率、新高低門檻、漲停價/跌停價、今日漲停、產業標籤 | `netbuy_summary.csv`（Excel 的「雲端彙總」） |
+| `index_price.py` | 抓大盤指數：證交所加權指數、櫃買指數，每日收盤，一年一次補齊、之後逐日累積（`index_price.yml` 可手動試跑／全部重抓） | `index.csv`（日期、加權指數、櫃買指數） |
+| `summarize.py` | 彙總每檔股票：主力 5/10/20/60 日、5/10/20/60 日漲幅、20MA、乖離率、新高低門檻、漲停價/跌停價、今日漲停、產業標籤；另算相對強度：3/10/20/60 日強於大盤（個股漲幅 − 所屬大盤同期漲幅，上市對加權、上櫃對櫃買，小數），並帶出 `上市櫃別` | `netbuy_summary.csv`（Excel 的「雲端彙總」） |
 | `cb_list.py` | 抓統一證券可轉債清單（轉換價、餘額、發行日、到期日、賣回日等） | `cb_base.csv`、`cb_list_raw.csv`（原始備份） |
 | `cb.py` | 抓 MoneyDJ 每檔 CB 當日開高低收量（只有最近一天，漏跑補不回來） | `cb_price_YYYY.csv`（每年一檔，從 2026/12/11 開始累積） |
 | `cb_import.py` | 一次性匯入 CB 歷史行情（已完成） | `cb_price_YYYY.csv` |
@@ -39,7 +40,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 
 | 流程 | 檔案 | 時間（台灣） | 內容 |
 |---|---|---|---|
-| 每日主力與彙總 | `daily.yml` | 週一至五 19:23、20:07、22:23；週二至六 08:07（補漏） | scraper → price → capital → summarize → cb_summary → 存回 |
+| 每日主力與彙總 | `daily.yml` | 週一至五 19:23、20:07、22:23；週二至六 08:07（補漏） | scraper → price → index_price → capital → summarize → cb_summary → 存回 |
 | CB 每日行情 | `cb.yml` | 週一至五 18:07、21:07；週二至六 08:37（補漏） | cb_list → cb → 存回 |
 | 內部人持股異動 | `insider.yml` | 手動（輸入 ym、limit、refresh、codes）；自動：每月 5–18 日 23:37 重抓上個月 | mops_batch → 存回。limit 0＝全部；refresh 勾選＝覆蓋已抓過的；codes＝只重抓指定股票 |
 | 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → revenue_summary.py → 存回 |
@@ -69,12 +70,18 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 富邦 ──scraper──► 主力淨買超_YYYY.csv ─┐
 證交所/櫃買 ─price─► price_YYYY.csv ───┼─summarize──► netbuy_summary.csv ──► Excel「雲端彙總」
 capital.py ──► capital.csv ────────────┤
+index_price.py ─► index.csv ───────────┤（用來算相對強度）
 industry.py ─► industry*.csv ──────────┘
 
 統一 ─cb_list─► cb_base.csv ─┐
 MoneyDJ ──cb──► cb_price_YYYY.csv ─┼─cb_summary──► cb_summary.csv ──► Excel（CB 選股）
 price_YYYY.csv（同日股價）─────────┘
 ```
+
+## Excel 端注意
+
+- Power Query 的 `雲端彙總` 查詢裡，`文字欄` 清單列出的欄位才當文字，其他欄一律轉數字。雲端新增「文字型」欄位（例如 `上市櫃別`）時，必須同步加進這份清單，否則整欄會變成錯誤、顯示空白。
+- 相對強度的門檻（3/10/20/60 日強於大盤、最低成交量、排序週期）都在 Excel「相對強度」分頁的輸入格，雲端只算數字。
 
 ## 新增功能的做法
 
