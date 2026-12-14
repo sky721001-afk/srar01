@@ -20,6 +20,8 @@ PRICE_NEWHIGH = {"創100日新高": 100, "創1年新高": 240}   # 欄位名稱:
 PRICE_NEWLOW_WINDOWS = [100, 240]   # 盤中創新低用：近 100 日、近 240 日（1 年）最低收盤
 NEWHIGH_PRICE_BASIS = "收"    # 用哪個價格判斷新高："收" = 收盤價；之後想改最高價就改成 "高"
 RETURN_WINDOWS = [5, 10, 20]   # 近 N 個交易日漲幅（小數，0.3 = 30%）；5 日 = 一週
+RS_WINDOWS = [3, 10, 20]   # 相對強度（N日強於大盤）要算哪些週期；Excel 想用哪個週期的門檻，這裡就要有。想加週期就在這裡加數字，例如 [3, 5, 10, 20, 60]
+INDEX_FILE = "data/index.csv"          # 大盤指數（index_price.py 產生）：日期、加權指數、櫃買指數
 INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
 INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
@@ -114,6 +116,28 @@ def add_price_columns(out):
         base_day = cal[-1 - n]
         ret = (filled[last] / filled[base_day] - 1).where(first <= base_day).round(4)
         out[col] = code.map(ret)
+    # 相對強度：個股近 N 日漲幅 - 所屬大盤同期漲幅（上市股對加權指數、上櫃股對櫃買指數）。小數，0.05 = 強於大盤 5 個百分點。
+    # 大盤漲幅用和個股同一組「最新價量日」「N 個交易日前」的日期去查；任一天沒有指數資料就留空白。
+    out["市場"] = code.map(px.groupby("代號")["市場"].last())
+    if os.path.exists(INDEX_FILE):
+        idx = pd.read_csv(INDEX_FILE, encoding="utf-8-sig").drop_duplicates("日期", keep="last").set_index("日期")
+        for n in RS_WINDOWS:
+            if len(cal) <= n:
+                continue
+            base_day = cal[-1 - n]
+            rets = {}
+            for mkt, ic in (("上市", "加權指數"), ("上櫃", "櫃買指數")):
+                try:
+                    rets[mkt] = float(idx.loc[last, ic]) / float(idx.loc[base_day, ic]) - 1
+                except (KeyError, ValueError, ZeroDivisionError):
+                    rets[mkt] = np.nan
+            idx_ret = out["市場"].map(rets)
+            stock_ret = code.map((filled[last] / filled[base_day] - 1).where(first <= base_day))      # N 個交易日前還沒上市的新股留空白
+            out[f"{n}日強於大盤"] = (stock_ret - idx_ret).round(4)
+            if n in (1, 3, 5, 10, 20, 60):
+                print(f"相對強度 {n} 日：加權 {rets['上市'] * 100:.2f}%、櫃買 {rets['上櫃'] * 100:.2f}%；強於大盤 {int((out[f'{n}日強於大盤'] > 0).sum())} 檔、弱於 {int((out[f'{n}日強於大盤'] < 0).sum())} 檔", flush=True)
+    else:
+        print("找不到 data/index.csv，這次不計算相對強度", flush=True)
     # 新股提示：首次出現日 = 價量資料裡第一次看到這檔的日期；已交易天數 = 到最新價量日為止，有幾個交易日在價量檔裡有這檔。
     # 價量資料起點（cal[0]）當天就有的股票，無法判斷是不是新股，首次出現日留空白，已交易天數照算。
     seen = px.groupby("代號")["日期"].nunique()
