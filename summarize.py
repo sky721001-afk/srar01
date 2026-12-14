@@ -118,7 +118,7 @@ def add_price_columns(out):
         out[col] = code.map(ret)
     # 相對強度：個股近 N 日漲幅 - 所屬大盤同期漲幅（上市股對加權指數、上櫃股對櫃買指數）。小數，0.05 = 強於大盤 5 個百分點。
     # 大盤漲幅用和個股同一組「最新價量日」「N 個交易日前」的日期去查；任一天沒有指數資料就留空白。
-    out["市場"] = code.map(px.groupby("代號")["市場"].last())
+    out["上市櫃別"] = code.map(px.groupby("代號")["市場"].last())
     if os.path.exists(INDEX_FILE):
         idx = pd.read_csv(INDEX_FILE, encoding="utf-8-sig").drop_duplicates("日期", keep="last").set_index("日期")
         for n in RS_WINDOWS:
@@ -131,7 +131,7 @@ def add_price_columns(out):
                     rets[mkt] = float(idx.loc[last, ic]) / float(idx.loc[base_day, ic]) - 1
                 except (KeyError, ValueError, ZeroDivisionError):
                     rets[mkt] = np.nan
-            idx_ret = out["市場"].map(rets)
+            idx_ret = out["上市櫃別"].map(rets)
             stock_ret = code.map((filled[last] / filled[base_day] - 1).where(first <= base_day))      # N 個交易日前還沒上市的新股留空白
             out[f"{n}日強於大盤"] = (stock_ret - idx_ret).round(4)
             if n in (1, 3, 5, 10, 20, 60):
