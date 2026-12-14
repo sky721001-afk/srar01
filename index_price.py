@@ -23,6 +23,7 @@ START = (2025, 1)
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 TWSE_URL = "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={ymd}&response=json"
 TPEX_URL = "https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date={slash}&id=&response=json"
+TPEX_OLD_URL = "https://www.tpex.org.tw/web/stock/iNdex_info/inx/inx_result.php?l=zh-tw&d={roc}&o=json"   # 舊版網址，新網址抓不到時當後備
 TEST = "--test" in sys.argv
 FULL = "--full" in sys.argv
 
@@ -68,10 +69,13 @@ def num(x):
 
 
 def roc_to_date(s):
-    m = re.fullmatch(r"\s*(\d{2,3})[/-](\d{1,2})[/-](\d{1,2})\s*", str(s))
+    m = re.fullmatch(r"\s*(\d{2,4})[/-](\d{1,2})[/-](\d{1,2})\s*", str(s))
     if not m:
         return None
-    return f"{int(m.group(1)) + 1911:04d}/{int(m.group(2)):02d}/{int(m.group(3)):02d}"
+    y = int(m.group(1))
+    if y < 1911:          # 民國年（115）轉西元；已經是西元（2026）就直接用
+        y += 1911
+    return f"{y:04d}/{int(m.group(2)):02d}/{int(m.group(3)):02d}"
 
 
 def parse_index(j):
@@ -91,6 +95,13 @@ def parse_index(j):
             v = num(row[ci])
             if d and v is not None:
                 res[d] = v
+    if not res and isinstance(j, dict) and isinstance(j.get("aaData"), list):    # 舊版櫃買格式：[日期, 開市, 最高, 最低, 收市, 漲跌]
+        for row in j["aaData"]:
+            if isinstance(row, list) and len(row) >= 5:
+                d = roc_to_date(row[0])
+                v = num(row[4])
+                if d and v is not None:
+                    res[d] = v
     return res
 
 
@@ -121,7 +132,14 @@ def main():
     for y, m in months(start, today):
         d1 = date(y, m, 1)
         a = parse_index(get_json(TWSE_URL.format(ymd=d1.strftime("%Y%m%d"))))
-        b = parse_index(get_json(TPEX_URL.format(slash=d1.strftime("%Y/%m/%d").replace("/", "%2F"))))
+        jb = get_json(TPEX_URL.format(slash=d1.strftime("%Y/%m/%d").replace("/", "%2F")))
+        b = parse_index(jb)
+        if not b:
+            print(f"  櫃買新網址沒解析出資料，回傳開頭：{str(jb)[:300]}", flush=True)
+            jb2 = get_json(TPEX_OLD_URL.format(roc=f"{y - 1911}/{m:02d}"))
+            b = parse_index(jb2)
+            if not b:
+                print(f"  櫃買舊網址也沒資料，回傳開頭：{str(jb2)[:300]}", flush=True)
         twse.update(a)
         tpex.update(b)
         print(f"{y}/{m:02d}：加權 {len(a)} 天、櫃買 {len(b)} 天", flush=True)
