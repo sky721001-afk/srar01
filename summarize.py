@@ -22,6 +22,7 @@ NEWHIGH_PRICE_BASIS = "收"    # 用哪個價格判斷新高："收" = 收盤價
 RETURN_WINDOWS = [5, 10, 20, 60]   # 近 N 個交易日漲幅（小數，0.3 = 30%）；5 日 = 一週
 RS_WINDOWS = [3, 10, 20, 60]   # 相對強度（N日強於大盤）要算哪些週期；Excel 想用哪個週期的門檻，這裡就要有。想加週期就在這裡加數字，例如 [3, 5, 10, 20, 60]
 INDEX_FILE = "data/index.csv"          # 大盤指數（index_price.py 產生）：日期、加權指數、櫃買指數
+INDEX_RET_OUT = "data/index_return.csv"   # 大盤漲幅（給 Excel 顯示用）：加權、櫃買各一列，欄位 = RS_WINDOWS 各週期，小數
 INDUSTRY_FILE = "data/industry.csv"   # 富邦所屬產業，由 industry.py 每週更新
 INDUSTRY_TOP = 3                      # 「所屬產業」欄只放前幾個（完整的在 data/industry_long.csv）
 CHECK_CODES = ["1101", "6488", "2330"]   # 核對用：log 會印出這幾檔的數字，拿去對你的看盤軟體
@@ -121,6 +122,7 @@ def add_price_columns(out):
     out["上市櫃別"] = code.map(px.groupby("代號")["市場"].last())
     if os.path.exists(INDEX_FILE):
         idx = pd.read_csv(INDEX_FILE, encoding="utf-8-sig").drop_duplicates("日期", keep="last").set_index("日期")
+        idx_table = {"加權": {"大盤": "加權", "價量日": last}, "櫃買": {"大盤": "櫃買", "價量日": last}}   # 存成 data/index_return.csv
         for n in RS_WINDOWS:
             if len(cal) <= n:
                 continue
@@ -131,11 +133,16 @@ def add_price_columns(out):
                     rets[mkt] = float(idx.loc[last, ic]) / float(idx.loc[base_day, ic]) - 1
                 except (KeyError, ValueError, ZeroDivisionError):
                     rets[mkt] = np.nan
+            idx_table["加權"][f"{n}日"] = round(rets["上市"], 4) if pd.notna(rets["上市"]) else np.nan
+            idx_table["櫃買"][f"{n}日"] = round(rets["上櫃"], 4) if pd.notna(rets["上櫃"]) else np.nan
             idx_ret = out["上市櫃別"].map(rets)
             stock_ret = code.map((filled[last] / filled[base_day] - 1).where(first <= base_day))      # N 個交易日前還沒上市的新股留空白
             out[f"{n}日強於大盤"] = (stock_ret - idx_ret).round(4)
             if n in (1, 3, 5, 10, 20, 60):
                 print(f"相對強度 {n} 日：加權 {rets['上市'] * 100:.2f}%、櫃買 {rets['上櫃'] * 100:.2f}%；強於大盤 {int((out[f'{n}日強於大盤'] > 0).sum())} 檔、弱於 {int((out[f'{n}日強於大盤'] < 0).sum())} 檔", flush=True)
+        cols_ret = ["大盤", "價量日"] + [f"{n}日" for n in RS_WINDOWS]
+        pd.DataFrame(list(idx_table.values())).reindex(columns=cols_ret).to_csv(INDEX_RET_OUT, index=False, encoding="utf-8-sig")
+        print(f"已寫入 {INDEX_RET_OUT}（大盤漲幅，價量日 {last}）", flush=True)
     else:
         print("找不到 data/index.csv，這次不計算相對強度", flush=True)
     # 新股提示：首次出現日 = 價量資料裡第一次看到這檔的日期；已交易天數 = 到最新價量日為止，有幾個交易日在價量檔裡有這檔。
