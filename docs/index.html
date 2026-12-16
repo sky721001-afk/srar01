@@ -30,7 +30,7 @@ section{background:var(--pan);border:1px solid var(--line);border-radius:10px;pa
 .chip.on{background:#3a3220;color:var(--gold)}
 .ohlc{font-size:13px;color:var(--mute);min-height:20px;font-variant-numeric:tabular-nums}
 .ohlc span{margin-right:10px}
-canvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair}
+canvas{display:block;width:100%;height:540px;touch-action:none;cursor:crosshair}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .hint i{display:inline-block;width:14px;height:4px;background:#e6b43c;vertical-align:middle;margin:0 4px 0 2px;font-style:normal}
 .msg{padding:40px 10px;text-align:center;color:var(--mute)}
@@ -52,7 +52,7 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:2.2em}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .buy h2{color:var(--up)}.sell h2{color:var(--dn)}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
-@media(max-width:600px){canvas{height:340px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th:nth-child(6),td:nth-child(6){display:none}}
+@media(max-width:600px){canvas{height:430px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th:nth-child(6),td:nth-child(6){display:none}}
 </style>
 </head>
 <body>
@@ -119,6 +119,17 @@ const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.
   $('upd').textContent=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'分點資料讀不到';
 });
 
+let zl=new Map();
+async function loadZL(c){
+  // 主力淨買超_年.csv 是寬表：代號,名稱,日期1,日期2,...；只取這一檔那一列
+  zl=new Map();const y=new Date().getFullYear();
+  for(const t of await Promise.all([y-1,y].map(yr=>get(`主力淨買超_${yr}.csv`)))){
+    if(!t)continue;const nl=t.indexOf('\n'),h=t.slice(0,nl).replace(/^\uFEFF/,'').trim().split(',');
+    const at=t.indexOf('\n'+c+',');if(at<0)continue;
+    const end=t.indexOf('\n',at+1),v=t.slice(at+1,end<0?undefined:end).trim().split(',');
+    for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
+  }
+}
 let all=[],code='',view=0,sel=[0,0],drag=null,hover=-1,brMap=new Map(),seq=0;
 let recent=['3617','6213','6865','2471','4903'];
 try{const r=JSON.parse(localStorage.getItem('chipk_recent'));if(Array.isArray(r)&&r.length)recent=r}catch(e){}
@@ -133,7 +144,7 @@ async function load(c){
   try{history.replaceState(null,'','#'+c)}catch(e){}
   await meta;
   const y=new Date().getFullYear(),nn=c.slice(0,2);
-  const texts=await Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`)));
+  const [texts]=await Promise.all([Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
   if(my!==seq)return;
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],v:+r['張']})}
@@ -192,7 +203,7 @@ function draw(){
   const pw=W-PAD.l-PAD.r,ph=H-PAD.t-PAD.b;
   const N=Math.max(60,Math.min(260,Math.floor(pw/5),all.length));
   view=Math.max(0,all.length-N);
-  const data=all.slice(view),n=data.length,vh=ph*.2,kh=ph-vh-10,bw=pw/n;
+  const data=all.slice(view),n=data.length,zh=ph*.17,vh=ph*.15,kh=ph-vh-zh-22,bw=pw/n;
   let hi=-Infinity,lo=Infinity,vm=0;
   for(const k of data){hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);vm=Math.max(vm,k.v)}
   if(hi===lo){hi+=1;lo-=1}
@@ -202,7 +213,12 @@ function draw(){
   for(let g=0;g<=4;g++){const p=lo+(hi-lo)*g/4,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(p),W-PAD.r+6,yy+4)}
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;
   if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(240,190,60,.13)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#e6b43c';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
-  const vb=PAD.t+ph-4,w=Math.max(1,bw*.7);
+  const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
+  // 主力副圖：0 軸在中間，紅買綠賣
+  const zt=vb+12,zm=Math.max(1,...data.map(k=>Math.abs(zl.get(k.d)||0))),z0=zt+zh/2;
+  ctx.strokeStyle='#2b313a';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(zt)-5.5);ctx.stroke();
+  ctx.strokeStyle='#3a414b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(z0)+.5);ctx.lineTo(W-PAD.r,Math.round(z0)+.5);ctx.stroke();
+  ctx.fillStyle='#8d96a3';ctx.fillText('主力',W-PAD.r+6,zt+10);ctx.fillText(fmt(zm),W-PAD.r+6,zt+zh-2);
   data.forEach((k,i)=>{
     const pc=all[view+i-1],col=k.c>k.o||k.c===k.o&&!(pc&&k.c<pc.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
     const cx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(cx,y(k.h));ctx.lineTo(cx,y(k.l));ctx.stroke();
@@ -210,16 +226,17 @@ function draw(){
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if(brDays.has(k.d)){ctx.fillStyle='#e6b43c';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
+    const zv=zl.get(k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?z0-hz:z0,w,hz)}
   });
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
   ma(5,'#e8ebef');ma(20,'#5ab0ff');ma(60,'#c77dff');
   ctx.fillStyle='#8d96a3';
   for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
-  if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,vb);ctx.stroke()}
+  if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,zt+zh);ctx.stroke()}
   const hi2=hover>=0?view+hover:view+Math.max(0,b),k=all[hi2],pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span>MA5</span><span style="color:#5ab0ff">MA20</span><span style="color:#c77dff">MA60</span>`;
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span>MA5</span><span style="color:#5ab0ff">MA20</span><span style="color:#c77dff">MA60</span>`;
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
