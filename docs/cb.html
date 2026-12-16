@@ -59,9 +59,10 @@ section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 .tall{max-height:calc(100vh - 230px);overflow:auto}
 @media(max-width:700px){.tall{max-height:none}}
 #t-all th{z-index:2;padding-right:4px}
-#t-all th .fb{font:inherit;font-size:11px;background:transparent;border:1px solid transparent;color:var(--mute);border-radius:4px;margin-left:2px;padding:0 3px;cursor:pointer;min-height:0;line-height:16px}
+#t-all th .fb{font:inherit;font-size:11px;background:transparent;border:1px solid transparent;color:var(--mute);opacity:.4;border-radius:4px;margin-left:2px;padding:0 3px;cursor:pointer;min-height:0;line-height:16px}
+#t-all th:hover .fb{opacity:1}
 #t-all th .fb:hover{border-color:#3a424d;color:var(--ink)}
-#t-all th .fb.on{background:var(--gold);color:#17130a}
+#t-all th .fb.on{background:var(--gold);color:#17130a;opacity:1}
 #t-all td:nth-child(2),#t-all th:nth-child(2),#t-all td:nth-child(3),#t-all th:nth-child(3),#t-all td:last-child,#t-all th:last-child{text-align:left}
 #t-all td:first-child{color:var(--mute)}
 #t-all td.inv{white-space:normal;min-width:9em;max-width:16em;font-size:13px;color:#d9b48a}
@@ -118,7 +119,7 @@ section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);
-const fmt=(v,d)=>v==null?'':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(v,d)=>{if(v==null)return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
  new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
@@ -181,6 +182,7 @@ function allCell(r,c){
     case 'stock':return `<td><b>${r.stock||''}</b></td>`;
     case 'y1':return `<td class="v1">${v?'V':''}</td>`;
     case 'left1':return `<td class="v2">${v?'V':''}</td>`;
+    case 'close':return `<td>${fmt(v,2)}</td>`;
     case 'pin':case 'prem':return `<td class="hl">${fmt(v,1)}</td>`;
     case 'vol':return `<td class="${v>0?'dn':'dim'}">${fmt(v,0)}</td>`;
     case 'mature':case 'balpct':case 'conv':case 'lock':return `<td class="dim">${c[2]==='n'?fmt(v,c[3]):(v||'')}</td>`;
@@ -268,7 +270,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
   $('c-all').textContent=d.rows.length;
   $('badges').innerHTML=`<span class="badge b-gold">創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan">量增 ${d.volup.length} 檔</span>`+
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
-    `<span class="badge b-line">今天有行情 ${d.rows.length} 檔 CB</span>`;
+    `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
   draw('new20');draw('volup');drawAll();
   const ym=v=>v?`${Math.floor(v/100)+1911}/${String(v%100).padStart(2,'0')}`:'';
   $('insm').textContent=d.insider_month?`，資料到 ${ym(d.insider_month)}`:'';
