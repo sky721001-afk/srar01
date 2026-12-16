@@ -134,12 +134,14 @@ def main():
         b = b[b["到期剩餘天數"].fillna(0) > 0] if "到期剩餘天數" in b else b
         cb = b.groupby("股票代號")["債券名稱"].apply(lambda x: "、".join(sorted(set(x)))).to_dict()
 
-    # 處置股：今天在處置期間內的
+    # 處置股：處置中（至MM/DD）或已公告即將處置（MM/DD起）
     disp = {}
     if os.path.exists("data/disposal.csv"):
         dp = pd.read_csv("data/disposal.csv", dtype={"代號": str}, encoding="utf-8-sig")
-        dp = dp[(dp["起"] <= last) & (dp["迄"] >= last)]
-        disp = dp.groupby("代號")["迄"].max().to_dict()
+        dp = dp[dp["迄"] >= last].sort_values("起")          # 處置中，或已公告、下個交易日開始
+        for c, g in dp.groupby("代號"):
+            r = g.iloc[0]
+            disp[c] = f"至{r['迄'][5:]}" if r["起"] <= last else f"{r['起'][5:]}起"
 
     # 產業標籤 + 熱度
     tag = {}
@@ -182,7 +184,14 @@ def main():
             s = k[k["代號"] == name].tail(INDEX_DAYS)
             idx.append({"name": name, "k": [[r["日期"], clean(r["開"]), clean(r["高"]), clean(r["低"]), clean(r["收"])] for _, r in s.iterrows()]})
 
-    out = {"date": last, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
+    # 每檔所屬的全部產業（網頁點熱門產業時用）
+    tagmap = {}
+    if os.path.exists("data/industry_long.csv"):
+        L = pd.read_csv("data/industry_long.csv", dtype={"代號": str}, encoding="utf-8-sig")
+        L = L[L["代號"].isin(codes)]
+        tagmap = L.groupby("代號")["產業"].apply(list).to_dict()
+
+    out = {"date": last, "tagmap": tagmap, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
            "insider_month": ins_month, "revenue_month": clean(rev["最新月份"].dropna().max()),
            "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:
