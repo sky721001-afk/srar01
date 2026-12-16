@@ -58,14 +58,20 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 .tall{max-height:calc(100vh - 230px);overflow:auto}
 @media(max-width:700px){.tall{max-height:none}}
-#t-all th{z-index:2;padding-right:4px}
+body.wide main,body.wide .wrap{max-width:none}
+#t-all th{z-index:2;padding:7px 4px 7px 5px}
+#t-all td{padding:6px 5px}
+#t-all th:nth-child(-n+2),#t-all td:nth-child(-n+2){position:sticky;left:0;background:var(--pan)}
+#t-all td:nth-child(-n+2){z-index:1}
+#t-all th:nth-child(-n+2){z-index:3;background:#191e25}
+#t-all th:nth-child(2),#t-all td:nth-child(2){left:var(--c1,60px);box-shadow:inset -1px 0 0 var(--line)}
 #t-all th .fb{font:inherit;font-size:11px;background:transparent;border:1px solid transparent;color:var(--mute);opacity:.4;border-radius:4px;margin-left:2px;padding:0 3px;cursor:pointer;min-height:0;line-height:16px}
 #t-all th:hover .fb{opacity:1}
 #t-all th .fb:hover{border-color:#3a424d;color:var(--ink)}
 #t-all th .fb.on{background:var(--gold);color:#17130a;opacity:1}
 #t-all td:nth-child(2),#t-all th:nth-child(2),#t-all td:nth-child(3),#t-all th:nth-child(3),#t-all td:last-child,#t-all th:last-child{text-align:left}
 #t-all td:first-child{color:var(--mute)}
-#t-all td.inv{white-space:normal;min-width:9em;max-width:16em;font-size:13px;color:#d9b48a}
+#t-all td.inv{white-space:normal;min-width:7em;max-width:16em;font-size:13px;color:#d9b48a}
 #t-all tr.old td{opacity:.45}
 .v1{color:#4ea7ff;font-weight:700}.v2{color:#3fd07f;font-weight:700}.wn{color:#ff8a3d}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 10px}
@@ -163,6 +169,7 @@ function tab(t){
   document.querySelectorAll('.pills button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('p-st').hidden=t!=='st';$('p-all').hidden=t!=='all';
   localStorage.setItem('cb_tab',t);
+  document.body.classList.toggle('wide',t==='all');if(t==='all')fitAll();
 }
 document.querySelector('.pills').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
 tab(localStorage.getItem('cb_tab')==='all'?'all':'st');
@@ -227,7 +234,17 @@ function drawAll(){
   const on=Object.keys(flt).filter(isOn);
   $('tools').innerHTML=(on.length?on.map(k=>`<span class="fc">${colOf(k)[1]} ${fDesc(k)}<button type="button" data-x="${k}" aria-label="取消${colOf(k)[1]}篩選">×</button></span>`).join('')+'<button type="button" class="clr" data-x="*">清除全部篩選</button>'
     :'<span class="tip">還沒有篩選。點欄位旁的 ▾ 設條件，例如價內外 −20 到 15、剩餘天數 365 以下。</span>');
+  fitAll();
 }
+// 總表塞進一個畫面：高度剛好到視窗底，橫向捲軸看得到；前兩欄（代號、股名）左右捲動時固定
+function fitAll(){
+  const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null)return;
+  const th=t.querySelector('th');if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
+  if(innerWidth<=700){w.style.maxHeight='';return;}
+  const top=w.getBoundingClientRect().top+scrollY;
+  w.style.maxHeight=Math.max(360,innerHeight-top-12)+'px';
+}
+addEventListener('resize',fitAll);
 function saveF(){Object.keys(flt).forEach(k=>{if(!isOn(k))delete flt[k]});localStorage.setItem('cb_filters',JSON.stringify(flt));}
 let popK=null;
 function openPop(k,btn){
