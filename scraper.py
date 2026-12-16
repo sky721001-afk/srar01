@@ -15,9 +15,11 @@ from bs4 import BeautifulSoup
 
 from netbuy_io import load_netbuy, save_netbuy
 
-URL = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"
+# 先抓富邦；富邦連不上或一直錯誤時，改抓康和（同一套 MoneyDJ 頁面，2026/12/16 比對過數字完全一樣，見 source_check.py）
+HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
+URL = "{host}/z/zc/zco/zco_{code}.djhtm"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-SERIES_URL = "https://fubon-ebrokerdj.fbs.com.tw/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
+SERIES_URL = "{host}/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
 WORKERS = 10           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
@@ -118,22 +120,30 @@ def get_stock_list():
 
 
 def fetch_one(code):
-    """回傳 (資料日期, 淨買超)；抓不到回傳 (None, None)。"""
+    """回傳 (資料日期, 淨買超)；抓不到回傳 (None, None)。富邦沒回應才換康和。"""
     result = (None, None)
-    for attempt in range(3):
-        try:
-            r = requests.get(URL.format(code=code), headers=HEADERS, timeout=TIMEOUT)
-            html = r.content.decode("cp950", errors="ignore")  # 網頁是 Big5 編碼
-            text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
-            buy = re.search(r"合計買超張數\s*([\d,]+)", text)
-            sell = re.search(r"合計賣超張數\s*([\d,]+)", text)
-            day = re.search(r"最後更新日[：:]\s*(\d{4}/\d{2}/\d{2})", text)
-            if buy and sell and day:
-                net = int(buy.group(1).replace(",", "")) - int(sell.group(1).replace(",", ""))
-                result = (day.group(1), net)
-            break  # 頁面有回應就不重試（沒資料的股票重試也沒用）
-        except Exception:
-            time.sleep(2 * (attempt + 1))
+    for host in HOSTS:
+        answered = False
+        for attempt in range(3):
+            try:
+                r = requests.get(URL.format(host=host, code=code), headers=HEADERS, timeout=TIMEOUT)
+                if r.status_code != 200:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                answered = True
+                html = r.content.decode("cp950", errors="ignore")  # 網頁是 Big5 編碼
+                text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+                buy = re.search(r"合計買超張數\s*([\d,]+)", text)
+                sell = re.search(r"合計賣超張數\s*([\d,]+)", text)
+                day = re.search(r"最後更新日[：:]\s*(\d{4}/\d{2}/\d{2})", text)
+                if buy and sell and day:
+                    net = int(buy.group(1).replace(",", "")) - int(sell.group(1).replace(",", ""))
+                    result = (day.group(1), net)
+                break  # 頁面有回應就不重試（沒資料的股票重試也沒用）
+            except Exception:
+                time.sleep(2 * (attempt + 1))
+        if answered:
+            break
     time.sleep(SLEEP_SEC)
     return result
 
@@ -202,26 +212,33 @@ def parse_series(text, today):
 
 def fetch_series(code):
     """先用歷史資料網址（一次拿到好幾十天）；失敗就退回抓當天網頁。
+    富邦連不上或一直回錯誤時，換康和再試一次。
     回傳 ({日期: 淨買超}, 來源, 失敗原因)，來源是 'series'、'page' 或 'none'。"""
-    headers = dict(HEADERS, Referer=URL.format(code=code))
     series, reason = None, ""
-    for attempt in range(3):
-        try:
-            r = requests.get(SERIES_URL.format(code=code), headers=headers, timeout=TIMEOUT)
-            if r.status_code == 200:
-                text = r.content.decode("utf-8", errors="ignore")
-                series = parse_series(text, today_tw())
-                if not series:
-                    reason = "解析失敗：" + text.strip()[:60].replace("\n", " ")
-            else:
-                reason = f"HTTP {r.status_code}"
-                if r.status_code in (403, 429, 500, 502, 503, 504):  # 太頻繁或對方忙碌：等一下再試
-                    time.sleep(3 * (attempt + 1))
-                    continue
+    for host in HOSTS:
+        headers = dict(HEADERS, Referer=URL.format(host=host, code=code))
+        answered = False
+        for attempt in range(3):
+            try:
+                r = requests.get(SERIES_URL.format(host=host, code=code), headers=headers, timeout=TIMEOUT)
+                if r.status_code == 200:
+                    answered = True
+                    text = r.content.decode("utf-8", errors="ignore")
+                    series = parse_series(text, today_tw())
+                    if not series:
+                        reason = "解析失敗：" + text.strip()[:60].replace("\n", " ")
+                else:
+                    reason = f"HTTP {r.status_code}"
+                    if r.status_code in (403, 429, 500, 502, 503, 504):  # 太頻繁或對方忙碌：等一下再試
+                        time.sleep(3 * (attempt + 1))
+                        continue
+                    answered = True
+                break
+            except Exception as e:
+                reason = f"例外 {type(e).__name__}"
+                time.sleep(2 * (attempt + 1))
+        if answered:
             break
-        except Exception as e:
-            reason = f"例外 {type(e).__name__}"
-            time.sleep(2 * (attempt + 1))
     time.sleep(SLEEP_SEC)
     if series:
         return series, "series", ""

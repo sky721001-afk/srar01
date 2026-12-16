@@ -53,6 +53,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
 
+- 備援來源：`scraper.py` 和 `branch.py` 先抓富邦，富邦連不上或一直回錯誤時自動改抓康和（concords.moneydj.com，同一套 MoneyDJ 頁面）。2026/12/16 用 `source_check.py`（手動跑 `source_check.yml`）比對 4 檔，兩邊數字完全一樣。
 - `branch.py` 每次存檔都會重寫 `data/branch/index.csv`（已存的日子和檔數），網頁靠它知道哪幾天有分點資料。
 - 籌碼K網頁在 `docs/index.html`（GitHub Pages 從 main 的 /docs 發佈），資料直接讀這個 repo 的 `data/`。
 - 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。`branch.yml`、`branch_backfill.yml` 例外：只寫 `data/branch/`，各用自己的排隊組（`branch-write`、`branch-backfill`），不跟其他流程排隊。

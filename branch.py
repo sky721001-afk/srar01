@@ -19,8 +19,10 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-URL_LATEST = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
-URL_DATE = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
+# 先抓富邦；富邦連不上或一直錯誤時，改抓康和（同一套 MoneyDJ 頁面，2026/12/16 比對過數字完全一樣，見 source_check.py）
+HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
+URL_LATEST = "{host}/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
+URL_DATE = "{host}/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 COLS = ["代號", "分點", "買進", "賣出"]
 WORKERS = 8           # 同時抓幾檔（可用 --workers 改）
@@ -76,7 +78,16 @@ def has_date(html, date):
 
 
 def fetch(code, date):
-    url = URL_DATE.format(code=code, d=date) if date else URL_LATEST.format(code=code)
+    """富邦抓不到（連不上或一直回錯誤）才換康和。"""
+    for host in HOSTS:
+        res = fetch_from(host, code, date)
+        if res is not None:
+            return res
+    return None
+
+
+def fetch_from(host, code, date):
+    url = URL_DATE.format(host=host, code=code, d=date) if date else URL_LATEST.format(host=host, code=code)
     time.sleep(random.uniform(*DELAY))
     for i in range(3):
         try:
