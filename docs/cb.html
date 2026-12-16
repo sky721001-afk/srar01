@@ -59,9 +59,19 @@ section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 .tall{max-height:calc(100vh - 230px);overflow:auto}
 @media(max-width:700px){.tall{max-height:none}}
 body.wide main,body.wide .wrap{max-width:none}
-#t-all{font-size:var(--fs,13.5px)}
-#t-all th{z-index:2;padding:16px 3px 5px;font-size:12px;line-height:1.25;vertical-align:bottom}
-#t-all td{padding:5px 3px}
+#t-all{font-size:var(--fs,13.5px);width:auto}
+#p-all section{width:fit-content;max-width:100%;margin-inline:auto}
+#t-all.fx{table-layout:fixed}
+#t-all.fx th,#t-all.fx td{overflow:hidden;text-overflow:ellipsis}
+#t-all th .rz{position:absolute;top:14px;bottom:0;right:0;width:7px;cursor:col-resize;touch-action:none}
+#t-all th .rz::after{content:"";position:absolute;top:2px;bottom:4px;right:1px;width:2px;border-radius:1px;background:transparent}
+#t-all th:hover .rz::after{background:#3a424d}
+#t-all th .rz:hover::after,#t-all th .rz.drag::after{background:var(--gold)}
+.tools .rst{font:inherit;font-size:12px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:1px 9px;cursor:pointer;margin-left:6px}
+.tools .rst:hover{color:var(--ink)}
+#t-all th{z-index:2;padding:16px 6px 5px;font-size:12px;line-height:1.25;vertical-align:bottom}
+#t-all td{padding:5px 6px}
+#t-all th:last-child,#t-all td.inv{padding-left:14px}
 #t-all td:first-child b,#t-all td b{font-size:inherit}
 #t-all th:nth-child(-n+2),#t-all td:nth-child(-n+2){position:sticky;left:0;background:var(--pan)}
 #t-all td:nth-child(-n+2){z-index:1}
@@ -234,27 +244,54 @@ function drawAll(){
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*dir;});
   $('n-all').textContent=`顯示 ${rows.length} / ${D.rows.length} 檔`;
-  const head='<thead><tr>'+ALL.map(c=>{const on=c[0]===k;return `<th data-k="${c[0]}" class="${on?'s'+(asc?' asc':''):''}" ${on?`aria-sort="${asc?'ascending':'descending'}"`:''}>${HL[c[0]]||c[1]}<button type="button" class="fb${isOn(c[0])?' on':''}" data-f="${c[0]}" aria-label="篩選${c[1]}">▾</button></th>`}).join('')+'</tr></thead>';
+  const head='<thead><tr>'+ALL.map(c=>{const on=c[0]===k;return `<th data-k="${c[0]}" class="${on?'s'+(asc?' asc':''):''}" ${on?`aria-sort="${asc?'ascending':'descending'}"`:''}>${HL[c[0]]||c[1]}<button type="button" class="fb${isOn(c[0])?' on':''}" data-f="${c[0]}" aria-label="篩選${c[1]}">▾</button><span class="rz" data-r="${c[0]}" title="拖拉調整欄寬，點兩下還原"></span></th>`}).join('')+'</tr></thead>';
   const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${r.code}" class="${r.qd!==D.date?'old':''}" title="${r.qd!==D.date?'這檔今天沒有行情（最新 '+(r.qd||'無')+'）':'打開 '+r.code+' '+(r.stock||'')+' 的籌碼K'}">`+ALL.map(c=>allCell(r,c)).join('')+'</tr>').join('')
     :`<tr><td colspan="${ALL.length}" class="empty" style="text-align:center">沒有符合篩選條件的 CB</td></tr>`;
   t.innerHTML=head+'<tbody>'+body+'</tbody>';
   const on=Object.keys(flt).filter(isOn);
   $('tools').innerHTML=(on.length?on.map(k=>`<span class="fc">${colOf(k)[1]} ${fDesc(k)}<button type="button" data-x="${k}" aria-label="取消${colOf(k)[1]}篩選">×</button></span>`).join('')+'<button type="button" class="clr" data-x="*">清除全部篩選</button>'
-    :'<span class="tip">還沒有篩選。點欄位旁的 ▾ 設條件，例如價內外 −20 到 15、剩餘天數 365 以下。</span>');
+    :'<span class="tip">還沒有篩選。點欄位旁的 ▾ 設條件，例如價內外 −20 到 15、剩餘天數 365 以下。拖拉欄位標題右邊的邊線可以調欄寬。</span>')
+    +(Object.keys(cw).length?'<button type="button" class="rst" data-rst="1">欄寬還原</button>':'');
   fitAll();
 }
-// 總表塞進一個畫面：高度剛好到視窗底，橫向捲軸看得到；前兩欄（代號、股名）左右捲動時固定
+// 總表塞進一個畫面：欄寬照內容（不撐滿），字太寬才縮；使用者拖過的欄寬記在這台裝置
+let cw=JSON.parse(localStorage.getItem('cb_cw')||'{}');
+function applyW(base){
+  const t=$('t-all');let cg=t.querySelector('colgroup');
+  if(!Object.keys(cw).length&&!base){if(cg)cg.remove();t.classList.remove('fx');t.style.width='';return;}
+  const ths=[...t.querySelectorAll('thead th')];
+  const ws=ths.map((th,i)=>Math.round(cw[ALL[i][0]]??(base?base[i]:th.offsetWidth)));
+  if(!cg){cg=document.createElement('colgroup');t.prepend(cg);}
+  cg.innerHTML=ws.map(w=>`<col style="width:${w}px">`).join('');
+  t.classList.add('fx');t.style.width=ws.reduce((a,b)=>a+b,0)+'px';
+  t.style.setProperty('--c1',ws[0]+'px');
+}
 function fitAll(){
   const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null)return;
-  const th=t.querySelector('th');if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
+  const cg=t.querySelector('colgroup');if(cg)cg.remove();t.classList.remove('fx');t.style.width='';
   // 字從 13.5 往下縮，最小 11.5，縮到整張表放得進畫面寬度為止；再窄才用左右捲
   let fs=13.5;t.style.setProperty('--fs',fs+'px');
   while(t.scrollWidth>w.clientWidth&&fs>11.5){fs-=0.5;t.style.setProperty('--fs',fs+'px');}
-  if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
+  const th=t.querySelector('th');if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
+  applyW();
   if(innerWidth<=700){w.style.maxHeight='';return;}
   const top=w.getBoundingClientRect().top+scrollY;
   w.style.maxHeight=Math.max(360,innerHeight-top-12)+'px';
 }
+let drag=null,noSort=0;
+$('t-all').addEventListener('pointerdown',e=>{const h=e.target.closest('.rz');if(!h)return;
+  e.preventDefault();e.stopPropagation();
+  const t=$('t-all'),ths=[...t.querySelectorAll('thead th')],i=ALL.findIndex(c=>c[0]===h.dataset.r);
+  const base=ths.map(x=>x.getBoundingClientRect().width);
+  applyW(base);
+  drag={k:h.dataset.r,x:e.clientX,w:base[i],base,h};h.classList.add('drag');h.setPointerCapture(e.pointerId);});
+$('t-all').addEventListener('pointermove',e=>{if(!drag)return;
+  cw[drag.k]=Math.max(26,Math.round(drag.w+e.clientX-drag.x));applyW(drag.base);});
+function endDrag(){if(!drag)return;drag.h.classList.remove('drag');drag=null;noSort=Date.now();
+  localStorage.setItem('cb_cw',JSON.stringify(cw));drawAll();}
+$('t-all').addEventListener('pointerup',endDrag);$('t-all').addEventListener('pointercancel',endDrag);
+$('t-all').addEventListener('dblclick',e=>{const h=e.target.closest('.rz');if(!h)return;
+  delete cw[h.dataset.r];localStorage.setItem('cb_cw',JSON.stringify(cw));drawAll();});
 addEventListener('resize',fitAll);
 function saveF(){Object.keys(flt).forEach(k=>{if(!isOn(k))delete flt[k]});localStorage.setItem('cb_filters',JSON.stringify(flt));}
 let popK=null;
@@ -282,11 +319,13 @@ $('pop').addEventListener('keydown',e=>{if(e.key==='Escape')closePop();if(e.key=
 document.addEventListener('click',e=>{if(!$('pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('.fb'))closePop();});
 $('t-all').addEventListener('click',e=>{
   const fb=e.target.closest('.fb');if(fb){e.stopPropagation();if(popK===fb.dataset.f)closePop();else openPop(fb.dataset.f,fb);return;}
+  if(e.target.closest('.rz')||Date.now()-noSort<300)return;
   const th=e.target.closest('th');if(th){const k=th.dataset.k;
     aSort=aSort.k===k?{k,asc:!aSort.asc}:{k,asc:colOf(k)[2]==='t'};localStorage.setItem('cb_asort',JSON.stringify(aSort));drawAll();return;}
   const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;});
 $('t-all').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;}});
-$('tools').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;
+$('tools').addEventListener('click',e=>{if(e.target.closest('[data-rst]')){cw={};localStorage.removeItem('cb_cw');drawAll();return;}
+  const b=e.target.closest('button[data-x]');if(!b)return;
   if(b.dataset.x==='*')flt={};else delete flt[b.dataset.x];saveF();drawAll();});
 $('tw-all').addEventListener('scroll',closePop);
 fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
