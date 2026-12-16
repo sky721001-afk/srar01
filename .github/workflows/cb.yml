@@ -26,6 +26,9 @@ jobs:
       - name: CB 每檔彙總
         run: python -u cb_summary.py
         continue-on-error: true      # 彙總出錯也不要影響 CB 行情存檔
+      - name: CB 網頁資料
+        run: python -u cb_web.py
+        continue-on-error: true   # 網頁資料出錯也不要影響存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"

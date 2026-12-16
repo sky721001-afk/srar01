@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CB專區</title>
+<meta name="claude:search" content="台股可轉債（CB）選股頁：盤後列出 CB 創20日新高、CB 量增排行，含溢價率、價內外、主力20日、融資融券10日變化。深色畫面，紅漲綠跌，點一列跳到該股的籌碼K。資料每天自動更新。">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap{max-width:1600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav{margin-left:auto;display:flex;gap:8px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pills button{font:inherit;font-size:15px;min-height:40px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
+.pills button span{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:#2a313b;color:var(--mute);font-variant-numeric:tabular-nums}
+.pills button.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
+.pills button.on span{background:#17130a;color:var(--gold)}
+.pills button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
+.b-gold{background:#3a2e10;color:var(--gold)}.b-cyan{background:#0f2f36;color:var(--cyan)}.b-line{border:1px solid var(--line);color:var(--mute);font-weight:500}
+main{padding:14px 16px;max-width:1600px;margin:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+section.gold{border-top:3px solid var(--gold)}section.cyan{border-top:3px solid var(--cyan)}
+.sh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 14px 8px}
+.sh h2{font-size:17px;margin:0}
+.gold h2{color:var(--gold)}.cyan h2{color:var(--cyan)}
+.sh .n{font-size:13px;color:var(--mute)}
+.rule{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:1px 9px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{position:sticky;top:0;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 8px;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th:hover{color:var(--ink)}
+th.s{color:var(--gold)}
+th.s::after{content:"▼";font-size:9px;margin-left:3px}
+th.s.asc::after{content:"▲"}
+td{text-align:right;padding:7px 8px;border-bottom:1px solid #1d2229}
+th:first-child,td:first-child{text-align:left}
+td:first-child b{display:block;font-size:15px}
+td:first-child small{display:block;font-size:11px;color:var(--mute);max-width:13em;overflow:hidden;text-overflow:ellipsis}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#1b2027}
+tbody tr:focus-visible td{background:#1f2630;outline:none}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.hl{color:var(--gold)}
+.empty{padding:36px 10px;text-align:center;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.7}
+.soon{background:var(--pan);border:1px dashed #3a424d;border-radius:10px;padding:50px 16px;text-align:center;color:var(--mute)}
+.soon b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>CB專區</h1><span class="upd" id="upd">讀取資料中…</span>
+    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html" class="on">CB專區</a></nav></div>
+  <div class="pills" role="tablist">
+    <button role="tab" data-t="st" class="on">策略清單<span id="c-st">–</span></button>
+    <button role="tab" data-t="all">CB選股總表<span id="c-all">–</span></button>
+  </div>
+  <div class="badges" id="badges"></div>
+</div></header>
+<main>
+  <div id="p-st">
+    <div class="grid">
+      <section class="gold"><div class="sh"><h2>CB創20日新高</h2><span class="n" id="n-new20"></span>
+        <span class="rule">CB收盤創20日新高</span><span class="rule">成交量 &gt; 30張</span><span class="rule">價內外 −20 ~ +15</span></div>
+        <div class="tw"><table id="t-new20"></table></div></section>
+      <section class="cyan"><div class="sh"><h2>CB量增排行</h2><span class="n" id="n-volup"></span>
+        <span class="rule">量 &gt; 5日均量</span><span class="rule">5日均量 ≥ 50張</span><span class="rule">價內外 −20 ~ +15</span></div>
+        <div class="tw"><table id="t-volup"></table></div></section>
+    </div>
+    <p class="note">點欄位標題排序，再點一次反過來；點一列打開那檔股票的籌碼K。<br>
+    量比 = 今天成交量 ÷ 前5日均量。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。</p>
+  </div>
+  <div id="p-all" hidden>
+    <div class="soon"><b>CB選股總表</b>下一步做：欄位照你 Excel 的 CB選股，每一欄都能排序。</div>
+  </div>
+</main>
+<script>
+{
+const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>v==null?'':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
+const COLS={
+ new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
+ volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1]]
+};
+const sortSt=JSON.parse(localStorage.getItem('cb_sort')||'{}');
+let D=null,byId={};
+function cell(r,c){
+  const [k,,d,signed,hl]=c,v=r[k];
+  if(k==='name')return `<td><b>${r.name}</b><small>${r.ind||''}</small></td>`;
+  if(k==='code')return `<td>${r.code}</td>`;
+  if(signed)return `<td>${sgn(v,d)}</td>`;
+  return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
+}
+function draw(key){
+  const cols=COLS[key],ids=D[key],t=$('t-'+key);
+  $('n-'+key).textContent=`共 ${ids.length} 檔`;
+  let rows=ids.map(i=>byId[i]).filter(Boolean);
+  const st=sortSt[key];
+  if(st){const k=st.k,dir=st.asc?1:-1;
+    rows=rows.slice().sort((a,b)=>{const x=a[k],y=b[k];
+      if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+      return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*dir;});}
+  const head='<thead><tr>'+cols.map(c=>{const on=st&&st.k===c[0];return `<th data-k="${c[0]}" class="${on?'s'+(st.asc?' asc':''):''}" ${on?`aria-sort="${st.asc?'ascending':'descending'}"`:''}>${c[1]}</th>`}).join('')+'</tr></thead>';
+  const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${r.code}" title="打開 ${r.code} ${r.stock||''} 的籌碼K">`+cols.map(c=>cell(r,c)).join('')+'</tr>').join('')
+    :`<tr><td colspan="${cols.length}" class="empty">今天沒有符合條件的 CB</td></tr>`;
+  t.innerHTML=head+'<tbody>'+body+'</tbody>';
+}
+function onTable(key){
+  const t=$('t-'+key);
+  t.addEventListener('click',e=>{
+    const th=e.target.closest('th');
+    if(th){const k=th.dataset.k,st=sortSt[key];
+      sortSt[key]=st&&st.k===k?(st.asc?null:{k,asc:true}):{k,asc:false};
+      if(!sortSt[key])delete sortSt[key];
+      localStorage.setItem('cb_sort',JSON.stringify(sortSt));draw(key);return;}
+    const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;
+  });
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;}});
+}
+function tab(t){
+  document.querySelectorAll('.pills button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('p-st').hidden=t!=='st';$('p-all').hidden=t!=='all';
+  localStorage.setItem('cb_tab',t);
+}
+document.querySelector('.pills').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+tab(localStorage.getItem('cb_tab')==='all'?'all':'st');
+onTable('new20');onTable('volup');
+fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  D=d;d.rows.forEach(r=>byId[r.id]=r);
+  const md=s=>s?s.slice(5):'';
+  $('upd').textContent=`盤後 ${d.date}　主力 ${md(d.netbuy_date)}　每天收盤後自動更新`;
+  const both=new Set(d.new20.filter(i=>d.volup.includes(i)));
+  $('c-st').textContent=new Set([...d.new20,...d.volup]).size;
+  $('c-all').textContent=d.rows.length;
+  $('badges').innerHTML=`<span class="badge b-gold">創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan">量增 ${d.volup.length} 檔</span>`+
+    (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
+    `<span class="badge b-line">今天有行情 ${d.rows.length} 檔 CB</span>`;
+  draw('new20');draw('volup');
+}).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看';
+  ['new20','volup'].forEach(k=>$('t-'+k).innerHTML='<tr><td class="empty">資料讀不到</td></tr>');});
+}
+</script>
+</body>
+</html>
