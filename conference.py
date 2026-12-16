@@ -52,15 +52,18 @@ def parse(html, market):
         dates = re.findall(r"(\d{2,3})/(\d{1,2})/(\d{1,2})", tds[2])
         if not dates:
             continue
-        # 有時是一段期間（例如 115/12/09 至 115/12/10），每一天都記
+        # 有時是一段期間（例如 115/12/09 至 115/12/10）：3 天內的每一天都記；
+        # 更長的通常是一連串的投資人拜會（例如兩週），只記第一天，免得每天都標「今日法說」
         y, m, d = (int(v) for v in dates[0])
         start = datetime(y + 1911, m, d)
         end = start
         if len(dates) > 1:
             y2, m2, d2 = (int(v) for v in dates[1])
             end = max(start, datetime(y2 + 1911, m2, d2))
+            if (end - start).days > 2:
+                end = start
         day = start
-        while day <= end and (day - start).days < 10:
+        while day <= end:
             rows.append({"代號": tds[0], "名稱": tds[1], "日期": day.strftime("%Y/%m/%d"), "時間": tds[3], "市場": market})
             day += timedelta(days=1)
     return rows
