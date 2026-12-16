@@ -41,6 +41,20 @@ main{padding:14px 16px}
 .chart{position:relative}
 .chart canvas{display:block;width:100%}
 #cv-br{height:210px}#cv-ix{height:200px}
+.today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:820px){.today{grid-template-columns:minmax(0,1fr)}}
+.tk{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-left:3px solid var(--c,var(--line));border-radius:9px;padding:8px 11px 7px;min-width:0}
+.tk .top{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--mute)}
+.tk .top b{color:var(--ink);font-size:13.5px}
+.tk .top .tm{margin-left:auto;font-variant-numeric:tabular-nums}
+.tk .mid{display:flex;align-items:center;gap:8px;margin-top:2px}
+.tk .px{font-size:24px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.15}
+.tk .ch{font-size:12.5px;line-height:1.3;color:var(--c);font-variant-numeric:tabular-nums}
+.tk .tag{font-size:11.5px;border:1px solid var(--c);color:var(--c);border-radius:10px;padding:0 7px;white-space:nowrap}
+.tk .sp{display:block;width:92px;height:32px;margin-left:auto;flex:none}
+.tk .rg{display:block;width:100%;height:40px;margin-top:3px}
+.tk .st{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 10px}
+.tk .st span b{color:var(--ink);font-weight:500;margin-left:3px}
 .chart{overflow:hidden}
 .tip{position:absolute;pointer-events:none;background:#1a1f26ee;border:1px solid #3a424d;border-radius:7px;padding:6px 9px;font-size:12.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:5}
 .heat{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -91,6 +105,7 @@ td.blank{color:#3a424d;text-align:center}
   <div class="dash">
     <div class="card">
       <div class="tiles" id="tiles"></div>
+      <div class="today" id="today"></div>
       <div class="hd" style="margin-top:12px"><h2>家數走勢</h2><span class="sm" id="brlab">紅 = 新高家數、綠 = 新低家數，黃線 = 加權指數；白點 = 超出刻度</span>
         <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
         <div class="seg" id="segR" style="margin-left:0"><button data-r="60">3月</button><button data-r="120" class="on">6月</button><button data-r="250">1年</button></div></div>
@@ -98,7 +113,7 @@ td.blank{color:#3a424d;text-align:center}
     </div>
     <div class="card">
       <div class="hd"><h2>大盤</h2><span class="sm" id="ixlab"></span>
-        <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button></div></div>
+        <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button><button data-i="台幣">台幣</button></div></div>
       <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
       <div class="hd" style="margin-top:10px"><h2>熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span></div>
       <div class="heat" id="heat"></div>
@@ -134,8 +149,8 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-2';
-const CVH={'cv-br':210,'cv-ix':200};
+const VER='12/17-3';
+const CVH={'cv-br':210,'cv-ix':200,'tk-rg0':40,'tk-rg1':40,'tk-rg2':40,'tk-sp0':32,'tk-sp1':32,'tk-sp2':32};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
@@ -154,6 +169,45 @@ function tiles(){
   [...$('tiles').children].forEach((b,j)=>spark(b.querySelector('canvas'),C.slice(-60).map(r=>r[LISTS[j].i]),css(LISTS[j].c)));
 }
 $('tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;ST.list=b.dataset.k;IND=null;save();tiles();heat();table();});
+
+// ---------- 今日K：加權、櫃買、台幣 ----------
+// 一張卡吃一組 q = {o 開, h 高, l 低, c 收, pc 昨收, d 日期, t 時間文字, hist 近20天收盤}。
+// 現在用收盤後的資料；之後盤中服務做好，拿即時報價呼叫 todayCard(第幾張, q) 就能直接更新，不用改版面。
+const TK=[{n:'加權',full:'上市加權',dp:2,t:'收盤 13:30'},{n:'櫃買',full:'上櫃櫃買',dp:2,t:'收盤 13:30'},{n:'台幣',full:'美元兌台幣',dp:3,t:'收盤 16:00'}];
+function today(){
+  $('today').innerHTML=TK.map((x,i)=>`<div class="tk" id="tk${i}"></div>`).join('');
+  TK.forEach((x,i)=>{const s=D.index.find(z=>z.name===x.n),k=s&&s.k;
+    if(!k||!k.length){$('tk'+i).innerHTML=`<div class="top"><b>${x.full}</b><span>今日K</span></div><div class="st">還沒有資料</div>`;return;}
+    const t=k[k.length-1],p=k[k.length-2];
+    todayCard(i,{o:t[1],h:t[2],l:t[3],c:t[4],pc:p?p[4]:null,d:t[0],t:x.t,hist:k.slice(-20).map(r=>r[4])});});
+}
+function todayCard(i,q){
+  const x=TK[i],el=$('tk'+i);if(!el)return;
+  const ch=q.pc!=null?q.c-q.pc:null,pct=ch!=null&&q.pc?ch/q.pc*100:null,amp=q.pc?(q.h-q.l)/q.pc*100:null;
+  el.style.setProperty('--c',ch>0?'var(--up)':ch<0?'var(--dn)':'var(--mute)');
+  const tag=x.n==='台幣'&&ch?`<span class="tag" title="美元兌台幣的數字變大 = 台幣貶值，變小 = 台幣升值">${ch>0?'台幣貶值':'台幣升值'}</span>`:'';
+  el.innerHTML=`<div class="top"><b>${x.full}</b><span>今日K</span><span class="tm">${q.d.slice(5)} ${q.t}</span></div>
+  <div class="mid"><div><div class="px">${fmt(q.c,x.dp)}</div><div class="ch">${ch==null?'':(ch>0?'▲':ch<0?'▼':'')+fmt(Math.abs(ch),x.dp)+'（'+(pct>0?'+':'')+fmt(pct,2)+'）'}</div></div>${tag}<canvas class="sp" id="tk-sp${i}" title="近 20 天收盤"></canvas></div>
+  <canvas class="rg" id="tk-rg${i}" title="灰線 = 今天最低到最高，色塊 = 開盤到收盤，黃虛線 = 昨收，白三角 = 現在／收盤"></canvas>
+  <div class="st"><span>開<b>${fmt(q.o,x.dp)}</b></span><span>高<b>${fmt(q.h,x.dp)}</b></span><span>低<b>${fmt(q.l,x.dp)}</b></span><span>昨收<b>${fmt(q.pc,x.dp)}</b></span><span>振幅<b>${fmt(amp,2)}</b></span></div>`;
+  rangeBar($('tk-rg'+i),q);if(q.hist)miniLine($('tk-sp'+i),q.hist);
+}
+// 橫的一根K：灰線 = 高低範圍、色塊 = 開到收、黃虛線 = 昨收、白三角 = 收盤位置
+function rangeBar(cv,q){
+  const [g,w,h]=prep(cv),v=[q.l,q.h,q.o,q.c].concat(q.pc!=null?[q.pc]:[]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||hi*0.001||1)*0.06;
+  const L=6,R=6,x=a=>L+(a-lo+pad)/(hi-lo+2*pad)*(w-L-R),y=13;
+  g.strokeStyle='#56606c';g.lineWidth=2;g.beginPath();g.moveTo(x(q.l),y);g.lineTo(x(q.h),y);g.stroke();
+  const a=x(Math.min(q.o,q.c)),b=x(Math.max(q.o,q.c));g.fillStyle=q.c>=q.o?css('--up'):css('--dn');g.fillRect(a,y-6,Math.max(2,b-a),12);
+  if(q.pc!=null){const px=Math.round(x(q.pc))+.5;g.strokeStyle=css('--gold');g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(px,1);g.lineTo(px,25);g.stroke();g.setLineDash([]);}
+  const cx=x(q.c);g.fillStyle='#e8ebef';g.beginPath();g.moveTo(cx,y+8);g.lineTo(cx-4.5,y+14);g.lineTo(cx+4.5,y+14);g.closePath();g.fill();
+  g.font='10.5px system-ui';g.fillStyle=css('--mute');g.textAlign='left';g.fillText('低',L,h-2);g.textAlign='right';g.fillText('高',w-R,h-2);
+}
+function miniLine(cv,v){
+  const [g,w,h]=prep(cv);v=v.filter(a=>a!=null);if(v.length<2)return;
+  const lo=Math.min(...v),hi=Math.max(...v),y=a=>3+(hi-a)/(hi-lo||1)*(h-6),bx=(w-6)/(v.length-1),col=v[v.length-1]>=v[0]?css('--up'):css('--dn');
+  g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();v.forEach((a,i)=>i?g.lineTo(3+i*bx,y(a)):g.moveTo(3,y(a)));g.stroke();
+  g.fillStyle=col;g.beginPath();g.arc(3+(v.length-1)*bx,y(v[v.length-1]),2.3,0,7);g.fill();
+}
 
 // ---------- 家數走勢（新高、新低柱 + 差額線 + 加權） ----------
 let BR=null;
@@ -199,7 +253,8 @@ $('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- 大盤小K ----------
 let IX=null;
 function index(){
-  const cv=$('cv-ix'),[g,w,h]=prep(cv),s=D.index.find(x=>x.name===ST.ix);if(!s||!s.k.length)return;
+  const cv=$('cv-ix'),[g,w,h]=prep(cv),s=D.index.find(x=>x.name===ST.ix);if(!s||!s.k.length){$('ixlab').textContent=ST.ix+' 還沒有資料';IX=null;return;}
+  const fx=s.name==='台幣',dp=fx?3:2,ad=fx?3:0;
   const K=s.k.slice(-60),L=4,R=52,T=10,B=18,pw=w-L-R,ph=h-T-B;
   const lo=Math.min(...K.map(k=>k[3])),hi=Math.max(...K.map(k=>k[2])),y=v=>T+(hi-v)/(hi-lo||1)*ph,bw=pw/K.length;
   const ma=(n,i)=>i<n-1?null:K.slice(i-n+1,i+1).reduce((a,k)=>a+k[4],0)/n;
@@ -209,14 +264,14 @@ function index(){
   [[5,'#e8ebef'],[20,css('--gold')]].forEach(([n,c])=>{g.strokeStyle=c;g.beginPath();let st=false;
     K.forEach((k,i)=>{const m=ma(n,i);if(m==null)return;const x=L+i*bw+bw/2;st?g.lineTo(x,y(m)):g.moveTo(x,y(m));st=true;});g.stroke();});
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
-  g.fillText(fmt(hi,0),L+pw+4,T+8);g.fillText(fmt(lo,0),L+pw+4,T+ph);
+  g.fillText(fmt(hi,ad),L+pw+4,T+8);g.fillText(fmt(lo,ad),L+pw+4,T+ph);
   g.fillText(K[0][0].slice(5),L,h-4);g.textAlign='right';g.fillText(K[K.length-1][0].slice(5),L+pw,h-4);
   const t=K[K.length-1],p=K[K.length-2],chg=p?(t[4]/p[4]-1)*100:null;
-  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],2)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>`;
-  IX={K,L,bw};
+  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],dp)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>${fx?'　美元兌台幣：往上 = 台幣貶值，往下 = 台幣升值':''}`;
+  IX={K,L,bw,dp};
 }
 hover($('cv-ix'),$('tip-ix'),x=>{if(!IX)return;const i=Math.floor((x-IX.L)/IX.bw),k=IX.K[i];if(!k)return;const p=IX.K[i-1];
-  return `${k[0]}<br>開 ${fmt(k[1],2)}　高 ${fmt(k[2],2)}<br>低 ${fmt(k[3],2)}　收 ${fmt(k[4],2)}${p?' '+sgn((k[4]/p[4]-1)*100,2):''}`;});
+  const d=IX.dp;return `${k[0]}<br>開 ${fmt(k[1],d)}　高 ${fmt(k[2],d)}<br>低 ${fmt(k[3],d)}　收 ${fmt(k[4],d)}${p?' '+sgn((k[4]/p[4]-1)*100,2):''}`;});
 $('segI').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.ix=b.dataset.i;save();segs();index();});
 
 // ---------- 熱門產業 ----------
@@ -279,8 +334,8 @@ function segs(){
   document.querySelectorAll('#segI button').forEach(b=>b.classList.toggle('on',b.dataset.i===ST.ix));
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',b.dataset.m===ST.m));
 }
-function all(){tiles();breadth();index();heat();table();}
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){tiles();breadth();index();}},150)});
+function all(){tiles();today();breadth();index();heat();table();}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){tiles();today();breadth();index();}},150)});
 
 // 資料來源：現在只有收盤後算好的檔；之後盤中服務做好時，加一個 live 來源，同樣交給 setData() 更新這一頁
 const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};

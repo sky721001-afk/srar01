@@ -1,6 +1,6 @@
 """網頁「盤後創新高清單」用的資料：data/high_web.json。
 不連網，只讀 data/ 裡已經有的檔案（price_YYYY.csv、netbuy_summary.csv、index_k.csv、revenue_summary.csv、
-insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、industry_heat.csv）。
+insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、industry_heat.csv、fx_usdtwd.csv）。
 
 創新高／新低的算法（和 summarize.py 的「創100日新高」「創1年新高」同一套）：
   創N日新高 = 今天收盤 >= 前 N 個交易日（不含今天）每一天的收盤，打平也算
@@ -11,7 +11,7 @@ insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、indus
 輸出：
   date      最新價量日
   counts    每天四種家數 [日期, 100日新高, 100日新低, 1年新高, 1年新低, 當天有成交檔數]（最近 KEEP_DAYS 天，算得出來的才放）
-  index     加權、櫃買最近 INDEX_DAYS 天 [日期, 開, 高, 低, 收]
+  index     加權、櫃買、台幣（美元兌新台幣，fx_usdtwd.csv）最近 INDEX_DAYS 天 [日期, 開, 高, 低, 收]
   heat      產業熱度（industry_heat.csv 前 15 名）
   rows      今天出現在任一清單的股票，一檔一列；f = 旗標字串（H=100日新高 L=100日新低 Y=1年新高 W=1年新低）
 數字全是一般數字（6.1 代表 6.1%）。
@@ -184,6 +184,10 @@ def main():
         for name in ("加權", "櫃買"):
             s = k[k["代號"] == name].tail(INDEX_DAYS)
             idx.append({"name": name, "k": [[r["日期"], clean(r["開"]), clean(r["高"]), clean(r["低"]), clean(r["收"])] for _, r in s.iterrows()]})
+    # 美元兌新台幣（fx.py 抓的），數字變大 = 台幣貶值
+    if os.path.exists("data/fx_usdtwd.csv"):
+        f = pd.read_csv("data/fx_usdtwd.csv", encoding="utf-8-sig").tail(INDEX_DAYS)
+        idx.append({"name": "台幣", "k": [[r["日期"]] + [round(float(r[c]), 4) for c in ("開", "高", "低", "收")] for _, r in f.dropna().iterrows()]})
 
     # 每檔所屬的全部產業（網頁點熱門產業時用）
     tagmap = {}

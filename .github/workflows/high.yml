@@ -26,6 +26,9 @@ jobs:
       - name: 處置股（證交所、櫃買）
         run: python -u disposal.py
         continue-on-error: true
+      - name: 台幣匯率（美元兌新台幣）
+        run: python -u fx.py
+        continue-on-error: true
       - run: python -u high_web.py
       - name: 存回 GitHub
         run: |
