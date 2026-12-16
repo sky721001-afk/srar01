@@ -78,31 +78,63 @@ def roc_to_date(s):
     return f"{y:04d}/{int(m.group(2)):02d}/{int(m.group(3)):02d}"
 
 
-def parse_index(j):
-    """回傳 {日期(2026/12/11): 收盤指數}。找欄名含「收盤」或「收市」的欄位，日期欄用民國年格式辨認。"""
+def parse_ohlc(j):
+    """回傳 {日期(2026/12/11): (開, 高, 低, 收)}。照欄名找：開盤/開市、最高、最低、收盤/收市；日期欄用民國年格式辨認。
+    開高低找不到時用收盤補（只影響K棒形狀，不影響收盤）。"""
     res = {}
     if j is None:
         return res
     for t in find_tables(j):
         fields = [re.sub(r"<[^>]+>|\s", "", str(f)) for f in t["fields"]]
-        ci = next((i for i, f in enumerate(fields) if "收盤" in f or "收市" in f), None)
+        pick = lambda *keys: next((i for i, f in enumerate(fields) if any(k in f for k in keys)), None)
+        ci = pick("收盤", "收市")
         if ci is None:
             continue
+        oi, hi, li = pick("開盤", "開市"), pick("最高"), pick("最低")
         for row in t["data"]:
             if not isinstance(row, list) or len(row) <= ci:
                 continue
             d = roc_to_date(row[0])
-            v = num(row[ci])
-            if d and v is not None:
-                res[d] = v
+            c = num(row[ci])
+            if not d or c is None:
+                continue
+            g = lambda i: (num(row[i]) if i is not None and i < len(row) else None) or c
+            res[d] = (g(oi), g(hi), g(li), c)
     if not res and isinstance(j, dict) and isinstance(j.get("aaData"), list):    # 舊版櫃買格式：[日期, 開市, 最高, 最低, 收市, 漲跌]
         for row in j["aaData"]:
             if isinstance(row, list) and len(row) >= 5:
                 d = roc_to_date(row[0])
-                v = num(row[4])
-                if d and v is not None:
-                    res[d] = v
+                c = num(row[4])
+                if d and c is not None:
+                    res[d] = tuple((num(row[i]) or c) for i in (1, 2, 3)) + (c,)
     return res
+
+
+def parse_index(j):
+    """回傳 {日期: 收盤指數}。"""
+    return {d: v[3] for d, v in parse_ohlc(j).items()}
+
+
+_month_cache = {}
+
+
+def fetch_month(y, m):
+    """抓某個月的加權、櫃買（開高低收），同一個月只抓一次。"""
+    if (y, m) in _month_cache:
+        return _month_cache[(y, m)]
+    d1 = date(y, m, 1)
+    a = parse_ohlc(get_json(TWSE_URL.format(ymd=d1.strftime("%Y%m%d"))))
+    jb = get_json(TPEX_URL.format(slash=d1.strftime("%Y/%m/%d").replace("/", "%2F")))
+    b = parse_ohlc(jb)
+    if not b:
+        print(f"  櫃買新網址沒解析出資料，回傳開頭：{str(jb)[:300]}", flush=True)
+        jb2 = get_json(TPEX_OLD_URL.format(roc=f"{y - 1911}/{m:02d}"))
+        b = parse_ohlc(jb2)
+        if not b:
+            print(f"  櫃買舊網址也沒資料，回傳開頭：{str(jb2)[:300]}", flush=True)
+    time.sleep(1.0)
+    _month_cache[(y, m)] = (a, b)
+    return a, b
 
 
 def months(start, end):
@@ -130,20 +162,10 @@ def main():
         start = START
     twse, tpex = {}, {}
     for y, m in months(start, today):
-        d1 = date(y, m, 1)
-        a = parse_index(get_json(TWSE_URL.format(ymd=d1.strftime("%Y%m%d"))))
-        jb = get_json(TPEX_URL.format(slash=d1.strftime("%Y/%m/%d").replace("/", "%2F")))
-        b = parse_index(jb)
-        if not b:
-            print(f"  櫃買新網址沒解析出資料，回傳開頭：{str(jb)[:300]}", flush=True)
-            jb2 = get_json(TPEX_OLD_URL.format(roc=f"{y - 1911}/{m:02d}"))
-            b = parse_index(jb2)
-            if not b:
-                print(f"  櫃買舊網址也沒資料，回傳開頭：{str(jb2)[:300]}", flush=True)
-        twse.update(a)
-        tpex.update(b)
+        a, b = fetch_month(y, m)
+        twse.update({d: v[3] for d, v in a.items()})
+        tpex.update({d: v[3] for d, v in b.items()})
         print(f"{y}/{m:02d}：加權 {len(a)} 天、櫃買 {len(b)} 天", flush=True)
-        time.sleep(1.0)
     if not twse and not tpex:
         print("兩個指數都沒抓到，結束（不覆蓋舊檔）", flush=True)
         sys.exit(1)
@@ -167,5 +189,46 @@ def main():
         print("注意：只有櫃買抓到，加權沒抓到（網址或格式可能要調整），請把這個畫面給我", flush=True)
 
 
+K_OUT = "data/index_k.csv"     # 籌碼K網頁「比對K線」用：代號(加權/櫃買),日期,開,高,低,收
+K_START = (2024, 11)           # 和個股K線小檔一樣從 2024/11 開始
+
+
+def update_k():
+    today = today_tw()
+    old = None
+    if os.path.exists(K_OUT) and not FULL and not TEST:
+        old = pd.read_csv(K_OUT, dtype=str, encoding="utf-8-sig")
+    if old is not None and len(old):
+        last = old["日期"].max().split("/")
+        prev = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+        start = min((int(last[0]), int(last[1])), prev)
+    elif TEST:
+        start = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    else:
+        start = K_START
+    rows = []
+    for y, m in months(start, today):
+        a, b = fetch_month(y, m)
+        for name, part in (("加權", a), ("櫃買", b)):
+            for d, (o, h, l, c) in part.items():
+                rows.append({"代號": name, "日期": d, "開": o, "高": h, "低": l, "收": c})
+        print(f"K線 {y}/{m:02d}：加權 {len(a)} 天、櫃買 {len(b)} 天", flush=True)
+    if not rows:
+        print("指數K線沒抓到，不覆蓋舊檔", flush=True)
+        return
+    new = pd.DataFrame(rows)
+    if old is not None and len(old):
+        new = pd.concat([old, new.astype(str)], ignore_index=True)
+    new = new.drop_duplicates(["代號", "日期"], keep="last").sort_values(["代號", "日期"])
+    path = K_OUT.replace(".csv", "_test.csv") if TEST else K_OUT
+    new.to_csv(path, index=False, encoding="utf-8-sig")
+    for name in ("加權", "櫃買"):
+        part = new[new["代號"] == name]
+        if len(part):
+            print(f"{path} {name}：{len(part)} 天（{part['日期'].min()} ~ {part['日期'].max()}）", flush=True)
+    print(new.tail(4).to_string(index=False), flush=True)
+
+
 if __name__ == "__main__":
     main()
+    update_k()
