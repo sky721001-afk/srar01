@@ -89,10 +89,10 @@ td.blank{color:#3a424d;text-align:center}
   <div class="dash">
     <div class="card">
       <div class="tiles" id="tiles"></div>
-      <div class="hd" style="margin-top:12px"><h2>家數走勢</h2><span class="sm" id="brlab">新高 − 新低，和加權指數放在一起看</span>
+      <div class="hd" style="margin-top:12px"><h2>家數走勢</h2><span class="sm" id="brlab">紅 = 新高家數、綠 = 新低家數，黃線 = 加權指數；白點 = 超出刻度</span>
         <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
         <div class="seg" id="segR" style="margin-left:0"><button data-r="60">3月</button><button data-r="120" class="on">6月</button><button data-r="250">1年</button></div></div>
-      <div class="chart"><canvas id="cv-br" height="190"></canvas><div class="tip" id="tip-br" hidden></div></div>
+      <div class="chart"><canvas id="cv-br" height="210"></canvas><div class="tip" id="tip-br" hidden></div></div>
     </div>
     <div class="card">
       <div class="hd"><h2>大盤</h2><span class="sm" id="ixlab"></span>
@@ -156,11 +156,14 @@ function breadth(){
   const C=D.counts.filter(r=>r[hi]!=null).slice(-ST.r);if(!C.length)return;
   const ixm=new Map((D.index.find(x=>x.name==='加權')||{k:[]}).k.map(k=>[k[0],k[4]]));
   const L=4,R=46,T=8,B=20,pw=w-L-R,ph=h-T-B,mid=T+ph*0.5;
-  const mx=Math.max(...C.map(r=>Math.max(r[hi],r[lo])),1),bw=pw/C.length;
+  // 刻度：用第 95 百分位，少數爆量的日子超出部分截掉、頂端畫亮點，平常的柱子才看得清楚
+  const all=C.flatMap(r=>[r[hi],r[lo]]).sort((a,b)=>a-b),mx=Math.max(Math.ceil(all[Math.floor(all.length*0.95)]*1.15),5),bw=pw/C.length;
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
-  C.forEach((r,i)=>{const x=L+i*bw;const a=r[hi]/mx*(ph*0.5-2),b=r[lo]/mx*(ph*0.5-2);
+  const hh=ph*0.5-2;
+  C.forEach((r,i)=>{const x=L+i*bw;const a=Math.min(r[hi]/mx,1)*hh,b=Math.min(r[lo]/mx,1)*hh;
     g.fillStyle=css('--up')+'cc';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
-    g.fillStyle=css('--dn')+'cc';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
+    g.fillStyle=css('--dn')+'cc';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);
+    g.fillStyle='#fff';if(r[hi]>mx)g.fillRect(x+.5,mid-hh-2,Math.max(1,bw-1),2);if(r[lo]>mx)g.fillRect(x+.5,mid+hh+1,Math.max(1,bw-1),2);});
   // 加權線（右軸）
   const ix=C.map(r=>ixm.get(r[0])??null),iv=ix.filter(x=>x!=null);
   if(iv.length){const a=Math.min(...iv),b=Math.max(...iv),y=v=>T+ph-(v-a)/(b-a||1)*ph;
@@ -169,7 +172,7 @@ function breadth(){
     g.fillStyle=css('--gold');g.font='11px system-ui';g.textAlign='left';g.fillText(fmt(b,0),L+pw+4,T+9);g.fillText(fmt(a,0),L+pw+4,T+ph);}
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
   g.fillText(C[0][0].slice(5),L,h-5);g.textAlign='right';g.fillText(C[C.length-1][0].slice(5),L+pw,h-5);
-  g.fillStyle=css('--up');g.textAlign='left';g.fillText('新高 '+mx,L+2,T+10);g.fillStyle=css('--dn');g.fillText('新低',L+2,T+ph-2);
+  g.fillStyle=css('--up');g.textAlign='left';g.fillText('新高 '+mx,L+2,T+10);g.fillStyle=css('--dn');g.fillText('新低 '+mx,L+2,T+ph-2);
   BR={C,L,bw,pw,hi,lo,ix};
 }
 function hover(cv,tip,get){
