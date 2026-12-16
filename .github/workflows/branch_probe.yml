@@ -20,6 +20,10 @@ on:
         description: "同時抓幾檔"
         required: false
         default: "8"
+      host:
+        description: "先抓哪一家（fubon 或 concords）"
+        required: false
+        default: "fubon"
 
 permissions:
   contents: read
@@ -39,6 +43,7 @@ jobs:
             branch.py
             requirements.txt
             data/price_2026.csv
+            data/price_2024.csv
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -49,8 +54,8 @@ jobs:
           for D in $(echo "${{ inputs.dates }}" | tr ',' ' '); do
             echo "===== $D ====="
             if [ -n "${{ inputs.codes }}" ]; then
-              python -u branch.py --date "$D" --codes "${{ inputs.codes }}" --workers "${{ inputs.workers }}" --dry || true
+              python -u branch.py --date "$D" --codes "${{ inputs.codes }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --dry || true
             else
-              python -u branch.py --date "$D" --limit "${{ inputs.limit }}" --workers "${{ inputs.workers }}" --dry || true
+              python -u branch.py --date "$D" --limit "${{ inputs.limit }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --dry || true
             fi
           done

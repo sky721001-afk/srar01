@@ -1,20 +1,29 @@
 name: 回補分點資料（籌碼K）
 
-# 從最近一天往前，補齊最近 N 個交易日還沒抓齊的日子；每天抓完就先存回 GitHub，中斷了下次接著補。
-# 一天的全部股票約 40 分鐘，所以一次最多跑約 5 小時，每 6 小時自動再跑一次，補齊後就只是檢查一下沒事就結束。
+# 從最近一天往前，補齊「since 那天以後」所有還沒抓齊的日子（預設往回 3 年）；每天抓完就先存回 GitHub，中斷了下次接著補。
+# 先抓康和、富邦當備援（每天的新資料流程是先抓富邦），兩邊分攤，不會一直打同一家。
+# 一次最多跑約 4 小時 40 分，每 6 小時自動再跑一次；補齊後就只是檢查一下沒事就結束。
 on:
   schedule:
-    - cron: "5 1,7,13,19 * * *"    # 台灣 09:05、15:05、21:05、03:05
+    - cron: "40 1,7,13,19 * * *"    # 台灣 09:40、15:40、21:40、03:40
   workflow_dispatch:
     inputs:
-      days:
-        description: "補最近幾個交易日（預設 60）"
+      since:
+        description: "補到哪一天為止（YYYY-MM-DD；留空＝往回 3 年）"
         required: false
-        default: "60"
+        default: ""
       workers:
         description: "同時抓幾檔（預設 8）"
         required: false
         default: "8"
+      host:
+        description: "先抓哪一家（concords＝康和、fubon＝富邦）"
+        required: false
+        default: "concords"
+      max_days:
+        description: "這次最多補幾天（0＝跑到時間到為止）"
+        required: false
+        default: "0"
 
 permissions:
   contents: write
@@ -26,7 +35,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,17 +44,24 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 逐日回補並存檔
         run: |
-          DAYS="${{ github.event.inputs.days }}"; DAYS="${DAYS:-60}"
+          SINCE="${{ github.event.inputs.since }}"; SINCE="${SINCE:-$(TZ=Asia/Taipei date -d '3 years ago' +%F)}"
           WORKERS="${{ github.event.inputs.workers }}"; WORKERS="${WORKERS:-8}"
+          HOST="${{ github.event.inputs.host }}"; HOST="${HOST:-concords}"
+          MAXD="${{ github.event.inputs.max_days }}"; MAXD="${MAXD:-0}"
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           START=$(date +%s)
-          python branch.py --list-missing "$DAYS" > missing.txt
-          echo "還沒抓齊的日子：$(wc -l < missing.txt) 天"
+          python branch.py --since "$SINCE" > missing.txt
+          echo "從 $SINCE 起還沒抓齊的日子：$(wc -l < missing.txt) 天（先抓 $HOST）"
+          N=0
           for D in $(cat missing.txt); do
-            if [ $(( $(date +%s) - START )) -gt 16800 ]; then echo "時間快到了，剩下的下次再補"; break; fi
+            if [ $(( $(date +%s) - START )) -gt 16200 ]; then echo "時間快到了，剩下的下次再補"; break; fi
+            if [ "$MAXD" -gt 0 ] && [ "$N" -ge "$MAXD" ]; then echo "這次先補 $MAXD 天"; break; fi
+            N=$((N+1))
+            T0=$(date +%s)
             echo "===== 回補 $D ====="
-            python -u branch.py --date "$D" --workers "$WORKERS" || true
+            python -u branch.py --date "$D" --workers "$WORKERS" --host "$HOST" || true
+            echo "本日用 $(( $(date +%s) - T0 )) 秒"
             git add data/branch
             git diff --cached --quiet && continue
             git commit -m "backfill branch data $D"
@@ -55,3 +71,4 @@ jobs:
               sleep 15
             done
           done
+          echo "這次補了 $N 天，共用 $(( $(date +%s) - START )) 秒"

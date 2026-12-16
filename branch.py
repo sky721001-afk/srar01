@@ -4,6 +4,8 @@
   python branch.py --codes 2330,3617        只抓這幾檔（先用這個驗證）
   python branch.py --limit 20               只抽 20 檔試跑
   python branch.py --date 2026-12-15        抓指定某一天（用富邦的自訂起訖日網址，回補歷史用）
+  python branch.py --since 2023-12-18       列出這天以後所有還沒抓齊的日子（新的在前，3年回補用）
+  python branch.py --date 2024-01-15 --host concords   先抓康和、富邦當備援（回補用，分散兩邊負擔）
   python branch.py --list-missing 60        列出最近 60 個交易日裡還沒抓齊的日子（新的在前，給回補流程用）
   python branch.py --date 2024-01-15 --limit 50 --dry   試跑：只抓不存（測舊日期富邦有沒有、要多久）
   python branch.py --index                  重寫 data/branch/index.csv（已存的日子和檔數，給網頁知道有哪幾天）
@@ -37,6 +39,17 @@ def stock_codes():
         raise SystemExit("找不到 data/price_*.csv，沒有股票清單")
     df = pd.read_csv(paths[-1], usecols=["代號"], dtype=str, encoding="utf-8-sig")
     return sorted({c.strip() for c in df["代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip())})
+
+
+def codes_on(day):
+    """回補舊日期用：那一天有交易的 4 碼個股（從那年的價量檔取），已下市的也抓得到；找不到就用最新清單。"""
+    p = f"data/price_{day[:4]}.csv"
+    if os.path.exists(p):
+        df = pd.read_csv(p, usecols=["日期", "代號"], dtype=str, encoding="utf-8-sig")
+        got = sorted({c.strip() for c in df.loc[df["日期"] == day, "代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip())})
+        if got:
+            return got
+    return stock_codes()
 
 
 def num(s):
@@ -79,7 +92,7 @@ def has_date(html, date):
 
 
 def fetch(code, date):
-    """富邦抓不到（連不上或一直回錯誤）才換康和。"""
+    """富邦抓不到（連不上或一直回錯誤）才換康和；--host concords 時反過來，先康和再富邦（回補用，分散兩邊的負擔）。"""
     for host in HOSTS:
         res = fetch_from(host, code, date)
         if res is not None:
@@ -138,9 +151,19 @@ def stocks_saved(day):
     return len(n)
 
 
-def list_missing(n):
-    """最近 n 個交易日裡，存不到 1500 檔的日子（新的在前），印成 YYYY-MM-DD 一行一個。"""
-    for day in reversed(trading_days()[-n:]):
+def list_missing(n, since=""):
+    """最近 n 個交易日（或 since 那天以後的所有交易日）裡，存不到 1500 檔的日子（新的在前），印成 YYYY-MM-DD 一行一個。
+    已存的檔數先看 data/branch/index.csv，比逐檔打開快很多；index 沒列到的日子才去數檔案。"""
+    days = trading_days()
+    days = [d for d in days if d >= since.replace("-", "/")] if since else days[-n:]
+    saved = {}
+    if os.path.exists("data/branch/index.csv"):
+        for line in open("data/branch/index.csv", encoding="utf-8").read().splitlines()[1:]:
+            d, _, c = line.partition(",")
+            saved[d] = int(c or 0)
+    for day in reversed(days):
+        if saved.get(day, 0) >= 1500:
+            continue
         if stocks_saved(day) < 1500:
             print(day.replace("/", "-"))
 
@@ -172,12 +195,16 @@ def main():
     ap.add_argument("--list-missing", type=int, default=0)
     ap.add_argument("--index", action="store_true")
     ap.add_argument("--dry", action="store_true", help="只抓不存（試跑用）")
+    ap.add_argument("--since", default="", help="配合 --list-missing：列出這天（YYYY-MM-DD）以後所有沒抓齊的日子")
+    ap.add_argument("--host", default="fubon", choices=["fubon", "concords"], help="先抓哪一家（另一家當備援）")
     a = ap.parse_args()
     if a.index:
         write_index()
         return
-    if a.list_missing:
-        list_missing(a.list_missing)
+    if a.host == "concords":
+        HOSTS.reverse()
+    if a.list_missing or a.since:
+        list_missing(a.list_missing, a.since)
         return
     t0 = time.time()
 
@@ -185,11 +212,16 @@ def main():
     if a.date:
         y, m, d = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", a.date.strip()).groups()
         date = f"{int(y)}-{int(m)}-{int(d)}"          # 富邦網址用不補零的寫法
-    codes = [c.strip() for c in a.codes.split(",") if c.strip()] if a.codes else stock_codes()
+    if a.codes:
+        codes = [c.strip() for c in a.codes.split(",") if c.strip()]
+    elif date:
+        codes = codes_on(f"{int(y)}/{int(m):02d}/{int(d):02d}")
+    else:
+        codes = stock_codes()
     if a.limit and not a.codes and a.limit < len(codes):
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
-    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線", flush=True)
+    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {HOSTS[0]}", flush=True)
 
     by_day = defaultdict(list)
     ok, empty, fail, shown, wrong = 0, 0, [], 0, 0
