@@ -40,15 +40,15 @@ section.gold{border-top:3px solid var(--gold)}section.cyan{border-top:3px solid 
 .rule{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:1px 9px}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
-th{position:sticky;top:0;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 8px;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 6px;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
 th:hover{color:var(--ink)}
 th.s{color:var(--gold)}
 th.s::after{content:"▼";font-size:9px;margin-left:3px}
 th.s.asc::after{content:"▲"}
-td{text-align:right;padding:7px 8px;border-bottom:1px solid #1d2229}
+td{text-align:right;padding:6px 6px;border-bottom:1px solid #1d2229}
 th:first-child,td:first-child{text-align:left}
 td:first-child b{display:block;font-size:15px}
-td:first-child small{display:block;font-size:11px;color:var(--mute);max-width:13em;overflow:hidden;text-overflow:ellipsis}
+td:first-child small{display:block;font-size:11px;color:var(--mute);max-width:10em;overflow:hidden;text-overflow:ellipsis}
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:#1b2027}
 tbody tr:focus-visible td{background:#1f2630;outline:none}
@@ -96,7 +96,7 @@ const COLS={
  new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
  volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1]]
 };
-const sortSt=JSON.parse(localStorage.getItem('cb_sort')||'{}');
+const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},JSON.parse(localStorage.getItem('cb_sort')||'{}'));
 let D=null,byId={};
 function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
@@ -124,8 +124,7 @@ function onTable(key){
   t.addEventListener('click',e=>{
     const th=e.target.closest('th');
     if(th){const k=th.dataset.k,st=sortSt[key];
-      sortSt[key]=st&&st.k===k?(st.asc?null:{k,asc:true}):{k,asc:false};
-      if(!sortSt[key])delete sortSt[key];
+      sortSt[key]=st&&st.k===k?{k,asc:!st.asc}:{k,asc:k==='name'||k==='code'};
       localStorage.setItem('cb_sort',JSON.stringify(sortSt));draw(key);return;}
     const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;
   });
