@@ -190,7 +190,7 @@ def main():
 
 
 K_OUT = "data/index_k.csv"     # 籌碼K網頁「比對K線」用：代號(加權/櫃買),日期,開,高,低,收
-K_START = (2024, 11)           # 和個股K線小檔一樣從 2024/11 開始
+K_START = (2023, 12)           # 和分點資料一樣往回約 3 年（個股K線小檔也回補到 2023/12）
 
 
 def update_k():
@@ -202,6 +202,9 @@ def update_k():
         last = old["日期"].max().split("/")
         prev = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
         start = min((int(last[0]), int(last[1])), prev)
+        first = old["日期"].min().split("/")
+        if (int(first[0]), int(first[1])) > K_START:      # 起點往前移了：這次從新起點整段補一次
+            start = K_START
     elif TEST:
         start = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
     else:
