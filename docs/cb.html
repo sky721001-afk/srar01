@@ -60,7 +60,7 @@ section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 @media(max-width:700px){.tall{max-height:none}}
 body.wide main,body.wide .wrap{max-width:none}
 #t-all{font-size:var(--fs,13.5px)}
-#t-all th{z-index:2;padding:5px 11px 5px 3px;font-size:12px;line-height:1.25;vertical-align:bottom}
+#t-all th{z-index:2;padding:16px 3px 5px;font-size:12px;line-height:1.25;vertical-align:bottom}
 #t-all td{padding:5px 3px}
 #t-all td:first-child b,#t-all td b{font-size:inherit}
 #t-all th:nth-child(-n+2),#t-all td:nth-child(-n+2){position:sticky;left:0;background:var(--pan)}
@@ -68,7 +68,8 @@ body.wide main,body.wide .wrap{max-width:none}
 #t-all th:nth-child(-n+2){z-index:3;background:#191e25}
 #t-all th:nth-child(2),#t-all td:nth-child(2){left:var(--c1,60px);box-shadow:inset -1px 0 0 var(--line)}
 #t-all th .fb{position:absolute;right:0;top:2px;font:inherit;font-size:10px;background:transparent;border:1px solid transparent;color:var(--mute);opacity:.4;border-radius:3px;margin:0;padding:0 1px;cursor:pointer;min-height:0;line-height:13px}
-#t-all th.s::after{margin-left:1px;font-size:8px}
+#t-all th.s::after{position:absolute;top:3px;right:13px;margin:0;font-size:8px}
+#t-all th:nth-child(14),#t-all td:nth-child(14),#t-all th:nth-child(15),#t-all td:nth-child(15){text-align:center}
 #t-all th:hover .fb{opacity:1}
 #t-all th .fb:hover{border-color:#3a424d;color:var(--ink)}
 #t-all th .fb.on{background:var(--gold);color:#17130a;opacity:1}
