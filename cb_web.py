@@ -9,8 +9,17 @@
 數字全是一般數字（6.1 代表 6.1%，不是 0.061）。
   主20     = 近20日主力買賣超合計 ÷ 發行張數 × 100（netbuy_summary 的 20日股本比 × 100）
   離100高  = 收盤 ÷ 近100日最高收盤 − 1，× 100
+總表用的欄位（和 Excel CB選股一樣的算法）：
+  一年後   發行日到今天已滿一年 → 1
+  剩一年   到期剩餘天數 ≤ 365 → 1
+  內部人   最近 3 個月內部人統計買賣超合計（張，data/insider_YYYY.csv）；0 留空
+  設質12   最近 12 個月內部人設質合計（張）；0 留空
+  營收創高 data/revenue_summary.csv 的創高月數（1 代表沒創高，留空）
+  被投資   data/relations_summary.csv
+rows 放 cb_summary 的全部 CB；qd 是這檔最新行情日（不是全市場最新一天時，網頁會標灰）。
 """
-import json, math
+import glob, json, math, os, re
+from datetime import datetime, timedelta, timezone
 import pandas as pd
 
 OUT = "data/cb_web.json"
@@ -40,7 +49,9 @@ def main():
     n = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
 
     day = b["CB行情日"].dropna().max()
-    b = b[b["CB行情日"] == day].copy()           # 只留最新一天有行情的 CB
+    today = pd.Timestamp((datetime.now(timezone.utc) + timedelta(hours=8)).date())
+    b["一年後"] = (pd.to_datetime(b["發行日"], errors="coerce") + pd.DateOffset(years=1) <= today).astype(int)
+    b["剩一年"] = (b["到期剩餘天數"] <= 365).astype(int)
 
     s = b["股票代號"]
     b["股名"] = s.map(n["名稱"])
@@ -50,7 +61,27 @@ def main():
     hi100 = pd.to_numeric(s.map(n["近100日最高收盤"]), errors="coerce")
     b["離100高"] = ((close / hi100 - 1) * 100).round(1)
 
-    pin = b["價內外"].between(PIN_LO, PIN_HI)
+    # 內部人 3 個月、設質 12 個月
+    ins = [p for p in glob.glob("data/insider_*.csv") if re.fullmatch(r"insider_\d{4}\.csv", os.path.basename(p))]
+    ins_month = None
+    if ins:
+        d = pd.concat([pd.read_csv(p, dtype={"代號": str}, encoding="utf-8-sig") for p in ins], ignore_index=True)
+        ms = sorted(d["資料年月"].dropna().unique())
+        ins_month = int(ms[-1])
+        i3 = d[d["資料年月"].isin(ms[-3:])].groupby("代號")["統計買賣超"].sum().round()
+        p12 = d[d["資料年月"].isin(ms[-12:])].groupby("代號")["設質"].sum().round()
+        b["內部人"] = s.map(i3).where(lambda x: x != 0)
+        b["設質12"] = s.map(p12).where(lambda x: x != 0)
+    else:
+        b["內部人"] = None
+        b["設質12"] = None
+    rev = pd.read_csv("data/revenue_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
+    b["營收創高"] = s.map(rev["創高月數"]).where(lambda x: x > 1)
+    rel = pd.read_csv("data/relations_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
+    b["被投資"] = s.map(rel["被投資"])
+
+    live = b["CB行情日"] == day
+    pin = live & b["價內外"].between(PIN_LO, PIN_HI)
     new20 = b[pin & (b["創20日新高"] == 1) & (b["CB成交量"] > 30)].sort_values("量比", ascending=False)
     volup = b[pin & (b["CB成交量"] > b["近5日均量"]) & (b["近5日均量"] >= 50)].sort_values("量比", ascending=False)
 
@@ -58,13 +89,17 @@ def main():
             "CB收盤": "close", "CB漲跌幅": "chg", "CB成交量": "vol", "近5日均量": "avg5", "量比": "vr",
             "股價": "px", "轉換價": "conv", "餘額張數": "bal", "餘額比例": "balpct", "溢價率": "prem", "價內外": "pin",
             "閉鎖期剩餘天數": "lock", "到期日": "mature", "到期剩餘天數": "days", "最新賣回日": "put", "賣回剩餘天數": "putdays",
-            "主20": "z20", "近10日融資增減": "m10", "近10日融券增減": "s10", "券資比": "sm", "離100高": "off100"}
+            "主20": "z20", "近10日融資增減": "m10", "近10日融券增減": "s10", "券資比": "sm", "離100高": "off100",
+            "CB行情日": "qd", "發行日": "issue", "一年後": "y1", "剩一年": "left1", "內部人": "ins3", "設質12": "pl12",
+            "營收創高": "revhi", "被投資": "inv"}
     rows = []
     for _, r in b.iterrows():
         rows.append({k: clean(r[c]) for c, k in COLS.items()})
 
     out = {
         "date": day,
+        "insider_month": ins_month,
+        "revenue_month": clean(rev["最新月份"].dropna().max()),
         "netbuy_date": clean(n["資料日"].dropna().max()) if "資料日" in n else None,
         "rows": rows,
         "new20": new20["債券代號"].tolist(),

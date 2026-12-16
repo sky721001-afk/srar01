@@ -37,7 +37,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `branch.py` | 抓富邦主力進出頁每檔的前15大買超與賣超分點（全部上市櫃個股，單位張），籌碼K 查詢頁用；同日重抓會覆蓋 | `branch/年/月日/前兩碼.csv` |
 | `kline.py` | 把 `price_年.csv` 拆成每兩碼一個小檔，給籌碼K網頁讀K線（不用下載整年大檔）；另存代號名稱表 | `k/年/前兩碼.csv`、`k/names.csv` |
 | `cb_summary.py` | 每檔 CB 一列：同日股價配 CB 收盤算溢價率、價內外、閉鎖期/到期/賣回剩餘天數；另帶入母股「近 10 日融資增減、融券增減」（全市場最近 10 個交易日，張） | `cb_summary.csv` |
-| `cb_web.py` | 網頁 CB專區用：cb_summary 加上母股名稱、產業、主20（20日主力 ÷ 發行張數 × 100）、離100日高；先算好 CB創20日新高、CB量增排行兩張清單（daily / cb / margin 三個流程跑完 cb_summary 後都會跑） | `cb_web.json` |
+| `cb_web.py` | 網頁 CB專區用：cb_summary 加上母股名稱、產業、主20（20日主力 ÷ 發行張數 × 100）、離100日高；先算好 CB創20日新高、CB量增排行兩張清單；總表另加一年後、剩一年、內部人（近3個月）、設質（近12個月）、營收創高、被投資（daily / cb / margin 三個流程跑完 cb_summary 後都會跑） | `cb_web.json` |
 
 ## 排程
 
