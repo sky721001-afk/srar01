@@ -163,7 +163,7 @@ async function loadCmp(k){
   cmpKey=key;cmpFor=key;cmpErr='';try{localStorage.setItem('chipk_cmp',key)}catch(e){}
   $('cmpc').value=key;const m=new Map();
   if(IDX[key]){const t=await get('index_k.csv');if(t)for(const r of parseCSV(t))if(r['代號']===key)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']});cmpName=key+'指數'}
-  else{await meta;const y=new Date().getFullYear();for(const t of await Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${key.slice(0,2)}.csv`)))){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===key&&+r['收']>0)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']})}cmpName=key+(names[key]?' '+names[key]:'')}
+  else{await meta;const y=new Date().getFullYear();for(const t of await Promise.all([y-3,y-2,y-1,y].map(yr=>get(`k/${yr}/${key.slice(0,2)}.csv`)))){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===key&&+r['收']>0)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']})}cmpName=key+(names[key]?' '+names[key]:'')}
   if(cmpFor!==key)return;
   cmpMap=m;if(!m.size)cmpErr=IDX[key]?`${key}指數的K線還沒準備好`:`找不到 ${key} 的K線，請確認代號`;
   draw();
@@ -192,7 +192,7 @@ async function load(c){
   try{history.replaceState(null,'','#'+c)}catch(e){}
   await meta;
   const y=new Date().getFullYear(),nn=c.slice(0,2);
-  const [texts]=await Promise.all([Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
+  const [texts]=await Promise.all([Promise.all([y-3,y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
   if(my!==seq)return;
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信']})}

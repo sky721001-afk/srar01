@@ -122,6 +122,25 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .sk{height:26px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#141518,#1b1c20,#141518);background-size:200% 100%;animation:sk 1.6s linear infinite}
 .sk:nth-child(odd){width:92%}@keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
+
+.sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px var(--mono);margin-left:5px;opacity:.75}
+#cmpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;letter-spacing:0}#cmpw[hidden]{display:none}
+#cmpc{width:130px;min-height:32px;padding:0 10px;font:600 13px var(--mono);background:var(--pan2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;outline:none}
+#cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
+.sub button.q{border:1px solid var(--line2);min-height:30px}
+.cbl{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:6px 12px}.cbl:hover{color:var(--ink)}
+.insw{max-width:1560px;margin:0 auto 24px;border:1px dashed var(--line2);border-radius:14px;background:var(--pan);padding:16px 18px}
+.insw .ih{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.insw .ih b{font-size:16px;letter-spacing:.08em}
+.insw .ih span{font-size:12px;color:var(--amb);background:var(--amb2);border-radius:20px;padding:2px 10px}
+.insw .ih small{color:var(--mute);font-size:12px;margin-left:auto}
+.icols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.insw{margin:0 10px 20px}.icols{grid-template-columns:minmax(0,1fr)}}
+.icard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#0d0e10}
+.icard h3{margin:0 0 4px;font-size:14px}.icard p{margin:0 0 10px;font-size:12px;color:var(--mute);line-height:1.7}
+.sk{height:26px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#141518,#1b1c20,#141518);background-size:200% 100%;animation:sk 1.6s linear infinite}
+.sk:nth-child(odd){width:92%}@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
 </style>
 </head>
 <body>
@@ -234,7 +253,7 @@ async function loadCmp(k){
   cmpKey=key;cmpFor=key;cmpErr='';try{localStorage.setItem('chipk_cmp',key)}catch(e){}
   $('cmpc').value=key;const m=new Map();
   if(IDX[key]){const t=await get('index_k.csv');if(t)for(const r of parseCSV(t))if(r['代號']===key)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']});cmpName=key+'指數'}
-  else{await meta;const y=new Date().getFullYear();for(const t of await Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${key.slice(0,2)}.csv`)))){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===key&&+r['收']>0)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']})}cmpName=key+(names[key]?' '+names[key]:'')}
+  else{await meta;const y=new Date().getFullYear();for(const t of await Promise.all([y-3,y-2,y-1,y].map(yr=>get(`k/${yr}/${key.slice(0,2)}.csv`)))){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===key&&+r['收']>0)m.set(r['日期'],{o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收']})}cmpName=key+(names[key]?' '+names[key]:'')}
   if(cmpFor!==key)return;
   cmpMap=m;if(!m.size)cmpErr=IDX[key]?`${key}指數的K線還沒準備好`:`找不到 ${key} 的K線，請確認代號`;
   draw();
@@ -263,7 +282,7 @@ async function load(c){
   try{history.replaceState(null,'','#'+c)}catch(e){}
   await meta;
   const y=new Date().getFullYear(),nn=c.slice(0,2);
-  const [texts]=await Promise.all([Promise.all([y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
+  const [texts]=await Promise.all([Promise.all([y-3,y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
   if(my!==seq)return;
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信']})}
