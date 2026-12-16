@@ -131,7 +131,7 @@ const save=()=>localStorage.setItem('hi_state',JSON.stringify(ST));
 let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
-function prep(cv){const r=devicePixelRatio||1,w=cv.clientWidth,h=+cv.getAttribute('height');cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
+function prep(cv){const r=devicePixelRatio||1,w=cv.clientWidth,h=+(cv.dataset.h||(cv.dataset.h=cv.getAttribute('height')));cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
 function spark(cv,vals,col){
   const [g,w,h]=prep(cv);const v=vals.filter(x=>x!=null);if(!v.length)return;
   const mx=Math.max(...v,1),bw=w/vals.length;

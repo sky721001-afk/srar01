@@ -23,7 +23,7 @@ import pandas as pd
 OUT = "data/high_web.json"
 WINDOWS = {"100": 100, "1y": 240}
 KEEP_DAYS = 250
-INDEX_DAYS = 120
+INDEX_DAYS = 260
 PRICE_COVER = 0.9
 
 
