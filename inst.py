@@ -133,6 +133,8 @@ def fetch_market(market, d):
                 raise RuntimeError(f"回傳日期 {got} 不符")
             return parse(j, d, market)
         except Exception as e:
+            if isinstance(e, NoData) and "j" in locals():   # 印出回應的樣子，方便看格式
+                print(f"  櫃買回應（{u[:70]}）：keys={list(j)[:12]} 內容={str(j)[:400]}", flush=True)
             last = e
     raise last if isinstance(last, NoData) else RuntimeError(f"櫃買兩個網址都失敗：{last}")
 
