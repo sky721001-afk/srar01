@@ -21,7 +21,7 @@ URL_LATEST = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"     
 URL_DATE = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 COLS = ["代號", "分點", "買進", "賣出"]
-WORKERS = 4
+WORKERS = 8           # 同時抓幾檔（可用 --workers 改）
 DELAY = (0.1, 0.4)
 SKIP_WORDS = ("合計", "平均", "券商", "買進", "賣出", "買超", "賣超", "名稱")
 
@@ -102,6 +102,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--codes", default="")
     ap.add_argument("--date", default="", help="YYYY-MM-DD；留空＝最近一日")
+    ap.add_argument("--workers", type=int, default=WORKERS)
     a = ap.parse_args()
     t0 = time.time()
 
@@ -113,11 +114,11 @@ def main():
     if a.limit and not a.codes and a.limit < len(codes):
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
-    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}", flush=True)
+    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線", flush=True)
 
     by_day = defaultdict(list)
     ok, empty, fail, shown = 0, 0, [], 0
-    with ThreadPoolExecutor(WORKERS) as ex:
+    with ThreadPoolExecutor(a.workers) as ex:
         futs = {ex.submit(fetch, c, date): c for c in codes}
         for f in as_completed(futs):
             c = futs[f]
@@ -141,7 +142,7 @@ def main():
                         print("  賣超前3：" + "、".join(f"{n} {b - s:+d}" for n, b, s in top[::-1][:3]), flush=True)
             n = ok + empty + len(fail)
             if n % 100 == 0:
-                print(f"  進度 {n}/{len(codes)}（成功 {ok}、無資料 {empty}、失敗 {len(fail)}）", flush=True)
+                print(f"  進度 {n}/{len(codes)}（成功 {ok}、無資料 {empty}、失敗 {len(fail)}，已用 {time.time() - t0:.0f} 秒）", flush=True)
 
     for day, rows in by_day.items():
         save(day, rows)

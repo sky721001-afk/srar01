@@ -1,13 +1,18 @@
 name: 抓取分點資料（籌碼K）
 
-# 第一步先手動試跑、確認資料正確；之後再加每天自動排程
+# 每天抓全部個股的前15大買賣超分點（籌碼K用），存到 data/branch/年/月日/
+# 只寫 data/branch，不碰其他資料，所以不跟主力流程排隊，各跑各的
 on:
+  schedule:
+    - cron: "47 12 * * 1-5"   # 台灣 20:47，富邦通常已更新
+    - cron: "47 14 * * 1-5"   # 台灣 22:47，最晚更新（22:00）之後再抓一次，同日重抓會覆蓋
+    - cron: "17 0 * * 2-6"    # 台灣隔天 08:17，補前一天漏掉的
   workflow_dispatch:
     inputs:
       codes:
         description: "只抓這幾檔（逗號隔開；留空＝全部或照 limit）"
         required: false
-        default: "2330,3617"
+        default: ""
       limit:
         description: "只抽幾檔試跑（0＝全部）"
         required: false
@@ -16,12 +21,16 @@ on:
         description: "指定日期 YYYY-MM-DD（留空＝最近一日）"
         required: false
         default: ""
+      workers:
+        description: "同時抓幾檔（預設 8）"
+        required: false
+        default: "8"
 
 permissions:
   contents: write
 
 concurrency:
-  group: data-write
+  group: branch-write
   cancel-in-progress: false
 
 jobs:
@@ -40,6 +49,7 @@ jobs:
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
+          if [ -n "${{ github.event.inputs.workers }}" ]; then ARGS="$ARGS --workers ${{ github.event.inputs.workers }}"; fi
           python -u branch.py $ARGS
       - name: 存回 GitHub
         if: always()

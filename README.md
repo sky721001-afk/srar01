@@ -34,6 +34,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `revenue_summary.py` | 每檔最新月營收「創幾個月新高」（讀 revenue_YYYY.csv，不連網；月營收流程跑完自動執行） | `revenue_summary.csv`（Excel 的「營收摘要」） |
 | `finance.py` | 抓富邦季財報（營收、毛利、營益、稅後淨利、EPS，每檔約 85 季，單位百萬元），依日曆年存檔 | `finance_YYYY.csv` |
 | `margin.py` | 抓富邦融資融券（全部上市櫃約 2000 檔，每檔近 40 筆紀錄，單位張），同日同股只留最新一筆、持續累計；每月一檔避免檔案太大 | `margin_YYYYMM.csv` |
+| `branch.py` | 抓富邦主力進出頁每檔的前15大買超與賣超分點（全部上市櫃個股，單位張），籌碼K 查詢頁用；同日重抓會覆蓋 | `branch/年/月日/前兩碼.csv` |
 | `cb_summary.py` | 每檔 CB 一列：同日股價配 CB 收盤算溢價率、價內外、閉鎖期/到期/賣回剩餘天數；另帶入母股「近 10 日融資增減、融券增減」（全市場最近 10 個交易日，張） | `cb_summary.csv` |
 
 ## 排程
@@ -45,11 +46,12 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | 內部人持股異動 | `insider.yml` | 手動（輸入 ym、limit、refresh、codes）；自動：每月 5–18 日 23:37 重抓上個月 | mops_batch → 存回。limit 0＝全部；refresh 勾選＝覆蓋已抓過的；codes＝只重抓指定股票 |
 | 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → revenue_summary.py → 存回 |
 | 融資融券 | `margin.yml` | 手動（limit、codes）；自動：週一至五 22:07、23:07（融資晚上 9 點後才更新），週二至六 08:37 補漏 | margin.py → cb_summary.py → 存回 |
+| 分點資料（籌碼K） | `branch.yml` | 手動（codes、limit、date、workers）；自動：週一至五 20:47、22:47，週二至六 08:17 補漏 | branch.py → 存回 |
 | 季財報 | `finance.yml` | 手動（limit、refresh、codes）；自動：5/8/11 月 1–18 日與 3 月每天 12:37、20:37 | finance.py → 存回 |
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
 
-- 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。
+- 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。`branch.yml` 例外：它只寫 `data/branch/`，用自己的 `branch-write`，不跟其他流程排隊。
 - `daily.yml` 每個非主力步驟都有 `continue-on-error: true`，單一步驟失敗不影響主力資料存檔。
 - 同一天重跑只會覆蓋當天資料，不會產生重複列。
 
