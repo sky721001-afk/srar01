@@ -18,7 +18,7 @@ def rows(html):
     return out
 
 print("=== 區間/單日 主力進出 zco ===")
-for e, f in [("2026-12-16","2026-12-16"),("2026-10-1","2026-10-1"),("2026-9-8","2026-9-8"),
+for e, f in [][:0] or [("2026-12-16","2026-12-16"),("2026-10-1","2026-10-1"),("2026-9-8","2026-9-8"),
              ("2025-6-2","2025-6-2"),("2024-1-2","2024-1-2"),("2023-1-3","2023-1-3"),("2024-1-2","2024-3-29")]:
     s, h = get(f"{B}/z/zc/zco/zco.djhtm?a=3617&e={e}&f={f}")
     m = re.search(r"(\d{4}/\d{1,2}/\d{1,2})\s*~?\s*(\d{4}/\d{1,2}/\d{1,2})?", h)
@@ -29,9 +29,9 @@ print("=== zco 頁裡的分點連結 ===")
 s, h = get(f"{B}/z/zc/zco/zco_3617.djhtm")
 links = sorted(set(re.findall(r'[\w/\.]*zco0[^"\'\s>]*', h)))
 print(len(links), links[:6])
-link = next((l for l in links if "BHID" in l), None)
+link = next((l for l in links if re.search(r"BHID=\d", l) and "b=" in l), None)
 if link:
-    q = dict(re.findall(r"([A-Za-z]+)=([^&]+)", link))
+    q = dict(re.findall(r"([A-Za-z]+)=([^&]+)", link)); print("連結", link)
     print("參數", q)
     for d, e2 in [("2023-12-1","2026-12-16"),("2021-1-4","2021-3-31")]:
         u = f"{B}/z/zc/zco/zco0/zco0.djhtm?A=3617&BHID={q.get('BHID')}&b={q.get('b')}&C=1&D={d}&E={e2}&ver=V3"
