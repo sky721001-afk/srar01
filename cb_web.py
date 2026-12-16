@@ -16,6 +16,10 @@
   設質12   最近 12 個月內部人設質合計（張）；0 留空
   營收創高 data/revenue_summary.csv 的創高月數（1 代表沒創高，留空）
   被投資   data/relations_summary.csv
+標籤（股名下面）：
+  tag   產業標籤：這檔所屬產業裡今天熱度排名最前面的那個（heat.py）；都沒排名就用主產業
+  heat  那個產業今天的熱度排名（只有有漲停的產業才有）；heat_date 是排名用的日期
+  conf  這檔近期的法說會日期清單（data/conference.csv，conference.py 每天抓）；網頁拿來跟今天比，標「今日法說」
 rows 放 cb_summary 的全部 CB；qd 是這檔最新行情日（不是全市場最新一天時，網頁會標灰）。
 """
 import glob, json, math, os, re
@@ -80,6 +84,27 @@ def main():
     rel = pd.read_csv("data/relations_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
     b["被投資"] = s.map(rel["被投資"])
 
+    # 產業標籤 + 熱度排名
+    heat_date = None
+    try:
+        import heat
+        g, tag, heat_date = heat.build()
+        g.to_csv(heat.OUT, index=False, encoding="utf-8-sig")
+        b["tag"] = s.map(lambda c: tag.get(c, (None, None))[0])
+        b["heat"] = s.map(lambda c: tag.get(c, (None, None))[1])
+    except Exception as e:
+        print(f"產業熱度這次沒算：{type(e).__name__}: {e}", flush=True)
+        b["tag"], b["heat"] = b["產業"], None
+    # 法說會：今天往前 3 天到往後 30 天
+    conf = {}
+    if os.path.exists("data/conference.csv"):
+        c = pd.read_csv("data/conference.csv", dtype={"代號": str}, encoding="utf-8-sig")
+        lo = (today - pd.Timedelta(days=3)).strftime("%Y/%m/%d")
+        hi = (today + pd.Timedelta(days=30)).strftime("%Y/%m/%d")
+        c = c[(c["日期"] >= lo) & (c["日期"] <= hi)]
+        conf = c.groupby("代號")["日期"].apply(lambda x: sorted(set(x))).to_dict()
+    b["conf"] = s.map(lambda c: conf.get(c))
+
     live = b["CB行情日"] == day
     pin = live & b["價內外"].between(PIN_LO, PIN_HI)
     new20 = b[pin & (b["創20日新高"] == 1) & (b["CB成交量"] > 30)].sort_values("量比", ascending=False)
@@ -91,7 +116,8 @@ def main():
             "閉鎖期剩餘天數": "lock", "到期日": "mature", "到期剩餘天數": "days", "最新賣回日": "put", "賣回剩餘天數": "putdays",
             "主20": "z20", "近10日融資增減": "m10", "近10日融券增減": "s10", "券資比": "sm", "離100高": "off100",
             "CB行情日": "qd", "發行日": "issue", "一年後": "y1", "剩一年": "left1", "內部人": "ins3", "設質12": "pl12",
-            "營收創高": "revhi", "被投資": "inv"}
+            "營收創高": "revhi", "被投資": "inv",
+            "tag": "tag", "heat": "heat", "conf": "conf"}
     rows = []
     for _, r in b.iterrows():
         rows.append({k: clean(r[c]) for c, k in COLS.items()})
@@ -100,6 +126,7 @@ def main():
         "date": day,
         "insider_month": ins_month,
         "revenue_month": clean(rev["最新月份"].dropna().max()),
+        "heat_date": heat_date,
         "netbuy_date": clean(n["資料日"].dropna().max()) if "資料日" in n else None,
         "rows": rows,
         "new20": new20["債券代號"].tolist(),
