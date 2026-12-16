@@ -272,13 +272,20 @@ function segs(){
 function all(){tiles();breadth();index();heat();table();}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){tiles();breadth();index();}},150)});
 
-fetch(BASE+'high_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+// 資料來源：現在只有收盤後算好的檔；之後盤中服務做好時，加一個 live 來源，同樣交給 setData() 更新這一頁
+const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};
+function setData(d){
   D=d;D.tagmap=d.tagmap||{};
-  $('upd').textContent=`收盤資料 ${d.date}`+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'');
+  const live=d.mode==='live';
+  $('upd').textContent=(live?`盤中 ${d.time||''}`:`收盤資料 ${d.date}`)+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'');
   if(d.revenue_month)$('revm').textContent=`（${String(d.revenue_month).slice(0,3)}年${+String(d.revenue_month).slice(3)}月）`;
   if(d.insider_month)$('insm').textContent=`（到 ${String(d.insider_month).slice(0,3)}年${+String(d.insider_month).slice(3)}月）`;
   segs();all();
-}).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
+}
+function load(src='close'){
+  return fetch(SOURCES[src](),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(setData)  .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
+}
+load();
 }
 </script>
 </body>
