@@ -260,11 +260,16 @@ function applyW(base){
   const t=$('t-all');let cg=t.querySelector('colgroup');
   if(!Object.keys(cw).length&&!base){if(cg)cg.remove();t.classList.remove('fx');t.style.width='';return;}
   const ths=[...t.querySelectorAll('thead th')];
-  const ws=ths.map((th,i)=>Math.round(cw[ALL[i][0]]??(base?base[i]:th.offsetWidth)));
+  const ws=ths.map((th,i)=>Math.ceil(cw[ALL[i][0]]??(base?base[i]:th.getBoundingClientRect().width)));
   if(!cg){cg=document.createElement('colgroup');t.prepend(cg);}
-  cg.innerHTML=ws.map(w=>`<col style="width:${w}px">`).join('');
-  t.classList.add('fx');t.style.width=ws.reduce((a,b)=>a+b,0)+'px';
-  t.style.setProperty('--c1',ws[0]+'px');
+  const put=()=>{cg.innerHTML=ws.map(w=>`<col style="width:${w}px">`).join('');
+    t.classList.add('fx');t.style.width=ws.reduce((a,b)=>a+b,0)+'px';t.style.setProperty('--c1',ws[0]+'px');};
+  put();
+  if(base)return;
+  // 沒拖過的欄：如果固定寬度後字被切到，就補回剛好放得下的寬度
+  const need=ws.map(()=>0);
+  t.querySelectorAll('tr').forEach(tr=>{[...tr.cells].forEach((c,i)=>{if(i<ws.length&&cw[ALL[i][0]]==null){const d=c.scrollWidth-c.clientWidth;if(d>need[i])need[i]=d;}})});
+  if(need.some(d=>d>0)){need.forEach((d,i)=>ws[i]+=d);put();}
 }
 function fitAll(){
   const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null||!t.querySelector('th'))return;
