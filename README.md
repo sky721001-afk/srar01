@@ -35,6 +35,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `finance.py` | 抓富邦季財報（營收、毛利、營益、稅後淨利、EPS，每檔約 85 季，單位百萬元），依日曆年存檔 | `finance_YYYY.csv` |
 | `margin.py` | 抓富邦融資融券（全部上市櫃約 2000 檔，每檔近 40 筆紀錄，單位張），同日同股只留最新一筆、持續累計；每月一檔避免檔案太大 | `margin_YYYYMM.csv` |
 | `branch.py` | 抓富邦主力進出頁每檔的前15大買超與賣超分點（全部上市櫃個股，單位張），籌碼K 查詢頁用；同日重抓會覆蓋 | `branch/年/月日/前兩碼.csv` |
+| `kline.py` | 把 `price_年.csv` 拆成每兩碼一個小檔，給籌碼K網頁讀K線（不用下載整年大檔）；另存代號名稱表 | `k/年/前兩碼.csv`、`k/names.csv` |
 | `cb_summary.py` | 每檔 CB 一列：同日股價配 CB 收盤算溢價率、價內外、閉鎖期/到期/賣回剩餘天數；另帶入母股「近 10 日融資增減、融券增減」（全市場最近 10 個交易日，張） | `cb_summary.csv` |
 
 ## 排程
@@ -52,6 +53,8 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
 
+- `branch.py` 每次存檔都會重寫 `data/branch/index.csv`（已存的日子和檔數），網頁靠它知道哪幾天有分點資料。
+- 籌碼K網頁在 `docs/index.html`（GitHub Pages 從 main 的 /docs 發佈），資料直接讀這個 repo 的 `data/`。
 - 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。`branch.yml`、`branch_backfill.yml` 例外：只寫 `data/branch/`，各用自己的排隊組（`branch-write`、`branch-backfill`），不跟其他流程排隊。
 - `daily.yml` 每個非主力步驟都有 `continue-on-error: true`，單一步驟失敗不影響主力資料存檔。
 - 同一天重跑只會覆蓋當天資料，不會產生重複列。

@@ -50,7 +50,7 @@ jobs:
             git diff --cached --quiet && continue
             git commit -m "backfill branch data $D"
             for i in 1 2 3; do
-              git pull --rebase -X theirs && git push && break
+              git pull --rebase -X theirs && python branch.py --index && git add data/branch/index.csv && { git diff --cached --quiet || git commit -m "update branch index"; } && git push && break
               git rebase --abort 2>/dev/null || true
               sleep 15
             done

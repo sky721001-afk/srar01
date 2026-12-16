@@ -28,6 +28,9 @@ jobs:
       - run: python -u scraper.py
       - run: python -u price.py
         continue-on-error: true   # 價量抓不到也不要影響主力資料存檔
+      - name: 籌碼K網頁用的K線小檔
+        run: python -u kline.py
+        continue-on-error: true   # 拆檔出錯也不要影響主力資料存檔
       - name: 抓大盤指數
         run: python -u index_price.py
         continue-on-error: true   # 大盤抓不到也不要影響主力資料存檔

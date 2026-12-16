@@ -5,6 +5,7 @@
   python branch.py --limit 20               只抽 20 檔試跑
   python branch.py --date 2026-12-15        抓指定某一天（用富邦的自訂起訖日網址，回補歷史用）
   python branch.py --list-missing 60        列出最近 60 個交易日裡還沒抓齊的日子（新的在前，給回補流程用）
+  python branch.py --index                  重寫 data/branch/index.csv（已存的日子和檔數，給網頁知道有哪幾天）
 輸出：data/branch/YYYY/MMDD/NN.csv（NN＝代號前兩碼，例如 2330 存在 23.csv）
       每天一個資料夾、寫完就不再改，檔案小，網頁查詢時只讀需要的那幾個檔。
 欄位：代號, 分點, 買進, 賣出（單位：張；買賣超＝買進−賣出，網頁自己算）
@@ -132,6 +133,24 @@ def list_missing(n):
             print(day.replace("/", "-"))
 
 
+def write_index():
+    """data/branch/index.csv：日期,檔數，每個已存的日子一列（舊到新）。"""
+    rows = []
+    for folder in sorted(glob.glob("data/branch/[0-9][0-9][0-9][0-9]/[0-9][0-9][0-9][0-9]")):
+        y, md = folder.split("/")[-2:]
+        day = f"{y}/{md[:2]}/{md[2:]}"
+        n = stocks_saved(day)
+        if n:
+            rows.append(f"{day},{n}")
+    text = "日期,檔數\n" + "".join(r + "\n" for r in rows)
+    path = "data/branch/index.csv"
+    old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    if text != old:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+    print(f"index.csv：{len(rows)} 天", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
@@ -139,7 +158,11 @@ def main():
     ap.add_argument("--date", default="", help="YYYY-MM-DD；留空＝最近一日")
     ap.add_argument("--workers", type=int, default=WORKERS)
     ap.add_argument("--list-missing", type=int, default=0)
+    ap.add_argument("--index", action="store_true")
     a = ap.parse_args()
+    if a.index:
+        write_index()
+        return
     if a.list_missing:
         list_missing(a.list_missing)
         return
@@ -189,6 +212,8 @@ def main():
     for day, rows in by_day.items():
         save(day, rows)
         print(f"已寫入 data/branch/{day[:4]}/{day[5:7]}{day[8:]}/：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
+    if by_day:
+        write_index()
     print(f"完成：成功 {ok}、無資料 {empty}（其中日期不符 {wrong}）、失敗 {len(fail)}，用 {time.time() - t0:.0f} 秒", flush=True)
     if fail:
         print("失敗代號：", ",".join(fail[:50]))
