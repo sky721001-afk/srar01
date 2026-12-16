@@ -18,7 +18,7 @@
   被投資   data/relations_summary.csv
 標籤（股名下面）：
   tag   產業標籤：這檔所屬產業裡今天熱度排名最前面的那個（heat.py）；都沒排名就用主產業
-  heat  那個產業今天的熱度排名（只有有漲停的產業才有）；heat_date 是排名用的日期
+  heat  那個產業今天的熱度排名（照今天創100日新高家數排，同 Excel；沒有創高資料時改用漲停家數）；heat_date 是排名用的日期
   conf  這檔近期的法說會日期清單（data/conference.csv，conference.py 每天抓）；網頁拿來跟今天比，標「今日法說」
 rows 放 cb_summary 的全部 CB；qd 是這檔最新行情日（不是全市場最新一天時，網頁會標灰）。
 """
