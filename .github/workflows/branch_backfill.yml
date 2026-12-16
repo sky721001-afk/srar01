@@ -1,0 +1,57 @@
+name: 回補分點資料（籌碼K）
+
+# 從最近一天往前，補齊最近 N 個交易日還沒抓齊的日子；每天抓完就先存回 GitHub，中斷了下次接著補。
+# 一天的全部股票約 40 分鐘，所以一次最多跑約 5 小時，每 6 小時自動再跑一次，補齊後就只是檢查一下沒事就結束。
+on:
+  schedule:
+    - cron: "5 1,7,13,19 * * *"    # 台灣 09:05、15:05、21:05、03:05
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "補最近幾個交易日（預設 60）"
+        required: false
+        default: "60"
+      workers:
+        description: "同時抓幾檔（預設 8）"
+        required: false
+        default: "8"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: branch-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 逐日回補並存檔
+        run: |
+          DAYS="${{ github.event.inputs.days }}"; DAYS="${DAYS:-60}"
+          WORKERS="${{ github.event.inputs.workers }}"; WORKERS="${WORKERS:-8}"
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          START=$(date +%s)
+          python branch.py --list-missing "$DAYS" > missing.txt
+          echo "還沒抓齊的日子：$(wc -l < missing.txt) 天"
+          for D in $(cat missing.txt); do
+            if [ $(( $(date +%s) - START )) -gt 16800 ]; then echo "時間快到了，剩下的下次再補"; break; fi
+            echo "===== 回補 $D ====="
+            python -u branch.py --date "$D" --workers "$WORKERS" || true
+            git add data/branch
+            git diff --cached --quiet && continue
+            git commit -m "backfill branch data $D"
+            for i in 1 2 3; do
+              git pull --rebase -X theirs && git push && break
+              git rebase --abort 2>/dev/null || true
+              sleep 15
+            done
+          done

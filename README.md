@@ -47,11 +47,12 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | 月營收 | `revenue.yml` | 手動（limit、refresh、codes）；自動：每月 1–11 日 12:07、18:37、22:37 | revenue.py → revenue_summary.py → 存回 |
 | 融資融券 | `margin.yml` | 手動（limit、codes）；自動：週一至五 22:07、23:07（融資晚上 9 點後才更新），週二至六 08:37 補漏 | margin.py → cb_summary.py → 存回 |
 | 分點資料（籌碼K） | `branch.yml` | 手動（codes、limit、date、workers）；自動：週一至五 20:47、22:47，週二至六 08:17 補漏 | branch.py → 存回 |
+| 分點回補（籌碼K） | `branch_backfill.yml` | 手動（days、workers）；自動：每天 09:05、15:05、21:05、03:05，從最近一天往前補最近 60 個交易日還沒抓齊的日子（每天約 40 分鐘，一次最多約 5 小時），補齊後沒事就結束 | branch.py --list-missing → branch.py --date（逐日）→ 每天存回 |
 | 季財報 | `finance.yml` | 手動（limit、refresh、codes）；自動：5/8/11 月 1–18 日與 3 月每天 12:37、20:37 | finance.py → 存回 |
 | 產業分類 | `industry.yml` | 手動或另設排程 | industry.py |
 | 價量回補 | `price_backfill.yml` | 手動 | 回補歷史價量 |
 
-- 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。`branch.yml` 例外：它只寫 `data/branch/`，用自己的 `branch-write`，不跟其他流程排隊。
+- 所有寫入資料的流程共用 `concurrency: data-write`，不會同時存檔。`branch.yml`、`branch_backfill.yml` 例外：只寫 `data/branch/`，各用自己的排隊組（`branch-write`、`branch-backfill`），不跟其他流程排隊。
 - `daily.yml` 每個非主力步驟都有 `continue-on-error: true`，單一步驟失敗不影響主力資料存檔。
 - 同一天重跑只會覆蓋當天資料，不會產生重複列。
 
