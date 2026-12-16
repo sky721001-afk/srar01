@@ -40,6 +40,8 @@ main{padding:14px 16px}
 .seg button.on{background:#2a313b;color:var(--ink)}
 .chart{position:relative}
 .chart canvas{display:block;width:100%}
+#cv-br{height:210px}#cv-ix{height:200px}
+.chart{overflow:hidden}
 .tip{position:absolute;pointer-events:none;background:#1a1f26ee;border:1px solid #3a424d;border-radius:7px;padding:6px 9px;font-size:12.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:5}
 .heat{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .heat button{font:inherit;font-size:13px;background:var(--pan2);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:3px 11px;cursor:pointer}
@@ -92,12 +94,12 @@ td.blank{color:#3a424d;text-align:center}
       <div class="hd" style="margin-top:12px"><h2>家數走勢</h2><span class="sm" id="brlab">紅 = 新高家數、綠 = 新低家數，黃線 = 加權指數；白點 = 超出刻度</span>
         <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
         <div class="seg" id="segR" style="margin-left:0"><button data-r="60">3月</button><button data-r="120" class="on">6月</button><button data-r="250">1年</button></div></div>
-      <div class="chart"><canvas id="cv-br" height="210"></canvas><div class="tip" id="tip-br" hidden></div></div>
+      <div class="chart"><canvas id="cv-br"></canvas><div class="tip" id="tip-br" hidden></div></div>
     </div>
     <div class="card">
       <div class="hd"><h2>大盤</h2><span class="sm" id="ixlab"></span>
         <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button></div></div>
-      <div class="chart"><canvas id="cv-ix" height="200"></canvas><div class="tip" id="tip-ix" hidden></div></div>
+      <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
       <div class="hd" style="margin-top:10px"><h2>熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span></div>
       <div class="heat" id="heat"></div>
     </div>
@@ -131,7 +133,12 @@ const save=()=>localStorage.setItem('hi_state',JSON.stringify(ST));
 let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
-function prep(cv){const r=devicePixelRatio||1,w=cv.clientWidth,h=+(cv.dataset.h||(cv.dataset.h=cv.getAttribute('height')));cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
+// 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
+const VER='12/17-2';
+const CVH={'cv-br':210,'cv-ix':200};
+function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
+  cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
+  const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
 function spark(cv,vals,col){
   const [g,w,h]=prep(cv);const v=vals.filter(x=>x!=null);if(!v.length)return;
   const mx=Math.max(...v,1),bw=w/vals.length;
@@ -143,7 +150,7 @@ function tiles(){
   const C=D.counts,t=C[C.length-1],p=C[C.length-2]||[];
   $('tiles').innerHTML=LISTS.map(L=>{const v=t[L.i],dv=v!=null&&p[L.i]!=null?v-p[L.i]:null;
     return `<button class="tile${ST.list===L.k?' on':''}" data-k="${L.k}" style="--c:var(${L.c})"><div class="lb"><span>${L.name}</span><span>${t[5]?fmt(v/t[5]*100,1)+'%':''}</span></div>
-    <div class="num">${v??'–'}</div><div class="dl">${dv==null?'':'比前一天 '+(dv>0?'+':'')+dv}</div><canvas height="34"></canvas></button>`}).join('');
+    <div class="num">${v??'–'}</div><div class="dl">${dv==null?'':'比前一天 '+(dv>0?'+':'')+dv}</div><canvas></canvas></button>`}).join('');
   [...$('tiles').children].forEach((b,j)=>spark(b.querySelector('canvas'),C.slice(-60).map(r=>r[LISTS[j].i]),css(LISTS[j].c)));
 }
 $('tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;ST.list=b.dataset.k;IND=null;save();tiles();heat();table();});
@@ -158,6 +165,7 @@ function breadth(){
   const L=4,R=46,T=8,B=20,pw=w-L-R,ph=h-T-B,mid=T+ph*0.5;
   // 刻度：用第 95 百分位，少數爆量的日子超出部分截掉、頂端畫亮點，平常的柱子才看得清楚
   const all=C.flatMap(r=>[r[hi],r[lo]]).sort((a,b)=>a-b),mx=Math.max(Math.ceil(all[Math.floor(all.length*0.95)]*1.15),5),bw=pw/C.length;
+  g.save();g.beginPath();g.rect(L,T-2,pw,ph+4);g.clip();
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
   const hh=ph*0.5-2;
   C.forEach((r,i)=>{const x=L+i*bw;const a=Math.min(r[hi]/mx,1)*hh,b=Math.min(r[lo]/mx,1)*hh;
@@ -168,8 +176,10 @@ function breadth(){
   const ix=C.map(r=>ixm.get(r[0])??null),iv=ix.filter(x=>x!=null);
   if(iv.length){const a=Math.min(...iv),b=Math.max(...iv),y=v=>T+ph-(v-a)/(b-a||1)*ph;
     g.strokeStyle=css('--gold');g.lineWidth=1.6;g.beginPath();let st=false;
-    ix.forEach((v,i)=>{if(v==null)return;const X=L+i*bw+bw/2;st?g.lineTo(X,y(v)):g.moveTo(X,y(v));st=true;});g.stroke();g.lineWidth=1;
-    g.fillStyle=css('--gold');g.font='11px system-ui';g.textAlign='left';g.fillText(fmt(b,0),L+pw+4,T+9);g.fillText(fmt(a,0),L+pw+4,T+ph);}
+    ix.forEach((v,i)=>{if(v==null)return;const X=L+i*bw+bw/2;st?g.lineTo(X,y(v)):g.moveTo(X,y(v));st=true;});g.stroke();g.lineWidth=1;}
+  g.restore();
+  // 右邊刻度：用這段期間（3月／6月／1年）看得到的加權最高、最低
+  if(iv.length){g.fillStyle=css('--gold');g.font='11px system-ui';g.textAlign='left';g.fillText(fmt(Math.max(...iv),0),L+pw+4,T+9);g.fillText(fmt(Math.min(...iv),0),L+pw+4,T+ph);}
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
   g.fillText(C[0][0].slice(5),L,h-5);g.textAlign='right';g.fillText(C[C.length-1][0].slice(5),L+pw,h-5);
   g.fillStyle=css('--up');g.textAlign='left';g.fillText('新高 '+mx,L+2,T+10);g.fillStyle=css('--dn');g.fillText('新低 '+mx,L+2,T+ph-2);
@@ -277,7 +287,7 @@ const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};
 function setData(d){
   D=d;D.tagmap=d.tagmap||{};
   const live=d.mode==='live';
-  $('upd').textContent=(live?`盤中 ${d.time||''}`:`收盤資料 ${d.date}`)+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'');
+  $('upd').textContent=(live?`盤中 ${d.time||''}`:`收盤資料 ${d.date}`)+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'')+`　頁面版本 ${VER}`;
   if(d.revenue_month)$('revm').textContent=`（${String(d.revenue_month).slice(0,3)}年${+String(d.revenue_month).slice(3)}月）`;
   if(d.insider_month)$('insm').textContent=`（到 ${String(d.insider_month).slice(0,3)}年${+String(d.insider_month).slice(3)}月）`;
   segs();all();
