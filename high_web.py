@@ -92,8 +92,9 @@ def main():
                        int(flags["lo1y"].loc[d].sum()) if y_ok else None,
                        int(traded.loc[d].sum())])
 
-    # 近 20 個交易日創 100 日新高的次數
+    # 近 20 個交易日創 100 日新高、新低的次數
     hi20 = flags["hi100"].tail(20).sum()
+    lo20 = flags["lo100"].tail(20).sum()
 
     # 今天的清單
     today = {k: v.loc[last] for k, v in flags.items()}
@@ -169,7 +170,7 @@ def main():
             "z5": clean(z5.get(c)), "z10": clean(z10.get(c)), "z20": clean(z20.get(c)), "bias": clean(bias.get(c)),
             "off1y": clean(round((filled.at[c, last] / hi1y_px.get(c) - 1) * 100, 1)) if pd.notna(hi1y_px.get(c)) else None,
             "off100": clean(round((filled.at[c, last] / hi100_px.get(c) - 1) * 100, 1)) if pd.notna(hi100_px.get(c)) else None,
-            "h20": int(hi20.get(c, 0)),
+            "h20": int(hi20.get(c, 0)), "l20": int(lo20.get(c, 0)),
             "rev": clean(rv) if rv is not None and pd.notna(rv) and rv > 1 else None,
             "ins": clean(i3.get(c)) if c in i3 and i3.get(c) != 0 else None,
             "pl": clean(p12.get(c)) if c in p12 and p12.get(c) != 0 else None,
