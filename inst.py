@@ -86,6 +86,33 @@ def columns(names):
     return ic, fx, it
 
 
+def parse_tpex(j, d, market):
+    """櫃買的欄位名稱只有「買進股數、賣出股數、買賣超股數」重複 7 組，要靠位置：
+    2-4 外資及陸資(不含外資自營商)、5-7 外資自營商、8-10 外資及陸資合計、11-13 投信、
+    14-16 自營商(自行買賣)、17-19 自營商(避險)、20-22 自營商合計、23 三大法人合計。
+    用「合計＝各項相加」核對位置對不對，不對就不收。"""
+    for fields, data in find_tables(j):
+        names = [str(f).strip() for f in fields]
+        if not names or names[0] != "代號" or len(names) < 24 or "合計" not in names[23]:
+            continue
+        rows, good, bad = [], 0, 0
+        for x in data:
+            v = [num(c) or 0 for c in x[:24]]
+            if abs(v[10] - (v[4] + v[7])) < 1 and abs(v[23] - (v[10] + v[13] + v[22])) < 1:
+                good += 1
+            else:
+                bad += 1
+            code = str(x[0]).strip()
+            if re.fullmatch(r"\d{4}", code) and code >= "1101":
+                rows.append([d.strftime("%Y/%m/%d"), market, code, round(v[10] / 1000), round(v[13] / 1000)])
+        if bad > good * 0.01:
+            raise RuntimeError(f"櫃買欄位位置核對不過（對 {good}、錯 {bad}）")
+        if not rows:
+            raise NoData("0 列")
+        return rows, names
+    raise NoData("找不到三大法人表")
+
+
 def parse(j, d, market):
     best = None
     for fields, data in find_tables(j):
@@ -131,7 +158,7 @@ def fetch_market(market, d):
             digits = re.sub(r"\D", "", got)
             if digits and digits not in (d.strftime("%Y%m%d"), f"{d.year - 1911}{d.month:02d}{d.day:02d}"):
                 raise RuntimeError(f"回傳日期 {got} 不符")
-            return parse(j, d, market)
+            return parse_tpex(j, d, market)
         except Exception as e:
             if isinstance(e, NoData) and "j" in locals():   # 印出回應的樣子，方便看格式
                 print(f"  櫃買回應（{u[:70]}）：keys={list(j)[:12]} 內容={str(j)[:400]}", flush=True)
