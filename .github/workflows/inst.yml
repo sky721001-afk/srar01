@@ -1,0 +1,59 @@
+name: 外資投信買賣超（回補與更新）
+
+# 證交所 T86 + 櫃買三大法人日報，存 data/inst_YYYY.csv，再更新籌碼K網頁用的小檔
+on:
+  schedule:
+    - cron: "40 9 * * 1-5"    # 台灣 17:40，法人資料通常 16:30 前公布
+    - cron: "10 0 * * 2-6"    # 台灣隔天 08:10，補漏
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "開始日期（留空＝最近 7 天）"
+        required: false
+        default: ""
+      end:
+        description: "結束日期（留空＝今天）"
+        required: false
+        default: ""
+      max_dates:
+        description: "這次最多處理幾天"
+        required: false
+        default: "600"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inst-write
+  cancel-in-progress: false
+
+jobs:
+  inst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓外資投信
+        run: |
+          if [ -n "${{ inputs.start }}" ]; then python -u inst.py "${{ inputs.start }}" "${{ inputs.end || inputs.start }}"; else python -u inst.py; fi
+        env:
+          MAX_DATES: ${{ inputs.max_dates || '60' }}
+      - name: 籌碼K網頁用的小檔
+        run: python -u kline.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/inst_*.csv data/k
+          git diff --cached --quiet && exit 0
+          git commit -m "update inst data"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
