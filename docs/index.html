@@ -34,11 +34,12 @@ section{background:var(--pan);border:1px solid var(--line);border-radius:10px;pa
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px;font-size:13px;color:var(--mute)}
 .sub button{background:var(--pan2);color:var(--ink);font-weight:500;min-height:32px;padding:0 12px;font-size:13px}
 .sub button.on{background:#3a3220;color:var(--gold)}
+.sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font-size:11px;margin-left:5px;opacity:.7}
 #subinfo{flex-basis:100%;min-height:18px}
 td label{display:flex;align-items:center;gap:6px;justify-content:center;cursor:pointer}
 td input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;accent-color:#e6b43c}
 tr.pick td{background:#2a2410}
-canvas{display:block;width:100%;height:540px;touch-action:none;cursor:crosshair}
+canvas{display:block;width:100%;height:516px;touch-action:none;cursor:crosshair}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .hint i{display:inline-block;width:14px;height:4px;background:#e6b43c;vertical-align:middle;margin:0 4px 0 2px;font-style:normal}
 .msg{padding:40px 10px;text-align:center;color:var(--mute)}
@@ -60,7 +61,7 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .buy h2{color:var(--up)}.sell h2{color:var(--dn)}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
-@media(max-width:600px){canvas{height:430px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th:nth-child(6),td:nth-child(6){display:none}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th:nth-child(6),td:nth-child(6){display:none}}
 </style>
 </head>
 <body>
@@ -76,10 +77,10 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"><span>填天數，留空就不畫</span></div>
-    <div class="sub">副圖<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><span id="subinfo"></span></div>
+    <div class="sub">副圖（可多選，疊成好幾排）<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><span id="subinfo"></span></div>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖切到「分點進出」就會畫出它們每天的買賣超和區間累計。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。</p>
+    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖打開「分點進出」就會畫出它們每天的買賣超和區間累計。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。</p>
   </section>
   <section>
     <p class="range" id="range"></p>
@@ -140,15 +141,20 @@ async function loadZL(c){
     for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
   }
 }
-let mode='zl',picksAll={};
+let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信'};
 const MAC=['#e8ebef','#5ab0ff','#c77dff','#ffb347'];let maP=[5,20,60,0];
 try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.length===4)maP=m.map(v=>v>=2&&v<=240?Math.floor(v):0)}catch(e){}
-try{mode=localStorage.getItem('chipk_mode')||'zl';picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isArray(v))subs=v.filter(m=>SUBN[m]).slice(0,4);else{const m=localStorage.getItem('chipk_mode');if(SUBN[m])subs=[m]}}catch(e){}
+try{picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
 const picks=()=>new Set(picksAll[code]||[]);
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
-function setMode(m){mode=m;try{localStorage.setItem('chipk_mode',m)}catch(e){}
-  document.querySelectorAll('.sub button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  if(m==='br')loadViewBr();draw()}
+// 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
+const RH=()=>matchMedia('(max-width:600px)').matches?78:96,H0=()=>matchMedia('(max-width:600px)').matches?330:420;
+function subUI(){document.querySelectorAll('.sub button').forEach(b=>{const i=subs.indexOf(b.dataset.m);b.classList.toggle('on',i>=0);b.dataset.k=i>=0&&subs.length>1?i+1:''});
+  cv.style.height=H0()+subs.length*RH()+'px'}
+function toggleSub(m,force){const i=subs.indexOf(m);if(i>=0&&!force)subs.splice(i,1);else if(i<0){subs.push(m);if(subs.length>4)subs.shift()}
+  try{localStorage.setItem('chipk_subs',JSON.stringify(subs))}catch(e){}
+  subUI();if(subs.includes('br'))loadViewBr();draw()}
 async function loadViewBr(){
   // 分點進出要用到畫面上每一天的分點，沒抓過的一次抓齊再重畫
   const my=seq,ds=all.slice(view).map(k=>k.d).filter(d=>brDays.has(d)&&!brMap.has(d));
@@ -179,7 +185,7 @@ async function load(c){
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
   showRecent();brMap=new Map();
-  if(mode==='br')setTimeout(loadViewBr,0);
+  if(subs.includes('br'))setTimeout(loadViewBr,0);
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
 }
 function setLast(n){
@@ -229,7 +235,7 @@ function draw(){
   const pw=W-PAD.l-PAD.r,ph=H-PAD.t-PAD.b;
   const N=Math.max(60,Math.min(260,Math.floor(pw/5),all.length));
   view=Math.max(0,all.length-N);
-  const data=all.slice(view),n=data.length,zh=ph*.17,vh=ph*.15,kh=ph-vh-zh-22,bw=pw/n;
+  const data=all.slice(view),n=data.length,rh=RH(),zh=rh-14,rest=ph-subs.length*rh,vh=rest*.18,kh=rest-vh-10,bw=pw/n;
   let hi=-Infinity,lo=Infinity,vm=0;
   for(const k of data){hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);vm=Math.max(vm,k.v)}
   if(hi===lo){hi+=1;lo-=1}
@@ -241,15 +247,17 @@ function draw(){
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;
   if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(240,190,60,.13)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#e6b43c';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
-  // 主力副圖：0 軸在中間，紅買綠賣
-  const pk=picks(),useBr=mode==='br';
+  // 副圖：每排 0 軸在中間，紅買綠賣
+  const pk=picks(),hasBr=subs.includes('br');
   const dayBr=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
-  const SUBN={zl:'主力',br:'分點',fx:'外資',it:'投信'},kOf=new Map(data.map(k=>[k.d,k]));
-  const zval=d=>useBr?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):mode==='fx'||mode==='it'?(kOf.get(d)?.[mode]||0):(zl.get(d)||0);
-  const zt=vb+12,zm=Math.max(1,...data.map(k=>Math.abs(zval(k.d)))),z0=zt+zh/2;
-  ctx.strokeStyle='#2b313a';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(zt)-5.5);ctx.stroke();
-  ctx.strokeStyle='#3a414b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(z0)+.5);ctx.lineTo(W-PAD.r,Math.round(z0)+.5);ctx.stroke();
-  ctx.fillStyle='#8d96a3';ctx.fillText(SUBN[mode]||'主力',W-PAD.r+6,zt+10);ctx.fillText(fmt(zm),W-PAD.r+6,zt+zh-2);
+  const kOf=new Map(data.map(k=>[k.d,k]));
+  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'?(kOf.get(d)?.[m]||0):(zl.get(d)||0);
+  const rows=subs.map((m,r)=>{const zt=vb+12+r*rh;return{m,zt,z0:zt+zh/2,zm:Math.max(1,...data.map(k=>Math.abs(valOf(m,k.d))))}});
+  for(const R of rows){
+    ctx.strokeStyle='#2b313a';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
+    ctx.strokeStyle='#3a414b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.z0)+.5);ctx.lineTo(W-PAD.r,Math.round(R.z0)+.5);ctx.stroke();
+    ctx.fillStyle='#8d96a3';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+zh-2);
+  }
   data.forEach((k,i)=>{
     const pc=all[view+i-1],col=k.c>k.o||k.c===k.o&&!(pc&&k.c<pc.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
     const cx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(cx,y(k.h));ctx.lineTo(cx,y(k.l));ctx.stroke();
@@ -257,7 +265,7 @@ function draw(){
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if(brDays.has(k.d)){ctx.fillStyle='#e6b43c';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
-    const zv=zval(k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?z0-hz:z0,w,hz)}
+    for(const R of rows){const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?R.z0-hz:R.z0,w,hz)}}
   });
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
@@ -269,34 +277,30 @@ function draw(){
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
     ctx.textAlign='left';ctx.font='11px system-ui'};
   mark(0,n-1,'#e8ebef');if(b>=0&&(a>0||b<n-1))mark(a,b,'#e6b43c');
-  if(useBr){
-    // 區間累計線：從選取區間第一天從 0 開始累加
-    let info='';
-    if(!pk.size)info='在右邊買超、賣超表勾選分點，這裡會畫出它們每天的買賣超';
-    else{
-      const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];let cum=0,tb=0,ts=0,pts=[];
-      for(let j=sa;j<=sb2;j++){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1];cum+=v[0]-v[1]}if(j>=view)pts.push([j-view,cum])}
-      const cm=Math.max(1,...pts.map(p=>Math.abs(p[1])));
-      if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1}
-      const tot=tb+ts;
-      info=`${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`;
-    }
-    $('subinfo').innerHTML=info;
-  }else if(mode==='fx'||mode==='it'){
-    // 外資、投信：選取區間的累計買賣超，白線從區間第一天 0 開始
-    const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];let cum=0,cnt=0,pts=[];
-    for(let j=sa;j<=sb2;j++){const v=all[j][mode];if(v!=null){cum+=v;cnt++}if(j>=view)pts.push([j-view,cum])}
+  // 每排畫選取區間的累計線（白線，從區間第一天 0 開始），上方各寫一行累計
+  const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]],infos=[];
+  for(const R of rows){
+    if(R.m==='zl')continue;
+    if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
+    let cum=0,cnt=0,tb=0,ts=0,pts=[];
+    for(let j=sa;j<=sb2;j++){
+      if(R.m==='br'){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1];cum+=v[0]-v[1];cnt++}}
+      else{const v=all[j][R.m];if(v!=null){cum+=v;cnt++}}
+      if(j>=view)pts.push([j-view,cum])}
     const cm=Math.max(1,...pts.map(p=>Math.abs(p[1])));
-    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1}
-    const miss=sb2-sa+1-cnt;
-    $('subinfo').innerHTML=`${SUBN[mode]} 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`;
-  }else $('subinfo').textContent='';
+    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1}
+    const tot=tb+ts,miss=sb2-sa+1-cnt;
+    infos.push(R.m==='br'
+      ?`分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
+      :`${SUBN[R.m]} 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`);
+  }
+  $('subinfo').innerHTML=infos.join('<br>');
   ctx.fillStyle='#8d96a3';
   for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
-  if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,zt+zh);ctx.stroke()}
+  if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,rows.length?rows.at(-1).zt+zh:vb);ctx.stroke()}
   const hi2=hover>=0?view+hover:view+Math.max(0,b),k=all[hi2],pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${useBr&&pk.size?`<span class="${zval(k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(zval(k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -306,17 +310,17 @@ cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>setLast(+b.dataset.n)));
 document.querySelectorAll('#mas input').forEach((el,i)=>{el.style.color=MAC[i];el.style.borderColor=MAC[i]+'66';el.value=maP[i]||'';
   el.addEventListener('change',()=>{const v=Math.floor(+el.value);maP[i]=v>=2&&v<=240?v:0;el.value=maP[i]||'';try{localStorage.setItem('chipk_ma',JSON.stringify(maP))}catch(e){}draw()})});
-document.querySelectorAll('.sub button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+document.querySelectorAll('.sub button').forEach(b=>b.addEventListener('click',()=>toggleSub(b.dataset.m)));
 for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
   const cb=e.target.closest('input[type=checkbox]');if(!cb)return;
   const set=picks();cb.checked?set.add(cb.dataset.b):set.delete(cb.dataset.b);savePicks(set);
   cb.closest('tr').classList.toggle('pick',cb.checked);
-  if(cb.checked&&mode!=='br')setMode('br');else{loadViewBr();draw()}
+  if(cb.checked&&!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();load($('code').value)});
-const ro=new ResizeObserver(()=>draw());ro.observe(cv);
+const ro=new ResizeObserver(()=>{const h=H0()+subs.length*RH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
 document.querySelector('.chip[data-n="20"]').classList.add('on');
-document.querySelectorAll('.sub button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+subUI();
 const start=decodeURIComponent(location.hash.slice(1))||recent[0];
 $('code').value=start;showRecent();load(start);
 meta.then(showRecent);
