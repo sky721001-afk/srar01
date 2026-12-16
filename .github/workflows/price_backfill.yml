@@ -42,6 +42,9 @@ jobs:
       - run: python -u price.py "${{ inputs.start }}" "${{ inputs.end }}"
         env:
           MAX_DATES: ${{ inputs.max_dates }}
+      - name: 籌碼K網頁用的K線小檔（回補的日子也拆進去）
+        run: python -u kline.py
+        continue-on-error: true
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
