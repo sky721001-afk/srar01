@@ -1,0 +1,57 @@
+name: 抓取分點資料（籌碼K）
+
+# 第一步先手動試跑、確認資料正確；之後再加每天自動排程
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "只抓這幾檔（逗號隔開；留空＝全部或照 limit）"
+        required: false
+        default: "2330,3617"
+      limit:
+        description: "只抽幾檔試跑（0＝全部）"
+        required: false
+        default: "0"
+      date:
+        description: "指定日期 YYYY-MM-DD（留空＝最近一日）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓分點
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
+          if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
+          if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
+          python -u branch.py $ARGS
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "update branch data"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1

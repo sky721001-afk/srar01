@@ -1,0 +1,155 @@
+"""分點資料：每檔股票每天的「買超前15、賣超前15」券商分點（富邦主力進出頁），給籌碼K網頁用。
+用法：
+  python branch.py                          抓全部股票的最近一日
+  python branch.py --codes 2330,3617        只抓這幾檔（先用這個驗證）
+  python branch.py --limit 20               只抽 20 檔試跑
+  python branch.py --date 2026-12-15        抓指定某一天（用富邦的自訂起訖日網址，之後回補歷史用）
+輸出：data/branch/YYYY/MMDD/NN.csv（NN＝代號前兩碼，例如 2330 存在 23.csv）
+      每天一個資料夾、寫完就不再改，檔案小，網頁查詢時只讀需要的那幾個檔。
+欄位：代號, 分點, 買進, 賣出（單位：張；買賣超＝買進−賣出，網頁自己算）
+股票清單同 margin.py：最新 data/price_YYYY.csv 的 4 碼個股。
+"""
+import argparse, glob, os, random, re, time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import pandas as pd
+import requests
+from bs4 import BeautifulSoup
+
+URL_LATEST = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
+URL_DATE = "https://fubon-ebrokerdj.fbs.com.tw/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+COLS = ["代號", "分點", "買進", "賣出"]
+WORKERS = 4
+DELAY = (0.1, 0.4)
+SKIP_WORDS = ("合計", "平均", "券商", "買進", "賣出", "買超", "賣超", "名稱")
+
+
+def stock_codes():
+    paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
+    if not paths:
+        raise SystemExit("找不到 data/price_*.csv，沒有股票清單")
+    df = pd.read_csv(paths[-1], usecols=["代號"], dtype=str, encoding="utf-8-sig")
+    return sorted({c.strip() for c in df["代號"].dropna() if re.fullmatch(r"[1-9]\d{3}", c.strip())})
+
+
+def num(s):
+    s = s.replace(",", "").replace("%", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def is_name(s):
+    return bool(s) and num(s) is None and len(s) <= 20 and not any(w in s for w in SKIP_WORDS)
+
+
+def parse_page(html):
+    """回傳 (資料日期 YYYY/MM/DD 或 None, [(分點, 買進, 賣出), ...])。
+    頁面每一列：左半是買超分點（名稱、買進、賣出、買超、佔比），右半是賣超分點（同樣欄位）。"""
+    soup = BeautifulSoup(html, "html.parser")
+    text = soup.get_text(" ", strip=True)
+    m = re.search(r"最後更新日[：:]\s*(\d{4}/\d{2}/\d{2})", text)
+    day = m.group(1) if m else None
+
+    rows = {}
+    for tr in soup.find_all("tr"):
+        cells = [c.get_text(strip=True).replace("\xa0", "") for c in tr.find_all("td", recursive=False)]
+        if not 8 <= len(cells) <= 12:
+            continue
+        # 找出這一列裡每個「分點名稱＋後面至少三個數字」的位置
+        for i in range(len(cells) - 3):
+            if is_name(cells[i]) and all(num(cells[i + k]) is not None for k in (1, 2, 3)):
+                b, s = num(cells[i + 1]), num(cells[i + 2])
+                rows.setdefault(cells[i], (int(b), int(s)))
+    return day, [(n, b, s) for n, (b, s) in rows.items()]
+
+
+def fetch(code, date):
+    url = URL_DATE.format(code=code, d=date) if date else URL_LATEST.format(code=code)
+    time.sleep(random.uniform(*DELAY))
+    for i in range(3):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=30)
+            if r.status_code != 200:
+                time.sleep(2 + i * 3)
+                continue
+            return parse_page(r.content.decode("cp950", errors="ignore"))
+        except requests.RequestException:
+            time.sleep(2 + i * 3)
+    return None
+
+
+def save(day, rows):
+    """day: YYYY/MM/DD。每個前兩碼一個檔，同檔裡同一檔股票重抓會整批覆蓋。"""
+    y, m, d = day.split("/")
+    folder = f"data/branch/{y}/{m}{d}"
+    os.makedirs(folder, exist_ok=True)
+    new = pd.DataFrame(rows, columns=COLS)
+    for prefix, g in new.groupby(new["代號"].str[:2]):
+        p = f"{folder}/{prefix}.csv"
+        if os.path.exists(p):
+            old = pd.read_csv(p, dtype={"代號": str}, encoding="utf-8")
+            g = pd.concat([old[~old["代號"].isin(g["代號"])], g], ignore_index=True)
+        g = g.sort_values(["代號", "買進"], ascending=[True, False])
+        g.to_csv(p, index=False, encoding="utf-8")   # 不加 BOM，網頁讀比較單純
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--codes", default="")
+    ap.add_argument("--date", default="", help="YYYY-MM-DD；留空＝最近一日")
+    a = ap.parse_args()
+    t0 = time.time()
+
+    date = ""
+    if a.date:
+        y, m, d = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", a.date.strip()).groups()
+        date = f"{int(y)}-{int(m)}-{int(d)}"          # 富邦網址用不補零的寫法
+    codes = [c.strip() for c in a.codes.split(",") if c.strip()] if a.codes else stock_codes()
+    if a.limit and not a.codes and a.limit < len(codes):
+        step = len(codes) / a.limit
+        codes = [codes[int(i * step)] for i in range(a.limit)]
+    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}", flush=True)
+
+    by_day = defaultdict(list)
+    ok, empty, fail, shown = 0, 0, [], 0
+    with ThreadPoolExecutor(WORKERS) as ex:
+        futs = {ex.submit(fetch, c, date): c for c in codes}
+        for f in as_completed(futs):
+            c = futs[f]
+            res = f.result()
+            if res is None:
+                fail.append(c)
+            else:
+                day, rows = res
+                if date:
+                    day = f"{y}/{int(m):02d}/{int(d):02d}"
+                if not rows or not day:
+                    empty += 1
+                else:
+                    ok += 1
+                    by_day[day].extend((c, n, b, s) for n, b, s in rows)
+                    if shown < 3:   # 印幾檔出來，方便和富邦網頁對照
+                        shown += 1
+                        top = sorted(rows, key=lambda r: r[1] - r[2], reverse=True)
+                        print(f"--- {c} {day}：讀到 {len(rows)} 個分點", flush=True)
+                        print("  買超前3：" + "、".join(f"{n} {b - s:+d}" for n, b, s in top[:3]), flush=True)
+                        print("  賣超前3：" + "、".join(f"{n} {b - s:+d}" for n, b, s in top[::-1][:3]), flush=True)
+            n = ok + empty + len(fail)
+            if n % 100 == 0:
+                print(f"  進度 {n}/{len(codes)}（成功 {ok}、無資料 {empty}、失敗 {len(fail)}）", flush=True)
+
+    for day, rows in by_day.items():
+        save(day, rows)
+        print(f"已寫入 data/branch/{day[:4]}/{day[5:7]}{day[8:]}/：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
+    print(f"完成：成功 {ok}、無資料 {empty}、失敗 {len(fail)}，用 {time.time() - t0:.0f} 秒", flush=True)
+    if fail:
+        print("失敗代號：", ",".join(fail[:50]))
+
+
+if __name__ == "__main__":
+    main()
