@@ -138,6 +138,7 @@ body.wide main,body.wide .wrap{max-width:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+let cw=JSON.parse(localStorage.getItem('cb_cw')||'{}');
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null)return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -255,7 +256,6 @@ function drawAll(){
   fitAll();
 }
 // 總表塞進一個畫面：欄寬照內容（不撐滿），字太寬才縮；使用者拖過的欄寬記在這台裝置
-let cw=JSON.parse(localStorage.getItem('cb_cw')||'{}');
 function applyW(base){
   const t=$('t-all');let cg=t.querySelector('colgroup');
   if(!Object.keys(cw).length&&!base){if(cg)cg.remove();t.classList.remove('fx');t.style.width='';return;}
@@ -267,7 +267,7 @@ function applyW(base){
   t.style.setProperty('--c1',ws[0]+'px');
 }
 function fitAll(){
-  const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null)return;
+  const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null||!t.querySelector('th'))return;
   const cg=t.querySelector('colgroup');if(cg)cg.remove();t.classList.remove('fx');t.style.width='';
   // 字從 13.5 往下縮，最小 11.5，縮到整張表放得進畫面寬度為止；再窄才用左右捲
   let fs=13.5;t.style.setProperty('--fs',fs+'px');
