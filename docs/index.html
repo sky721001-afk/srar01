@@ -30,6 +30,7 @@ section{background:var(--pan);border:1px solid var(--line);border-radius:10px;pa
 .chip.on{background:#3a3220;color:var(--gold)}
 .ohlc{font-size:13px;color:var(--mute);min-height:20px;font-variant-numeric:tabular-nums}
 .ohlc span{margin-right:10px}
+.mas input{width:46px;font:inherit;font-size:13px;background:#14181e;border:1px solid #2b313a;border-radius:6px;color:inherit;padding:3px 6px;text-align:center}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px;font-size:13px;color:var(--mute)}
 .sub button{background:var(--pan2);color:var(--ink);font-weight:500;min-height:32px;padding:0 12px;font-size:13px}
 .sub button.on{background:#3a3220;color:var(--gold)}
@@ -74,10 +75,11 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
       <button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button>
     </div>
     <div class="ohlc" id="ohlc"></div>
+    <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"><span>填天數，留空就不畫</span></div>
     <div class="sub">副圖<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><span id="subinfo"></span></div>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖切到「分點進出」就會畫出它們每天的買賣超和區間累計。</p>
+    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖切到「分點進出」就會畫出它們每天的買賣超和區間累計。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。</p>
   </section>
   <section>
     <p class="range" id="range"></p>
@@ -139,6 +141,8 @@ async function loadZL(c){
   }
 }
 let mode='zl',picksAll={};
+const MAC=['#e8ebef','#5ab0ff','#c77dff','#ffb347'];let maP=[5,20,60,0];
+try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.length===4)maP=m.map(v=>v>=2&&v<=240?Math.floor(v):0)}catch(e){}
 try{mode=localStorage.getItem('chipk_mode')||'zl';picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
 const picks=()=>new Set(picksAll[code]||[]);
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
@@ -215,7 +219,7 @@ async function calc(){
 }
 
 const cv=$('cv'),ctx=cv.getContext('2d');
-const PAD={l:8,r:58,t:12,b:24};
+const PAD={l:8,r:58,t:18,b:24};
 let geo=null;
 function draw(){
   const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
@@ -229,6 +233,7 @@ function draw(){
   let hi=-Infinity,lo=Infinity,vm=0;
   for(const k of data){hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);vm=Math.max(vm,k.v)}
   if(hi===lo){hi+=1;lo-=1}
+  {const mg=(hi-lo)*.06;hi+=mg*.5;lo-=mg}
   const y=p=>PAD.t+(hi-p)/(hi-lo)*kh,x=i=>PAD.l+i*bw+bw/2;
   geo={bw,n};
   ctx.font='11px system-ui';ctx.fillStyle='#8d96a3';ctx.strokeStyle='#232931';ctx.lineWidth=1;
@@ -255,7 +260,14 @@ function draw(){
   });
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
-  ma(5,'#e8ebef');ma(20,'#5ab0ff');ma(60,'#c77dff');
+  maP.forEach((p,i)=>{if(p)ma(p,MAC[i])});
+  // 最高、最低價標示：整個畫面一組（白），選取區間一組（金）
+  const mark=(i0,i1,col)=>{let hI=-1,lI=-1;for(let i=Math.max(0,i0);i<=Math.min(n-1,i1);i++){if(hI<0||data[i].h>data[hI].h)hI=i;if(lI<0||data[i].l<data[lI].l)lI=i}if(hI<0)return;
+    ctx.font='bold 11px system-ui';ctx.fillStyle=col;ctx.textAlign='center';
+    const cl=v=>Math.min(Math.max(v,PAD.l+18),W-PAD.r-18);
+    ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
+    ctx.textAlign='left';ctx.font='11px system-ui'};
+  mark(0,n-1,'#e8ebef');if(b>=0&&(a>0||b<n-1))mark(a,b,'#e6b43c');
   if(useBr){
     // 區間累計線：從選取區間第一天從 0 開始累加
     let info='';
@@ -275,7 +287,7 @@ function draw(){
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,zt+zh);ctx.stroke()}
   const hi2=hover>=0?view+hover:view+Math.max(0,b),k=all[hi2],pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span>${useBr&&pk.size?`<span class="${zval(k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(zval(k.d))+' 張':'—'}</span>`:''}<span>MA5</span><span style="color:#5ab0ff">MA20</span><span style="color:#c77dff">MA60</span>`;
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span>${useBr&&pk.size?`<span class="${zval(k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(zval(k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -283,6 +295,8 @@ cv.addEventListener('pointermove',e=>{if(!geo)return;hover=idx(e);if(drag!==null
 cv.addEventListener('pointerup',e=>{if(drag===null)return;sel=[drag,view+idx(e)].sort((p,q)=>p-q);drag=null;draw();calc()});
 cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>setLast(+b.dataset.n)));
+document.querySelectorAll('#mas input').forEach((el,i)=>{el.style.color=MAC[i];el.style.borderColor=MAC[i]+'66';el.value=maP[i]||'';
+  el.addEventListener('change',()=>{const v=Math.floor(+el.value);maP[i]=v>=2&&v<=240?v:0;el.value=maP[i]||'';try{localStorage.setItem('chipk_ma',JSON.stringify(maP))}catch(e){}draw()})});
 document.querySelectorAll('.sub button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
   const cb=e.target.closest('input[type=checkbox]');if(!cb)return;
