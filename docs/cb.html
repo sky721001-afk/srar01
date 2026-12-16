@@ -59,19 +59,22 @@ section.rose{border-top:3px solid #e0788a}.rose h2{color:#ff9aab}
 .tall{max-height:calc(100vh - 230px);overflow:auto}
 @media(max-width:700px){.tall{max-height:none}}
 body.wide main,body.wide .wrap{max-width:none}
-#t-all th{z-index:2;padding:7px 4px 7px 5px}
-#t-all td{padding:6px 5px}
+#t-all{font-size:var(--fs,13.5px)}
+#t-all th{z-index:2;padding:5px 11px 5px 3px;font-size:12px;line-height:1.25;vertical-align:bottom}
+#t-all td{padding:5px 3px}
+#t-all td:first-child b,#t-all td b{font-size:inherit}
 #t-all th:nth-child(-n+2),#t-all td:nth-child(-n+2){position:sticky;left:0;background:var(--pan)}
 #t-all td:nth-child(-n+2){z-index:1}
 #t-all th:nth-child(-n+2){z-index:3;background:#191e25}
 #t-all th:nth-child(2),#t-all td:nth-child(2){left:var(--c1,60px);box-shadow:inset -1px 0 0 var(--line)}
-#t-all th .fb{font:inherit;font-size:11px;background:transparent;border:1px solid transparent;color:var(--mute);opacity:.4;border-radius:4px;margin-left:2px;padding:0 3px;cursor:pointer;min-height:0;line-height:16px}
+#t-all th .fb{position:absolute;right:0;top:2px;font:inherit;font-size:10px;background:transparent;border:1px solid transparent;color:var(--mute);opacity:.4;border-radius:3px;margin:0;padding:0 1px;cursor:pointer;min-height:0;line-height:13px}
+#t-all th.s::after{margin-left:1px;font-size:8px}
 #t-all th:hover .fb{opacity:1}
 #t-all th .fb:hover{border-color:#3a424d;color:var(--ink)}
 #t-all th .fb.on{background:var(--gold);color:#17130a;opacity:1}
 #t-all td:nth-child(2),#t-all th:nth-child(2),#t-all td:nth-child(3),#t-all th:nth-child(3),#t-all td:last-child,#t-all th:last-child{text-align:left}
 #t-all td:first-child{color:var(--mute)}
-#t-all td.inv{white-space:normal;min-width:7em;max-width:16em;font-size:13px;color:#d9b48a}
+#t-all td.inv{white-space:normal;min-width:5em;max-width:9em;font-size:12px;line-height:1.3;color:#d9b48a}
 #t-all tr.old td{opacity:.45}
 .v1{color:#4ea7ff;font-weight:700}.v2{color:#3fd07f;font-weight:700}.wn{color:#ff8a3d}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 10px}
@@ -180,6 +183,8 @@ const ALL=[['code','股票代號','t'],['stock','股名','t'],['name','CB名稱'
  ['sm','券資比','n',2],['y1','一年後','f'],['left1','剩一年','f'],['z20','主20','n',1],['off100','離100日高','n',1],['ins3','內部人','n',0],
  ['revhi','營收創高','n',0],['pl12','設質(12)','n',0],['inv','被投資','t']];
 const colOf=k=>ALL.find(c=>c[0]===k);
+// 標題排兩行，欄位才窄得下，一個畫面看完 21 欄
+const HL={code:'股票<br>代號',name:'CB<br>名稱',conv:'轉換<br>價',balpct:'轉換<br>餘額',lock:'閉鎖<br>日',days:'剩餘<br>天數',y1:'一年<br>後',left1:'剩一<br>年',off100:'離100<br>日高',revhi:'營收<br>創高',pl12:'設質<br>(12)'};
 let aSort=JSON.parse(localStorage.getItem('cb_asort')||'null')||{k:'off100',asc:false};
 let flt=JSON.parse(localStorage.getItem('cb_filters')||'{}');
 const plus=v=>v==null?'':(v>0?'+':'')+fmt(v,0);
@@ -192,7 +197,8 @@ function allCell(r,c){
     case 'close':return `<td>${fmt(v,2)}</td>`;
     case 'pin':case 'prem':return `<td class="hl">${fmt(v,1)}</td>`;
     case 'vol':return `<td class="${v>0?'dn':'dim'}">${fmt(v,0)}</td>`;
-    case 'mature':case 'balpct':case 'conv':case 'lock':return `<td class="dim">${c[2]==='n'?fmt(v,c[3]):(v||'')}</td>`;
+    case 'mature':return `<td class="dim">${(v||'').slice(2)}</td>`;
+    case 'balpct':case 'conv':case 'lock':return `<td class="dim">${c[2]==='n'?fmt(v,c[3]):(v||'')}</td>`;
     case 'days':return `<td class="${v!=null&&v<=365?'wn':'hl'}">${fmt(v,0)}</td>`;
     case 'sm':return `<td class="${v>=13?'up':'dim'}">${fmt(v,2)}</td>`;
     case 'z20':return `<td class="${v>=3?'up':'dim'}">${fmt(v,1)}</td>`;
@@ -227,7 +233,7 @@ function drawAll(){
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*dir;});
   $('n-all').textContent=`顯示 ${rows.length} / ${D.rows.length} 檔`;
-  const head='<thead><tr>'+ALL.map(c=>{const on=c[0]===k;return `<th data-k="${c[0]}" class="${on?'s'+(asc?' asc':''):''}" ${on?`aria-sort="${asc?'ascending':'descending'}"`:''}>${c[1]}<button type="button" class="fb${isOn(c[0])?' on':''}" data-f="${c[0]}" aria-label="篩選${c[1]}">▾</button></th>`}).join('')+'</tr></thead>';
+  const head='<thead><tr>'+ALL.map(c=>{const on=c[0]===k;return `<th data-k="${c[0]}" class="${on?'s'+(asc?' asc':''):''}" ${on?`aria-sort="${asc?'ascending':'descending'}"`:''}>${HL[c[0]]||c[1]}<button type="button" class="fb${isOn(c[0])?' on':''}" data-f="${c[0]}" aria-label="篩選${c[1]}">▾</button></th>`}).join('')+'</tr></thead>';
   const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${r.code}" class="${r.qd!==D.date?'old':''}" title="${r.qd!==D.date?'這檔今天沒有行情（最新 '+(r.qd||'無')+'）':'打開 '+r.code+' '+(r.stock||'')+' 的籌碼K'}">`+ALL.map(c=>allCell(r,c)).join('')+'</tr>').join('')
     :`<tr><td colspan="${ALL.length}" class="empty" style="text-align:center">沒有符合篩選條件的 CB</td></tr>`;
   t.innerHTML=head+'<tbody>'+body+'</tbody>';
@@ -240,6 +246,10 @@ function drawAll(){
 function fitAll(){
   const w=$('tw-all'),t=$('t-all');if(!w||w.offsetParent===null)return;
   const th=t.querySelector('th');if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
+  // 字從 13.5 往下縮，最小 11.5，縮到整張表放得進畫面寬度為止；再窄才用左右捲
+  let fs=13.5;t.style.setProperty('--fs',fs+'px');
+  while(t.scrollWidth>w.clientWidth&&fs>11.5){fs-=0.5;t.style.setProperty('--fs',fs+'px');}
+  if(th)t.style.setProperty('--c1',th.offsetWidth+'px');
   if(innerWidth<=700){w.style.maxHeight='';return;}
   const top=w.getBoundingClientRect().top+scrollY;
   w.style.maxHeight=Math.max(360,innerHeight-top-12)+'px';
