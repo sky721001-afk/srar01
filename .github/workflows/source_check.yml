@@ -1,0 +1,29 @@
+name: 比對備援來源（富邦 vs 康和）
+
+# 手動跑：抓幾檔股票，比對富邦和康和 MoneyDJ 的分點資料是否一樣。只讀，不改任何資料。
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "要比對的股票（逗號隔開）"
+        required: false
+        default: "3617,6913,2330"
+      date:
+        description: "也比對這一天（YYYY-MM-DD，可留空）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q requests beautifulsoup4 pandas
+      - run: python -u source_check.py --codes "${{ inputs.codes }}" --date "${{ inputs.date }}"
