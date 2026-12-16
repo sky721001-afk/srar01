@@ -5,6 +5,7 @@
   python branch.py --limit 20               只抽 20 檔試跑
   python branch.py --date 2026-12-15        抓指定某一天（用富邦的自訂起訖日網址，回補歷史用）
   python branch.py --list-missing 60        列出最近 60 個交易日裡還沒抓齊的日子（新的在前，給回補流程用）
+  python branch.py --date 2024-01-15 --limit 50 --dry   試跑：只抓不存（測舊日期富邦有沒有、要多久）
   python branch.py --index                  重寫 data/branch/index.csv（已存的日子和檔數，給網頁知道有哪幾天）
 輸出：data/branch/YYYY/MMDD/NN.csv（NN＝代號前兩碼，例如 2330 存在 23.csv）
       每天一個資料夾、寫完就不再改，檔案小，網頁查詢時只讀需要的那幾個檔。
@@ -170,6 +171,7 @@ def main():
     ap.add_argument("--workers", type=int, default=WORKERS)
     ap.add_argument("--list-missing", type=int, default=0)
     ap.add_argument("--index", action="store_true")
+    ap.add_argument("--dry", action="store_true", help="只抓不存（試跑用）")
     a = ap.parse_args()
     if a.index:
         write_index()
@@ -221,9 +223,12 @@ def main():
                 print(f"  進度 {n}/{len(codes)}（成功 {ok}、無資料 {empty}、失敗 {len(fail)}，已用 {time.time() - t0:.0f} 秒）", flush=True)
 
     for day, rows in by_day.items():
+        if a.dry:
+            print(f"（試跑不存）{day}：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
+            continue
         save(day, rows)
         print(f"已寫入 data/branch/{day[:4]}/{day[5:7]}{day[8:]}/：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
-    if by_day:
+    if by_day and not a.dry:
         write_index()
     print(f"完成：成功 {ok}、無資料 {empty}（其中日期不符 {wrong}）、失敗 {len(fail)}，用 {time.time() - t0:.0f} 秒", flush=True)
     if fail:

@@ -1,0 +1,56 @@
+name: 試抓舊日期分點（只測不存）
+
+# 測富邦/康和還給不給很久以前的日期、一天要多久；只印結果，不寫任何檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "日期（逗號隔開 YYYY-MM-DD）"
+        required: true
+        default: "2024-06-14,2024-01-15,2023-12-18"
+      limit:
+        description: "每天抽幾檔（0＝全部）"
+        required: false
+        default: "100"
+      codes:
+        description: "只抓這幾檔（留空＝照 limit 抽）"
+        required: false
+        default: ""
+      workers:
+        description: "同時抓幾檔"
+        required: false
+        default: "8"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            branch.py
+            requirements.txt
+            data/price_2026.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 試抓
+        run: |
+          for D in $(echo "${{ inputs.dates }}" | tr ',' ' '); do
+            echo "===== $D ====="
+            if [ -n "${{ inputs.codes }}" ]; then
+              python -u branch.py --date "$D" --codes "${{ inputs.codes }}" --workers "${{ inputs.workers }}" --dry || true
+            else
+              python -u branch.py --date "$D" --limit "${{ inputs.limit }}" --workers "${{ inputs.workers }}" --dry || true
+            fi
+          done
