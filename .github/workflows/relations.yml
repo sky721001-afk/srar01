@@ -28,6 +28,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 分點資料（data/branch，好幾百 MB）這個流程用不到，不下載，跑起來比較快
+          sparse-checkout: |
+            /*
+            !/data/branch/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
