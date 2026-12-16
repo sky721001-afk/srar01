@@ -47,6 +47,12 @@ jobs:
       - name: CB 網頁資料
         run: python -u cb_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: 處置股（證交所、櫃買）
+        run: python -u disposal.py
+        continue-on-error: true   # 抓不到就沿用舊的 disposal.csv
+      - name: 盤後創新高清單網頁資料
+        run: python -u high_web.py
+        continue-on-error: true   # 網頁資料出錯也不要影響存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
