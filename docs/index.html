@@ -83,7 +83,7 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
     <div class="sub">副圖（可多選，疊成好幾排）<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="cmp">比對K線</button><span id="cmpw" hidden>比對<input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="subinfo"></span></div>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖打開「分點進出」就會畫出它們每天的買賣超和區間累計。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。</p>
+    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖打開「分點進出」就會畫出它們每天的買賣超和區間累計。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。副圖裡的白線是選取區間從第一天開始的累計買賣超，尾端寫著累計張數。金色虛線左邊的日子還沒有分點資料。</p>
   </section>
   <section>
     <p class="range" id="range"></p>
@@ -124,12 +124,12 @@ function get(path){
   if(!cache.has(path))cache.set(path,fetch(BASE+path).then(r=>r.ok?r.text():null).catch(()=>null));
   return cache.get(path);
 }
-let names={},shares={},brDays=new Set(),lastBr='';
+let names={},shares={},brDays=new Set(),lastBr='',firstBr='';
 const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.csv')]).then(([n,c,b])=>{
   if(n)for(const r of parseCSV(n))names[r['代號']]=r['名稱'];
   if(c)for(const r of parseCSV(c))shares[r['代號']]=+r['發行張數'];
   if(b)for(const r of parseCSV(b)){brDays.add(r['日期']);lastBr=r['日期']}
-  const ds=[...brDays].sort();
+  const ds=[...brDays].sort();firstBr=ds[0]||'';
   $('upd').textContent=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'分點資料讀不到';
 });
 
@@ -229,7 +229,7 @@ async function calc(){
   if(my!==seq||sel.join()!==[a,b].join()&&sel.join()!==[b,a].join())return;
   const r=rangeTop(ks.map((k,i)=>({v:k.v,br:brs[i]})));
   const miss=ks.length-r.have;
-  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} 個交易日）`+(miss?`<br><span class="warn">其中 ${miss} 天還沒有分點資料，只算有資料的 ${r.have} 天</span>`:'');
+  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} 個交易日）`+(miss?`<br><span class="warn">其中 ${miss} 天還沒有分點資料，只算有資料的 ${r.have} 天${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}</span>`:'');
   const base=a?all[a-1].c:ks[0].o,chg=(ks.at(-1).c/base-1)*100,sh=shares[code];
   const dir=r.conc>5?['偏多','up']:r.conc<-5?['偏空','dn']:['中立',''];
   const st=[['區間漲跌',d1(chg),chg>=0?'up':'dn'],['區間成交量',fmt(r.vol)+' 張',''],['周轉率',sh?d1(r.vol/sh*100):'—',''],
@@ -316,6 +316,11 @@ function draw(){
     if(brDays.has(k.d)){ctx.fillStyle='#e6b43c';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
     for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?R.z0-hz:R.z0,w,hz)}}
   });
+  // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
+  if(firstBr){const fi=data.findIndex(k=>k.d>=firstBr);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5,lb=rows.length?rows.at(-1).zt+rows.at(-1).h:vb;
+    ctx.save();ctx.strokeStyle='rgba(230,180,60,.75)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(lx,PAD.t);ctx.lineTo(lx,lb);ctx.stroke();ctx.restore();
+    const t='分點資料從 '+firstBr.slice(2)+' 起 →',tw=ctx.measureText(t).width,tx=Math.max(PAD.l+2,lx-tw-6);
+    ctx.fillStyle='rgba(13,15,18,.85)';ctx.fillRect(tx-3,PAD.t+1,tw+6,15);ctx.fillStyle='#e6b43c';ctx.fillText(t,tx,PAD.t+12)}}
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
   maP.forEach((p,i)=>{if(p)ma(p,MAC[i])});
@@ -339,7 +344,10 @@ function draw(){
       else{const v=all[j][R.m];if(v!=null){cum+=v;cnt++}}
       if(j>=view)pts.push([j-view,cum])}
     const cm=Math.max(1,...pts.map(p=>Math.abs(p[1])));
-    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1}
+    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1;
+      // 白線最後一點旁寫上累計張數，看得出白線是「區間累計」不是單日
+      const [li,lv]=pts.at(-1),ly=R.z0-lv/cm*(zh/2-2),t='累計 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?-6:14),R.zt+10),R.zt+zh-2);
+      ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#e8ebef';ctx.fillText(t,tx,ty)}
     const tot=tb+ts,miss=sb2-sa+1-cnt;
     infos.push(R.m==='br'
       ?`分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
