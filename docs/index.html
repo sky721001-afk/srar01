@@ -30,6 +30,13 @@ section{background:var(--pan);border:1px solid var(--line);border-radius:10px;pa
 .chip.on{background:#3a3220;color:var(--gold)}
 .ohlc{font-size:13px;color:var(--mute);min-height:20px;font-variant-numeric:tabular-nums}
 .ohlc span{margin-right:10px}
+.sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px;font-size:13px;color:var(--mute)}
+.sub button{background:var(--pan2);color:var(--ink);font-weight:500;min-height:32px;padding:0 12px;font-size:13px}
+.sub button.on{background:#3a3220;color:var(--gold)}
+#subinfo{flex-basis:100%;min-height:18px}
+td label{display:flex;align-items:center;gap:6px;justify-content:center;cursor:pointer}
+td input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#e6b43c}
+tr.pick td{background:#2a2410}
 canvas{display:block;width:100%;height:540px;touch-action:none;cursor:crosshair}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .hint i{display:inline-block;width:14px;height:4px;background:#e6b43c;vertical-align:middle;margin:0 4px 0 2px;font-style:normal}
@@ -48,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font
 th{color:var(--mute);font-weight:500;text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-size:13px}
 td{text-align:right;padding:5px 6px;border-bottom:1px solid #20252c}
 th:nth-child(2),td:nth-child(2){text-align:left}
-th:first-child,td:first-child{text-align:center;color:var(--mute);width:2.2em}
+th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .buy h2{color:var(--up)}.sell h2{color:var(--dn)}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
@@ -67,9 +74,10 @@ th:first-child,td:first-child{text-align:center;color:var(--mute);width:2.2em}
       <button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button>
     </div>
     <div class="ohlc" id="ohlc"></div>
+    <div class="sub">副圖<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><span id="subinfo"></span></div>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。</p>
+    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖切到「分點進出」就會畫出它們每天的買賣超和區間累計。</p>
   </section>
   <section>
     <p class="range" id="range"></p>
@@ -130,6 +138,18 @@ async function loadZL(c){
     for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
   }
 }
+let mode='zl',picksAll={};
+try{mode=localStorage.getItem('chipk_mode')||'zl';picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
+const picks=()=>new Set(picksAll[code]||[]);
+function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
+function setMode(m){mode=m;try{localStorage.setItem('chipk_mode',m)}catch(e){}
+  document.querySelectorAll('.sub button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  if(m==='br')loadViewBr();draw()}
+async function loadViewBr(){
+  // 分點進出要用到畫面上每一天的分點，沒抓過的一次抓齊再重畫
+  const my=seq,ds=all.slice(view).map(k=>k.d).filter(d=>brDays.has(d)&&!brMap.has(d));
+  if(!ds.length)return;await Promise.all(ds.map(branchFor));if(my===seq)draw();
+}
 let all=[],code='',view=0,sel=[0,0],drag=null,hover=-1,brMap=new Map(),seq=0;
 let recent=['3617','6213','6865','2471','4903'];
 try{const r=JSON.parse(localStorage.getItem('chipk_recent'));if(Array.isArray(r)&&r.length)recent=r}catch(e){}
@@ -155,6 +175,7 @@ async function load(c){
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
   showRecent();brMap=new Map();
+  if(mode==='br')setTimeout(loadViewBr,0);
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
 }
 function setLast(n){
@@ -186,7 +207,8 @@ async function calc(){
   const st=[['區間漲跌',d1(chg),chg>=0?'up':'dn'],['區間成交量',fmt(r.vol)+' 張',''],['周轉率',sh?d1(r.vol/sh*100):'—',''],
     ['買超前15合計',sgn(r.sb)+' 張','up'],['賣超前15合計',sgn(r.ss)+' 張','dn'],['籌碼集中',d1(r.conc)+`<em class="${dir[1]}">${dir[0]}</em>`,r.conc>=0?'up':'dn']];
   $('stats').innerHTML=st.map(([k,v,c])=>`<div class="stat"><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
-  const row=(x,i,c)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c}">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
+  const pk=picks();
+  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${esc(x.n)}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c}">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;
@@ -215,10 +237,13 @@ function draw(){
   if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(240,190,60,.13)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#e6b43c';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
   // 主力副圖：0 軸在中間，紅買綠賣
-  const zt=vb+12,zm=Math.max(1,...data.map(k=>Math.abs(zl.get(k.d)||0))),z0=zt+zh/2;
+  const pk=picks(),useBr=mode==='br';
+  const dayBr=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
+  const zval=d=>useBr?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):(zl.get(d)||0);
+  const zt=vb+12,zm=Math.max(1,...data.map(k=>Math.abs(zval(k.d)))),z0=zt+zh/2;
   ctx.strokeStyle='#2b313a';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(zt)-5.5);ctx.stroke();
   ctx.strokeStyle='#3a414b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(z0)+.5);ctx.lineTo(W-PAD.r,Math.round(z0)+.5);ctx.stroke();
-  ctx.fillStyle='#8d96a3';ctx.fillText('主力',W-PAD.r+6,zt+10);ctx.fillText(fmt(zm),W-PAD.r+6,zt+zh-2);
+  ctx.fillStyle='#8d96a3';ctx.fillText(useBr?'分點':'主力',W-PAD.r+6,zt+10);ctx.fillText(fmt(zm),W-PAD.r+6,zt+zh-2);
   data.forEach((k,i)=>{
     const pc=all[view+i-1],col=k.c>k.o||k.c===k.o&&!(pc&&k.c<pc.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
     const cx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(cx,y(k.h));ctx.lineTo(cx,y(k.l));ctx.stroke();
@@ -226,17 +251,31 @@ function draw(){
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if(brDays.has(k.d)){ctx.fillStyle='#e6b43c';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
-    const zv=zl.get(k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?z0-hz:z0,w,hz)}
+    const zv=zval(k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?z0-hz:z0,w,hz)}
   });
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
   ma(5,'#e8ebef');ma(20,'#5ab0ff');ma(60,'#c77dff');
+  if(useBr){
+    // 區間累計線：從選取區間第一天從 0 開始累加
+    let info='';
+    if(!pk.size)info='在右邊買超、賣超表勾選分點，這裡會畫出它們每天的買賣超';
+    else{
+      const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];let cum=0,tb=0,ts=0,pts=[];
+      for(let j=sa;j<=sb2;j++){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1];cum+=v[0]-v[1]}if(j>=view)pts.push([j-view,cum])}
+      const cm=Math.max(1,...pts.map(p=>Math.abs(p[1])));
+      if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1}
+      const tot=tb+ts;
+      info=`${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`;
+    }
+    $('subinfo').innerHTML=info;
+  }else $('subinfo').textContent='';
   ctx.fillStyle='#8d96a3';
   for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,zt+zh);ctx.stroke()}
   const hi2=hover>=0?view+hover:view+Math.max(0,b),k=all[hi2],pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span>MA5</span><span style="color:#5ab0ff">MA20</span><span style="color:#c77dff">MA60</span>`;
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span>${useBr&&pk.size?`<span class="${zval(k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(zval(k.d))+' 張':'—'}</span>`:''}<span>MA5</span><span style="color:#5ab0ff">MA20</span><span style="color:#c77dff">MA60</span>`;
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -244,9 +283,17 @@ cv.addEventListener('pointermove',e=>{if(!geo)return;hover=idx(e);if(drag!==null
 cv.addEventListener('pointerup',e=>{if(drag===null)return;sel=[drag,view+idx(e)].sort((p,q)=>p-q);drag=null;draw();calc()});
 cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>setLast(+b.dataset.n)));
+document.querySelectorAll('.sub button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
+  const cb=e.target.closest('input[type=checkbox]');if(!cb)return;
+  const set=picks();cb.checked?set.add(cb.dataset.b):set.delete(cb.dataset.b);savePicks(set);
+  cb.closest('tr').classList.toggle('pick',cb.checked);
+  if(cb.checked&&mode!=='br')setMode('br');else{loadViewBr();draw()}
+});
 $('f').addEventListener('submit',e=>{e.preventDefault();load($('code').value)});
 const ro=new ResizeObserver(()=>draw());ro.observe(cv);
 document.querySelector('.chip[data-n="20"]').classList.add('on');
+document.querySelectorAll('.sub button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
 const start=decodeURIComponent(location.hash.slice(1))||recent[0];
 $('code').value=start;showRecent();load(start);
 meta.then(showRecent);
