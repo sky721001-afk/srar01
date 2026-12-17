@@ -391,7 +391,7 @@ function drawIns(data,n,bw,hk){
   const icv=$('icv');if(!insDoc||icv.hidden)return;const W=icv.clientWidth,H=icv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
   icv.width=W*dpr;icv.height=H*dpr;const g=icv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   const T=16,B=20,h=H-T-B,x=i=>PAD.l+i*bw+bw/2;
-  let hi=-Infinity,lo=Infinity;for(const k of data){hi=Math.max(hi,k.c);lo=Math.min(lo,k.c)}if(hi===lo){hi+=1;lo-=1}{const m=(hi-lo)*.12;hi+=m;lo-=m}
+  let hi=-Infinity,lo=Infinity;for(const k of data){hi=Math.max(hi,k.c);lo=Math.min(lo,k.c)}if(hi===lo){hi+=1;lo-=1}{const m=(hi-lo)*.12;hi+=m;lo=Math.max(0,lo-m)}
   const y=p=>T+(hi-p)/(hi-lo)*h;
   g.font='11px JetBrains Mono,ui-monospace,monospace';g.strokeStyle='#1a1c20';g.fillStyle='#7d828c';
   for(let q=0;q<=3;q++){const p=lo+(hi-lo)*q/3,yy=Math.round(y(p))+.5;g.beginPath();g.moveTo(PAD.l,yy);g.lineTo(W-PAD.r,yy);g.stroke();g.fillText(px(Math.round(p*10)/10),W-PAD.r+6,yy+4)}
