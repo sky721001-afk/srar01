@@ -155,13 +155,15 @@ def main():
         return int(v) if nd is None else round(float(v), nd)
 
     # 離100高：收盤 ÷ 近100日最高收盤 − 1（netbuy_summary.csv，和創新高清單的 off100 同一套）；新高 = 今天創100日新高
-    off100, new100 = {}, {}
+    # 乖離 = 收盤離 20MA 幾 %（netbuy_summary 的 20日乖離率 × 100，和創新高清單同一套）
+    off100, new100, bias = {}, {}, {}
     if os.path.exists("data/netbuy_summary.csv"):
         ns = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
         px = pd.to_numeric(ns.get("收盤價"), errors="coerce")
         hi = pd.to_numeric(ns.get("近100日最高收盤"), errors="coerce")
         off100 = ((px / hi - 1) * 100).round(1).to_dict()
         new100 = (pd.to_numeric(ns.get("創100日新高"), errors="coerce") == 1).to_dict()
+        bias = (pd.to_numeric(ns.get("20日乖離率"), errors="coerce") * 100).round(1).to_dict()
 
     rows = []
     for c in mat.index:
@@ -178,6 +180,9 @@ def main():
             rows[-1]["h"] = 0.0 if new100.get(c) else float(o)
             if new100.get(c):
                 rows[-1]["hn"] = 1
+        b = bias.get(c)
+        if b is not None and not pd.isna(b):
+            rows[-1]["b"] = float(b)
 
     out = {"date": latest, "win": WINDOWS, "days": cal, "fill": len(fill), "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:

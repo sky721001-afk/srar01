@@ -96,6 +96,12 @@ td.hi{font-size:13.5px}
 td.hi .nh{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(180deg,#ff5d52,#d8322a);border-radius:4px;padding:0 6px;line-height:17px;box-shadow:0 0 10px rgba(240,68,58,.35)}
 td.hi .nr{color:var(--up);font-weight:600}
 td.hi .far{color:#5d6672}
+td.bi{font-size:13.5px}
+td.bi .hot{font-weight:700}
+.cold{display:none;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.cold.on{display:inline-flex}
+.cold .num-in{width:3.6em;padding:2px 6px;font-size:12.5px}
+.lnk.ny.on{color:#7fd3ff;border-color:#24506a;background:#0f1a22}
 tbody tr{cursor:pointer}
 tbody tr.dual td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 tbody tr.dual td{background:rgba(243,195,91,.045)}
@@ -123,6 +129,8 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
       <span class="grp">排序看 <div class="seg" id="segK"><button data-k="r" class="on">股本比</button><button data-k="s">張數</button></div></span>
       <span class="grp"><div class="seg" id="segV"><button data-v="vol" class="on">今日量</button><button data-v="a5">5日均量</button></div> ≥ <input class="num-in" id="minv" type="number" min="0" step="100" inputmode="numeric" aria-label="最低成交量"> 張</span>
       <button class="lnk" id="duo" title="只列出相對強勢也在前 30 名的股票">只看雙強</button>
+      <button class="lnk ny" id="cold" title="只排還沒漲的：離 20MA 不遠、也還沒碰到近 100 日高點">還沒漲</button>
+      <span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限">　離100高 ≤ <input class="num-in" id="cb2" type="number" step="1" inputmode="decimal" aria-label="離100高上限"></span>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
     </div>
     <div class="tw"><table id="tb"></table></div>
@@ -131,18 +139,18 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   <p class="note">主力 = 富邦主力進出「買超前 15 分點 − 賣超前 15 分點」的張數，N 日是最近 N 個交易日加總；股本比 = N 日主力 ÷ 發行張數，一般數字 1.2 就是 1.2%（和創新高清單、CB專區的主5、主10 同一套）。每格大字是排序用的那個（股本比或張數），小字是另一個。<br>
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
-  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。產業後面的黃色數字 = 今天的熱度排名。題材欄等題材分類資料做好再補上。點一列打開那檔股票的籌碼K。</p>
+  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套），10 以上加粗。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。產業後面的黃色數字 = 今天的熱度排名。題材欄等題材分類資料做好再補上。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-3';
+const VER='12/17-4';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const TOP=30,PAGE=100;
-const ST=Object.assign({p:0,asc:false,sk:null,k:'r',m:'',vk:'vol',minv:0,duo:false},JSON.parse(localStorage.getItem('zl_state')||'{}'));
+const ST=Object.assign({p:0,asc:false,sk:null,k:'r',m:'',vk:'vol',minv:0,duo:false,cold:false,cb1:5,cb2:-5},JSON.parse(localStorage.getItem('zl_state')||'{}'));
 if(!(ST.v>=2)){ST.minv=0;ST.v=2;}   // 12/17：預設不擋成交量（和原本 Excel 一樣）
 const save=()=>localStorage.setItem('zl_state',JSON.stringify(ST));
 const RSP=[0,1,2,3];   // 主力 5/10/20/60 日 對 相對強勢 3/10/20/60 日
@@ -165,14 +173,17 @@ function merge(Z,R){
     let acc=0;const cum=z.d.map(v=>acc+=v||0);
     let run=0;for(let i=z.d.length-1;i>=0;i--){const v=z.d[i];if(!v)break;if(run===0)run=v>0?1:-1;else if((v>0)===(run>0))run+=run>0?1:-1;else break;}
     return {c:z.c,n:z.n||r.n,m:r.m,ind:r.ind,tag:r.tag,heat:r.heat,px:r.px,chg:r.chg,vol:r.vol,a5:r.a5,
-      s:z.s,r:z.r,h:z.h,hn:z.hn,cum,run,top:top.map(t=>t.has(z.c))};});
+      s:z.s,r:z.r,h:z.h,hn:z.hn,b:z.b,cum,run,top:top.map(t=>t.has(z.c))};});
   return {date:Z.date,pdate:R.date,win:Z.win,days:Z.days,fill:Z.fill,index:R.index,rows,rsSet:RS};
 }
 
 // ---------- 四個週期卡 ----------
 function base(){
   const v=+ST.minv||0;
-  return D.rows.filter(r=>(!ST.m||r.m===ST.m)&&(!v||(r[ST.vk]||0)>=v));
+  return D.rows.filter(r=>(!ST.m||r.m===ST.m)&&(!v||(r[ST.vk]||0)>=v)&&(!ST.cold||cold(r)));
+}
+function cold(r){   // 還沒漲：乖離 ≤ 上限、離100高 ≤ 上限、今天沒創 100 日新高
+  return r.b!=null&&r.h!=null&&!r.hn&&r.b<=+ST.cb1&&r.h<=+ST.cb2;
 }
 function sortBy(R,i,asc){const k=ST.k;
   return R.filter(r=>r[k][i]!=null).sort((a,b)=>(a[k][i]-b[k][i])*(asc?1:-1));}
@@ -215,7 +226,7 @@ function spark(a,w0){   // 累積籌碼線，淡底色 = 目前週期
     <line x1="3" x2="${w-3}" y1="${zy}" y2="${zy}" stroke="#3a424d" stroke-dasharray="2 3"/>
     <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${x(a.length-1).toFixed(1)}" cy="${y(last).toFixed(1)}" r="2.2" fill="${c}"/></svg>`;
 }
-const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px','收盤',''],['chg','漲幅',''],['vol','成交量',''],['h','離100高',''],['_s','籌碼線','nos l'],['run','連買','']]
+const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px','收盤',''],['chg','漲幅',''],['vol','成交量',''],['h','離100高',''],['b','乖離',''],['_s','籌碼線','nos l'],['run','連買','']]
   .concat(D.win.map((w,i)=>['z'+i,`${w}日<small>${ST.k==='r'?'股本比 / 張':'張 / 股本比'}</small>`,'zl'+(ST.sk==null&&ST.p===i?' p':'')]))
   .concat([['_r','相對強勢<small>前30名</small>','nos l']]);
 function val(r,k){if(k[0]==='z'&&k.length===2)return r[ST.k][+k[1]];if(k==='ind')return r.tag||r.ind;return r[k];}
@@ -248,6 +259,7 @@ function table(){
     `<td class="blank">·</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
     `<td class="hi">${hiCell(r)}</td>`+
+    `<td class="bi">${r.b==null?'':`<span class="${r.b>0?'up':r.b<0?'dn':'dim'}${r.b>=10?' hot':''}" title="離 20MA ${fmt(r.b,1)}">${fmt(r.b,1)}</span>`}</td>`+
     `<td class="sp" title="近 ${D.days.length} 個交易日主力累積">${spark(r.cum,w0)}</td>`+
     `<td class="run">${r.run?`<span class="${r.run>0?'up':'dn'}">${r.run}</span>`:''}</td>`+
     D.win.map((w,i)=>{const p=ST.sk==null&&P===i,v=r[ST.k][i],o=ST.k==='r'?r.s[i]:r.r[i];if(v==null)return `<td class="zl${p?' p':''}"></td>`;
@@ -255,7 +267,7 @@ function table(){
       return `<td class="zl${p?' p':''}"><i class="bg ${v>=0?'u':'d'}" style="width:${wd.toFixed(0)}%"></i><span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,ST.k==='r'?2:0)}</span><small>${fmt(o,ST.k==='r'?0:2)}</small></td>`}).join('')+
     `<td class="rsc">${['3','10','20','60'].map((t,i)=>`<span class="chip${r.top[i]?(i===RSP[P]?' m':' y'):''}" title="${t}日相對強勢${r.top[i]?'在':'不在'}前${TOP}名">${t}</span>`).join('')}</td>`+
     '</tr>'}).join('')
-    :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量看看</td></tr>`;
+    :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或還沒漲的門檻看看</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
   const left=R.length-show.length;
   $('more').hidden=left<=0;$('more').textContent=`再顯示 ${Math.min(PAGE,left)} 檔（還有 ${left} 檔）`;
@@ -274,12 +286,16 @@ $('segK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.vk=b.dataset.v;SHOW=TOP;save();segs();pers();table();});
 $('minv').addEventListener('input',e=>{const v=e.target.value.trim();ST.minv=v===''?0:Math.max(0,+v||0);SHOW=TOP;save();pers();table();});
 $('duo').addEventListener('click',()=>{ST.duo=!ST.duo;SHOW=TOP;save();segs();table();});
+$('cold').addEventListener('click',()=>{ST.cold=!ST.cold;SHOW=TOP;save();segs();pers();table();});
+['cb1','cb2'].forEach(k=>$(k).addEventListener('input',e=>{const v=e.target.value.trim();if(v===''||isNaN(+v))return;ST[k]=+v;SHOW=TOP;save();pers();table();}));
 let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim();SHOW=Q?9999:TOP;table();},120);});
 function segs(){
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',b.dataset.m===ST.m));
   document.querySelectorAll('#segK button').forEach(b=>b.classList.toggle('on',b.dataset.k===ST.k));
   document.querySelectorAll('#segV button').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.vk));
   $('duo').classList.toggle('on',!!ST.duo);
+  $('cold').classList.toggle('on',!!ST.cold);$('coldp').classList.toggle('on',!!ST.cold);
+  if(document.activeElement!==$('cb1'))$('cb1').value=ST.cb1;if(document.activeElement!==$('cb2'))$('cb2').value=ST.cb2;
   $('minv').value=ST.minv||'';
 }
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D)pers();},150)});
