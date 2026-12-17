@@ -151,6 +151,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="icard"><h3>低買高賣 前幾名</h3><p>過去在這檔股票買低賣高最準的內部人，看他們最近在買還是在賣，買賣點會標在上面的K線。</p><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
   </div>
 </div>
+<script src="marks.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -243,6 +244,10 @@ $('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||'';$('cv').hidden=!!t}
 
+// 股名下的處置／快處置標籤（共用 marks.js，和創新高清單、CB專區同一套）
+function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.DispMarks?DispMarks.html(code):'')}
+if(window.DispMarks)DispMarks.load().then(setTitle);
+
 async function load(c){
   c=c.trim().toUpperCase();if(!c)return;
   const my=++seq;code=c;msg('讀取中…');$('title').textContent=c;
@@ -254,7 +259,7 @@ async function load(c){
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信']})}
   all=all.filter(k=>k.c>0&&k.h>0);
-  $('title').textContent=c+(names[c]?' '+names[c]:'');
+  setTitle();
   if(!all.length){msg('找不到這檔股票的K線資料，請確認代號');$('stats').innerHTML=$('tb').innerHTML=$('ts').innerHTML=$('range').textContent='';return}
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
