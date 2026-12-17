@@ -1,0 +1,25 @@
+name: 內部人逐人資料試抓（只測不存）
+
+# 看公開資訊觀測站內部人申報頁每一列的內容、舊月份能不能抓、被擋頻率與速度；只印結果，不寫任何 data 檔案。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            probe
+            data/price_2026.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pandas
+      - run: python -u probe/insider_probe.py
