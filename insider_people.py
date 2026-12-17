@@ -29,7 +29,7 @@ COLS = ["代號", "序", "身份別", "姓名", "種類", "頭", "頭身份", "�
         "集中減", "其它減", "私募減", "信託減", "解質", "月底持股", "月底設質"]
 DONE_COLS = ["代號", "列數", "異動列數", "市場", "狀態"]
 GAP = (0.8, 1.3)                              # 每檔之間等待秒數
-COOLDOWNS = [180, 300, 600, 900, 900, 1200]   # 被擋時依序休息的秒數
+COOLDOWNS = [120, 300, 600, 900, 900, 1200]   # 被擋時依序休息的秒數
 EXCLUDE = {"2880", "2881", "2882", "2883", "2884", "2885", "2886", "2887", "2889", "2890", "2891", "2892", "5880"}
 S = requests.Session()
 
@@ -66,6 +66,9 @@ def fetch(co, ym):
             r = S.post(URL, data=form, timeout=(15, 45), verify=False, allow_redirects=False,
                        headers={"User-Agent": UA, "Referer": REFERER})
         except (requests.exceptions.ConnectTimeout, requests.exceptions.ConnectionError) as e:
+            if k < 2:                     # 連不上常常只是一下子：先等 20 秒再試，連兩次都不行才算被擋
+                time.sleep(20)
+                continue
             raise Blocked(type(e).__name__)
         except Exception as e:
             print(f"  {co} 第{k + 1}次：{type(e).__name__}", flush=True)
