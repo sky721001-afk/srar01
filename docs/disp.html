@@ -97,7 +97,7 @@ canvas.sp{display:block;width:150px;height:40px}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-1</span>
+    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-2</span>
     <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="disp.html" class="on">處置</a></nav>
   </div>
 </div></header>
@@ -129,9 +129,10 @@ function sessions(){
   return{today:tr[i],tomorrow:tr[i+1]||null,isToday:tr[i]===t};
 }
 const ALL=()=>[...D.jail,...D.out];
+const JAIL=()=>D.jail.filter(r=>r.e>=sessions().today||r.e>=D.date&&!sessions().isToday);
 
 const TABS={
-  jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>D.jail,dl:()=>{const n=D.jail.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${D.jail.length-n}`}},
+  jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>JAIL(),dl:()=>{const j=JAIL(),n=j.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${j.length-n}`}},
   today:{t:'今天出關',c:'var(--gold)',rows:()=>ALL().filter(r=>r.out===sessions().today)},
   tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow):[]}},
   warn:{t:'快處置名單',c:'#ffb44d',rows:()=>D.warn,dl:()=>'再被列注意一次就處置'},
@@ -179,8 +180,8 @@ function cumCell(r){
     const prog=r.days?`<div class="prog">${Array.from({length:Math.min(r.days,12)},(_,i)=>`<i class="${i<r.day-1?'d':i===r.day-1?'t':''}"></i>`).join('')}</div>`:'';
     return `<td><div class="two"><span class="a ${sgn(r.cum)}">${pm(r.cum)}</span><span class="b">剩 ${r.left} 天 · 第${r.day}/${r.days}</span>${prog}</div></td>`;
   }
-  if(r.after!=null)return `<td><div class="two"><span class="a ${sgn(r.after)}">${pm(r.after)}</span><span class="b">處置期間 <span class="${sgn(r.dcum)}">${pm(r.dcum)}</span></span></div></td>`;
-  return `<td><div class="two"><span class="a ${sgn(r.cum)}">${pm(r.cum)}</span><span class="b">今天最後一天</span></div></td>`;
+  const dc=r.dcum??r.cum;
+  return `<td><div class="two"><span class="a ${sgn(dc)}">${pm(dc)}</span><span class="b">${r.after!=null?`出關後 <span class="${sgn(r.after)}">${pm(r.after)}</span>`:'出關後尚未交易'}</span></div></td>`;
 }
 function mainCell(r){return `<td><div class="two"><span class="a ${sgn(r.m5)}">${pm(r.m5)}</span><span class="b ${sgn(r.m10)}">${pm(r.m10)}</span></div></td>`;}
 function minCell(r){
@@ -190,7 +191,7 @@ function minCell(r){
 
 const COLS={
   jail:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['累幅%<br>剩天','cum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
-  out:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['出關後%<br>處置期間','after'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
+  out:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['處置期間%<br>出關後','dcum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
   warn:[['狀態','st',1],['股票','n',1],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['主5<br>主10','m5'],['公告原文',null,1],['再處置<br>犯次','rep'],['今年<br>次數','yr']],
 };
 
@@ -250,7 +251,7 @@ const NOTES={
   <br><b>量比</b>：今天成交量 ÷ 前 5 日均量，2 倍以上金色。<b>位階</b>：(收盤 − 20MA) ÷ 近 20 日收盤標準差 × 5，四捨五入；0 ＝貼月線，越大離月線越遠。<b>月斜</b>：20MA 今天比昨天漲跌幾 %。
   <br><b>累幅</b>：處置起日前一個交易日收盤到今天收盤的漲跌 %。<b>剩天</b>：今天之後還要關幾個交易日；格子是處置天數，亮的那格是今天。<b>主5／主10</b>：主力 5／10 日買賣超 ÷ 同期成交量 × 100。
   <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開籌碼K。`,
-  out:`<b>出關後%</b>：處置最後一天收盤到今天收盤；還沒出關的寫「今天最後一天」，顯示處置期間累幅。<b>處置期間</b>：處置前收盤到處置最後一天收盤。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
+  out:`<b>處置期間%</b>：處置前收盤到處置最後一天收盤。<b>出關後</b>：處置最後一天收盤到最新收盤；出關日還沒收盤前寫「出關後尚未交易」。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
   warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br>今日價格門檻（再漲／跌到多少會被列注意）照證交所、櫃買條文計算，下一步加上。`,
 };
 
