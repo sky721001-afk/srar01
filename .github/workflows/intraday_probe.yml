@@ -1,0 +1,52 @@
+name: 盤中即時資料源測試（只測不存）
+
+# 測鉅亨、證交所 MIS、Yahoo 等免費盤中來源的速度與穩定度；只印結果與上傳測試紀錄，不寫任何 data 檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "discover（每來源打一次）或 run（持續測）"
+        required: true
+        default: "discover"
+      minutes:
+        description: "run 模式要測幾分鐘"
+        required: false
+        default: "20"
+      extra:
+        description: "額外參數"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intraday-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            probe
+            data/price_2026.csv
+            data/cb_summary.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 測試
+        env:
+          PROBE_OUT: probe_out
+        run: python -u probe/intraday_probe.py "${{ inputs.mode }}" --minutes "${{ inputs.minutes }}" ${{ inputs.extra }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ inputs.mode }}-${{ github.run_id }}
+          path: probe_out
+          if-no-files-found: ignore
