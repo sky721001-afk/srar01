@@ -1,0 +1,78 @@
+/* CB 標籤：全部網頁共用（主力排行、之後 CB專區、創新高、籌碼K）。
+   資料：data/cb_web.json（cb_web.py 每天收盤後產生，和 CB專區同一份）。
+   想法（使用者的可轉債筆記）：CB 上市滿一年後、到期前一年，平均有異常報酬；
+   上市 3～6 個月內沒動通常就不會動；賣回日（常常就是到期前一年）後還沒轉換、股價離轉換價不遠，公司可能有做多表態。
+   所以標籤分三個階段 + 一個加強：
+     新 N月   發行未滿一年（N = 已發行幾個月）            外框青色，淡
+     滿1年    發行滿一年、離到期還超過一年（第一個窗口）   實心青色
+     剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色
+     近轉換   股價離轉換價不遠：價內外 −20%～+15%（和 CB專區策略清單同一個範圍）  右邊加一段紅色並發光
+   一檔股票有好幾檔 CB 時，取階段最「熟」的那檔（剩1年 > 滿1年 > 新）；近轉換看任何一檔。
+   用法：
+     <script src="cbtag.js"></script>
+     CBTag.load().then(()=>重畫);   // 讀一次就好
+     CBTag.html('2548')              // 股名旁標籤的 HTML，沒有 CB 就是 ''
+     CBTag.get('2548')               // {stage:'y1'|'left1'|'new', months, near, list:[...原始欄位]}
+*/
+(function(){
+  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/cb_web.json';
+  const NEAR_LO=-20,NEAR_HI=15;
+  let M=null,P=null,REF='';
+  const css=`
+.cbt{display:inline-flex;align-items:stretch;margin-left:6px;vertical-align:1px;border-radius:4px;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;letter-spacing:.02em;overflow:hidden;font-variant-numeric:tabular-nums}
+.cbt>i{font-style:normal;padding:0 4px}
+.cbt>i.k{font-weight:800}
+.cbt>i.s{font-weight:600}
+.cbt>i.n{color:#fff;background:linear-gradient(180deg,#ff6a5f,#d8322a);font-weight:700}
+.cbt.new{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45);color:#7fcfdf}
+.cbt.new>i.s{color:#8a93a0;font-weight:500}
+.cbt.y1{background:linear-gradient(180deg,#86e0ee,#3fb3c9);color:#06191d}
+.cbt.y1>i.k{background:rgba(6,25,29,.16)}
+.cbt.left1{background:linear-gradient(180deg,#c9a6ff,#8b63e6);color:#150a2b}
+.cbt.left1>i.k{background:rgba(21,10,43,.16)}
+.cbt.near{box-shadow:0 0 9px rgba(240,68,58,.45)}
+.cbt.new.near{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45),0 0 9px rgba(240,68,58,.45)}`;
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const RANK={left1:3,y1:2,new:1};
+  function stageOf(b){return b.left1?'left1':b.y1?'y1':'new';}
+  function months(issue,ref){
+    const a=new Date(issue.replace(/\//g,'-')),t=new Date((ref||'').replace(/\//g,'-'));
+    if(isNaN(a)||isNaN(t))return null;
+    return Math.max(0,(t.getFullYear()-a.getFullYear())*12+(t.getMonth()-a.getMonth())-(t.getDate()<a.getDate()?1:0));
+  }
+  function build(J){
+    REF=J.date||'';const m={};
+    (J.rows||[]).forEach(b=>{(m[b.code]=m[b.code]||[]).push(b);});
+    const out={};
+    for(const c in m){
+      const L=m[c].slice().sort((x,y)=>RANK[stageOf(y)]-RANK[stageOf(x)]||(x.days??9e9)-(y.days??9e9));
+      const top=L[0],stage=stageOf(top);
+      const near=L.some(b=>b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI);
+      out[c]={stage,months:stage==='new'?months(top.issue,REF):null,near,list:L};
+    }
+    return out;
+  }
+  function load(){
+    if(P)return P;
+    P=fetch(URL+'?t='+Math.floor(Date.now()/60000)).then(r=>r.ok?r.json():{rows:[]}).then(J=>{M=build(J);return M;}).catch(()=>{M={};return M;});
+    return P;
+  }
+  function get(c){return M&&c?M[String(c).toUpperCase()]||null:null;}
+  function line(b){
+    const s=stageOf(b),mo=months(b.issue,REF);
+    const st=s==='left1'?`到期前一年（剩 ${b.days} 天）`:s==='y1'?'發行滿一年':`新上市（${mo??'?'} 個月）`;
+    const pin=b.pin==null?'':`，價內外 ${b.pin>0?'+':''}${b.pin.toFixed(1)}%`;
+    return `${b.name}：${st}${pin}\n  發行 ${b.issue}　賣回 ${b.put||'-'}　到期 ${b.mature}　轉換價 ${b.conv}`;
+  }
+  function title(g){
+    const head=g.stage==='left1'?'CB 到期前一年（第二個窗口）':g.stage==='y1'?'CB 發行滿一年（第一個窗口）':'CB 新上市，還沒滿一年';
+    return head+(g.near?'\n股價離轉換價不遠（價內外 −20%～+15%）':'')+'\n\n'+g.list.map(line).join('\n')+`\n\n資料：CB專區，${REF}`;
+  }
+  function html(c){
+    const g=get(c);if(!g)return '';
+    const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
+    return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}</span>`;
+  }
+  window.CBTag={load,get,html,NEAR_LO,NEAR_HI};
+})();

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CB 標籤預覽</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1300px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.upd{font-size:13px;color:var(--mute)}
+main{padding:14px 16px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{font:inherit;text-align:left;color:inherit;background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.card:hover{border-color:#3a424d}
+.card.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.card .tg{height:20px}
+.card .num{font-size:28px;font-weight:800;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.card .num small{font-size:13px;color:var(--mute);font-weight:500;margin-left:4px}
+.card p{margin:4px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
+.list{margin-top:14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:17px;margin:0;color:var(--gold)}
+.bar .n{font-size:13px;color:var(--mute)}
+.tw{overflow:auto;max-height:calc(100vh - 330px)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{position:sticky;top:0;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 10px;font-size:13px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:7px 10px;border-bottom:1px solid #1d2229}
+td.l,th.l{text-align:left}
+td.cd{color:var(--mute)}
+td.nm b{font-weight:700}
+td.cb{text-align:left;color:#9fb4c2;font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:#5d6672}
+.note{color:var(--mute);font-size:13px;line-height:1.75;margin:14px 2px 30px}
+.note b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><h1>CB 標籤預覽</h1><span class="upd" id="upd">讀取資料中…</span></div></header>
+<main>
+  <div class="cards" id="cards"></div>
+  <section class="list">
+    <div class="bar"><h2 id="lt">全部有 CB 的股票</h2><span class="n" id="ln"></span></div>
+    <div class="tw"><table id="tb"></table></div>
+  </section>
+  <p class="note">
+  這是給你先看的預覽，還沒放到主力排行。標籤照你的可轉債筆記分階段：<br>
+  <b>新 N月</b> = CB 發行還沒滿一年，N 是已經發行幾個月（3～6 個月沒動通常就不會動，所以淡色）。<b>滿1年</b> = 發行滿一年、離到期還超過一年，第一個窗口。<b>剩1年</b> = 到期剩不到一年，第二個窗口，賣回日常常就落在這裡。<br>
+  <b>近轉換</b> = 股價離轉換價不遠，價內外在 −20%～+15%（和 CB專區策略清單用的範圍一樣），標籤會發紅光。一檔股票有好幾檔 CB 時，標籤用最「熟」的那檔，近轉換看任何一檔。滑鼠停在標籤上可以看每檔 CB 的發行、賣回、到期日和價內外。<br>
+  點上面的卡片只看那個階段。資料和 CB專區同一份，每天收盤後更新。</p>
+</main>
+<script src="cbtag.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>v==null?'':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+let F='';
+const ST=[['new','新上市','發行未滿一年'],['y1','滿1年','第一個窗口'],['left1','剩1年','第二個窗口'],['near','近轉換','價內外 −20%～+15%']];
+function demo(stage,near){return `<span class="cbt ${stage}${near?' near':''}"><i class="k">CB</i><i class="s">${stage==='new'?'新4月':stage==='y1'?'滿1年':'剩1年'}</i>${near?'<i class="n">近轉換</i>':''}</span>`;}
+function draw(M,J){
+  const all=Object.entries(M);
+  const cnt={new:0,y1:0,left1:0,near:0};all.forEach(([c,g])=>{cnt[g.stage]++;if(g.near)cnt.near++;});
+  $('cards').innerHTML=ST.map(([k,t,d])=>`<button class="card${F===k?' on':''}" data-k="${k}"><div class="tg">${k==='near'?demo('y1',true):demo(k,false)}</div>
+    <div class="num">${cnt[k]}<small>檔股票</small></div><p>${t}：${d}</p></button>`).join('');
+  const name={};(J.rows||[]).forEach(b=>name[b.code]=b.stock);
+  let R=all.filter(([c,g])=>!F||(F==='near'?g.near:g.stage===F));
+  const RK={left1:0,y1:1,new:2};
+  R.sort((a,b)=>(b[1].near-a[1].near)||RK[a[1].stage]-RK[b[1].stage]||a[0].localeCompare(b[0]));
+  $('lt').textContent=F?ST.find(s=>s[0]===F)[1]:'全部有 CB 的股票';$('ln').textContent=`${R.length} 檔`;
+  $('tb').innerHTML='<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>股價</th><th class="l">CB</th><th>價內外</th><th>發行</th><th>賣回</th><th>到期</th><th>剩幾天</th></tr></thead><tbody>'+
+    R.map(([c,g])=>{const b=g.list[0];const pin=Math.max(...g.list.map(x=>x.pin??-999));
+      return `<tr><td class="l cd">${c}</td><td class="l nm"><b>${name[c]||''}</b>${CBTag.html(c)}</td><td>${fmt(b.px,2)}</td>
+      <td class="cb">${g.list.map(x=>x.name).join('、')}</td><td class="${pin>=0?'up':pin>=-20?'':'dim'}">${pin>-999?(pin>0?'+':'')+fmt(pin,1):''}</td>
+      <td>${b.issue}</td><td>${b.put||''}</td><td>${b.mature}</td><td>${fmt(b.days,0)}</td></tr>`}).join('')+'</tbody>';
+}
+fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/cb_web.json?t='+Math.floor(Date.now()/60000)).then(r=>r.json()).then(J=>{
+  CBTag.load().then(M=>{$('upd').textContent='CB 資料 '+(J.date||'');draw(M,J);
+    $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;F=F===b.dataset.k?'':b.dataset.k;draw(M,J);});});
+}).catch(()=>{$('upd').textContent='讀取失敗，請重新整理';});
+</script>
+</body>
+</html>
