@@ -1,7 +1,7 @@
 """抓取富邦「所屬產業」（細產業），存成：
   data/industry.csv       一檔一列：代號、主產業（第一個）、產業數、所屬產業（全部，用「｜」串起來）
   data/industry_long.csv  一檔一個產業一列：代號、順序（1 = 富邦列在最前面）、產業
-產業分類很少變，每週跑一次就夠（見 .github/workflows/industry.yml）。
+產業分類很少變，每週全部重抓一次（industry.yml）；每天收盤後用 --new 只補新上市的（themes.yml）。
 抓失敗的股票，沿用上次的資料，不會被清空。
 """
 import glob
@@ -83,9 +83,16 @@ def load_old():
 
 
 def main():
+    import sys
     codes = get_codes()
-    print(f"要抓 {len(codes)} 檔", flush=True)
     old = load_old()
+    only_new = "--new" in sys.argv      # 每天收盤後：只補新上市（還沒有產業）的股票，舊的全部照留
+    if only_new:
+        codes = [c for c in codes if c not in old]
+        if not codes:
+            print("沒有新股票要補產業", flush=True)
+            return
+    print(f"要抓 {len(codes)} 檔", flush=True)
     result, failed = {}, {}
     done = 0
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
@@ -108,6 +115,8 @@ def main():
     for c in failed:                    # 失敗的沿用上次
         if c in old:
             result[c] = old[c]
+    if only_new:
+        result = {**old, **result}
     wide, long_rows = [], []
     for c in sorted(result):
         parts = result[c]

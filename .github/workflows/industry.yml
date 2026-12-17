@@ -25,14 +25,17 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python -u industry.py
-      - name: 營收比重（富邦基本資料，滑過看、核心分類建議用）
+      - name: 細產業（富邦產業併成固定 150 個）
+        run: python -u fine_industry.py
+        continue-on-error: true
+      - name: 營收比重（富邦基本資料，只當參考欄）
         run: python -u revenue_mix.py
         continue-on-error: true
       - name: 存回 GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/industry.csv data/industry_long.csv data/revenue_mix.csv 2>/dev/null || git add data/industry.csv data/industry_long.csv
+          git add data/industry.csv data/industry_long.csv data/fine_industry.csv data/revenue_mix.csv 2>/dev/null || git add data/industry.csv data/industry_long.csv
           git diff --cached --quiet || git commit -m "update industry"
           git pull --rebase
           git push

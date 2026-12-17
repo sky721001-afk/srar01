@@ -1,0 +1,44 @@
+name: 每天更新題材（FinLab 概念股）和細產業
+on:
+  schedule:
+    - cron: "40 9 * * 1-5"   # 台灣 17:40，收盤後（FinLab 盤後資料已更新）
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+jobs:
+  themes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: 新上市股票補富邦產業（舊的不動）
+        run: python -u industry.py --new
+        continue-on-error: true
+      - name: 細產業（富邦產業併成固定 150 個）
+        run: python -u fine_industry.py
+      - name: 題材（FinLab 公開概念股清單＋手動補的）
+        run: python -u themes.py
+        continue-on-error: true
+      - name: 題材／細產業網頁資料（含創新高亮火）
+        run: python -u theme_site.py
+        continue-on-error: true
+      - name: 存回 GitHub（有變才寫）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/industry.csv data/industry_long.csv data/fine_industry.csv data/themes.csv data/theme_pins.csv data/theme_site.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "update themes / fine industry"
+          git pull --rebase
+          git push
