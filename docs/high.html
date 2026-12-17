@@ -152,6 +152,7 @@ td.blank{color:#3a424d;text-align:center}
   主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有可轉債，標籤看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   名稱下面是產業標籤，黃色數字 = 這個產業今天的熱度排名（同 CB專區）。橘色「1年」= 同時創 1 年新高，綠色「1年」= 同時創 1 年新低。高手有買、題材等內部人和題材資料做好再補上。</p>
 </main>
+<script src="live/feed.js?v=6"></script>
 <script src="marks.js"></script>
 <script src="cbtag.js?v=2"></script>
 <script>
@@ -172,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-12';
+const VER='12/17-14 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -423,8 +424,84 @@ function setData(d){
 function load(src='close'){
   return fetch(SOURCES[src](),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(setData)  .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
-load();
+// ---------- 盤中即時（RTD 優先，鉅亨備援） ----------
+// 盤中：拿 high_live_ref.json（昨天收盤後算好的每檔 100日／1年 高低門檻）和即時報價比，現價 >= 門檻就是今天創新高。
+// 收盤後當天的 high_web.json 做好之前都用盤中資料；平日 09:00 前、假日、或報價不是今天的，就顯示收盤資料。
+const FORCE_LIVE=new URLSearchParams(location.search).has('live');
+let REF=null,CLOSE=null,LIVE=false,liveFirst=true;
+const r2=(v,d)=>v==null||!isFinite(v)?null:Math.round(v*10**d)/10**d;
+function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}:${p.second}`};}
+const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
+function liveWindow(){const t=tpeNow();
+  return REF&&CLOSE&&REF.date===CLOSE.date&&(FORCE_LIVE||(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&CLOSE.date<t.d));}
+function liveBadge(st){
+  let b=$('livebd');if(!b){b=document.createElement('span');b.id='livebd';$('upd').after(b);}
+  if(!LIVE){b.style.display='none';return;}
+  const rtd=st.source==='RTD';
+  b.style.cssText=`display:inline-block;margin-left:10px;font-size:13px;padding:1px 10px;border-radius:20px;border:1px solid ${rtd?'var(--dn)':'var(--gold)'};color:${rtd?'var(--dn)':'var(--gold)'}`;
+  b.textContent=rtd?'盤中・RTD 即時':(st.frozen?`備援・鉅亨資料停在 ${new Date(st.last*1000).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})}`:'盤中・備援 鉅亨');
+  b.title=rtd?'報價來自你電腦的元大 RTD':'你電腦的 Excel 沒在送 RTD，改用鉅亨網免費報價';
+}
+async function liveTick(){
+  const codes=Object.keys(REF.ref),bs=[],Qs={};
+  for(let i=0;i<codes.length;i+=200)bs.push(codes.slice(i,i+200));
+  await Promise.all(bs.map(b=>LiveFeed.quotes(b).then(r=>{for(const d of r.data)if(d&&d.p!=null)Qs[d.c]=d;}).catch(()=>{})));
+  const st=LiveFeed.check(),t=tpeNow();
+  let newest=0;for(const c in Qs)if(Qs[c].t>newest)newest=Qs[c].t;
+  // 報價不是今天的（假日、開盤前）就不切盤中，除非網址加 ?live 測試
+  const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
+  if(!ok){if(LIVE){LIVE=false;liveFirst=true;setData(CLOSE);}liveBadge(st);return;}
+  LIVE=true;
+  const rows=[];let H=0,L=0,Y=0,W=0,tr=0;
+  for(const c in REF.ref){
+    const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
+    const px=q.p,f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
+    if(f.includes('H'))H++;if(f.includes('L'))L++;if(f.includes('Y'))Y++;if(f.includes('W'))W++;
+    if(!f)continue;
+    rows.push({c,n:a[0],m:a[1],ind:a[2],tag:a[3],heat:a[4],f,px,
+      chg:q.pc!=null?r2(q.pc,2):(a[5]?r2((px/a[5]-1)*100,2):null),vol:Math.floor(q.v),vr:a[10]>0?r2(q.v/a[10],2):null,
+      z5:a[11],z10:a[12],z20:a[13],bias:a[14],off1y:a[23]?r2((px/Math.max(a[23],px)-1)*100,1):null,
+      h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
+  }
+  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,
+    counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
+  if(liveFirst){liveFirst=false;setData(d);}
+  else{D=d;marks();tiles();breadth();table();}
+  $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交）　頁面版本 ${VER}`;
+  liveBadge(st);
+}
+// RTD 有新報價就馬上重算（最快每 0.4 秒一次、不重疊），計時器只當保險和鉅亨備援用
+let busy=false,again=false,lastRun=0;
+async function runTick(){
+  if(busy){again=true;return;}
+  busy=true;
+  try{await liveTick();}catch(e){console.warn(e);}
+  lastRun=Date.now();busy=false;
+  if(again){again=false;setTimeout(runTick,400);}
+}
+let pend=null;
+function onRtd(){
+  if(!LIVE||pend||!LiveFeed.rtdAlive()||!liveWindow())return;
+  pend=setTimeout(()=>{pend=null;runTick();},Math.max(0,400-(Date.now()-lastRun)));
+}
+function liveLoop(){
+  LiveFeed.onChange(onRtd);
+  (async function go(){
+    let gap=60000;
+    try{if(liveWindow()){if(!LiveFeed.rtdAlive()||Date.now()-lastRun>4000)await runTick();gap=5000;}
+        else if(LIVE){LIVE=false;liveFirst=true;setData(CLOSE);liveBadge(LiveFeed.status());}}
+    catch(e){console.warn(e);gap=10000;}
+    setTimeout(go,gap);
+  })();
+}
+Promise.all([
+  fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),
+  fetch(BASE+'high_live_ref.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
+]).then(([c,ref])=>{CLOSE=c;REF=ref;setData(c);if(typeof LiveFeed!=='undefined'&&REF)liveLoop();})
+ .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
+
 </body>
 </html>
