@@ -100,3 +100,37 @@ jobs:
             sleep $((10 + RANDOM % 30))
           done
           exit 1
+
+  web:
+    needs: [plan, fetch]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/k/
+            /data/k/names.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas
+      - name: 歸戶、做內部人頁的資料
+        run: python -u insider_web.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/insider_web
+          git diff --cached --quiet && exit 0
+          git commit -m "insider web data"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
