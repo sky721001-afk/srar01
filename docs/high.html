@@ -130,6 +130,10 @@ td.blank{color:#3a424d;text-align:center}
 .empty{padding:36px 10px;text-align:center;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
 .lnall{color:var(--mute);font-weight:400;margin-left:2px}
+
+/* 欄位照內容寬度排緊，不平均拉開；多的空間只給題材，剩下留在表格右邊 */
+#tb{width:auto}
+#tb td.tt{min-width:16em}
 </style>
 </head>
 <body>
@@ -410,7 +414,7 @@ function cell(r,c){
   if(k==='n'){const bd=hiBadge(r.f)+(ST.list!=='W'&&r.f.includes('W')?'<span class="bd bW">1年</span>':''); 
     return `<td class="l nm"><b>${r.n}</b>${bd}<small class="tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
   if(d==='blank')return '<td class="blank">·</td>';
-  if(d==='th')return `<td class="l" style="white-space:nowrap">${CL()?Cls.pills(r.c,5):''}</td>`;
+  if(d==='th')return `<td class="l tt" style="white-space:nowrap">${CL()?Cls.pills(r.c,5):''}</td>`;
   if(d==='dp')return `<td class="dp${v&&v.startsWith('快')?' w':''}">${v??''}</td>`;
   // CB 欄：換成共用 CB 階段標籤（cbtag.js）；想回舊樣子把 CB_TAG 改成 false
   if(d==='cb'&&CB_TAG&&window.CBTag){const t=CBTag.html(r.c);if(t)return `<td class="cb cbn">${t}</td>`;}
