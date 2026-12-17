@@ -18,7 +18,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from disp_predict import disposal_rules, first_clause
+from disp_predict import disposal_rules, first_clause, third_clause
 
 TW = dt.timezone(dt.timedelta(hours=8))
 OUT = "data/disp_web.json"
@@ -187,6 +187,11 @@ def main():
         f1, f1meta = first_clause(px, D)
     except Exception as ex:
         print("第一款預測失敗：", type(ex).__name__, ex, flush=True)
+    f3 = []
+    try:
+        f3 = third_clause(px, D)
+    except Exception as ex:
+        print("第三款預測失敗：", type(ex).__name__, ex, flush=True)
     names = nb["名稱"].to_dict() if "名稱" in nb.columns else {}
     wst = {c: (w.get("st") or "注意") for c, w in (marks.get("warn") or {}).items()}
     jailset = {r["c"] for r in jail} | {r["c"] for r in soon}
@@ -195,7 +200,7 @@ def main():
     if note is not None:
         nd = note[note["日期"] == D]
         todayk = dict(zip(nd["代號"], nd["款"].fillna("")))
-    for r in f1:
+    for r in f1 + f3:
         st = stats(r["c"])
         if st:
             cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
@@ -216,6 +221,12 @@ def main():
     for r in f1:
         r["disp"] = (rules.get(r["c"]) or {}).get("k1") or []
     f1.sort(key=lambda r: (not r["disp"], abs(r["need"])))
+    for r in f3:
+        r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
+        r["vx"] = round(r["vneed"] / max(r["v"], 1), 2)          # 明天的量要是今天的幾倍
+        if r.get("sp") and len(r["sp"]) >= 5:
+            r["base"] = r["sp"][-5]                                # 明天那段六天的第一天收盤
+    f3.sort(key=lambda r: (not r["disp"], max(r["vx"], 1.0), abs(r["need"])))
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -247,7 +258,7 @@ def main():
            "marks_updated": marks.get("updated"), "trading": trading,
            "jail": sorted(jail, key=lambda r: (r["e"], r["c"])), "soon": soon, "out": outs, "warn": warn,
            "yearCount": int((other["起"] >= f"{Dd.year}/01/01").sum()),
-           "f1": f1, "f1meta": f1meta}
+           "f1": f1, "f1meta": f1meta, "f3": f3}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{OUT}：資料日 {D}，坐牢中 {len(jail)}、將處置 {len(soon)}、近日出關 {len(outs)}、快處置 {len(warn)}", flush=True)
@@ -256,6 +267,8 @@ def main():
               f"收{r.get('px')} {r.get('chg')}% 位階{r.get('pos')} 月斜{r.get('slope')} 累幅{r.get('cum')} 剩{r['left']} 主5 {r.get('m5')} 主10 {r.get('m10')}", flush=True)
     for r in f1[:15]:
         print(f"  第一款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 五日{r['s5']} {r.get('warn') or ''} {'處置中' if r['jail'] else ''} 今天款{r.get('k')}", flush=True)
+    for r in f3[:10]:
+        print(f"  第三款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 量≥{r['vneed']} 今天{r['v']} {'處置' if r['disp'] else ''}", flush=True)
     for r in warn:
         print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}%", flush=True)
 

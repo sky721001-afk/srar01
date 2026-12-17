@@ -18,8 +18,8 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .nav a:hover{color:var(--ink);border-color:#3a424d}
 .nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
 main{padding:14px 16px 40px}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{font:inherit;text-align:left;color:inherit;background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:9px 12px 8px;cursor:pointer;position:relative;overflow:hidden}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
@@ -114,7 +114,7 @@ canvas.sp{display:block;width:150px;height:40px}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-3</span>
+    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-4</span>
     <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="disp.html" class="on">處置</a></nav>
   </div>
 </div></header>
@@ -154,7 +154,9 @@ const TABS={
   tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow):[]}},
   warn:{t:'快處置名單',c:'#ffb44d',rows:()=>D.warn,dl:()=>'再被列注意一次就處置'},
   f1:{t:'第一款門檻',c:'var(--vio)',rows:()=>F1().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F1().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'明天收盤到門檻就列注意'}},
+  f3:{t:'第三款門檻',c:'#ff8fb1',rows:()=>F3().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F3().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'價和量都到才列注意'}},
 };
+const F3=()=>(D.f3||[]);
 const F1=()=>(D.f1||[]);
 const F1BY=()=>Object.fromEntries(F1().map(r=>[r.c,r]));
 
@@ -162,7 +164,7 @@ function tiles(){
   const s=sessions();
   const lab={today:(s.isToday?'今天出關':'出關')+` ${md(s.today)}`,tomorrow:(s.isToday?'明天出關':'再下一個交易日')+(s.tomorrow?` ${md(s.tomorrow)}`:'')};
   let h='';
-  for(const k of ['jail','today','tomorrow','warn','f1']){
+  for(const k of ['jail','today','tomorrow','warn','f1','f3']){
     const T=TABS[k],n=T.rows().length,lb=lab[k]||T.t;
     const dl=T.dl?T.dl():(n?T.rows().map(r=>r.n).slice(0,4).join('、'):'沒有');
     h+=`<button class="tile${TAB===k?' on':''}" data-k="${k}" style="--c:${T.c}"><div class="lb"><span>${lb}</span></div><div class="num">${n}<small>檔</small></div><div class="dl">${esc(dl)}</div></button>`;
@@ -226,6 +228,14 @@ function condCell(r){
 function consCell(r){
   return `<td>${r.disp&&r.disp.length?`<span class="cons go">處置・${esc(r.disp.join('/'))}</span>`:'<span class="cons nt">列注意</span>'}</td>`;
 }
+function volNeedCell(r){
+  const hit=r.v>=r.vneed,x=r.vx;
+  return `<td><div class="two"><span class="a" style="font-weight:700">≥ ${r.vneed.toLocaleString()}<small style="font-size:11px;color:var(--mute);font-weight:500"> 張</small></span><span class="b"${hit?' style="color:var(--gold)"':''}>今天 ${r.v.toLocaleString()}${hit?' · 已達':` · 要 ${x>=10?Math.round(x):x.toFixed(1)} 倍`}</span></div></td>`;
+}
+function cond3Cell(r){
+  const t=r.m==='上市'?25:27;
+  return `<td class="l"><div class="cond">六日累積${r.dir==='up'?'漲':'跌'}超過 <b>${t}%</b>，且量 ≥ 60 日均量 <b>5 倍</b><span class="mini">前五日 ${pm(r.s5)}% · 60 日均量 ${r.vavg.toLocaleString()} 張${r.k?` · 今天已列第${esc(r.k)}款`:''}</span></div></td>`;
+}
 function f1Stock(r){
   const t=(r.jail?'<span class="jt">處置中</span>':'')+(r.warn?` ${statusChip(r.warn)}`:'');
   return `<td class="l stk"><div><span class="nm">${esc(r.n||r.c)}</span><span class="cd">${r.c}</span>${t}</div>${r.ind?`<div class="ind">${esc(r.ind)}</div>`:''}</td>`;
@@ -240,6 +250,7 @@ const COLS={
   jail:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['累幅%<br>剩天','cum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
   out:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['處置期間%<br>出關後','dcum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
   warn:[['狀態','st',1],['股票','n',1],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['第一款<br>門檻',null],['公告原文',null,1],['再處置<br>犯次','rep'],['今年<br>次數','yr']],
+  f3:[['股票','n',1],['收盤<br>漲跌','chg'],['明天門檻','price'],['還差<br>漲跌停價','need'],['量門檻<br>今天量','vx'],['條件',null,1],['列了會',null],['位階<br>月斜','pos'],['近 12 日走勢',null],['今年<br>次數','yr']],
   f1:[['股票','n',1],['收盤<br>漲跌','chg'],['明天門檻','price'],['還差<br>漲跌停價','need'],['條件',null,1],['列了會',null],['位階<br>月斜','pos'],['近 12 日走勢',null],['今年<br>次數','yr']],
 };
 
@@ -262,6 +273,8 @@ function table(rows,kind){
   for(const r of sorted(rows)){
     if(kind==='warn'){
       h+=`<tr data-c="${r.c}"><td class="l">${statusChip(r.st)}</td>${stockCell(r)}${pxCell(r)}${volCell(r)}${posCell(r)}${warnThr(r)}<td class="l"><div class="txt">${esc(r.txt||'')}</div></td><td><span class="tag2 ${r.rep?'rep':'first'}">${r.rep?'累犯':'初犯'}</span></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
+    }else if(kind==='f3'){
+      h+=`<tr data-c="${r.c}">${f1Stock(r)}${pxCell(r)}${thrCell(r)}${needCell(r)}${volNeedCell(r)}${cond3Cell(r)}${consCell(r)}${posCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
     }else if(kind==='f1'){
       h+=`<tr data-c="${r.c}">${f1Stock(r)}${pxCell(r)}${thrCell(r)}${needCell(r)}${condCell(r)}${consCell(r)}${posCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
     }else{
@@ -309,18 +322,21 @@ const NOTES={
   <br>條文：最近六個營業日累積漲跌 上市超過 32%（上櫃 30%），或超過 25%（上櫃 23%）且六日起迄收盤價差達 50 元（上櫃 40 元）；而且和全體、同類股的同期累積漲跌都要差 20 個百分點以上。
   <br>累積漲跌＝六天每日漲跌幅相加（官方公告的百分比就是這樣算）。<b>前五日</b>：明天那段六天裡已知的五天。<b>列了會</b>：紅色＝依處置條件（連 3 次第一款、連 5 次、10 日 6 次、30 日 12 次，從上次處置公告後重新算）明天被列就會處置。
   <br>回測 2025/11 起的官方公告：這樣算出的第一款名單 96% 真的被公告，官方名單 93% 有算到；處置條件抓到 974 次處置中的 972 次。除權息、減資那幾天參考價會調整，這種股票先略過。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價（明天那段六天的第一天收盤）。`,
+  f3:`<b>第三款</b>＝價和量一起看：最近六個營業日累積漲跌 上市超過 25%（上櫃 27%），而且當天成交量 ≥ 最近 60 個營業日（含當天）平均量的 5 倍，還要和全市場同期累積漲跌差 20 個百分點以上。上市當天量未滿 500 張、上櫃未滿 200 張不列。
+  <br><b>明天門檻</b>：明天收盤 ≥ / ≤ 這個價，<b>而且</b>明天成交量 ≥ 量門檻，兩個都到才會被列。量門檻＝前 59 天總量 ÷ 11（把明天自己的量也算進 60 日均量）。<b>要 N 倍</b>：明天的量要是今天的幾倍，金色＝今天的量就已經夠。
+  <br>回測 2025/11 起 1,382 筆官方第三款公告：官方名單 99% 有算到，算出來的 87% 真的被列第三款（其餘多半同一天被列了別款）。上櫃的均量和官方偶有小差距，門檻附近的請多留意。<b>列了會</b>：紅色＝明天被列任何一款就會處置。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價。`,
 };
 
 function render(){
   tiles();
-  const T=TABS[TAB],rows=T.rows(),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='jail'?'jail':'out';
+  const T=TABS[TAB],rows=T.rows(),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='f3'?'f3':TAB==='jail'?'jail':'out';
   const s=sessions();
   $('list').style.setProperty('--c',T.c);
   $('ttl').textContent=TAB==='today'?(s.isToday?'今天出關':'出關')+` ${md(s.today)}`:TAB==='tomorrow'?(s.isToday?'明天出關':'再下一個交易日出關')+(s.tomorrow?` ${md(s.tomorrow)}`:''):T.t;
-  $('cnt').innerHTML=`${rows.length} 檔 · ${md(D.date)} 收盤資料`+(TAB==='f1'?`<span class="seg">${[['all','全部'],['up','漲'],['dn','跌']].map(([k,t])=>`<button data-d="${k}" class="${DIR===k?'on':''}">${t}</button>`).join('')}</span>`:'');
+  $('cnt').innerHTML=`${rows.length} 檔 · ${md(D.date)} 收盤資料`+(TAB==='f1'||TAB==='f3'?`<span class="seg">${[['all','全部'],['up','漲'],['dn','跌']].map(([k,t])=>`<button data-d="${k}" class="${DIR===k?'on':''}">${t}</button>`).join('')}</span>`:'');
   $('cnt').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{DIR=b.dataset.d;render();});
   $('note').innerHTML=NOTES[kind];
-  if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':TAB==='f1'?'明天沒有股票到得了第一款門檻':'這一天沒有出關的股票'}</div>`;return;}
+  if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':TAB==='f1'?'明天沒有股票到得了第一款門檻':TAB==='f3'?'明天沒有股票到得了第三款門檻':'這一天沒有出關的股票'}</div>`;return;}
   let h='';
   if(TAB==='jail'&&D.soon.length){
     h+=`<div class="grp" style="--c:var(--gold)"><b>已公告、下個交易日開始處置</b><span>${D.soon.map(r=>`${esc(r.n)} ${md(r.s)}~${md(r.e)}`).join('　')}</span></div>`;

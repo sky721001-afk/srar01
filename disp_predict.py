@@ -98,6 +98,60 @@ def first_clause(px, D):
     return out, {"mkt": {k: round(float(v), 2) for k, v in mS5.items()}}
 
 
+# 第三款：六日累積漲跌 + 爆量
+#   上市 累積漲跌超過 25%、上櫃 超過 27%，且當天成交量 ≥ 最近 60 個營業日（含當天）平均量的 5 倍，
+#   且和全市場同期累積漲跌差 20 個百分點以上（同類股差距這款不看）。
+#   成交量下限：上市 500 張（官方公告最小 504 張），上櫃 200 張（回測找到的）。
+#   回測 2025/11 起 1,382 筆第三款公告：抓到 99%，算出的 87% 真的被列（其餘多半同天被列別款）。
+# 明天的量門檻：V ≥ 5 × (前 59 天總量 + V) / 60  →  V ≥ 前 59 天總量 / 11
+T3 = {"上市": 25.0, "上櫃": 27.0}
+VMIN3 = {"上市": 500, "上櫃": 200}
+
+
+def third_clause(px, D):
+    """px：價量長表（日期, 市場, 代號, 收, 成交股數）。回傳明天可能被列第三款的股票（價和量都要到）。"""
+    x = px[px["代號"].str.fullmatch(r"\d{4}", na=False)]
+    dates = sorted(x["日期"].unique())
+    i = dates.index(D)
+    dates = dates[max(0, i - 60): i + 1]
+    x = x[x["日期"].isin(dates)]
+    mk = x.groupby("代號")["市場"].last()
+    C = x.pivot_table(index="日期", columns="代號", values="收", aggfunc="last").sort_index()
+    V = (x.pivot_table(index="日期", columns="代號", values="成交股數", aggfunc="last").sort_index()
+         .reindex(index=C.index, columns=C.columns).astype(float) / 1000).fillna(0)
+    traded = C.loc[D].notna()
+    C = C.ffill()
+    P = (C / C.shift(1) - 1) * 100
+    S5 = P.iloc[-5:].sum(min_count=5)
+    bad = (P.iloc[-6:].abs() > 10.6).any()
+    cl = C.iloc[-1]
+    sum59 = V.iloc[-59:].sum()
+    nhist = C.notna().sum()
+    ok = traded & ~bad & S5.notna() & (nhist >= 60)
+    mS5 = S5[ok].groupby(mk.reindex(S5.index)[ok]).mean()
+    out = []
+    for c in S5.index[ok]:
+        m = mk.get(c)
+        if m not in T3:
+            continue
+        s5, c0, mm = S5[c], cl[c], mS5.get(m, 0.0)
+        lim_up, lim_dn = dn_tick(c0 * 1.1), up_tick(c0 * 0.9)
+        vneed = int(max(VMIN3[m], math.ceil(sum59[c] / 11)))
+        vavg = float(sum59[c] + V[c].iloc[-60]) / 60 if len(V) >= 60 else float(V[c].mean())
+        base = dict(c=c, m=m, s5=round(float(s5), 2), vneed=vneed, v=int(round(V[c].iloc[-1])),
+                    vavg=int(round(vavg)), lim=None)
+        need = max(T3[m] - s5 + EPS, DIFF + mm - s5)
+        pr = max(up_tick(c0 * (1 + need / 100)), lim_dn)
+        if pr <= lim_up:
+            out.append(dict(base, dir="up", price=float(pr), lim=float(lim_up), need=round(float(pr / c0 - 1) * 100, 2)))
+        need = min(-T3[m] - s5 - EPS, -DIFF + mm - s5)
+        pr = min(dn_tick(c0 * (1 + need / 100)), lim_up)
+        if pr >= lim_dn and pr > 0:
+            out.append(dict(base, dir="dn", price=float(pr), lim=float(lim_dn), need=round(float(pr / c0 - 1) * 100, 2)))
+    out.sort(key=lambda r: abs(r["need"]))
+    return out
+
+
 def disposal_rules(dates, D, notes, hist):
     """明天再被列注意時，會不會觸發處置。
 
