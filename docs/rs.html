@@ -122,7 +122,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，最多顯示 3 個，題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 rs_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
-<script src="cls.js?v=1"></script>
+<script src="cls.js?v=2"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -210,6 +210,7 @@ function rows(){
   const v=+ST.minv||0;
   let R=D.rows.filter(r=>(!ST.m||r.m===ST.m)&&(!v||(r[ST.vk]||0)>=v));
   ST.th.forEach((t,i)=>{if(t!=null)R=R.filter(r=>r.rs[i]!=null&&r.rs[i]>=t);});
+  if(window.Cls&&Cls.flt)R=R.filter(r=>Cls.match(r.c));
   if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')+(window.Cls?Cls.text(r.c):'')).toLowerCase().includes(q));}
   const k=ST.sk||'rs'+ST.p,asc=ST.asc;
   return R.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
@@ -226,7 +227,7 @@ function table(){
   const body=show.length?show.map((r,j)=>`<tr tabindex="0" data-c="${r.c}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
     `<td class="l nm"><b>${r.n}</b>${window.DispMarks?DispMarks.html(r.c):''}</td>`+
-    `<td class="tg">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}${r.tag&&r.ind&&r.tag!==r.ind?`<small>${r.ind}</small>`:''}</td>`+
+    `<td class="tg">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="l" style="white-space:nowrap">${window.Cls?Cls.pills(r.c,3):''}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.a5,0)}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${D.index[r.m]?D.index[r.m].name:'大盤'}">${spark(r.rl)}</td>`+
@@ -268,6 +269,7 @@ function head(){
   $('upd').innerHTML=(live?`盤中 ${D.time||''}`:`收盤資料 ${D.date}`)+`　${ix}　<span style="opacity:.6">頁面版本 ${VER}</span>`;
 }
 function render(){compute();head();segs();ths();pers();table();}
+if(window.Cls)Cls.onFilter=()=>{if(D)render();};   // 點細產業／題材小圓標 → 只看那個
 function setData(d){D=d;if(window.Cls&&Cls.S)D.rows.forEach(r=>{if(Cls.S[r.c]){r.ind=Cls.ind(r.c);r.tag=null;r.heat=Cls.heat(r.c);}});D.mode=D.mode||'close';render();}
 window.setLive=function(L){
   if(!D)return;

@@ -154,10 +154,11 @@ td.blank{color:#3a424d;text-align:center}
       <div class="hd"><h2 id="ixttl">加權指數</h2><span class="sm" id="ixlab"></span>
         <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button><button data-i="台幣">台幣</button></div></div>
       <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
-      <div class="hd" style="margin-top:10px"><h2>熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span></div>
+      <div class="hd" style="margin-top:10px"><h2 id="heatttl">熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span>
+        <div class="seg" id="segH"><button data-h="產業" class="on">產業</button><button data-h="題材">題材</button></div></div>
       <div class="heat" id="heat"></div>
       <div class="hd" style="margin-top:14px"><h2>漲停產業</h2><span class="sm" id="limlab"></span>
-        <div class="seg" id="segL"><button class="on">產業</button><button disabled title="題材分類做好後開放">題材</button></div></div>
+        <div class="seg" id="segL"><button data-l="產業" class="on">產業</button><button data-l="題材">題材</button></div></div>
       <div class="lim" id="lim"></div>
     </div>
   </div>
@@ -173,10 +174,11 @@ td.blank{color:#3a424d;text-align:center}
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的籌碼K。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
   主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有可轉債，標籤看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
-  名稱下面是產業標籤，黃色數字 = 這個產業今天的熱度排名（同 CB專區）。名字旁的新高標籤只顯示最高的一級：橘「1年」、紅「2年」、亮紅「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買、題材等內部人和題材資料做好再補上。</p>
+  名稱下面是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄 = FinLab 公開概念股清單的小圓標（最多 3 個），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：橘「1年」、紅「2年」、亮紅「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買、題材等內部人和題材資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
 <script src="marks.js"></script>
+<script src="cls.js?v=2"></script>
 <script src="cbtag.js?v=3"></script>
 <script>
 {
@@ -192,7 +194,9 @@ const LISTS=[
  {k:'W',i:4,name:'創1年新低',c:'--lw'}];
 const ST=Object.assign({list:'H',w:'100',r:120,ix:'加權',vx:1.3,m:'',sort:{},cold:false,cb1:10,minv:0},JSON.parse(localStorage.getItem('hi_state')||'{}'));
 const save=()=>localStorage.setItem('hi_state',JSON.stringify(ST));
-let D=null,IND=null,Q='';
+let D=null,IND=null,INDK='產業',Q='';
+// 12/17 起分類用 cls.js（細產業＋FinLab 題材），讀不到才退回舊的產業標籤
+const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
@@ -215,7 +219,7 @@ function tiles(){
     <div class="num">${v??'–'}</div><div class="dl">${dv==null?'':'比前一天 '+(dv>0?'+':'')+dv}</div><canvas></canvas></button>`}).join('');
   [...$('tiles').children].forEach((b,j)=>spark(b.querySelector('canvas'),C.slice(-60).map(r=>r[LISTS[j].i]),css(LISTS[j].c)));
 }
-$('tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;ST.list=b.dataset.k;IND=null;save();tiles();heat();table();});
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;ST.list=b.dataset.k;IND=null;if(window.Cls)Cls.flt=null;save();tiles();heat();table();});
 
 // ---------- 今日K：加權、櫃買、台幣 ----------
 // 一張卡吃一組 q = {o 開, h 高, l 低, c 收, pc 昨收, d 日期, t 時間文字, hist 近20天收盤}。
@@ -345,41 +349,52 @@ hover($('cv-ix'),$('tip-ix'),x=>{if(!IX)return;const i=Math.floor((x-IX.L)/IX.bw
 $('segI').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.ix=b.dataset.i;save();segs();index();});
 
 // ---------- 熱門產業 ----------
+// 產業 = 細產業熱度；題材 = FinLab 題材熱度（今天有創新高的亮 🔥）。排名都看創 100 日新高家數，一樣多再比漲停、平均漲幅
+function heatList(k){if(!CL())return k==='產業'?(D.heat||[]):[];return (k==='題材'?Cls.themeHeat:Cls.fineHeat).map(x=>[x[0],x[1],k==='題材'?x[2]:x[3]]);}
 function heat(){
-  $('heat').innerHTML=(D.heat||[]).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${IND===h[1]?'on':''}"><i>${h[0]}</i>${h[1]}<em>${h[2]}</em></button>`).join('')||'<span class="sm">今天沒有產業有創新高</span>';
+  const k=ST.hk||'產業',on=b=>INDK===k&&IND===b;
+  document.querySelectorAll('#segH button').forEach(b=>b.classList.toggle('on',b.dataset.h===k));
+  $('heatttl').textContent=k==='題材'?'題材熱度':'熱門產業';
+  $('heatlab').textContent=`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}，點一下只看那個${k}`;
+  $('heat').innerHTML=heatList(k).filter(h=>h[2]>0).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${on(h[1])?'on':''}"><i>${h[0]}</i>${k==='題材'?'🔥':''}${h[1]}<em>${h[2]}</em></button>`).join('')||`<span class="sm">今天沒有${k}有創新高</span>`;
 }
-$('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;IND=IND===b.dataset.t?null:b.dataset.t;heat();table();});
+$('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=ST.hk||'產業';if(CL()){Cls.set(k,b.dataset.t);return;}if(INDK===k&&IND===b.dataset.t)IND=null;else{IND=b.dataset.t;INDK=k;}heat();table();});
+$('segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.hk=b.dataset.h;save();heat();});
+function inInd(r){if(!CL())return (D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND;return INDK==='題材'?Cls.th(r.c).includes(IND):Cls.ind(r.c)===IND;}
 
 // ---------- 漲停產業 ----------
 // 資料只要一份今日漲停清單 [代號, 名稱, 漲幅, 收盤, 市場, [所屬產業…]]，分組在這裡做；盤中來源給同格式就能即時更新
 let LIMO=null,LIMK='';
 function lim(){
   const L=(D.lim&&D.lim.s)||[],G={};
-  L.forEach(s=>(s[5]&&s[5].length?s[5]:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s)));
+  const lk=ST.lk||'產業';document.querySelectorAll('#segL button').forEach(b=>b.classList.toggle('on',b.dataset.l===lk));
+  const grp=s=>CL()?(lk==='題材'?Cls.th(s[0]):[Cls.ind(s[0])].filter(Boolean)):(lk==='題材'?[]:s[5]);
+  L.forEach(s=>{const a=grp(s);if(lk==='題材'&&!a.length)return;(a&&a.length?a:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s));});
   const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,8);
-  const hr={};(D.heat||[]).slice(0,12).forEach(h=>hr[h[1]]=h[0]);
+  const hr={};heatList(lk).slice(0,12).forEach(h=>hr[h[1]]=h[0]);
   const mx=g.length?g[0][1].length:1;
   const lp=D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)}`:`${D.lim.date||D.date} 收盤`;
-  $('limlab').textContent=L.length?`${lp} ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
+  $('limlab').textContent=L.length?`${lp} ${L.length} 檔漲停，${lk==='題材'?'依題材分組（一檔可屬多個題材，沒有題材的不列）':'依細產業分組'}，點一下看是哪幾檔`:'';
   if(!L.length){LIMK='';$('lim').innerHTML=`<span class="sm">${D.mode==='live'?'目前':'今天'}沒有漲停股</span>`;return;}
   if(LIMO&&!G[LIMO])LIMO=null;
   const row=(t,a)=>`<button class="r${LIMO===t?' on':''}" data-t="${t}"><span class="bn">${t}${hr[t]?`<i title="熱門產業第 ${hr[t]} 名">${hr[t]}</i>`:''}</span><span class="bb" style="width:${Math.max(6,a.length/mx*100)}%"></span><b>${a.length}</b></button>`
     +(LIMO===t?`<div class="ss">${a.map(s=>`<a href="./#${s[0]}" title="${s[0]} ${s[4]||''}　收 ${s[3]??''}">${s[1]}<em>${s[2]!=null?fmt(s[2],1):''}</em></a>`).join('')}</div>`:'');
   const shown=new Set();g.forEach(e=>e[1].forEach(s=>shown.add(s[0])));
   const rest=L.length-shown.size;
-  const lk=$('limlab').textContent+'|'+LIMO+'|'+g.map(e=>e[0]+':'+e[1].map(s=>s[0]).join()).join(';');
-  if(lk===LIMK)return;LIMK=lk;
-  $('lim').innerHTML=(g.map(e=>row(e[0],e[1])).join('')||'<span class="sm">今天漲停股沒有兩檔以上同產業</span>')
-    +`<div class="more">${rest>0?`另外 ${rest} 檔在比較小的產業　`:''}黃色數字 = 這個產業在熱門產業的名次</div>`;
+  const ck=$('limlab').textContent+'|'+LIMO+'|'+g.map(e=>e[0]+':'+e[1].map(s=>s[0]).join()).join(';');
+  if(ck===LIMK)return;LIMK=ck;
+  $('lim').innerHTML=(g.map(e=>row(e[0],e[1])).join('')||`<span class="sm">今天漲停股沒有兩檔以上同${lk}</span>`)
+    +`<div class="more">${rest>0?`另外 ${rest} 檔在比較小的${lk}　`:''}黃色數字 = 這個${lk}在${lk==='題材'?'題材熱度':'熱門產業'}的名次</div>`;
 }
 $('lim').addEventListener('click',e=>{const b=e.target.closest('button.r');if(!b)return;LIMO=LIMO===b.dataset.t?null:b.dataset.t;lim();});
+$('segL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.lk=b.dataset.l;LIMO=null;LIMK='';save();lim();});
 
 // ---------- 清單 ----------
 const COLS=[
  ['c','代號','l'],['n','名稱','l'],['px','收盤',2],['chg','漲幅',2,1],['vol','成交量',0],['vr','量比',1],
  ['z5','主5',2,1],['z10','主10',2,1],['z20','主20',2,1],['bias','乖離',1,1],['h20','近20日創高',0],['off1y','離1年高',1,1],
  ['rev','營收創高',0],['ins','內部人',0,1],['pl','設質',0,1],['cb','CB','cb'],['disp','處置','dp'],['inv','被投資','inv'],
- ['_m','高手有買','blank'],['_t','題材','blank']];
+ ['_m','高手有買','blank'],['_t','題材','th']];
 const CB_TAG=true;
 // 新高標籤只顯示最高的一級（歷史 > 5年 > 2年 > 1年）；在「創1年新高」清單裡不再標 1年
 const HI_LV=[['A','歷史','bA','創歷史新高（上市櫃以來最高收盤）'],['F','5年','bF','創5年新高（1200 個交易日）'],['T','2年','bT','創2年新高（480 個交易日）'],['Y','1年','bY','創1年新高（240 個交易日）']];
@@ -393,8 +408,9 @@ function cell(r,c){
   const [k,,d,signed]=c,v=r[k];
   if(k==='c')return `<td class="l cd">${r.c}</td>`;
   if(k==='n'){const bd=hiBadge(r.f)+(ST.list!=='W'&&r.f.includes('W')?'<span class="bd bW">1年</span>':''); 
-    return `<td class="l nm"><b>${r.n}</b>${bd}<small class="tg">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
+    return `<td class="l nm"><b>${r.n}</b>${bd}<small class="tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
   if(d==='blank')return '<td class="blank">·</td>';
+  if(d==='th')return `<td class="l" style="white-space:nowrap">${CL()?Cls.pills(r.c,3):''}</td>`;
   if(d==='dp')return `<td class="dp${v&&v.startsWith('快')?' w':''}">${v??''}</td>`;
   // CB 欄：換成共用 CB 階段標籤（cbtag.js）；想回舊樣子把 CB_TAG 改成 false
   if(d==='cb'&&CB_TAG&&window.CBTag){const t=CBTag.html(r.c);if(t)return `<td class="cb cbn">${t}</td>`;}
@@ -419,14 +435,14 @@ function table(){
   // 還沒漲：乖離（收盤離 20MA %）≤ 門檻，預設 10（使用者 12/17 定）；盤中用即時價算的乖離
   if(ST.cold)rows=rows.filter(r=>r.bias!=null&&r.bias<=+ST.cb1);
   if(+ST.minv>0)rows=rows.filter(r=>(r.vol||0)>=+ST.minv);
-  if(IND)rows=rows.filter(r=>(D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND);
-  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')).toLowerCase().includes(q));}
+  if(IND)rows=rows.filter(inInd);
+  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')+(CL()?Cls.text(r.c):'')).toLowerCase().includes(q));}
   const st=ST.sort[L.k]||{k:L.k==='H'||L.k==='Y'?'chg':'chg',asc:L.k==='L'||L.k==='W'};
   rows=rows.slice().sort((a,b)=>{const x=a[st.k],y=b[st.k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(st.asc?1:-1);});
   // 有開篩選（還沒漲／成交量／上市櫃／產業／搜尋）時顯示「共 N 檔（全部 M）」
   $('ln').innerHTML=rows.length<tot||ST.cold||+ST.minv>0||ST.m||IND||Q?`共 ${rows.length} 檔<span class="lnall">（全部 ${tot}）</span>`:`共 ${rows.length} 檔`;
-  $('fchip').innerHTML=IND?`<span class="chipf">只看 ${IND}<button aria-label="取消">✕</button></span>`:'';
+  $('fchip').innerHTML=IND?`<span class="chipf">只看${INDK==='題材'?'題材 ':' '}${IND}<button aria-label="取消">✕</button></span>`:'';
   const lo=L.k==='L'||L.k==='W';
   const head='<thead><tr>'+COLS.map(c=>{const on=st.k===c[0]||(lo&&c[0]==='h20'&&st.k==='l20'),ns=c[2]==='blank';if(c[0]==='h20'&&lo)c=['l20','近20日創低',0];
     return `<th data-k="${c[0]}" class="${c[2]==='l'||['cb','dp','inv'].includes(c[2])?'l ':''}${ns?'nos ':''}${on?'s'+(st.asc?' asc':''):''}">${c[1]}</th>`}).join('')+'</tr></thead>';
@@ -434,7 +450,9 @@ function table(){
     :`<tr><td colspan="${COLS.length}" class="empty">沒有符合的股票</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
 }
-$('fchip').addEventListener('click',e=>{if(e.target.closest('button')){IND=null;heat();table();}});
+$('fchip').addEventListener('click',e=>{if(e.target.closest('button')){if(CL()){Cls.set(null);return;}IND=null;heat();table();}});
+// 點名稱下的細產業或題材小圓標也一樣只看那個（cls.js），提示沿用上面的「只看」標籤
+if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{IND=f?f.v:null;INDK=f?f.k:'產業';if(D){heat();table();}};}
 $('tb').addEventListener('click',e=>{
   const th=e.target.closest('th');
   if(th){if(th.classList.contains('nos'))return;const k=th.dataset.k,cur=ST.sort[ST.list];
@@ -468,6 +486,7 @@ const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};
 function marks(){if(D&&window.DispMarks&&DispMarks.data())D.rows.forEach(r=>{r.disp=DispMarks.short(r.c)||null;});}
 if(window.DispMarks)DispMarks.load().then(()=>{if(D){marks();table();}});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
+if(window.Cls)Cls.load().then(m=>{if(!m)return;const n=$('thd');if(n)n.textContent='（'+Cls.label()+'）';if(D)all();});
 function setData(d){
   D=d;D.tagmap=d.tagmap||{};D.index=withFx(D.index||[]);marks();
   const live=d.mode==='live';

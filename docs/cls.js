@@ -7,7 +7,11 @@
   const C={S:null,F:{},T:{},HOT:{},date:'',src:'',basis:'',fineHeat:[],themeHeat:[],P:null};
   const st=document.createElement('style');
   st.textContent='.cpl{display:inline-block;font-size:11.5px;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid #2c3540;color:#a9b4c2;background:#1a2028;margin:0 4px 0 0;white-space:nowrap;font-weight:400}'+
-    '.cpl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}.cpl.mo{color:#6c7684;border-color:transparent;background:none;padding-left:1px}';
+    '.cpl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}.cpl.mo{color:#6c7684;border-color:transparent;background:none;padding-left:1px}'+
+    '[data-cf]{cursor:pointer}.cpl[data-cf]:hover{border-color:#5b6878;color:#e6ebf2}.cpl.hot[data-cf]:hover{border-color:#b0611f;color:#ffc48a}.cind[data-cf]:hover{text-decoration:underline;text-underline-offset:3px}'+
+    '.cpl.on{border-color:#e8b931;color:#ffd75e;background:#3a2e10}.cind.on{color:#ffd75e}'+
+    '#clschip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;background:#2a2410f2;border:1px solid #e8b931;color:#ffd75e;border-radius:999px;padding:7px 10px 7px 15px;font-size:13.5px;box-shadow:0 6px 20px #000b}'+
+    '#clschip button{font:inherit;background:#e8b93133;border:0;color:#ffd75e;border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}';
   document.head.appendChild(st);
   C.load=function(){return C.P||(C.P=fetch(URL+'?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
     if(!d)return null;C.S=d.s||{};C.date=d.date||'';C.src=d.src||'';C.basis=d.basis||'';
@@ -20,9 +24,24 @@
   C.heat=c=>{const f=C.F[C.ind(c)];return f&&f[0]&&f[0]<=10?f[0]:null;};
   C.th=c=>{const a=C.S&&C.S[c]?(C.S[c][2]||[]).slice():[];return a.sort((x,y)=>(C.HOT[y]||0)-(C.HOT[x]||0));};
   C.pillsOf=function(a,max){if(!a||!a.length)return '';const sh=max?a.slice(0,max):a;
-    return sh.map(t=>C.HOT[t]?`<span class="cpl hot" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高">🔥${t}</span>`:`<span class="cpl">${t}</span>`).join('')+
+    const on=t=>C.flt&&C.flt.k==='題材'&&C.flt.v===t?' on':'';
+    return sh.map(t=>C.HOT[t]?`<span class="cpl hot${on(t)}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`).join('')+
       (max&&a.length>max?`<span class="cpl mo" title="${a.slice(max).join('、')}">+${a.length-max}</span>`:'');};
   C.pills=(c,max)=>C.pillsOf(C.th(c),max);
+  // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
+  C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
+    return `<span class="cind${on}" data-cf="產業|${t}" title="點一下只看${t}">${t}</span>${h?`<i>${h}</i>`:''}`;};
+  // ---- 點標籤篩選：點細產業或題材 → 只看那個，再點一次或按 ✕ 取消。頁面設 Cls.onFilter = 重畫函式，清單用 Cls.match(代號) 過濾 ----
+  C.flt=null;C.onFilter=null;C.chip=true;
+  C.match=c=>!C.flt||(C.flt.k==='題材'?C.th(c).includes(C.flt.v):C.ind(c)===C.flt.v);
+  function chip(){let el=document.getElementById('clschip');
+    if(!el){el=document.createElement('div');el.id='clschip';document.body.appendChild(el);
+      el.addEventListener('click',e=>{if(e.target.closest('button'))C.set(null);});}
+    if(!C.flt||!C.chip){el.style.display='none';return;}
+    el.innerHTML=`只看${C.flt.k}：<b>${C.flt.v}</b><button aria-label="取消篩選" title="取消篩選">✕</button>`;el.style.display='flex';}
+  C.set=function(k,v){C.flt=!k||!v||(C.flt&&C.flt.k===k&&C.flt.v===v)?null:{k,v};chip();if(C.onFilter)C.onFilter(C.flt);};
+  document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-cf]');if(!el)return;
+    e.stopPropagation();e.preventDefault();const i=el.dataset.cf.indexOf('|');C.set(el.dataset.cf.slice(0,i),el.dataset.cf.slice(i+1));},true);
   C.text=c=>C.ind(c)+' '+C.big(c)+' '+C.th(c).join(' ');   // 給搜尋用
   C.label=()=>C.src?`題材資料 FinLab ${C.src}，分類 ${C.date} 更新`:'';
   window.Cls=C;
