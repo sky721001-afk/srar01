@@ -26,6 +26,15 @@ KNOWN = {
     'foplp': 'FOPLP', 'power-management-ic': '電源管理IC', 'hydrogen': '氫能', 'cpu': 'CPU', 'amd-supply-chain': 'AMD',
     'broadcom-supply-chain': '博通',
 }
+# 大題材依 FinLab「業務角色」裡寫明的細項拆開：角色寫 SiC/碳化矽 → 碳化矽，寫 GaN/氮化鎵 → 氮化鎵（兩個都寫就兩個都掛）；
+# 都沒寫明的才留在原本的大題材
+SPLIT = {'第三代半導體': [('碳化矽', re.compile(r'SiC|碳化矽', re.I)), ('氮化鎵', re.compile(r'GaN|氮化鎵', re.I))]}
+def split(rows):
+    out = []
+    for r in rows:
+        subs = [n for n, rx in SPLIT.get(r['題材'], []) if rx.search(r['業務角色'] or '')]
+        out += [dict(r, 題材=n) for n in subs] if subs else [r]
+    return out
 ABF = 'ABF載板'   # 由 PCB 頁「業務角色」含載板的成分股衍生（欣興、南電、景碩）
 
 
@@ -100,7 +109,7 @@ def main():
                 rows += [dict(題材=ABF, 代號=c, 業務角色=role, 來源日期=d, 來源='finlab') for c, role in got.items() if '載板' in role]
         else:
             fail.append(name)
-            for t in (name, ABF) if slug == 'pcb' else (name,):
+            for t in ((name, ABF) if slug == 'pcb' else (name,)) + tuple(n for n, _ in SPLIT.get(name, [])):
                 if t in old:
                     rows += old[t]
                     kept += 1
@@ -113,7 +122,7 @@ def main():
             if t and c:
                 rows.append(dict(題材=t, 代號=c, 業務角色=(r.get('說明') or '').strip(), 來源日期='', 來源='補'))
     seen, out = set(), []
-    for r in rows:
+    for r in split(rows):
         k = (r['題材'], r['代號'])
         if k not in seen:
             seen.add(k)
