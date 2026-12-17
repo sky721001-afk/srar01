@@ -193,6 +193,9 @@ def main():
                     per[co]["agg"][ym] = vba[(co, ym)]
     os.makedirs(OUT, exist_ok=True)
     first, last = months[0], months[-1]
+    y, m = int(last[:-2]), int(last[-2:])
+    i = y * 12 + m - 1 - 145
+    start_cl = f"{i // 12}{i % 12 + 1:02d}"
     n = 0
     for co, s in per.items():
         ppl = []
@@ -207,7 +210,7 @@ def main():
                 labels.remove("大股東")
             ppl.append({"n": owner, "r": labels[:3], "co": 1 if COMPANY.search(owner) else 0,
                         "e": sorted(evs, key=lambda x: x[0])})
-        cl = {ym: v for ym, v in sorted(closes.get(co, {}).items()) if ym >= f"{int(first[:3]) - 3}{first[3:]}"}
+        cl = {ym: v for ym, v in sorted(closes.get(co, {}).items()) if ym >= start_cl}       # 10 年＋前 25 個月（低檔判斷）
         doc = {"c": co, "n": names.get(co, ""), "mk": s["mk"], "from": first, "to": last, "cl": cl,
                "agg": dict(sorted(s["agg"].items())), "p": ppl}
         with open(f"{OUT}/{co}.json", "w", encoding="utf-8") as f:

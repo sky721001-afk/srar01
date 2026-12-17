@@ -48,7 +48,7 @@ function stat(p,cl,mset){
         for(const k of [1,3,6,12]){const c2=cl[ymAdd(m.ym,k)];if(c2){R[k][0]+=m.net*(c2/c-1)*100;R[k][1]+=m.net}}
         const c6=cl[ymAdd(m.ym,6)];if(c6){hitN++;if(c6>c)hitY++}
         let lo=null;for(let k=1;k<=12;k++){const x=cl[ymAdd(m.ym,k)];if(x&&(lo===null||x<lo))lo=x}
-        if(lo!==null){const d=(lo/c-1)*100;if(dd===null||d<dd)dd=d}
+        if(lo!==null){const d=Math.min(0,(lo/c-1)*100);if(dd===null||d<dd)dd=d}
         const prev=[];for(let k=1;k<=25;k++){const x=cl[ymAdd(m.ym,-k)];if(x)prev.push(x)}
         if(prev.length>=6){prev.sort((a,b)=>a-b);const q=prev[Math.floor((prev.length-1)*.25)];lowN+=m.net;if(c<=q)lowW+=m.net}
       }

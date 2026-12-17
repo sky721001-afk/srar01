@@ -295,7 +295,7 @@ function base(g,W,H,ms,vals,closes,opt={}){
     if(opt.extra){g.setLineDash([5,4]);g.strokeStyle='#ffd23f';g.lineWidth=1.2;g.beginPath();g.moveTo(L,yc(opt.extra));g.lineTo(L+w,yc(opt.extra));g.stroke();g.setLineDash([])}
     g.fillStyle='#8a93a0';g.textAlign='left';g.fillText(fmt(cmax-((cmax-cmin)*.08/1.16)),L+w+5,T+9);g.fillText(fmt(cmin+((cmax-cmin)*.08/1.16)),L+w+5,T+h);
   }
-  g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9);
+  if(vals.some(v=>v)){g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9)}
   return{L,R,T,B,w,h,bw,n};
 }
 function hover(cv,geo,ms,line){
