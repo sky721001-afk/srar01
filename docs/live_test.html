@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盤中速度測試</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 4px;font-weight:800;letter-spacing:.05em}
+.note{color:var(--mute);font-size:13px}
+main{max-width:1200px;margin:auto;padding:14px 16px;display:grid;gap:14px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+label{font-size:14px;color:var(--mute)}
+select,input,button{font:inherit;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+input{width:min(520px,100%)}
+button{cursor:pointer;padding:4px 14px}
+button.on{border-color:var(--gold);color:var(--gold)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.tile{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:13px}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.flash{background:#2a2410}
+#log{font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre}
+</style>
+</head>
+<body>
+<header>
+<h1>盤中速度測試（鉅亨直連）</h1>
+<div class="note">測試用頁面，不影響其他頁。報價由你的瀏覽器直接向鉅亨網抓，不經雲端。請和元大 RTD 並排看：成交價、成交時間是否一致，延遲幾秒。</div>
+</header>
+<main>
+<section class="card">
+  <div class="row">
+    <label>全市場每 <select id="fullGap"><option>3</option><option selected>5</option><option>8</option><option>15</option></select> 秒</label>
+    <label>自選每 <select id="watchGap"><option selected>1</option><option>2</option><option>3</option></select> 秒</label>
+    <button id="toggle" class="on">暫停</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>自選代號 <input id="codes" value="2330,2317,2454,2603,3231,6488,8299,5274,3105,6547"></label>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row"><b>全市場</b><span class="note" id="fullStat">載入股票清單中…</span></div>
+  <div class="tiles">
+    <div class="tile"><span>掃一輪</span><b id="tSweep">-</b></div>
+    <div class="tile"><span>每批平均</span><b id="tReq">-</b></div>
+    <div class="tile"><span>有報價</span><b id="tGot">-</b></div>
+    <div class="tile"><span>上漲 / 下跌</span><b id="tUD">-</b></div>
+    <div class="tile"><span>漲停 / 跌停</span><b id="tLim">-</b></div>
+    <div class="tile"><span>最新成交時間</span><b id="tLast">-</b></div>
+    <div class="tile"><span>延遲（秒）</span><b id="tLag">-</b></div>
+    <div class="tile"><span>錯誤次數</span><b id="tErr">0</b></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row"><b>自選</b><span class="note" id="watchStat"></span></div>
+  <table>
+    <thead><tr><th>代號</th><th>名稱</th><th>成交價</th><th>漲跌%</th><th>量（張）</th><th>成交時間</th><th>抓到時間</th><th>延遲秒</th></tr></thead>
+    <tbody id="wbody"></tbody>
+  </table>
+</section>
+
+<section class="card"><b>紀錄</b><div id="log"></div></section>
+</main>
+<script>
+const API = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/";
+const RAW = "https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv";
+const $ = id => document.getElementById(id);
+let running = true, all = [], bad = new Set(), errs = 0, prev = {};
+const hms = s => s ? new Date(s * 1000).toLocaleTimeString("zh-TW", {hour12: false, timeZone: "Asia/Taipei"}) : "-";
+const nowS = () => Date.now() / 1000;
+function log(t) { const el = $("log"); el.textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false})} ${t}\n` + el.textContent.slice(0, 6000); }
+
+async function q(codes) {
+  const t = performance.now();
+  const r = await fetch(API + codes.map(c => `TWS:${c}:STOCK`).join(",") + "?column=K,E,KEY,M,AI", {cache: "no-store"});
+  const j = await r.json();
+  const ms = performance.now() - t;
+  if (j.statusCode !== 200 || !Array.isArray(j.data)) throw new Error(`${j.statusCode} ${j.message || ""}`);
+  return {ms, data: j.data.map(d => ({c: String(d["200010"]), n: d["200009"], p: d["6"], pc: d["56"], v: d["200013"] ?? d["800001"], t: d["200007"], y: d["21"], up: d["75"], dn: d["76"]}))};
+}
+
+async function qSafe(codes) {           // 一批失敗時拆半找出抓不到的代號
+  try { return await q(codes); }
+  catch (e) {
+    if (codes.length === 1) { bad.add(codes[0]); return {ms: 0, data: []}; }
+    const h = codes.length >> 1;
+    const [a, b] = await Promise.all([qSafe(codes.slice(0, h)), qSafe(codes.slice(h))]);
+    return {ms: a.ms + b.ms, data: a.data.concat(b.data)};
+  }
+}
+
+async function sweep() {
+  const list = all.filter(c => !bad.has(c)), size = 200, batches = [];
+  for (let i = 0; i < list.length; i += size) batches.push(list.slice(i, i + size));
+  const t0 = performance.now();
+  let ms = [], rows = [];
+  await Promise.all(batches.map(async b => {
+    try { const r = await q(b); ms.push(r.ms); rows.push(...r.data); }
+    catch (e) { errs++; log(`全市場一批失敗：${e.message}`); const r = await qSafe(b); rows.push(...r.data); }
+  }));
+  const dur = (performance.now() - t0) / 1000, n = nowS();
+  let up = 0, dn = 0, lu = 0, ld = 0, last = 0;
+  for (const d of rows) {
+    if (d.p == null) continue;
+    if (d.pc > 0) up++; else if (d.pc < 0) dn++;
+    if (d.up && d.p >= d.up) lu++;
+    if (d.dn && d.p <= d.dn) ld++;
+    if (d.t > last) last = d.t;
+  }
+  $("tSweep").textContent = dur.toFixed(2) + "s";
+  $("tReq").textContent = ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) + "ms" : "-";
+  $("tGot").textContent = rows.filter(d => d.p != null).length;
+  $("tUD").innerHTML = `<span class="up">${up}</span> / <span class="dn">${dn}</span>`;
+  $("tLim").innerHTML = `<span class="up">${lu}</span> / <span class="dn">${ld}</span>`;
+  $("tLast").textContent = hms(last);
+  $("tLag").textContent = last ? (n - last).toFixed(1) : "-";
+  $("tErr").textContent = errs;
+  $("fullStat").textContent = `${list.length} 檔，${batches.length} 批同時抓${bad.size ? `；抓不到 ${bad.size} 檔` : ""}`;
+  log(`全市場 ${dur.toFixed(2)}s，${rows.length} 檔，最新成交 ${hms(last)}`);
+}
+
+async function watch() {
+  const codes = $("codes").value.split(/[,\s，]+/).filter(Boolean).slice(0, 60);
+  if (!codes.length) return;
+  try {
+    const r = await q(codes), n = nowS();
+    $("watchStat").textContent = `一次 ${Math.round(r.ms)}ms`;
+    const by = Object.fromEntries(r.data.map(d => [d.c, d]));
+    $("wbody").innerHTML = codes.map(c => {
+      const d = by[c]; if (!d) return `<tr><td>${c}</td><td colspan="7">抓不到</td></tr>`;
+      const cls = d.pc > 0 ? "up" : d.pc < 0 ? "dn" : "", ch = prev[c] !== undefined && prev[c] !== d.p ? " flash" : "";
+      prev[c] = d.p;
+      return `<tr class="${ch}"><td>${c}</td><td>${d.n ?? ""}</td><td class="${cls}">${d.p ?? "-"}</td><td class="${cls}">${d.pc != null ? d.pc.toFixed(2) : "-"}</td>` +
+        `<td>${d.v != null ? Math.round(d.v).toLocaleString() : "-"}</td><td>${hms(d.t)}</td><td>${hms(n)}</td><td>${d.t ? (n - d.t).toFixed(1) : "-"}</td></tr>`;
+    }).join("");
+  } catch (e) { errs++; $("tErr").textContent = errs; log(`自選失敗：${e.message}`); }
+}
+
+function loop(fn, gapEl) {
+  (async function go() {
+    const t = performance.now();
+    if (running && all.length) await fn();
+    setTimeout(go, Math.max(200, +$(gapEl).value * 1000 - (performance.now() - t)));
+  })();
+}
+
+$("toggle").onclick = () => { running = !running; $("toggle").textContent = running ? "暫停" : "繼續"; $("toggle").classList.toggle("on", running); };
+
+fetch(RAW, {cache: "no-store"}).then(r => r.text()).then(t => {
+  all = t.trim().split(/\r?\n/).slice(1).map(l => l.split(",")[0].trim()).filter(c => /^\d{4,6}[A-Z]?$/.test(c));
+  log(`股票清單 ${all.length} 檔`);
+  loop(sweep, "fullGap");
+  loop(watch, "watchGap");
+}).catch(e => { $("fullStat").textContent = "股票清單載入失敗：" + e.message; });
+</script>
+</body>
+</html>
