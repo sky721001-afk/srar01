@@ -53,7 +53,7 @@ main{padding:14px 16px}
 .tk .ch{font-size:12.5px;line-height:1.3;color:var(--c);font-variant-numeric:tabular-nums}
 .tk .tag{font-size:11px;border:1px solid var(--c);color:var(--c);border-radius:10px;padding:0 6px;margin-left:6px;white-space:nowrap;vertical-align:1px}
 .tk .sp{display:block;width:92px;height:32px;margin-left:auto;flex:none}
-.tk .rg{display:block;width:100%;height:40px;margin-top:3px}
+.tk .kc{display:block;width:30px;height:54px;flex:none;margin-left:6px}
 .tk .st{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 10px}
 .tk .st span b{color:var(--ink);font-weight:500;margin-left:3px}
 .chart{overflow:hidden}
@@ -154,8 +154,8 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-7';
-const CVH={'cv-br':330,'cv-ix':200,'tk-rg0':40,'tk-rg1':40,'tk-rg2':40,'tk-sp0':32,'tk-sp1':32,'tk-sp2':32};
+const VER='12/17-8';
+const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':32,'tk-sp1':32,'tk-sp2':32};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
@@ -192,24 +192,24 @@ function todayCard(i,q){
   el.style.setProperty('--c',ch>0?'var(--up)':ch<0?'var(--dn)':'var(--mute)');
   const tag=x.n==='台幣'&&ch?`<span class="tag" title="美元兌台幣的數字變大 = 台幣貶值，變小 = 台幣升值">${ch>0?'台幣貶值':'台幣升值'}</span>`:'';
   el.innerHTML=`<div class="top"><b>${x.full}</b><span>今日K</span><span class="tm">${q.d.slice(5)} ${q.t}</span></div>
-  <div class="mid"><div><div class="px">${fmt(q.c,x.dp)}</div><div class="ch">${ch==null?'':(ch>0?'▲':ch<0?'▼':'')+fmt(Math.abs(ch),x.dp)+'（'+(pct>0?'+':'')+fmt(pct,2)+'）'}${tag}</div></div><canvas class="sp" id="tk-sp${i}" title="近 20 天收盤"></canvas></div>
-  <canvas class="rg" id="tk-rg${i}" title="灰線 = 今天最低到最高，色塊 = 開盤到收盤，黃虛線 = 昨收，白三角 = 現在／收盤"></canvas>
+  <div class="mid"><div><div class="px">${fmt(q.c,x.dp)}</div><div class="ch">${ch==null?'':(ch>0?'▲':ch<0?'▼':'')+fmt(Math.abs(ch),x.dp)+'（'+(pct>0?'+':'')+fmt(pct,2)+'）'}${tag}</div></div><canvas class="sp" id="tk-sp${i}" title="近 20 天收盤，顏色跟今天漲跌一樣，黃虛線 = 昨收"></canvas><canvas class="kc" id="tk-k${i}" title="今天這根K：上下細線 = 最高到最低，實體 = 開盤到收盤（紅漲綠跌），黃虛線 = 昨收"></canvas></div>
   <div class="st"><span>開<b>${fmt(q.o,x.dp)}</b></span><span>高<b>${fmt(q.h,x.dp)}</b></span><span>低<b>${fmt(q.l,x.dp)}</b></span><span>昨收<b>${fmt(q.pc,x.dp)}</b></span><span>振幅<b>${fmt(amp,2)}</b></span></div>`;
-  rangeBar($('tk-rg'+i),q);if(q.hist)miniLine($('tk-sp'+i),q.hist);
+  candle($('tk-k'+i),q);if(q.hist)miniLine($('tk-sp'+i),q.hist,ch,q.pc);
 }
-// 橫的一根K：灰線 = 高低範圍、色塊 = 開到收、黃虛線 = 昨收、白三角 = 收盤位置
-function rangeBar(cv,q){
-  const [g,w,h]=prep(cv),v=[q.l,q.h,q.o,q.c].concat(q.pc!=null?[q.pc]:[]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||hi*0.001||1)*0.06;
-  const L=6,R=6,x=a=>L+(a-lo+pad)/(hi-lo+2*pad)*(w-L-R),y=13;
-  g.strokeStyle='#56606c';g.lineWidth=2;g.beginPath();g.moveTo(x(q.l),y);g.lineTo(x(q.h),y);g.stroke();
-  const a=x(Math.min(q.o,q.c)),b=x(Math.max(q.o,q.c));g.fillStyle=q.c>=q.o?css('--up'):css('--dn');g.fillRect(a,y-6,Math.max(2,b-a),12);
-  if(q.pc!=null){const px=Math.round(x(q.pc))+.5;g.strokeStyle=css('--gold');g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(px,1);g.lineTo(px,25);g.stroke();g.setLineDash([]);}
-  const cx=x(q.c);g.fillStyle='#e8ebef';g.beginPath();g.moveTo(cx,y+8);g.lineTo(cx-4.5,y+14);g.lineTo(cx+4.5,y+14);g.closePath();g.fill();
-  g.font='10.5px system-ui';g.fillStyle=css('--mute');g.textAlign='left';g.fillText('低',L,h-2);g.textAlign='right';g.fillText('高',w-R,h-2);
+// 直的一根K：影線 = 高到低、實體 = 開到收（紅漲綠跌）、黃虛線 = 昨收
+function candle(cv,q){
+  const [g,w,h]=prep(cv),v=[q.l,q.h].concat(q.pc!=null?[q.pc]:[]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||hi*0.001||1)*0.05;
+  const y=a=>2+(hi+pad-a)/(hi-lo+2*pad)*(h-4),cx=Math.round(w/2)+.5,col=q.c>q.o?css('--up'):q.c<q.o?css('--dn'):(q.pc!=null&&q.c<q.pc?css('--dn'):css('--up'));
+  if(q.pc!=null){const py=Math.round(y(q.pc))+.5;g.strokeStyle=css('--gold');g.lineWidth=1;g.setLineDash([3,2]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);}
+  g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(cx,y(q.h));g.lineTo(cx,y(q.l));g.stroke();
+  const a=y(Math.max(q.o,q.c)),b=y(Math.min(q.o,q.c)),bw=14;g.fillStyle=col;g.fillRect(cx-bw/2,a,bw,Math.max(1.5,b-a));
 }
-function miniLine(cv,v){
+// 近20天收盤線：顏色跟今天漲跌一樣（紅漲綠跌），黃虛線 = 昨收
+function miniLine(cv,v,ch,pc){
   const [g,w,h]=prep(cv);v=v.filter(a=>a!=null);if(v.length<2)return;
-  const lo=Math.min(...v),hi=Math.max(...v),y=a=>3+(hi-a)/(hi-lo||1)*(h-6),bx=(w-6)/(v.length-1),col=v[v.length-1]>=v[0]?css('--up'):css('--dn');
+  const all=pc!=null?v.concat([pc]):v,lo=Math.min(...all),hi=Math.max(...all),y=a=>3+(hi-a)/(hi-lo||1)*(h-6),bx=(w-6)/(v.length-1);
+  const col=ch>0?css('--up'):ch<0?css('--dn'):css('--mute');
+  if(pc!=null){const py=Math.round(y(pc))+.5;g.strokeStyle=css('--gold')+'99';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);}
   g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();v.forEach((a,i)=>i?g.lineTo(3+i*bx,y(a)):g.moveTo(3,y(a)));g.stroke();
   g.fillStyle=col;g.beginPath();g.arc(3+(v.length-1)*bx,y(v[v.length-1]),2.3,0,7);g.fill();
 }
