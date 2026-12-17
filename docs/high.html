@@ -495,7 +495,7 @@ async function liveTick(){
   for(const c in REF.ref){
     const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
     const px=q.p;
-    if(a[5]>0&&px>=limUp(a[5])-1e-9)LU.push([c,a[0],q.pc!=null?r2(q.pc,2):r2((px/a[5]-1)*100,2),px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
+    if(a[5]>0&&px>=limUp(a[5])-1e-9)LU.push([c,a[0],q.pc!=null?Math.round(q.pc*100)/100:Math.round((px/a[5]-1)*1e4)/100,px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
     const f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
     if(f.includes('H'))H++;if(f.includes('L'))L++;if(f.includes('Y'))Y++;if(f.includes('W'))W++;
     if(!f)continue;
