@@ -57,6 +57,7 @@ def parse(m):
     except Exception:
         t = None
     v = raw(m.get("volume"))
+    v = round(v / 1000) if v is not None else None      # Yahoo 給股數，轉成張
     return c, {"p": p, "c": round(pc, 4) if pc is not None else None, "v": v, "t": t}
 
 
