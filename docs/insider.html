@@ -131,7 +131,7 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
   <div class="qbar">
     <div class="qbox"><input id="q" type="search" placeholder="輸入代號或名稱" autocomplete="off" aria-label="股票代號或名稱"><div class="sug" id="sug" hidden></div></div>
     <div class="recent" id="recent"></div>
-    <div class="seg" id="per"><button data-n="49" class="on">49個月</button><button data-n="60">5年</button><button data-n="120">10年</button></div>
+    <div class="seg" id="per"><button data-n="36" class="on">3年</button><button data-n="60">5年</button><button data-n="120">10年</button></div>
   </div>
   <div id="body"><div class="empty">輸入股票代號查詢內部人買賣</div></div>
   <p class="note">
@@ -148,7 +148,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NAMES_URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv';
 const AGG=['董事長','總經理','財務主管','董監整體','私募','設質'];
-let names={},list=[],code='',doc=null,per=+(localStorage.getItem('ins_per')||49),recent=JSON.parse(localStorage.getItem('ins_recent')||'[]'),idx=null;
+let names={},list=[],code='',doc=null,per=+(localStorage.getItem('ins_per')||36),recent=JSON.parse(localStorage.getItem('ins_recent')||'[]'),idx=null;
+if(![36,60,120].includes(per)){per=36;localStorage.setItem('ins_per',36)}
 let sortKey='score',sortAsc=false,showAll=false,openSet=new Set();
 
 function fmt(v,d){if(v===null||v===undefined||Number.isNaN(v))return '';const a=Math.abs(v);
@@ -207,7 +208,7 @@ function render(){
   <div class="hd"><h2></h2>
     <div class="k"><span>期間董監整體${lots2(tot(3))}</span><span>董事長${lots2(tot(0))}</span><span>總經理${lots2(tot(1))}</span><span>財務主管${lots2(tot(2))}</span>${short}</div>
     <a class="go" href="./#${esc(code)}">看籌碼K ›</a></div>
-  <div class="g6">${AGG.map((t,i)=>`<div class="card"><div class="lb"><b>${t}</b><span class="sum">${ms.length}個月合計<em class="${sgn(tot(i))}">${fmt(tot(i))||0}</em> 張</span></div><canvas data-i="${i}"></canvas></div>`).join('')}</div>
+  <div class="g6">${AGG.map((t,i)=>`<div class="card"><div class="lb"><b>${t}</b><span class="sum">${per/12}年合計<em class="${sgn(tot(i))}">${fmt(tot(i))||0}</em> 張</span></div><canvas data-i="${i}"></canvas></div>`).join('')}</div>
   <section class="list">
     <div class="bar"><h3>內部人戰績表</h3><span class="n">${ppl.length} 位有買賣｜點一列看這個人的買賣點</span>
       <div class="rt"><button class="lnk${showAll?' on':''}" id="all">含只賣不買、法人</button></div></div>
