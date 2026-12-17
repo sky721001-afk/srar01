@@ -153,7 +153,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
       <button class="lnk" id="duo" title="只列出相對強勢也在前 30 名的股票">只看雙強</button>
       <button class="lnk ny" id="cold" title="只排還沒漲的：離 20MA 不遠、也還沒碰到近 100 日高點">還沒漲</button>
       <span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"> 離100高 ≤ <input class="num-in" id="cb2" type="number" step="1" inputmode="decimal" aria-label="離100高上限"></span>
-      <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
+      <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋"><button type="button" class="rzreset" data-rzreset hidden title="所有欄寬回到預設">↺ 欄寬恢復</button>
     </div>
     <div class="tw"><table id="tb"></table></div>
     <button class="more" id="more" hidden></button>
@@ -162,10 +162,10 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
   籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
-  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（欄位拉寬就多顯示幾個，點 +N 展開全部；欄位名稱右邊的線可以拖拉改寬窄，記在這台電腦，雙擊那條線恢復），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
+  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（欄位拉寬就多顯示幾個，點 +N 展開全部、點「收起」收回；欄位名稱右邊的線可以拖拉改寬窄，記在這台電腦，雙擊那條線恢復那一欄，按搜尋框旁的「欄寬恢復」全部回到預設），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
-<script src="cls.js?v=7"></script><script>Cls.rz=true;</script>
+<script src="cls.js?v=8"></script><script>Cls.rz=true;</script>
 <script src="cbtag.js?v=4"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
