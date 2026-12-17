@@ -134,9 +134,10 @@ def log(obj):
     obj["at"] = now()
     LOGN[obj["src"] + obj["stage"]] = LOGN.get(obj["src"] + obj["stage"], 0) + 1
     k = LOGN[obj["src"] + obj["stage"]]
-    if k <= 2 or (obj["errors"] and ERRN.setdefault(obj["src"] + obj["stage"], [0])[0] < 4) or k % 50 == 0:
+    en = ERRN.setdefault(obj["src"] + obj["stage"], [0])
+    if k <= 2 or (obj["errors"] and en[0] < 4) or k % 50 == 0:
         if obj["errors"]:
-            ERRN[obj["src"] + obj["stage"]][0] += 1
+            en[0] += 1
         print("  EV", json.dumps(obj, ensure_ascii=False)); sys.stdout.flush()
     with LOCK:
         with open(f"{OUT}/events.jsonl", "a", encoding="utf-8") as f:
@@ -346,7 +347,14 @@ def mis_batch_probe(items):
     return best
 
 
-def run(minutes, plan):
+def run(minutes, plan, start=""):
+    if start:  # 等到指定的台灣時間才開始
+        hh, mm = map(int, start.split(":"))
+        target = datetime.now(TW).replace(hour=hh, minute=mm, second=0, microsecond=0)
+        wait = (target - datetime.now(TW)).total_seconds()
+        print(f"[{now()}] 等到 {start} 才開始（{max(wait,0):.0f} 秒）"); sys.stdout.flush()
+        if wait > 0:
+            time.sleep(wait)
     codes = load_codes()
     cbs = load_cbs()
     stocks = [f"{m}_{c}" for c, m in codes]
@@ -394,8 +402,9 @@ if __name__ == "__main__":
     ap.add_argument("mode", choices=["discover", "run"])
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
+    ap.add_argument("--start", default="")
     a = ap.parse_args()
     if a.mode == "discover":
         discover()
     else:
-        run(a.minutes, a.plan)
+        run(a.minutes, a.plan, a.start)
