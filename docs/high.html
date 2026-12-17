@@ -102,6 +102,7 @@ tbody tr:hover td{background:#1b2027}
 tbody tr:focus-visible td{background:#1f2630;outline:none}
 td.inv{white-space:normal;min-width:6em;max-width:12em;font-size:12px;line-height:1.3;color:#d9b48a;text-align:left}
 td.cb{text-align:left;color:var(--cyan);font-size:13px}
+td.cbn .cbt{margin-left:0}
 td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}
 td.blank{color:#3a424d;text-align:center}
 .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.hl{color:var(--gold)}
@@ -148,10 +149,11 @@ td.blank{color:#3a424d;text-align:center}
   </section>
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的籌碼K。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
-  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有在交易的可轉債。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
+  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有可轉債，標籤看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   名稱下面是產業標籤，黃色數字 = 這個產業今天的熱度排名（同 CB專區）。橘色「1年」= 同時創 1 年新高，綠色「1年」= 同時創 1 年新低。高手有買、題材等內部人和題材資料做好再補上。</p>
 </main>
 <script src="marks.js"></script>
+<script src="cbtag.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -170,7 +172,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-11';
+const VER='12/17-12';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -349,6 +351,7 @@ const COLS=[
  ['z5','主5',2,1],['z10','主10',2,1],['z20','主20',2,1],['bias','乖離',1,1],['h20','近20日創高',0],['off1y','離1年高',1,1],
  ['rev','營收創高',0],['ins','內部人',0,1],['pl','設質',0,1],['cb','CB','cb'],['disp','處置','dp'],['inv','被投資','inv'],
  ['_m','高手有買','blank'],['_t','題材','blank']];
+const CB_TAG=true;
 function cell(r,c){
   const [k,,d,signed]=c,v=r[k];
   if(k==='c')return `<td class="l cd">${r.c}</td>`;
@@ -356,6 +359,8 @@ function cell(r,c){
     return `<td class="l nm"><b>${r.n}</b>${bd}<small class="tg">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
   if(d==='blank')return '<td class="blank">·</td>';
   if(d==='dp')return `<td class="dp${v&&v.startsWith('快')?' w':''}">${v??''}</td>`;
+  // CB 欄：換成共用 CB 階段標籤（cbtag.js）；想回舊樣子把 CB_TAG 改成 false
+  if(d==='cb'&&CB_TAG&&window.CBTag){const t=CBTag.html(r.c);if(t)return `<td class="cb cbn">${t}</td>`;}
   if(d==='cb'||d==='dp'||d==='inv')return `<td class="${d}">${v??''}</td>`;
   if(k==='h20'){const lo=ST.list==='L'||ST.list==='W',n=lo?r.l20:v;return `<td class="dots ${lo?'dn':'hl'}" title="${n} 天">${n?'●'.repeat(Math.min(n,10))+(n>10?'+':''):''}</td>`;}
   if(k==='rev')return `<td class="hl">${v??''}</td>`;
@@ -406,6 +411,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){
 const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};
 function marks(){if(D&&window.DispMarks&&DispMarks.data())D.rows.forEach(r=>{r.disp=DispMarks.short(r.c)||null;});}
 if(window.DispMarks)DispMarks.load().then(()=>{if(D){marks();table();}});
+if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 function setData(d){
   D=d;D.tagmap=d.tagmap||{};marks();
   const live=d.mode==='live';
