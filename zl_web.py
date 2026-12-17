@@ -21,7 +21,7 @@
   rows    一檔一列：c 代號、n 名稱、s [5/10/20/60 日主力張數]、r [5/10/20/60 日股本比，一般數字 1.23 = 1.23%]、
           d 最近 60 天每天主力張數（舊到新，沒資料 = null）
 """
-import glob, json, math, os, sys
+import glob, json, math, os, re, sys
 
 import numpy as np
 import pandas as pd
@@ -64,6 +64,12 @@ def branch_days():
         ix = pd.read_csv("data/branch/index.csv", encoding="utf-8-sig")
         return sorted(ix["日期"].astype(str))
     return sorted(_read_cache().columns)
+
+
+def load_price():
+    paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))[-2:]
+    parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "代號", "收"], encoding="utf-8-sig") for p in paths]
+    return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
 
 
 def main():
@@ -165,6 +171,33 @@ def main():
         new100 = (pd.to_numeric(ns.get("創100日新高"), errors="coerce") == 1).to_dict()
         bias = (pd.to_numeric(ns.get("20日乖離率"), errors="coerce") * 100).round(1).to_dict()
 
+    # 盤中用的參考值（zl.html 盤中拿即時價自己算）：pc = 最新收盤，s19 = 最近 19 天收盤加總（+現價 ÷ 20 = 盤中 20MA），
+    # h99 = 最近 99 天最高收盤（和現價比 = 盤中近 100 日最高）；沒成交的日子沿用前一個收盤
+    live, out_live_date = {}, None
+    try:
+        P = load_price()
+        cl = P.pivot_table(index="代號", columns="日期", values="收", aggfunc="last")
+        cl = cl[sorted(cl.columns)].apply(pd.to_numeric, errors="coerce").ffill(axis=1)
+        if len(cl.columns) >= 100:
+            last = cl.columns[-1]
+            s19 = cl[cl.columns[-19:]].sum(axis=1, min_count=19)
+            h99 = cl[cl.columns[-99:]].max(axis=1)
+            for c in cl.index:
+                if pd.notna(cl.at[c, last]):
+                    live[c] = (round(float(cl.at[c, last]), 2), round(float(s19[c]), 2) if pd.notna(s19[c]) else None,
+                               round(float(h99[c]), 2) if pd.notna(h99[c]) else None)
+            out_live_date = str(last)
+            # 前19日收盤合計用 netbuy_summary 那欄（和 Excel 盤中 20MA 同一套）
+            if os.path.exists("data/netbuy_summary.csv"):
+                S = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
+                if "前19日收盤合計" in S:
+                    t19 = pd.to_numeric(S["前19日收盤合計"], errors="coerce")
+                    for c in list(live):
+                        v = t19.get(c)
+                        live[c] = (live[c][0], round(float(v), 2) if v is not None and pd.notna(v) else None, live[c][2])
+    except Exception as e:
+        print(f"盤中參考值算不出來（不影響盤後）：{e}", flush=True)
+
     rows = []
     for c in mat.index:
         if mat.loc[c].notna().sum() == 0:
@@ -183,8 +216,10 @@ def main():
         b = bias.get(c)
         if b is not None and not pd.isna(b):
             rows[-1]["b"] = float(b)
+        if c in live:
+            rows[-1]["pc"], rows[-1]["s19"], rows[-1]["h99"] = live[c]
 
-    out = {"date": latest, "win": WINDOWS, "days": cal, "fill": len(fill), "rows": rows}
+    out = {"date": latest, "win": WINDOWS, "days": cal, "fill": len(fill), "ldate": out_live_date, "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"已寫入 {OUT}：主力資料日 {latest}；{len(rows)} 檔；{len(cal)} 個交易日"

@@ -15,6 +15,7 @@
      CBTag.html('2548')              // 股名旁標籤的 HTML，沒有 CB 就是 ''
      CBTag.one(row,date)             // CB專區：一列一檔 CB，用 cb_web.json 那一列自己的資料
      CBTag.get('2548')               // {stage:'y1'|'left1'|'new', months, near, list:[...原始欄位]}
+     CBTag.price('2548',px)          // 盤中用即時股價重算價內外（px = null 還原）
 */
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/cb_web.json';
@@ -95,5 +96,11 @@
     const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
     return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}${money(g.pin)}</span>`;
   }
-  window.CBTag={load,get,html,one,NEAR_LO,NEAR_HI};
+  // 盤中：用即時股價重算價內外和近轉換（px = null 還原成收盤時的值）
+  function price(c,px){
+    const g=get(c);if(!g)return;
+    g.list.forEach(b=>{if(!('pin0' in b))b.pin0=b.pin;b.pin=px>0&&b.conv>0?Math.round((px/b.conv-1)*1000)/10:b.pin0;});
+    g.pin=g.list[0].pin;g.near=g.list.some(b=>b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI);
+  }
+  window.CBTag={load,get,html,one,price,NEAR_LO,NEAR_HI};
 })();
