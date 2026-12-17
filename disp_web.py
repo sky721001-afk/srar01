@@ -18,7 +18,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from disp_predict import disposal_ahead, disposal_rules, first_clause, third_clause
+from disp_predict import disposal_ahead, disposal_rules, first_clause, lim_k, third_clause
 
 TW = dt.timezone(dt.timedelta(hours=8))
 OUT = "data/disp_web.json"
@@ -243,6 +243,17 @@ def main():
                 r["dk"] = (dk.get(r["c"]) or {}).get(mode)
     except Exception as ex:
         print("2～4 日門檻失敗：", type(ex).__name__, ex, flush=True)
+    # 必關股：明天收在跌停（漲方向）或漲停（跌方向）都還是會被列第一款，而且列了就處置。
+    must = {}
+    for r in f1:
+        v = rules.get(r["c"]) or {}
+        if not (r["disp"] or v.get("any")) or not r.get("px"):
+            continue
+        lu, ld = lim_k(float(r["px"]), 1)
+        if (r["dir"] == "up" and r["price"] <= ld) or (r["dir"] == "dn" and r["price"] >= lu):
+            r["must"] = True
+            r["warn"] = "必關股"
+            must[r["c"]] = "跌停也會列第一款" if r["dir"] == "up" else "漲停也會列第一款"
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -263,6 +274,10 @@ def main():
         rec["yr"] = int((mine["起"] >= f"{Dd.year}/01/01").sum())
         rec["rep"] = bool((mine["起"] >= f(cal_back(cal, nxt, 30))).any())
         warn.append(rec)
+    for r in warn:
+        if r["c"] in must and r.get("st") != "必關股":
+            r["was"], r["st"], r["why"] = r.get("st"), "必關股", must[r["c"]]
+    warn.sort(key=lambda r: (order.get(r["st"], 1), -int(re.sub(r"\D.*", "", r["st"][1:]) or 0) if r["st"].startswith("連") else 0, r["c"]))
 
     trading = []
     d = cal.step(Dd, -1)
@@ -286,7 +301,7 @@ def main():
     for r in f3[:10]:
         print(f"  第三款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 量≥{r['vneed']} 今天{r['v']} {'處置' if r['disp'] else ''}", flush=True)
     for r in warn:
-        print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}%", flush=True)
+        print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}% {r.get('why') or ''}", flush=True)
 
 
 def cal_back(cal, d, n):
