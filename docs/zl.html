@@ -165,7 +165,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，滑鼠停上去看全部），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
-<script src="cls.js?v=3"></script>
+<script src="cls.js?v=4"></script>
 <script src="cbtag.js?v=4"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
@@ -360,7 +360,8 @@ function mixTip(c){const r=D.rows.find(x=>x.c===c);if(!r)return '';
       :`<div class="f">${MIX?'這檔沒有營收比重資料':'營收比重讀取中…'}</div>`);
 }
 if(THEME){const tip=document.createElement('div');tip.id='mixtip';document.body.appendChild(tip);
-  document.addEventListener('mouseover',e=>{const td=e.target.closest&&e.target.closest('td[data-m]');if(!td){tip.style.display='none';return;}
+  // 只有滑鼠才跳營收比重小窗；手機點一下時跳小窗會讓 iPhone 吃掉那次點擊（標籤點不到）
+  document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const td=e.target.closest&&e.target.closest('td[data-m]');if(!td){tip.style.display='none';return;}
     const show=()=>{tip.innerHTML=mixTip(td.dataset.m);tip.style.display='block';const b=td.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
       tip.style.left=Math.min(innerWidth-w-8,Math.max(8,b.left))+'px';tip.style.top=(b.bottom+h+8>innerHeight?b.top-h-6:b.bottom+6)+'px';};
     show();if(!MIX)loadMix().then(()=>{if(tip.style.display==='block')show();});});
