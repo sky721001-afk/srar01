@@ -10,7 +10,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
-.wrap,main{max-width:2200px;margin-inline:auto}
+.wrap,main{max-width:1600px;margin-inline:auto}
 .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -112,19 +112,19 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
       <span class="grp" id="ths"></span>
       <button class="lnk" id="allup" title="四個週期都強於大盤（門檻都設 0）">四週期都強</button>
       <button class="lnk" id="reset">清除門檻</button>
-      <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋"><button type="button" class="rzreset" data-rzreset hidden title="所有欄寬回到預設">↺ 欄寬恢復</button>
+      <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
     </div>
     <div class="tw"><table id="tb"></table></div>
     <button class="more" id="more" hidden></button>
   </section>
-  <p class="note">相對強度 = 個股近 N 日漲幅 − 所屬大盤同期漲幅（上市股比加權指數、上櫃股比櫃買指數），單位是百分點，6.1 就是比大盤多漲 6.1%。和 Excel「相對強度」分頁、雲端彙總的「N日強於大盤」同一套算法；N 日前還沒上市的新股那一格空白。<br>股名下的 CB 標籤和主力排行、創新高同一套（新N月／滿1年／剩1年、紅色近轉換、價內外 %），滑鼠停上去看每檔 CB。題材欄拉寬就多顯示幾個，點 +N 展開、點「收起」收回；欄位名稱右邊的線可以拖拉改寬窄，記在這台電腦，按搜尋框旁的「欄寬恢復」回到預設。<br>
+  <p class="note">相對強度 = 個股近 N 日漲幅 − 所屬大盤同期漲幅（上市股比加權指數、上櫃股比櫃買指數），單位是百分點，6.1 就是比大盤多漲 6.1%。和 Excel「相對強度」分頁、雲端彙總的「N日強於大盤」同一套算法；N 日前還沒上市的新股那一格空白。<br>股名下的 CB 標籤和主力排行、創新高同一套（新N月／滿1年／剩1年、紅色近轉換、價內外 %），滑鼠停上去看每檔 CB。題材最多顯示 3 個，點 +N 展開、點「收起」收回。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；成交量、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合市場、成交量條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強，第一天和今天各一個點。<br>
   產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，最多顯示 3 個，題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 rs_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
 <script src="cbtag.js?v=4"></script>
-<script src="cls.js?v=11"></script><script>Cls.rz=true;</script>
+<script src="cls.js?v=11"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -230,7 +230,7 @@ function table(){
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
     `<td class="l nm"><b>${r.n}</b>${window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:''}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
     `<td class="tg">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
-    `<td class="l" style="white-space:nowrap">${window.Cls?Cls.pills(r.c,5):''}</td>`+
+    `<td class="l" style="white-space:nowrap">${window.Cls?Cls.pills(r.c,3):''}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.a5,0)}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${D.index[r.m]?D.index[r.m].name:'大盤'}">${spark(r.rl)}</td>`+
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
