@@ -1,0 +1,95 @@
+name: 盤後股價早場（股價、大盤、外資投信，公布就抓）
+
+# 不等晚上 19:23 的大流程：收盤後官方股價一公布就抓，接著等外資投信公布。
+# 不靠固定時間：每 5 分鐘檢查一次「今天的資料出來了沒」，出來就存檔。
+# 雲端排程常晚 20~50 分鐘才開始，所以排早一點，再加兩個保險時間。
+on:
+  schedule:
+    - cron: "35 5 * * 1-5"    # 台灣 13:35 開始等股價（收盤 13:30）
+    - cron: "5 7 * * 1-5"     # 台灣 15:05 保險
+    - cron: "5 8 * * 1-5"     # 台灣 16:05 保險（外資投信通常 16:00 前有）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write          # 和每日大流程、價量回補共用，避免同時存檔
+  cancel-in-progress: false
+
+jobs:
+  early:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: 今天要不要跑（週末、休市日就不跑）
+        id: day
+        run: |
+          D=$(date +%Y/%m/%d); Y=$(date +%Y)
+          echo "d=$D" >> $GITHUB_OUTPUT; echo "y=$Y" >> $GITHUB_OUTPUT
+          if grep -q "$D," data/holidays.csv; then echo "今天 $D 休市"; echo "go=0" >> $GITHUB_OUTPUT; else echo "go=1" >> $GITHUB_OUTPUT; fi
+
+      - name: 存檔小工具
+        run: |
+          cat > /tmp/save.sh <<'SH'
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add data; git diff --cached --quiet && exit 0
+          git commit -qm "$1"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep 15; done
+          exit 1
+          SH
+
+      - name: 等股價公布（上市、上櫃都有才算）
+        if: steps.day.outputs.go == '1'
+        id: px
+        run: |
+          D=${{ steps.day.outputs.d }}; F=data/price_${{ steps.day.outputs.y }}.csv
+          for i in $(seq 1 30); do
+            python -u price.py || true
+            a=$(grep -c "^$D,上市," $F || true); b=$(grep -c "^$D,上櫃," $F || true)
+            echo "$(date +%H:%M) 上市 $a 檔、上櫃 $b 檔"
+            if [ "$a" -gt 500 ] && [ "$b" -gt 300 ]; then echo "ok=1" >> $GITHUB_OUTPUT; exit 0; fi
+            sleep 300
+          done
+          echo "ok=0" >> $GITHUB_OUTPUT
+
+      - name: 股價出來了：大盤、K線小檔，先存一次
+        if: steps.px.outputs.ok == '1'
+        run: |
+          python -u index_price.py || true
+          python -u market_vol.py || true
+          python -u kline.py
+          bash /tmp/save.sh "盤後股價 ${{ steps.day.outputs.d }}（早場）"
+
+      - name: 等外資投信公布
+        if: steps.px.outputs.ok == '1'
+        id: inst
+        run: |
+          D=${{ steps.day.outputs.d }}; F=data/inst_${{ steps.day.outputs.y }}.csv
+          for i in $(seq 1 30); do
+            python -u inst.py || true
+            a=$(grep -c "^$D,上市," $F || true); b=$(grep -c "^$D,上櫃," $F || true)
+            echo "$(date +%H:%M) 上市 $a 檔、上櫃 $b 檔"
+            if [ "$a" -gt 300 ] && [ "$b" -gt 200 ]; then echo "ok=1" >> $GITHUB_OUTPUT; exit 0; fi
+            sleep 300
+          done
+          echo "ok=0" >> $GITHUB_OUTPUT
+
+      - name: 外資投信出來了：重做K線小檔，再存一次
+        if: steps.inst.outputs.ok == '1'
+        run: |
+          python -u kline.py
+          bash /tmp/save.sh "外資投信 ${{ steps.day.outputs.d }}（早場）"
