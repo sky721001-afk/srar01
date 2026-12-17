@@ -1,0 +1,8 @@
+' 貼到 ThisWorkbook：打開這個檔 10 秒後自動開始送（盤中才會真的送）
+Private Sub Workbook_Open()
+    Application.OnTime Now + TimeSerial(0, 0, 10), "'" & ThisWorkbook.Name & "'!StartSend"
+End Sub
+
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    StopSend
+End Sub
