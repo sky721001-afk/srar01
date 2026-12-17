@@ -117,6 +117,7 @@ def main():
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as fh:
         # 剩下的如果都是一直失敗的日子，就不要無限接力
         fh.write(f"left={left if good >= 30 else 0}\n")
+        fh.write(f"good={1 if left == 0 else 0}\n")       # 全部補完（不是因為一直失敗才停）
 
 
 if __name__ == "__main__":

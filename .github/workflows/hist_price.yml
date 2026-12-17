@@ -63,3 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run hist_price.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是
+      - name: 補完了就開始查早期股票的舊最高價
+        if: success() && steps.go.outputs.left == '0' && steps.go.outputs.good == '1' && inputs.chain == '是'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pre_high.yml -R "${{ github.repository }}" -f minutes=300 -f chain=是
