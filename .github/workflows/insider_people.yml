@@ -84,8 +84,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pandas requests
-      - name: 抓逐人資料
-        run: python -u insider_people.py --ym "${{ matrix.months }}" --limit "${{ github.event.inputs.limit || 0 }}" --max-minutes 320
+      - name: 抓逐人資料（每 15 分鐘先存回一次，中途就看得到進度）
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          python -u insider_people.py --ym "${{ matrix.months }}" --limit "${{ github.event.inputs.limit || 0 }}" --max-minutes 320 &
+          P=$!
+          while kill -0 $P 2>/dev/null; do
+            for s in $(seq 90); do kill -0 $P 2>/dev/null || break; sleep 10; done
+            kill -0 $P 2>/dev/null || break
+            git add data/insider_p
+            git diff --cached --quiet && continue
+            git commit -qm "insider people ${{ matrix.months }}（進行中）" || continue
+            for i in 1 2 3; do git pull -q --rebase --autostash -X theirs && git push -q && break; git rebase --abort 2>/dev/null || true; sleep $((5 + RANDOM % 20)); done
+          done
+          wait $P
       - name: 存回 GitHub
         if: always()
         run: |
