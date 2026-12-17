@@ -7,7 +7,7 @@
 報酬：
   收盤進場 = C[t+h] / C[t] - 1
   隔日開盤進場 = C[t+h] / O[t+1] - 1（h=1 即隔天開盤買、收盤賣）
-只用 repo 內 data/hist/price_2023.csv.gz、data/price_2023..2026.csv（未還原日價）。
+只用 repo 內 data/hist/price_*.csv.gz（證交所 2004 起、櫃買 2007 起）和 data/price_2023..2026.csv（未還原日價）。
 輸出：data/backtest/bias_vol_*.csv
 """
 import os
@@ -22,7 +22,8 @@ COST = 0.00585  # 手續費 0.1425%×2 + 證交稅 0.3%
 
 
 def load():
-    fs = [os.path.join(D, "hist", "price_2023.csv.gz")] + [
+    import glob
+    fs = sorted(glob.glob(os.path.join(D, "hist", "price_*.csv.gz"))) + [
         os.path.join(D, f"price_{y}.csv") for y in (2023, 2024, 2025, 2026)]
     df = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig") for f in fs])
     df.columns = ["date", "mkt", "code", "o", "h", "l", "c", "v"]
@@ -98,6 +99,22 @@ def main():
                                      "進場": "收盤" if mode == "c" else "隔日開盤", "持有天": h,
                                      **stats(sig, f"r{mode}{h}")})
     pd.DataFrame(prow).round(2).to_csv(os.path.join(OUT, "bias_vol_panic_grid.csv"), index=False, encoding="utf-8-sig")
+    # 建議規則：-15%、2 倍量、恐慌度 >= 50%，依月份（每次大跌）分開看；也列出原招（無恐慌條件）每年
+    rec = base[(base.bias <= -0.15) & (base.vr >= 2.0)].copy()
+    rec["月"] = rec.date.dt.strftime("%Y-%m")
+    erow = []
+    for (mon, panic), x in rec.groupby(["月", rec.breadth >= 50]):
+        if not panic:
+            continue
+        erow.append({"月": mon, "天數": x.date.nunique(), "最大恐慌度": round(x.breadth.max(), 1),
+                     **{f"{k}_{h}天": v for h in (1, 3, 5, 10) for k, v in stats(x, f"rc{h}").items() if k in ("n", "mean%", "win%")},
+                     **{f"開盤進場_{k}_5天": v for k, v in stats(x, "ro5").items() if k in ("mean%", "win%")}})
+    pd.DataFrame(erow).round(2).to_csv(os.path.join(OUT, "bias_vol_panic_episodes.csv"), index=False, encoding="utf-8-sig")
+    yrow = []
+    for y, x in rec.groupby("year"):
+        for lab, xx in (("全部", x), ("恐慌>=50", x[x.breadth >= 50]), ("平常<30", x[x.breadth < 30])):
+            yrow.append({"年": y, "條件": lab, **stats(xx, "rc5")})
+    pd.DataFrame(yrow).round(2).to_csv(os.path.join(OUT, "bias_vol_by_year.csv"), index=False, encoding="utf-8-sig")
     rows = []
     for th in (0.10, 0.15, 0.20):
         for vm in (1.5, 2.0, 3.0):

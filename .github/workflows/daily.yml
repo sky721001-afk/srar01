@@ -71,6 +71,9 @@ jobs:
       - name: 主力排行網頁資料
         run: python -u zl_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: 乖離反彈（或躍在淵）網頁資料
+        run: python -u leap_web.py
+        continue-on-error: true   # 網頁資料出錯也不要影響存檔
       - name: 你的產業／核心分類網頁資料（熱度用你的產業算）
         run: python -u theme_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
