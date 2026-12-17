@@ -417,9 +417,39 @@ def cors():
     sys.stdout.flush()
 
 
+def jump(minutes):
+    """同一檔連續抓，看會不會拿到比上一次更舊的成交時間或更小的成交量（回跳）。"""
+    codes = SAMPLE
+    srcs = [Cnyes(), Yahoo(), MIS()]
+    items = [f"{'otc' if c in ('6488','8299','5274','3105','6547') else 'tse'}_{c}" for c in codes]
+    last = {s.name: {} for s in srcs}
+    stats = {s.name: [0, 0, 0] for s in srcs}  # 次數、回跳、失敗
+    end = time.time() + minutes * 60
+    shown = {s.name: 0 for s in srcs}
+    while time.time() < end:
+        for s in srcs:
+            d, sec, err = s.fetch(items)
+            stats[s.name][0] += 1
+            if d is None:
+                stats[s.name][2] += 1
+                continue
+            for c, (p, t, v) in d.items():
+                o = last[s.name].get(c)
+                if o and t and o[1] and (t < o[1] or (t == o[1] and v is not None and o[2] is not None and v < o[2])):
+                    stats[s.name][1] += 1
+                    if shown[s.name] < 8:
+                        shown[s.name] += 1
+                        print(f"[{now()}] {s.name} {c} 回跳：上次 {o[0]} @{ts_tw(o[1])} 量{o[2]} → 這次 {p} @{ts_tw(t)} 量{v}")
+                    continue
+                last[s.name][c] = (p, t, v)
+        time.sleep(1 if s.name != "MIS" else 2)
+    for k, (n, b, f) in stats.items():
+        print(f"[{now()}] {k}: 抓 {n} 次，回跳 {b} 筆，失敗 {f} 次")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["discover", "run", "cors"])
+    ap.add_argument("mode", choices=["discover", "run", "cors", "jump"])
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
@@ -428,5 +458,7 @@ if __name__ == "__main__":
         discover()
     elif a.mode == "cors":
         cors()
+    elif a.mode == "jump":
+        jump(a.minutes)
     else:
         run(a.minutes, a.plan, a.start)
