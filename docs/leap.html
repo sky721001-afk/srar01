@@ -111,6 +111,8 @@ td{text-align:right;padding:6px 8px;border-bottom:1px solid #1d2229}
 td.l,th.l{text-align:left}
 td.cd{color:var(--mute)}
 td.nm b{font-weight:700}
+.cbl{margin-top:3px;line-height:1}
+.cbl .cbt{margin-left:0}
 td.ind{text-align:left;font-size:13px;color:#c5ccd6}
 tbody tr[data-c]{cursor:pointer}
 tbody tr[data-c]:hover td{background:#1b2027}
@@ -235,6 +237,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 </main>
 <div class="toast" id="toast"></div>
 <script src="marks.js"></script>
+<script src="cbtag.js?v=4"></script>
 <script src="cls.js?v=11"></script>
 <script src="live/feed.js"></script>
 <script>
@@ -268,6 +271,8 @@ const nm=c=>(D.names[c]||[c])[0];
 const mk=c=>(D.names[c]||[])[1]||'';
 const ind=c=>(D.names[c]||[])[2]||'';
 const tag=c=>window.DispMarks?DispMarks.html(c):'';
+// CB 標籤：股名下面，和主力排行、創新高、相對強勢同一套
+const cbl=c=>window.CBTag&&CBTag.html(c)?`<div class="cbl">${CBTag.html(c)}</div>`:'';
 
 // ---------- 恐慌度儀表 ----------
 function gauge(p,t){
@@ -340,7 +345,7 @@ function today(){
   const mv=Math.max(...rows.map(r=>r.vr||0),2);
   $('tb1').innerHTML=`<thead><tr><th class="l">強弱</th><th class="l">代號</th><th class="l">名稱</th><th class="l">產業</th><th>${LIVE?'現價':'收盤'}</th>${LIVE?'<th>漲跌%</th>':''}<th>乖離%</th><th>量倍</th><th>${LIVE?'目前量':'成交量'}</th><th>20日均量</th></tr></thead><tbody>`+
     rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}" title="${esc(wy)}">${strong?'強':'弱'}</span>${LIVE?`<span class="bd lv${LIVE.pre?' pre':''}">${LIVE.pre?'收盤前成立':LIVE.after?'即時':'盤中'}</span>`:''}</td>
-      <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${plus(r.bias,r.vr)}${tag(r.c)}</td><td class="ind">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c,false)+' '+Cls.pills(r.c,2):esc(ind(r.c))}</td>
+      <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${plus(r.bias,r.vr)}${cbl(r.c)}${tag(r.c)}</td><td class="ind">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c,false)+' '+Cls.pills(r.c,2):esc(ind(r.c))}</td>
       <td>${fmt(r.px,2)}</td>${LIVE?`<td>${sgn(r.chg,2)}</td>`:''}<td class="dn">${fmt(r.bias,1)}</td>
       <td><span class="vb"><i style="width:${Math.min(100,(r.vr||0)/mv*100).toFixed(0)}%"></i><span class="hl">${fmt(r.vr,2)}×</span></span></td>
       <td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.avg??(r.vol&&r.vr?r.vol/r.vr:null),0)}</td></tr>`).join('')+'</tbody>';
@@ -364,7 +369,7 @@ function watch(){
   $('wn').textContent=`${rows.length} 檔碰得到${LIVE?'（盤中）':'（下個交易日）'}`;
   if(!R.length){$('tb2').innerHTML='<tbody><tr><td class="empty">沒有股票接近觸發價</td></tr></tbody>';return;}
   $('tb2').innerHTML=`<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>${LIVE?'現價':'收盤'}</th><th>觸發價</th><th>距離%</th><th>${LIVE?'估計量倍':'需要量（張）'}</th></tr></thead><tbody>`+
-    R.map(r=>`<tr data-c="${r.c}" tabindex="0"><td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${tag(r.c)}</td><td>${fmt(r.px,2)}</td>
+    R.map(r=>`<tr data-c="${r.c}" tabindex="0"><td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${cbl(r.c)}${tag(r.c)}</td><td>${fmt(r.px,2)}</td>
       <td class="hl">${fmt(r.t,2)}</td><td>${r.dist>=0?`<span class="up">已低於</span> <span class="dim">${fmt(r.dist,1)}</span>`:`<span class="dn">${fmt(r.dist,1)}</span>`}</td>
       <td>${LIVE?(r.evr==null?'<span class="dim">–</span>':`<span class="${r.evr>=2?'hl':'dim'}">${fmt(r.evr,2)}×</span>`):fmt(r.need,0)}</td></tr>`).join('')+'</tbody>';
 }
@@ -526,6 +531,7 @@ async function liveTick(){
   const st=LiveFeed.check(),t=tpeNow();
   let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;
   const ok=Object.keys(Q).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
+  if(ok&&window.CBTag&&CBTag.price)for(const c in Q)CBTag.price(c,Q[c].p);   // 盤中用即時股價重算 CB 價內外
   if(!ok){if(LIVE){LIVE=null;render();}liveBadge(st);return;}
   const m=Math.max(0,Math.min(270,t.m-9*60)),f=frac(m),P=D.params;
   let n=0,low=0;const hits=[],qq={};
@@ -590,6 +596,7 @@ fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).
   btns();render();spark();btCard();episodes();history();
   addEventListener('resize',()=>spark());
   if(window.DispMarks)DispMarks.load().then(()=>{render();history();});
+  if(window.CBTag)CBTag.load().then(()=>render());
   if(window.Cls){Cls.onFilter=()=>render();Cls.load().then(m=>{if(m)render();});}
   if(typeof LiveFeed!=='undefined')liveLoop();
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
