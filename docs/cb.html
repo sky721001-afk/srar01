@@ -138,6 +138,7 @@ body.wide main,body.wide .wrap{max-width:none}
     <div class="pop" id="pop" hidden></div>
   </div>
 </main>
+<script src="marks.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -147,6 +148,9 @@ const fmt=(v,d)=>{if(v==null)return '';const s=Number(v).toLocaleString('en-US',
 const TODAY=new Date(Date.now()+8*3600e3).toISOString().slice(0,10).replace(/-/g,'/');
 // 股名下面的標籤：產業（黃色數字 = 這個產業今天的熱度排名）＋ 今日法說
 const tags=r=>(r.tag?`<span class="tg">${r.tag}${r.heat?`<i>${r.heat}</i>`:''}</span>`:'')+(r.conf&&r.conf.includes(TODAY)?'<span class="fs">今日法說</span>':'');
+// 處置／快處置標籤（共用 marks.js）：先看標的股；CB 本身被處置另外標
+const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=DispMarks.get(r.id);
+  return h+(cb&&cb.kind==='disp'?`<span class="mkw"><span class="mk dp" title="這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）"><b>CB本身處置</b><em>· ${cb.out.slice(5)}出關</em></span></span>`:'');};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
  new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
@@ -156,7 +160,7 @@ const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},J
 let D=null,byId={};
 function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
-  if(k==='name')return `<td><b>${r.name}</b><small>${tags(r)}</small></td>`;
+  if(k==='name')return `<td><b>${r.name}</b><small>${tags(r)}</small>${mk(r)}</td>`;
   if(k==='code')return `<td>${r.code}</td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
   return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
@@ -209,7 +213,7 @@ const plus=v=>v==null?'':(v>0?'+':'')+fmt(v,0);
 function allCell(r,c){
   const k=c[0],v=r[k];
   switch(k){
-    case 'stock':return `<td><b>${r.stock||''}</b><small class="sub">${tags(r)}</small></td>`;
+    case 'stock':return `<td><b>${r.stock||''}</b><small class="sub">${tags(r)}</small>${mk(r)}</td>`;
     case 'y1':return `<td class="v1">${v?'V':''}</td>`;
     case 'left1':return `<td class="v2">${v?'V':''}</td>`;
     case 'close':return `<td>${fmt(v,2)}</td>`;
@@ -350,6 +354,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
     `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
   draw('new20');draw('volup');drawAll();
+  if(window.DispMarks)DispMarks.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();}});
   const ym=v=>v?`${Math.floor(v/100)+1911}/${String(v%100).padStart(2,'0')}`:'';
   $('insm').textContent=d.insider_month?`，資料到 ${ym(d.insider_month)}`:'';
   $('revm').textContent=d.revenue_month?`，資料到 ${ym(d.revenue_month)}`:'';
