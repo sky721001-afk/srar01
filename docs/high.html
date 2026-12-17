@@ -174,7 +174,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-20 盤中版';
+const VER='12/17-21 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -372,6 +372,7 @@ function cell(r,c){
   if(k==='rev')return `<td class="hl">${v??''}</td>`;
   // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
   if(k[0]==='z'&&v!=null&&v>=2)return `<td><span class="zp">${sgn(v,d)}</span></td>`;
+  if(k[0]==='z'&&v!=null&&v>0)return `<td><span class="dim">${fmt(v,d)}</span></td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
   if(k==='vr')return `<td class="${v>=2?'hl':''}">${fmt(v,d)}</td>`;
   return `<td>${fmt(v,d)}</td>`;
