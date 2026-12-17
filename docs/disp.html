@@ -131,6 +131,7 @@ canvas.sp{display:block;width:150px;height:40px}
   </section>
   <div class="foot" id="foot"></div>
 </main>
+<script src="cls.js?v=3"></script>
 <script>
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);
@@ -182,8 +183,11 @@ function perTag(r){
   const cls=r.min&&r.min!==2?'oth':r.rep?'rep':'first';
   return `<span class="per ${cls}">${md(r.s)}~${md(r.e)}</span>`;
 }
+// 12/17 起：股名下面 = 細產業＋FinLab 題材小圓標（cls.js），點一下只看那個；讀不到才用舊產業
+const indDiv=r=>window.Cls&&Cls.S&&Cls.S[r.c]?`<div class="ind">${Cls.indHtml(r.c,false)} ${Cls.pills(r.c,2)}</div>`:(r.ind?`<div class="ind">${esc(r.ind)}</div>`:'');
+if(window.Cls)Cls.onFilter=()=>{if(D)render();};
 function stockCell(r,extra=''){
-  return `<td class="l stk"><div><span class="nm">${esc(r.n)}</span><span class="cd">${r.c}</span></div>${r.ind?`<div class="ind">${esc(r.ind)}</div>`:''}${extra}</td>`;
+  return `<td class="l stk"><div><span class="nm">${esc(r.n)}</span><span class="cd">${r.c}</span></div>${indDiv(r)}${extra}</td>`;
 }
 function pxCell(r){
   if(r.px==null)return '<td>—</td>';
@@ -251,7 +255,7 @@ function cond3Cell(r){
 }
 function f1Stock(r){
   const t=(r.jail?'<span class="jt">處置中</span>':'')+(r.warn?` ${statusChip(r.warn)}`:'');
-  return `<td class="l stk"><div><span class="nm">${esc(r.n||r.c)}</span><span class="cd">${r.c}</span>${t}</div>${r.ind?`<div class="ind">${esc(r.ind)}</div>`:''}</td>`;
+  return `<td class="l stk"><div><span class="nm">${esc(r.n||r.c)}</span><span class="cd">${r.c}</span>${t}</div>${indDiv(r)}</td>`;
 }
 function warnThr(r){
   const f=F1BY()[r.c];
@@ -343,7 +347,7 @@ const NOTES={
 
 function render(){
   tiles();
-  const T=TABS[TAB],rows=T.rows(),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='f3'?'f3':TAB==='jail'?'jail':'out';
+  const T=TABS[TAB],rows=T.rows().filter(r=>!window.Cls||Cls.match(r.c)),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='f3'?'f3':TAB==='jail'?'jail':'out';
   const s=sessions();
   $('list').style.setProperty('--c',T.c);
   $('ttl').textContent=TAB==='today'?(s.isToday?'今天出關':'出關')+` ${md(s.today)}`:TAB==='tomorrow'?(s.isToday?'明天出關':'再下一個交易日出關')+(s.tomorrow?` ${md(s.tomorrow)}`:''):T.t;
@@ -369,6 +373,7 @@ fetch(BASE+'disp_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).t
   $('foot').innerHTML=`資料：證交所、櫃買中心公告的處置股、注意累計名單與每日價量（${esc(d.built)} 整理）。處置名單每天收盤後與早上 8 點各更新一次。<br>位階、月斜、累幅、主力等數字為盤後計算，僅供觀察，不是買賣建議。`;
   const s=sessions();if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';
   render();
+  if(window.Cls)Cls.load().then(m=>{if(m)render();});
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 </script>
 </body>

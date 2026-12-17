@@ -235,6 +235,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 </main>
 <div class="toast" id="toast"></div>
 <script src="marks.js"></script>
+<script src="cls.js?v=3"></script>
 <script src="live/feed.js"></script>
 <script>
 {
@@ -330,6 +331,7 @@ function today(){
     title=`${last.slice(5)} 收盤訊號`;note=`官方收盤資料 ${last}`;
   }
   const strong=isS(pan,nlv),wy=why(pan,nlv);
+  rows=rows.filter(r=>!window.Cls||Cls.match(r.c));   // 點細產業／題材小圓標 → 只看那個
   rows.sort((a,b)=>strong?score(b)-score(a)||a.bias-b.bias:a.bias-b.bias);
   $('tt').textContent=title;
   $('tn').textContent=rows.length?`${rows.length} 檔・${strong?'恐慌度和創低都到，強訊號':'弱訊號：'+wy}`:'';
@@ -338,7 +340,7 @@ function today(){
   const mv=Math.max(...rows.map(r=>r.vr||0),2);
   $('tb1').innerHTML=`<thead><tr><th class="l">強弱</th><th class="l">代號</th><th class="l">名稱</th><th class="l">產業</th><th>${LIVE?'現價':'收盤'}</th>${LIVE?'<th>漲跌%</th>':''}<th>乖離%</th><th>量倍</th><th>${LIVE?'目前量':'成交量'}</th><th>20日均量</th></tr></thead><tbody>`+
     rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}" title="${esc(wy)}">${strong?'強':'弱'}</span>${LIVE?`<span class="bd lv${LIVE.pre?' pre':''}">${LIVE.pre?'收盤前成立':LIVE.after?'即時':'盤中'}</span>`:''}</td>
-      <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${plus(r.bias,r.vr)}${tag(r.c)}</td><td class="ind">${esc(ind(r.c))}</td>
+      <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${plus(r.bias,r.vr)}${tag(r.c)}</td><td class="ind">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c,false)+' '+Cls.pills(r.c,2):esc(ind(r.c))}</td>
       <td>${fmt(r.px,2)}</td>${LIVE?`<td>${sgn(r.chg,2)}</td>`:''}<td class="dn">${fmt(r.bias,1)}</td>
       <td><span class="vb"><i style="width:${Math.min(100,(r.vr||0)/mv*100).toFixed(0)}%"></i><span class="hl">${fmt(r.vr,2)}×</span></span></td>
       <td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.avg??(r.vol&&r.vr?r.vol/r.vr:null),0)}</td></tr>`).join('')+'</tbody>';
@@ -588,6 +590,7 @@ fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).
   btns();render();spark();btCard();episodes();history();
   addEventListener('resize',()=>spark());
   if(window.DispMarks)DispMarks.load().then(()=>{render();history();});
+  if(window.Cls){Cls.onFilter=()=>render();Cls.load().then(m=>{if(m)render();});}
   if(typeof LiveFeed!=='undefined')liveLoop();
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
