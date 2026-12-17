@@ -31,7 +31,7 @@
     const one=(t,k)=>{const x=k>=max&&max?' cx':'';return C.HOT[t]?`<span class="cpl hot${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}${x}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`;};
     if(!max)return a.map((t,k)=>one(t,k)).join('');
     // 全部都畫出來，放不下的先藏起來；欄位拉寬時 C.fit() 依寬度多露幾個，+N 點一下全部展開
-    return `<span class="cfit" data-max="${max}">${a.map((t,k)=>one(t,k)).join('')}${a.length>max?`<span class="cpl mo" data-cx="1" title="點一下全部展開">+${a.length-max}</span><span class="cpl mo cl" data-cl="1" title="收起來">收起</span>`:''}</span>`;};
+    return `<span class="cfit" data-max="${max}">${a.map((t,k)=>one(t,k)).join('')}${a.length>1?`<span class="cpl mo" data-cx="1" title="點一下全部展開"${a.length>max?'':' style="display:none"'}>+${Math.max(0,a.length-max)}</span><span class="cpl mo cl" data-cl="1" title="收起來">收起</span>`:''}</span>`;};
   C.pills=(c,max)=>C.pillsOf(C.th(c),max);
   // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
   C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
