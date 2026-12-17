@@ -417,11 +417,12 @@ def cors():
     sys.stdout.flush()
 
 
-def jump(minutes):
+def jump(minutes, codes_arg=""):
     """同一檔連續抓，看會不會拿到比上一次更舊的成交時間或更小的成交量（回跳）。"""
-    codes = SAMPLE
+    codes = codes_arg.split(",") if codes_arg else SAMPLE
+    mk = dict(load_codes())
     srcs = [Cnyes(), Yahoo(), MIS()]
-    items = [f"{'otc' if c in ('6488','8299','5274','3105','6547') else 'tse'}_{c}" for c in codes]
+    items = [f"{mk.get(c, 'tse')}_{c}" for c in codes]
     last = {s.name: {} for s in srcs}
     stats = {s.name: [0, 0, 0] for s in srcs}  # 次數、回跳、失敗
     end = time.time() + minutes * 60
@@ -453,12 +454,13 @@ if __name__ == "__main__":
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
+    ap.add_argument("--codes", default="")
     a = ap.parse_args()
     if a.mode == "discover":
         discover()
     elif a.mode == "cors":
         cors()
     elif a.mode == "jump":
-        jump(a.minutes)
+        jump(a.minutes, a.codes)
     else:
         run(a.minutes, a.plan, a.start)
