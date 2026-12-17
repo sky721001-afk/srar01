@@ -311,28 +311,32 @@ function base(g,W,H,ms,vals,closes,opt={}){
     closes.forEach((c,i)=>{if(!c){st=false;return}const x=L+bw*(i+.5),y=yc(c);st?g.lineTo(x,y):g.moveTo(x,y);st=true});g.stroke();
     if(opt.extra){g.setLineDash([5,4]);g.strokeStyle='#ffd23f';g.lineWidth=1.2;g.beginPath();g.moveTo(L,yc(opt.extra));g.lineTo(L+w,yc(opt.extra));g.stroke();g.setLineDash([])}
   }
-  if(vals.some(v=>v)){g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9)}
-  /* 數字標籤：每個點標月收盤、每根柱標張數（太擠時跳著標，不重疊；字有深色描邊，壓在線上也看得清楚） */
+  if(!opt.dots&&vals.some(v=>v)){g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9)}
+  /* 數字標籤：買賣點標張數＋當月收盤，其他月份跳著標收盤；每個字先找不重疊的位置，放不下就不標（滑鼠移上去仍看得到） */
   g.textAlign='center';g.lineJoin='round';
-  const txt=(t,x,y,c)=>{g.lineWidth=3;g.strokeStyle='#14181d';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
-  const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const used=[];
-  if(opt.extra&&cs.length){g.font='10px "Noto Sans TC",sans-serif';g.textAlign='right';txt('成本 '+pl(opt.extra),L+w-2,yc(opt.extra)-4,'#ffd23f');g.textAlign='center'}
-  if(opt.dots&&cs.length){const amx=Math.max(...vals.map(Math.abs));
-    vals.forEach((v,i)=>{if(!v||!closes[i])return;const x=L+bw*(i+.5),y=yc(closes[i]);used.push(x);const r=3+6*Math.sqrt(Math.abs(v)/amx);
-      g.fillStyle=v>0?css('--up'):css('--dn');g.globalAlpha=.9;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;
-      g.strokeStyle='#0d1013';g.lineWidth=1.2;g.stroke();
-      g.font='bold 10.5px "Noto Sans TC",sans-serif';txt((v>0?'+':'−')+fmt(Math.abs(v)),x,Math.max(T+9,y-r-4),v>0?css('--up'):css('--dn'));
-      g.font='10px "Noto Sans TC",sans-serif';txt(pl(closes[i]),x,Math.min(T+h+2,y+r+11),'#d6dbe2')});
+  const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const boxes=[];
+  const hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  const place=(t,x,ys,c,font)=>{g.font=font;const tw=g.measureText(t).width;
+    for(const y of ys){if(y<T+8||y>T+h+5)continue;const b=[x-tw/2-1.5,y-9,x+tw/2+1.5,y+2.5];if(b[0]<L-4||b[2]>L+w+R-2||hit(b))continue;
+      boxes.push(b);g.lineWidth=3;g.strokeStyle='#14181d';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);return true}return false};
+  if(opt.extra&&cs.length){g.font='10px "Noto Sans TC",sans-serif';g.textAlign='right';const t='成本 '+pl(opt.extra),tw=g.measureText(t).width,y=yc(opt.extra)-4;
+    g.lineWidth=3;g.strokeStyle='#14181d';g.strokeText(t,L+w-2,y);g.fillStyle='#ffd23f';g.fillText(t,L+w-2,y);boxes.push([L+w-2-tw,y-9,L+w-2,y+2]);g.textAlign='center'}
+  if(opt.dots&&cs.length){const amx=Math.max(...vals.map(Math.abs)),pts=[];
+    vals.forEach((v,i)=>{if(!v||!closes[i])return;const x=L+bw*(i+.5),y=yc(closes[i]),r=3+6*Math.sqrt(Math.abs(v)/amx);pts.push({v,i,x,y,r});boxes.push([x-r,y-r,x+r,y+r])});
+    pts.forEach(p=>{g.fillStyle=p.v>0?css('--up'):css('--dn');g.globalAlpha=.9;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();g.globalAlpha=1;
+      g.strokeStyle='#0d1013';g.lineWidth=1.2;g.stroke()});
+    pts.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+    for(const p of pts){const c=p.v>0?css('--up'):css('--dn'),up=p.y-p.r-4,dn=p.y+p.r+11;
+      const ok=place((p.v>0?'+':'−')+fmt(Math.abs(p.v)),p.x,[up,up-12,up-24,dn+12,dn+24,up-36],c,'bold 10.5px "Noto Sans TC",sans-serif');
+      if(ok)place(pl(closes[p.i]),p.x,[dn,dn+12,up,up-12,dn+24],'#d6dbe2','10px "Noto Sans TC",sans-serif')}
   }
-  if(!opt.dots){g.font='bold 10px "Noto Sans TC",sans-serif';
-    const big=vals.map((v,i)=>[Math.abs(v),i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]);
-    for(const[,i] of big){const x=L+bw*(i+.5);if(used.some(u=>Math.abs(u-x)<24))continue;used.push(x);
-      const v=vals[i],bh=Math.max(1,Math.abs(v)/mx*(h/2));
-      txt(fmt(Math.abs(v)),x,v>0?Math.max(T+9,zero-bh-4):Math.min(T+h-2,zero+bh+11),v>0?css('--up'):css('--dn'))}}
-  if(cs.length){const step=Math.max(1,Math.ceil(30/bw));g.font='9.5px "Noto Sans TC",sans-serif';
+  if(!opt.dots){const big=vals.map((v,i)=>[Math.abs(v),i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]);
+    for(const[,i] of big){const x=L+bw*(i+.5),v=vals[i],bh=Math.max(1,Math.abs(v)/mx*(h/2));boxes.push([x-bw*.36,v>0?zero-bh:zero,x+bw*.36,v>0?zero:zero+bh]);
+      place(fmt(Math.abs(v)),x,[v>0?zero-bh-4:zero+bh+11],v>0?css('--up'):css('--dn'),'bold 10px "Noto Sans TC",sans-serif')}}
+  if(cs.length){const step=Math.max(1,Math.ceil(30/bw));
     closes.forEach((c,i)=>{if(!c||(n-1-i)%step||vals[i])return;const x=L+bw*(i+.5),y=yc(c);
       g.fillStyle=css('--gold');g.beginPath();g.arc(x,y,bw>=14?2.2:1.6,0,7);g.fill();
-      if(used.some(u=>Math.abs(u-x)<20))return;txt(pl(c),x,Math.max(T+8,y-5),'#9aa4b1')});}
+      place(pl(c),x,[y-5,y+13],'#9aa4b1','9.5px "Noto Sans TC",sans-serif')});}
   return{L,R,T,B,w,h,bw,n};
 }
 function hover(cv,geo,ms,line){
@@ -343,7 +347,7 @@ function hover(cv,geo,ms,line){
 function tip(html,x,y){const t=$('tip');if(!html){t.style.display='none';return}t.innerHTML=html;t.style.display='block';
   const w=t.offsetWidth,h=t.offsetHeight;t.style.left=Math.min(innerWidth-w-8,x+14)+'px';t.style.top=Math.max(8,y-h-10)+'px'}
 function drawPanel(cv,ms,vals){
-  const{g,W,H}=setup(cv);const cl=ms.map(m=>doc.cl[m]||null);const geo=base(g,W,H,ms,vals,cl);
+  const{g,W,H}=setup(cv);const cl=ms.map(m=>doc.cl[m]||null);const geo=base(g,W,H,ms,vals,cl,{dots:true});
   hover(cv,geo,ms,i=>`<b>${ymT(ms[i])}</b><br>張數 <span class="${sgn(vals[i])}">${fmt(vals[i])||0}</span><br>月收盤 ${price(cl[i])}`);
 }
 function drawPerson(cv,ms,s){
