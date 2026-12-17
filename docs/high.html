@@ -170,7 +170,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-10';
+const VER='12/17-11';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -328,8 +328,8 @@ let LIMO=null;
 function lim(){
   const L=(D.lim&&D.lim.s)||[],G={};
   L.forEach(s=>(s[5]&&s[5].length?s[5]:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s)));
-  const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,10);
-  const hr={};(D.heat||[]).forEach(h=>hr[h[1]]=h[0]);
+  const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,8);
+  const hr={};(D.heat||[]).slice(0,12).forEach(h=>hr[h[1]]=h[0]);
   const mx=g.length?g[0][1].length:1;
   $('limlab').textContent=L.length?`${D.lim.date&&D.lim.date!==D.date?D.lim.date+' ':''}今天 ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
   if(!L.length){$('lim').innerHTML='<span class="sm">今天沒有漲停股</span>';return;}
@@ -339,7 +339,7 @@ function lim(){
   const shown=new Set();g.forEach(e=>e[1].forEach(s=>shown.add(s[0])));
   const rest=L.length-shown.size;
   $('lim').innerHTML=(g.map(e=>row(e[0],e[1])).join('')||'<span class="sm">今天漲停股沒有兩檔以上同產業</span>')
-    +(rest>0?`<div class="more">另外 ${rest} 檔各自在不同產業</div>`:'');
+    +`<div class="more">${rest>0?`另外 ${rest} 檔在比較小的產業　`:''}黃色數字 = 這個產業在熱門產業的名次</div>`;
 }
 $('lim').addEventListener('click',e=>{const b=e.target.closest('button.r');if(!b)return;LIMO=LIMO===b.dataset.t?null:b.dataset.t;lim();});
 
