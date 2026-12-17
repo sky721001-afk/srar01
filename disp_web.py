@@ -18,7 +18,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from disp_predict import disposal_ahead, disposal_rules, first_clause, lim_k, third_clause
+from disp_predict import disposal_ahead, disposal_rules, first_clause, lim_k, sixth_clause, third_clause
 
 TW = dt.timezone(dt.timedelta(hours=8))
 OUT = "data/disp_web.json"
@@ -178,7 +178,7 @@ def main():
         rec["yr"] = int((prior["起"] >= f"{Dd.year}/01/01").sum())
         rec["rep"] = bool((prior["起"] >= f(cal_back(cal, nxt, 30))).any())
         warn.append(rec)
-    order = {"必關股": 0}
+    order = {"必關股": 0, "量到必關": 0.5}
     warn.sort(key=lambda r: (order.get(r["st"], 1), -int(re.sub(r"\D.*", "", r["st"][1:]) or 0) if r["st"].startswith("連") else 0, r["c"]))
 
     # 第一款預測：明天收盤到多少會被列注意（官方條文反推）
@@ -192,6 +192,11 @@ def main():
         f3 = third_clause(px, D)
     except Exception as ex:
         print("第三款預測失敗：", type(ex).__name__, ex, flush=True)
+    f6 = []
+    try:
+        f6 = sixth_rows(px, D, nb)
+    except Exception as ex:
+        print("第六款預測失敗：", type(ex).__name__, ex, flush=True)
     names = nb["名稱"].to_dict() if "名稱" in nb.columns else {}
     wst = {c: (w.get("st") or "注意") for c, w in (marks.get("warn") or {}).items()}
     jailset = {r["c"] for r in jail} | {r["c"] for r in soon}
@@ -200,7 +205,7 @@ def main():
     if note is not None:
         nd = note[note["日期"] == D]
         todayk = dict(zip(nd["代號"], nd["款"].fillna("")))
-    for r in f1 + f3:
+    for r in f1 + f3 + f6:
         st = stats(r["c"])
         if st:
             cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
@@ -227,6 +232,13 @@ def main():
         if r.get("sp") and len(r["sp"]) >= 5:
             r["base"] = r["sp"][-5]                                # 明天那段六天的第一天收盤
     f3.sort(key=lambda r: (not r["disp"], max(r["vx"], 1.0), abs(r["need"])))
+    for r in f6:
+        r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
+        r["vx"] = round(r["vneed"] / max(r["v"], 1), 2)
+        c0 = float(r["px"]) if r.get("px") else None
+        if c0:
+            r["ahead"] = [{"k": k, "p": r["price"], "v": r["vneed"]} if r["price"] <= lim_k(c0, k)[0] else {"k": k} for k in (2, 3, 4)]
+    f6.sort(key=lambda r: (not r["disp"], max(r["vx"], 1.0), abs(r["need"])))
     # 2～4 日門檻：第 k 個交易日收盤到多少會被列（中間幾天不知道，只看第 k 天比今天）
     try:
         ah1, ah3 = {}, {}
@@ -235,7 +247,9 @@ def main():
                 ah1.setdefault((r["c"], r["dir"]), {})[k] = {"p": r["price"]}
             for r in third_clause(px, D, k):
                 ah3.setdefault((r["c"], r["dir"]), {})[k] = {"p": r["price"], "v": r["vneed"]}
-        dk = disposal_ahead(sorted(px["日期"].unique()), D, note, ep, {r["c"] for r in f1 + f3}) if note is not None else {}
+        dk = disposal_ahead(sorted(px["日期"].unique()), D, note, ep, {r["c"] for r in f1 + f3 + f6}) if note is not None else {}
+        for r in f6:
+            r["dk"] = (dk.get(r["c"]) or {}).get("k8")
         for rows, ah, mode in ((f1, ah1, "k1"), (f3, ah3, "k8")):
             for r in rows:
                 a = ah.get((r["c"], r["dir"]), {})
@@ -261,6 +275,15 @@ def main():
                       主5=r.get("m5"), 主10=r.get("m10"), 來源="即時") for r in f1 if r.get("must")])
     except Exception as ex:
         print("訊號歷史寫入失敗：", type(ex).__name__, ex, flush=True)
+    # 量到必關：明天收跌停也過第六款的價門檻（本益比、淨值比），只差當天量，而且列了就處置
+    must6 = {}
+    for r in f6:
+        if r["c"] in must or not r["disp"] or not r.get("px"):
+            continue
+        lu, ld = lim_k(float(r["px"]), 1)
+        if r["price"] <= ld:
+            r["warn"] = "量到必關"
+            must6[r["c"]] = f"跌停也過第六款，量 ≥ {r['vneed']:,} 張就關" + ("（還要大戶集中）" if r.get("conc") else "")
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -284,6 +307,8 @@ def main():
     for r in warn:
         if r["c"] in must and r.get("st") != "必關股":
             r["was"], r["st"], r["why"] = r.get("st"), "必關股", must[r["c"]]
+        elif r["c"] in must6 and r.get("st") not in ("必關股", "量到必關"):
+            r["was"], r["st"], r["why"] = r.get("st"), "量到必關", must6[r["c"]]
     warn.sort(key=lambda r: (order.get(r["st"], 1), -int(re.sub(r"\D.*", "", r["st"][1:]) or 0) if r["st"].startswith("連") else 0, r["c"]))
 
     trading = []
@@ -296,7 +321,7 @@ def main():
            "marks_updated": marks.get("updated"), "trading": trading,
            "jail": sorted(jail, key=lambda r: (r["e"], r["c"])), "soon": soon, "out": outs, "warn": warn,
            "yearCount": int((other["起"] >= f"{Dd.year}/01/01").sum()),
-           "f1": f1, "f1meta": f1meta, "f3": f3}
+           "f1": f1, "f1meta": f1meta, "f3": f3, "f6": f6, "f6date": F6DATE.get("d")}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{OUT}：資料日 {D}，坐牢中 {len(jail)}、將處置 {len(soon)}、近日出關 {len(outs)}、快處置 {len(warn)}", flush=True)
@@ -305,10 +330,43 @@ def main():
               f"收{r.get('px')} {r.get('chg')}% 位階{r.get('pos')} 月斜{r.get('slope')} 累幅{r.get('cum')} 剩{r['left']} 主5 {r.get('m5')} 主10 {r.get('m10')}", flush=True)
     for r in f1[:15]:
         print(f"  第一款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 2~4日{[a.get('p') for a in r.get('ahead', [])]} 處{r.get('dk')} 五日{r['s5']} {r.get('warn') or ''} {'處置中' if r['jail'] else ''} 今天款{r.get('k')}", flush=True)
+    for r in f6[:10]:
+        print("  第六款", r["c"], r.get("n"), "門檻", r["price"], f"({r['need']}%)", "量≥", r["vneed"], "今天", r["v"], "處" if r["disp"] else "", r.get("warn") or "", flush=True)
     for r in f3[:10]:
         print(f"  第三款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 量≥{r['vneed']} 今天{r['v']} {'處置' if r['disp'] else ''}", flush=True)
     for r in warn:
         print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}% {r.get('why') or ''}", flush=True)
+
+
+F6DATE = {}
+
+
+def sixth_rows(px, D, nb):
+    """第六款：讀本益比檔（data/pe_YYYY.csv）最近一天；如果比價量日舊，就按收盤比例換算到 D。"""
+    files = sorted(glob.glob("data/pe_20*.csv"))[-2:]
+    if not files:
+        return []
+    pe = pd.concat([pd.read_csv(p, dtype={"代號": str}, encoding="utf-8-sig") for p in files], ignore_index=True)
+    pe = pe[pe["日期"] <= D]
+    if pe.empty:
+        return []
+    d0 = pe["日期"].max()
+    pe = pe[pe["日期"] == d0].copy()
+    if d0 != D:
+        c = px.pivot_table(index="日期", columns="代號", values="收", aggfunc="last")
+        if d0 in c.index and D in c.index:
+            ratio = (c.loc[D] / c.loc[d0]).reindex(pe["代號"]).values
+            pe["本益比"] = pe["本益比"] * ratio
+            pe["淨值比"] = pe["淨值比"] * ratio
+        pe["日期"] = D
+    F6DATE["d"] = d0
+    sec = pd.read_csv("data/disp_sector.csv", dtype=str, encoding="utf-8-sig")
+    iss = nb["發行張數"].dropna().to_dict() if "發行張數" in nb.columns else {}
+    rows = sixth_clause(px, pe, iss, dict(zip(sec["代號"], sec["產業別"])), D)
+    for r in rows:
+        if r["price"] is None:                 # 同產業倍數到不了，只能靠單一券商／大戶集中
+            r["price"], r["conc"] = r["price_c"], True
+    return rows
 
 
 SIG = "data/disp_signals.csv"

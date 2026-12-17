@@ -18,7 +18,7 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .nav a:hover{color:var(--ink);border-color:#3a424d}
 .nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
 main{padding:14px 16px 40px}
-.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
 @media(max-width:1100px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{font:inherit;text-align:left;color:inherit;background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:9px 12px 8px;cursor:pointer;position:relative;overflow:hidden}
@@ -86,6 +86,7 @@ canvas.sp{display:block;width:150px;height:40px}
 .yr.hot{color:var(--gold)}
 .st{display:inline-block;min-width:44px;text-align:center;font-size:13px;font-weight:800;padding:2px 8px;border-radius:5px;border:1px solid #3a424d;background:#20262e}
 .mwhy{font-size:11px;color:#f3c35b;margin-top:4px;white-space:nowrap}
+.c6c{color:#5ec8ff}
 .st.must{background:linear-gradient(180deg,#ffd76a,#f3b43b);color:#2a1d00;border-color:#f3c35b}
 .st.c4{color:#ff8f86;border-color:rgba(240,68,58,.5);background:rgba(240,68,58,.12)}
 .st.c2{color:var(--gold);border-color:rgba(243,195,91,.45);background:rgba(243,195,91,.08)}
@@ -120,7 +121,7 @@ canvas.sp{display:block;width:150px;height:40px}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-7</span>
+    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-8</span>
     <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html" class="on">處置</a></nav>
   </div>
 </div></header>
@@ -160,11 +161,13 @@ const TABS={
   jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>JAIL(),dl:()=>{const j=JAIL(),n=j.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${j.length-n}`}},
   today:{t:'今天出關',c:'var(--gold)',rows:()=>ALL().filter(r=>r.out===sessions().today)},
   tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow):[]}},
-  warn:{t:'快處置名單',c:'#ffb44d',rows:()=>D.warn,dl:()=>{const m=D.warn.filter(r=>r.st==='必關股');return m.length?'必關 '+m.map(r=>r.n).join('、'):'再被列注意一次就處置';}},
+  warn:{t:'快處置名單',c:'#ffb44d',rows:()=>D.warn,dl:()=>{const m=D.warn.filter(r=>r.st==='必關股'),q=D.warn.filter(r=>r.st==='量到必關');return m.length||q.length?[m.length?'必關 '+m.map(r=>r.n).join('、'):'',q.length?'量到必關 '+q.map(r=>r.n).join('、'):''].filter(Boolean).join(' · '):'再被列注意一次就處置';}},
   f1:{t:'第一款門檻',c:'var(--vio)',rows:()=>F1().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F1().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'明天收盤到門檻就列注意'}},
+  f6:{t:'第六款門檻',c:'#5ec8ff',rows:()=>F6(),dl:()=>{const g=F6().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'本益比、淨值比、週轉率一起看'}},
   f3:{t:'第三款門檻',c:'#ff8fb1',rows:()=>F3().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F3().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'價和量都到才列注意'}},
 };
 const F3=()=>(D.f3||[]);
+const F6=()=>(D.f6||[]);
 const F1=()=>(D.f1||[]);
 const F1BY=()=>Object.fromEntries(F1().map(r=>[r.c,r]));
 
@@ -172,7 +175,7 @@ function tiles(){
   const s=sessions();
   const lab={today:(s.isToday?'今天出關':'出關')+` ${md(s.today)}`,tomorrow:(s.isToday?'明天出關':'再下一個交易日')+(s.tomorrow?` ${md(s.tomorrow)}`:'')};
   let h='';
-  for(const k of ['jail','today','tomorrow','warn','f1','f3']){
+  for(const k of ['jail','today','tomorrow','warn','f1','f3','f6']){
     const T=TABS[k],n=T.rows().length,lb=lab[k]||T.t;
     const dl=T.dl?T.dl():(n?T.rows().map(r=>r.n).slice(0,4).join('、'):'沒有');
     h+=`<button class="tile${TAB===k?' on':''}" data-k="${k}" style="--c:${T.c}"><div class="lb"><span>${lb}</span></div><div class="num">${n}<small>檔</small></div><div class="dl">${esc(dl)}</div></button>`;
@@ -240,7 +243,7 @@ function needCell(r){
   const now=(r.dir==='up'&&r.need<=0)||(r.dir==='dn'&&r.need>=0);
   const lim=r.price===r.lim;
   const sure=(r.dir==='up'&&r.need<=-9)||(r.dir==='dn'&&r.need>=9);
-  return `<td><div class="two"><span class="a need ${now?'now':sgn(r.need)}">${sure?(r.dir==='up'?'跌停也會列':'漲停也會列'):now?'平盤就列':pm(r.need,2)+'%'}</span><span class="b">${lim?(r.dir==='up'?'要漲停':'要跌停'):(r.dir==='up'?'漲停 ':'跌停 ')+r.lim}</span></div></td>`;
+  return `<td><div class="two"><span class="a need ${now?'now':sgn(r.need)}">${sure?(r.pb!=null?'跌停也過價':r.dir==='up'?'跌停也會列':'漲停也會列'):now?'平盤就列':pm(r.need,2)+'%'}</span><span class="b">${lim?(r.dir==='up'?'要漲停':'要跌停'):(r.dir==='up'?'漲停 ':'跌停 ')+r.lim}</span></div></td>`;
 }
 function condCell(r){
   const hi=r.m==='上市'?32:30,lo=r.m==='上市'?25:23,gap=r.m==='上市'?50:40;
@@ -258,6 +261,13 @@ function cond3Cell(r){
   const t=r.m==='上市'?25:27;
   return `<td class="l"><div class="cond">六日累積${r.dir==='up'?'漲':'跌'}超過 <b>${t}%</b>，且量 ≥ 60 日均量 <b>5 倍</b><span class="mini">前五日 ${pm(r.s5)}% · 60 日均量 ${r.vavg.toLocaleString()} 張${r.k?` · 今天已列第${esc(r.k)}款`:''}</span></div></td>`;
 }
+function cond6Cell(r){
+  const up=r.m==='上市',x=r.price/r.px,f=v=>v>=100?Math.round(v):v.toFixed(1);
+  const pe=r.pe==null?'虧損':`${f(r.pe)}${r.pe>0?` → <b>${f(r.pe*x)}</b>`:''}`;
+  const t=`本益比 ${up?'≥ 60':'≥ 65'} 或虧損、淨值比 ${up?'≥ 6':'≥ 4'}，都要超過大盤 2 倍；週轉率 ≥ 5%`;
+  const how=r.conc?'<span class="c6c">同業倍數到不了，要單一券商或大戶買賣 ≥ 10% 且 ≥ 1 億</span>':`淨值比還要 ≥ 同業 <b>${up?4:2} 倍</b>`;
+  return `<td class="l"><div class="cond">${t}<span class="mini">本益比 ${pe} · 淨值比 ${f(r.pb)} → <b>${f(r.pb*x)}</b> · ${esc(r.ind||'')}</span><span class="mini">${how}</span></div></td>`;
+}
 function f1Stock(r){
   const t=(r.jail?'<span class="jt">處置中</span>':'')+(r.warn?` ${statusChip(r.warn)}`:'');
   return `<td class="l stk"><div><span class="nm">${esc(r.n||r.c)}</span><span class="cd">${r.c}</span>${t}</div>${cbDiv(r)}${indDiv(r)}</td>`;
@@ -272,6 +282,7 @@ const COLS={
   jail:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['累幅%<br>剩天','cum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
   out:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['處置期間%<br>出關後','dcum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
   warn:[['狀態','st',1],['股票','n',1],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['第一款<br>門檻',null],['公告原文',null,1],['再處置<br>犯次','rep'],['今年<br>次數','yr']],
+  f6:[['股票','n',1],['收盤<br>漲跌','chg'],['明天門檻','price'],['還差<br>漲跌停價','need'],['量門檻<br>今天量','vx'],['條件',null,1],['列了會',null],['位階<br>月斜','pos'],['近 12 日走勢',null],['今年<br>次數','yr']],
   f3:[['股票','n',1],['收盤<br>漲跌','chg'],['明天門檻','price'],['還差<br>漲跌停價','need'],['量門檻<br>今天量','vx'],['條件',null,1],['列了會',null],['位階<br>月斜','pos'],['近 12 日走勢',null],['今年<br>次數','yr']],
   f1:[['股票','n',1],['收盤<br>漲跌','chg'],['明天門檻','price'],['還差<br>漲跌停價','need'],['條件',null,1],['列了會',null],['位階<br>月斜','pos'],['近 12 日走勢',null],['今年<br>次數','yr']],
 };
@@ -285,7 +296,7 @@ function head(cols){
   return '<thead><tr>'+cols.map(([t,k,l],i)=>`<th class="${l?'l':''}${i===(TAB==='warn'?1:0)?' stk':''}${k?'':' nos'}${SORT.k===k&&k?' s':''}" data-k="${k||''}">${t}</th>`).join('')+'</tr></thead>';
 }
 function statusChip(st){
-  const cls=st==='必關股'?'must':/^連[4-9]/.test(st)?'c4':/^連/.test(st)?'c2':'nm';
+  const cls=st==='必關股'||st==='量到必關'?'must':/^連[4-9]/.test(st)?'c4':/^連/.test(st)?'c2':'nm';
   return `<span class="st ${cls}">${esc(st)}</span>`;
 }
 
@@ -297,6 +308,8 @@ function table(rows,kind){
       h+=`<tr data-c="${r.c}"><td class="l">${statusChip(r.st)}${r.why?`<div class="mwhy">${esc(r.was||'')} · ${esc(r.why)}</div>`:''}</td>${stockCell(r)}${pxCell(r)}${volCell(r)}${posCell(r)}${warnThr(r)}<td class="l"><div class="txt">${esc(r.txt||'')}</div></td><td><span class="tag2 ${r.rep?'rep':'first'}">${r.rep?'累犯':'初犯'}</span></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
     }else if(kind==='f3'){
       h+=`<tr data-c="${r.c}">${f1Stock(r)}${pxCell(r)}${thrCell(r)}${needCell(r)}${volNeedCell(r)}${cond3Cell(r)}${consCell(r)}${posCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
+    }else if(kind==='f6'){
+      h+=`<tr data-c="${r.c}">${f1Stock(r)}${pxCell(r)}${thrCell(r)}${needCell(r)}${volNeedCell(r)}${cond6Cell(r)}${consCell(r)}${posCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
     }else if(kind==='f1'){
       h+=`<tr data-c="${r.c}">${f1Stock(r)}${pxCell(r)}${thrCell(r)}${needCell(r)}${condCell(r)}${consCell(r)}${posCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
     }else{
@@ -339,12 +352,15 @@ const NOTES={
   <br><b>累幅</b>：處置起日前一個交易日收盤到今天收盤的漲跌 %。<b>剩天</b>：今天之後還要關幾個交易日；格子是處置天數，亮的那格是今天。<b>主5／主10</b>：主力 5／10 日買賣超 ÷ 同期成交量 × 100。
   <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開籌碼K。`,
   out:`<b>處置期間%</b>：處置前收盤到處置最後一天收盤。<b>出關後</b>：處置最後一天收盤到最新收盤；出關日還沒收盤前寫「出關後尚未交易」。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
-  warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>必關股</b>＝明天就算收跌停（或漲停）也一定會再被列，所以一定會處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br><b>第一款門檻</b>：明天收盤漲／跌到這個價，依條文會被列第一款注意（算法見「第一款門檻」分頁）。`,
+  warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>必關股</b>＝明天就算收跌停（或漲停）也一定會再被列，所以一定會處置。<b>量到必關</b>＝明天收跌停也過第六款的價門檻（本益比、淨值比），只差成交量到門檻就會被列、就會處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br><b>第一款門檻</b>：明天收盤漲／跌到這個價，依條文會被列第一款注意（算法見「第一款門檻」分頁）。`,
   f1:`<b>明天門檻</b>：照證交所、櫃買第一款條文反推，明天收盤 ≥（漲方向）或 ≤（跌方向）這個價就會被列注意；<b>平盤就列</b>＝不用漲跌也會被列（假設其他股票明天不動）。
   <br>條文：最近六個營業日累積漲跌 上市超過 32%（上櫃 30%），或超過 25%（上櫃 23%）且六日起迄收盤價差達 50 元（上櫃 40 元）；而且和全體、同類股的同期累積漲跌都要差 20 個百分點以上。
   <br>累積漲跌＝六天每日漲跌幅相加（官方公告的百分比就是這樣算）。<b>前五日</b>：明天那段六天裡已知的五天。<b>列了會</b>：紅色＝依處置條件（連 3 次第一款、連 5 次、10 日 6 次、30 日 12 次，從上次處置公告後重新算）明天被列就會處置。
   <br>回測 2025/11 起的官方公告：這樣算出的第一款名單 96% 真的被公告，官方名單 93% 有算到；處置條件抓到 974 次處置中的 972 次。除權息、減資那幾天參考價會調整，這種股票先略過。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價（明天那段六天的第一天收盤）。
   <br><b>2日／3日／4日</b>：第 2～4 個交易日收盤到這個價會被列（中間幾天不管怎麼走，只看那天收盤比今天收盤；其他股票假設不動）。<b>處</b>：如果從明天起每天都被列第一款，最早這天會處置。— ＝ 4 天內漲跌停也到不了。`,
+  f6:`<b>第六款</b>＝本益比、淨值比、週轉率一起看（證交所、櫃買每天公布的本益比／淨值比${D.f6date&&D.f6date!==D.date?`；本益比資料是 ${md(D.f6date)} 的，按收盤換算到今天`:''}）。上市：本益比 ≥ 60 或虧損、淨值比 ≥ 6，兩個都要超過全體上市股的 2 倍；週轉率 ≥ 5% 且量 ≥ 3,000 張；再加上淨值比 ≥ 同產業的 4 倍，或單一券商、單一投資人買賣 ≥ 10% 且 ≥ 1 億。上櫃：本益比 ≥ 65 或虧損、淨值比 ≥ 4（2 倍規則一樣）、週轉率 ≥ 5% 且量 ≥ 2,000 張、淨值比 ≥ 同產業 2 倍（或大戶集中）。
+  <br><b>明天門檻</b>：本益比、淨值比跟著股價走，所以反推成股價：明天收盤 ≥ 這個價，<b>而且</b>量 ≥ 量門檻（週轉率 5% 換成張數，至少 3,000／2,000 張）就會被列。大盤和同業的倍數用發行張數加權平均，含自己。<b>跌停也過價</b>＝價一定到，只看量。
+  <br>藍色小字「要單一券商或大戶」：同業倍數那條到不了，只能靠買賣集中，我們看不到大戶明細，這種僅供參考。回測 12/10～12/17 官方第六款公告：同業倍數這條全部抓到。<b>列了會</b>：紅色＝明天被列任何一款就會處置。`,
   f3:`<b>第三款</b>＝價和量一起看：最近六個營業日累積漲跌 上市超過 25%（上櫃 27%），而且當天成交量 ≥ 最近 60 個營業日（含當天）平均量的 5 倍，還要和全市場同期累積漲跌差 20 個百分點以上。上市當天量未滿 500 張、上櫃未滿 200 張不列。
   <br><b>明天門檻</b>：明天收盤 ≥ / ≤ 這個價，<b>而且</b>明天成交量 ≥ 量門檻，兩個都到才會被列。量門檻＝前 59 天總量 ÷ 11（把明天自己的量也算進 60 日均量）。<b>2日／3日／4日</b>：第 2～4 個交易日的價門檻，量門檻放在滑鼠停留的提示裡（假設中間幾天沒成交量）；<b>處</b>＝每天都被列的話最早這天會處置。<b>要 N 倍</b>：明天的量要是今天的幾倍，金色＝今天的量就已經夠。
   <br>回測 2025/11 起 1,382 筆官方第三款公告：官方名單 99% 有算到，算出來的 87% 真的被列第三款（其餘多半同一天被列了別款）。上櫃的均量和官方偶有小差距，門檻附近的請多留意。<b>列了會</b>：紅色＝明天被列任何一款就會處置。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價。`,
@@ -352,14 +368,14 @@ const NOTES={
 
 function render(){
   tiles();
-  const T=TABS[TAB],rows=T.rows().filter(r=>!window.Cls||Cls.match(r.c)),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='f3'?'f3':TAB==='jail'?'jail':'out';
+  const T=TABS[TAB],rows=T.rows().filter(r=>!window.Cls||Cls.match(r.c)),kind=TAB==='warn'?'warn':TAB==='f1'?'f1':TAB==='f3'?'f3':TAB==='f6'?'f6':TAB==='jail'?'jail':'out';
   const s=sessions();
   $('list').style.setProperty('--c',T.c);
   $('ttl').textContent=TAB==='today'?(s.isToday?'今天出關':'出關')+` ${md(s.today)}`:TAB==='tomorrow'?(s.isToday?'明天出關':'再下一個交易日出關')+(s.tomorrow?` ${md(s.tomorrow)}`:''):T.t;
   $('cnt').innerHTML=`${rows.length} 檔 · ${md(D.date)} 收盤資料`+(TAB==='f1'||TAB==='f3'?`<span class="seg">${[['all','全部'],['up','漲'],['dn','跌']].map(([k,t])=>`<button data-d="${k}" class="${DIR===k?'on':''}">${t}</button>`).join('')}</span>`:'');
   $('cnt').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{DIR=b.dataset.d;render();});
   $('note').innerHTML=NOTES[kind];
-  if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':TAB==='f1'?'明天沒有股票到得了第一款門檻':TAB==='f3'?'明天沒有股票到得了第三款門檻':'這一天沒有出關的股票'}</div>`;return;}
+  if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':TAB==='f1'?'明天沒有股票到得了第一款門檻':TAB==='f3'?'明天沒有股票到得了第三款門檻':TAB==='f6'?'明天沒有股票到得了第六款門檻':'這一天沒有出關的股票'}</div>`;return;}
   let h='';
   if(TAB==='jail'&&D.soon.length){
     h+=`<div class="grp" style="--c:var(--gold)"><b>已公告、下個交易日開始處置</b><span>${D.soon.map(r=>`${esc(r.n)} ${md(r.s)}~${md(r.e)}`).join('　')}</span></div>`;

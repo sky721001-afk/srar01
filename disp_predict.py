@@ -257,3 +257,75 @@ def disposal_ahead(dates, D, notes, hist, codes, kmax=4):
                     break
         out[c] = res
     return out
+
+
+# ── 第六款：本益比、股價淨值比異常且週轉率過高 ─────────────────────────────
+# 證交所（115.08.03 版作業要點第 7 條）：本益比為負或 ≥60 且 > 全體加權平均 2 倍；淨值比 ≥6 且 > 全體 2 倍；
+#   週轉率 ≥5% 且量 ≥3000 張；另外（同產業加權平均淨值比 4 倍以上）或（單一券商 / 單一投資人買賣 ≥10% 且 ≥1 億）。
+# 櫃買：本益比為負或 ≥65；淨值比 ≥4；同產業 2 倍；量 ≥2000 張；其餘同上。
+# 平均 = 依發行股數加權的「本益比 / 淨值比」平均（和櫃買公告的「為產業類別淨值比之 N 倍」逐日對上），平均裡含它自己。
+# 櫃買公告的週轉率、成交量比我們用的價量檔多約 1～3%（含盤後），量門檻照公告回推：2000 張 → 我們的 1940 張、5% → 4.955%。
+T6 = {"上市": dict(pe=60, pb=6, ind=4, vmin=3000, to=0.05), "上櫃": dict(pe=65, pb=4, ind=2, vmin=1940, to=0.05 / 1.009)}
+
+
+def _need_ratio(K, S, W, own, w):
+    """要 r ≥ K × 加權平均（平均含自己）：r ≥ K·S_其他 /(W − K·w)。分母 ≤0 代表怎樣都到不了。"""
+    So, Wo = S - own * w, W
+    den = Wo - K * w
+    return K * So / den if den > 0 else float("inf")
+
+
+def sixth_clause(px, pe, iss, sector, D, k=1):
+    """pe：本益比檔（日期, 代號, 市場, 本益比, 淨值比）；iss：{代號: 發行張數}；sector：{代號: 產業別}。
+    本益比、淨值比和股價等比例（EPS、每股淨值不變），所以第 k 天到的價格門檻和明天一樣，只看 k 天內漲不漲得到。
+    回傳可能被列第六款的股票：price（走同產業 4 倍／2 倍這條）、price_c（不看同產業、要靠單一券商或大戶集中的價）、vneed（要的量）。"""
+    p = pe[(pe["日期"] == D) & pe["代號"].str.fullmatch(r"\d{4}", na=False)].copy()
+    if p.empty:
+        return []
+    cl = px[px["日期"] == D].drop_duplicates("代號", keep="last").set_index("代號")
+    p = p[p["代號"].isin(cl.index)]
+    p["c0"] = p["代號"].map(cl["收"]).astype(float)
+    p["v"] = p["代號"].map(cl["成交股數"]).astype(float) / 1000
+    p["w"] = p["代號"].map(iss).astype(float)
+    p["ind"] = p["代號"].map(sector)
+    p = p[p["w"] > 0]
+    out = []
+    for m, g in p.groupby("市場"):
+        t = T6.get(m)
+        if not t:
+            continue
+        gb = g[g["淨值比"] > 0]
+        Sb, Wb = float((gb["淨值比"] * gb["w"]).sum()), float(gb["w"].sum())
+        ge = g[g["本益比"] > 0]
+        Se, We = float((ge["本益比"] * ge["w"]).sum()), float(ge["w"].sum())
+        ind = {i: (float((x["淨值比"] * x["w"]).sum()), float(x["w"].sum())) for i, x in gb.groupby("ind")}
+        for r in gb.itertuples():
+            c0, pb0, w = r.c0, r.淨值比, r.w
+            if not (c0 > 0):
+                continue
+            # 淨值比要到的倍數（各條件取大）
+            rb = max(t["pb"], _need_ratio(2, Sb, Wb, pb0, w))
+            Si, Wi = ind.get(r.ind, (pb0 * w, w))
+            ri = _need_ratio(t["ind"], Si, Wi, pb0, w) if Wi > w else float("inf")
+            # 本益比：虧損（空白）就算過；有的話要 ≥ 門檻且 > 全體 2 倍
+            pe0 = r.本益比 if r.本益比 == r.本益比 else None
+            if pe0 is not None and pe0 > 0:
+                re_ = max(t["pe"], _need_ratio(2, Se, We, pe0, w))
+                p_pe = c0 * re_ / pe0
+            else:
+                p_pe = 0.0
+            p_c = max(c0 * rb / pb0, p_pe)                # 不看同產業（要靠券商／大戶集中）
+            p_i = max(p_c, c0 * ri / pb0)                 # 走同產業這條
+            lim_up, lim_dn = lim_k(c0, k)
+            pr_c = max(up_tick(p_c), lim_dn) if p_c < float("inf") else None
+            pr_i = max(up_tick(p_i), lim_dn) if p_i < float("inf") else None
+            if (pr_c is None or pr_c > lim_up) and (pr_i is None or pr_i > lim_up):
+                continue
+            vneed = int(max(t["vmin"], math.ceil(t["to"] * w)))
+            out.append(dict(c=r.代號, m=m, dir="up", pe=pe0, pb=float(pb0), ind=r.ind,
+                            price=float(pr_i) if pr_i is not None and pr_i <= lim_up else None,
+                            price_c=float(pr_c) if pr_c is not None and pr_c <= lim_up else None,
+                            lim=float(lim_up), vneed=vneed, v=int(round(r.v)) if r.v == r.v else 0,
+                            need=round((float(pr_i if pr_i is not None and pr_i <= lim_up else pr_c) / c0 - 1) * 100, 2)))
+    out.sort(key=lambda r: (r["vneed"] / max(r["v"], 1) > 3, abs(r["need"])))
+    return out
