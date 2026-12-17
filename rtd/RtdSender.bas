@@ -30,7 +30,7 @@ Public Sub SetupSheet()
         ws.Name = "設定"
     End If
     ws.Range("A1:A10").Value = Application.Transpose(Array("資料庫網址", "資料庫密鑰（自己貼，不要給別人）", _
-        "普通股活頁簿檔名（含副檔名）", "每幾秒送一次", "開始時間", "結束時間", "", "狀態", "已送出次數", "錯誤次數"))
+        "普通股活頁簿檔名（含副檔名，留空自動找）", "每幾秒送一次", "開始時間", "結束時間", "", "狀態", "已送出次數", "錯誤次數"))
     ws.Range("B1:B3,B5:B6").NumberFormat = "@"
     If ws.Range("B1").Value = "" Then ws.Range("B1").Value = "https://srar01-live-default-rtdb.asia-southeast1.firebasedatabase.app"
     If ws.Range("B4").Value = "" Then ws.Range("B4").Value = 3
@@ -41,26 +41,41 @@ Public Sub SetupSheet()
     MsgBox "設定頁建好了。請在 B2 貼上資料庫密鑰，B3 填普通股活頁簿的檔名（例如 普通股.xlsx），再執行 StartSend。"
 End Sub
 
-' 找出普通股表：哪一頁前 5 列同時有「代碼」和「成交價」
+' 找出普通股表：B3 指定的活頁簿（空白就找所有開著的活頁簿），哪一頁前 5 列同時有「代碼/代號」和「成交價/Price」
 Private Function FindSheet(ByRef hdrRow As Long, ByRef cCode As Long, ByRef cP As Long, _
-        ByRef cC As Long, ByRef cV As Long, ByRef cTV As Long) As Worksheet
-    Dim ws As Worksheet, r As Long, c As Long, t As String
-    For Each ws In Workbooks(Cfg(3)).Worksheets
-        For r = 1 To 5
-            cCode = 0: cP = 0: cC = 0: cV = 0: cTV = 0
-            For c = 1 To 30
-                t = Replace(Replace(Replace(CStr(ws.Cells(r, c).Value), " ", ""), vbLf, ""), vbCr, "")
-                Select Case t
-                    Case "代碼", "代號": cCode = c
-                    Case "成交價": cP = c
-                    Case "漲幅": cC = c
-                    Case "單量": cV = c
-                    Case "總量": cTV = c
-                End Select
-            Next c
-            If cCode > 0 And cP > 0 Then hdrRow = r: Set FindSheet = ws: Exit Function
-        Next r
-    Next ws
+        ByRef cC As Long, ByRef cV As Long, ByRef cTV As Long, ByRef cType As Long) As Worksheet
+    Dim wb As Workbook, ws As Worksheet, r As Long, c As Long, t As String, want As String
+    want = LCase$(Cfg(3))
+    For Each wb In Application.Workbooks
+        If want = "" Or LCase$(wb.Name) = want Then
+            For Each ws In wb.Worksheets
+                If ws.Name <> "設定" Then
+                    For r = 1 To 5
+                        cCode = 0: cP = 0: cC = 0: cV = 0: cTV = 0: cType = 0
+                        For c = 1 To 30
+                            t = LCase$(Replace(Replace(Replace(CStr(ws.Cells(r, c).Value), " ", ""), vbLf, ""), vbCr, ""))
+                            Select Case t
+                                Case "代碼", "代號": cCode = c
+                                Case "成交價", "price": cP = c
+                                Case "漲幅", "changepercent": cC = c
+                                Case "單量", "volume": cV = c
+                                Case "總量", "cumulativevolume": cTV = c
+                                Case "類型": cType = c
+                            End Select
+                        Next c
+                        If cCode > 0 And cP > 0 Then hdrRow = r: Set FindSheet = ws: Exit Function
+                    Next r
+                End If
+            Next ws
+        End If
+    Next wb
+End Function
+
+Private Function OpenBooks() As String
+    Dim wb As Workbook
+    For Each wb In Application.Workbooks
+        OpenBooks = OpenBooks & IIf(OpenBooks = "", "", "、") & wb.Name
+    Next wb
 End Function
 
 Private Function Num(ByVal v As Variant) As String
@@ -84,20 +99,23 @@ End Function
 
 ' 送一次：第一次送全部，之後只送有變動的股票，外加心跳時間
 Public Sub SendOnce()
-    Dim ws As Worksheet, hdr As Long, cCode As Long, cP As Long, cC As Long, cV As Long, cTV As Long
+    Dim ws As Worksheet, hdr As Long, cCode As Long, cP As Long, cC As Long, cV As Long, cTV As Long, cType As Long
     Dim r As Long, lastRow As Long, code As String, item As String, parts As String, n As Long, rows As Long
     If lastSent Is Nothing Then Set lastSent = CreateObject("Scripting.Dictionary")
     On Error GoTo fail
-    Set ws = FindSheet(hdr, cCode, cP, cC, cV, cTV)
+    Set ws = FindSheet(hdr, cCode, cP, cC, cV, cTV, cType)
     If ws Is Nothing Then
         errCount = errCount + 1
-        SetStatus "找不到普通股表：檢查 B3 檔名，表頭要有 代碼 和 成交價，而且要在同一個 Excel 裡開著"
+        SetStatus "找不到普通股表。B3 要是普通股檔的檔名（或留空自動找），表頭要有 代碼 和 成交價。這個 Excel 裡開著的檔：" & OpenBooks()
         Exit Sub
     End If
     lastRow = ws.Cells(ws.Rows.Count, cCode).End(xlUp).Row
     Dim data As Variant: data = ws.Range(ws.Cells(1, 1), ws.Cells(lastRow, 30)).Value2
     For r = hdr + 1 To lastRow
         code = Trim$(CStr(data(r, cCode)))
+        If cType > 0 Then
+            If Trim$(CStr(data(r, cType))) = "CB" Then GoTo nextRow     ' CB 不走 RTD
+        End If
         If Len(code) >= 4 And Len(code) <= 6 Then
             rows = rows + 1
             item = "{""p"":" & Num(data(r, cP))
