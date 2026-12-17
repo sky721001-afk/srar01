@@ -140,7 +140,7 @@ body.wide main,body.wide .wrap{max-width:none}
   </div>
 </main>
 <script src="marks.js"></script>
-<script src="cbtag.js"></script>
+<script src="cbtag.js?v=2"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -155,7 +155,7 @@ const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=Di
   return h+(cb&&cb.kind==='disp'?`<span class="mkw"><span class="mk dp" title="這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）"><b>CB本身處置</b><em>· ${cb.out.slice(5)}出關</em></span></span>`:'');};
 // CB 階段標籤（共用 cbtag.js，和主力排行、創新高同一套）：用這一列 CB 自己的發行日、到期日、價內外；想回舊樣子把 CB_TAG 改成 false
 const CB_TAG=true;
-const cbt=r=>CB_TAG&&window.CBTag&&D?CBTag.one(r,D.date):'';
+const cbt=r=>CB_TAG&&window.CBTag&&CBTag.one&&D?CBTag.one(r,D.date):'';
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
  new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
