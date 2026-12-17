@@ -55,6 +55,9 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .tg{white-space:nowrap}.tg i{font-style:normal;color:#ffd23f;font-weight:700;margin-left:2px}
 .fs{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#e8792b;color:#111;font-size:10px;line-height:14px;font-weight:700;vertical-align:1px}
 #t-all td small.cbs .cbt{margin-left:0}
+/* 策略清單本來就只列價內外 −20～+15 的 CB，每列都近轉換，紅色那段省掉，欄位不會變寬 */
+#t-new20 .cbt,#t-volup .cbt{margin-left:0}
+#t-new20 .cbt>i.n,#t-volup .cbt>i.n{display:none}
 #t-all td small.sub{display:block;font-size:10.5px;line-height:1.25;color:var(--mute);font-weight:400}
 .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.hl{color:var(--gold)}
 .empty{padding:36px 10px;text-align:center;color:var(--mute)}
