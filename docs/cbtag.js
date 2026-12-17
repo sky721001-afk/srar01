@@ -6,7 +6,7 @@
      新 N月   發行未滿一年（N = 已發行幾個月）            外框青色，淡
      滿1年    發行滿一年、離到期還超過一年（第一個窗口）   實心青色
      剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色
-     近轉換   股價離轉換價不遠：價內外 −20%～+15%（和 CB專區策略清單同一個範圍）  右邊加一段紅色並發光
+     近轉換   股價離轉換價不遠：價內外 −20%～+15%（12/17 起標籤上不顯示，只在滑鼠提示裡）
      價內/價外 最後一段：股價比轉換價高 = 價內 x%（紅字），低 = 價外 x%（綠字）；用標籤描述的那一檔 CB
    一檔股票有好幾檔 CB 時，取階段最「熟」的那檔（剩1年 > 滿1年 > 新）；近轉換看任何一檔。
    用法：
@@ -107,7 +107,8 @@
   function render(g){
     if(!g)return '';
     const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
-    return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}${money(g.pin)}</span>`;
+    // 12/17 使用者：「近轉換」那段太長拿掉（價內外 % 已經看得出離轉換價多近）；舊版 cbtag_near.js
+    return `<span class="cbt ${g.stage}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${money(g.pin)}</span>`;
   }
   // 盤中：用即時股價重算價內外和近轉換（px = null 還原成收盤時的值）
   function price(c,px){
