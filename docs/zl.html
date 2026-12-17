@@ -77,6 +77,17 @@ td.tg{text-align:left;font-size:13px;color:#c5ccd6}
 td.tg i{font-style:normal;color:#ffd23f;font-weight:700;margin-left:3px}
 td.tg small{display:block;font-size:11px;color:var(--mute);line-height:1.2}
 td.blank{color:#3a424d;text-align:center}
+td.tg.fb{color:#7d8794}
+td.tt{text-align:left;font-size:12.5px;color:#9fd8e6;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+td.tt s{text-decoration:none;color:#5f6b78}
+#mixtip{position:fixed;z-index:50;pointer-events:none;background:#161b22f2;border:1px solid #2f3742;border-radius:10px;padding:9px 12px 8px;min-width:200px;max-width:340px;box-shadow:0 8px 24px #000a;font-size:12.5px;color:var(--ink);display:none}
+#mixtip .h{color:var(--gold);font-weight:700;margin-bottom:4px}
+#mixtip .h small{color:var(--mute);font-weight:400;margin-left:6px}
+#mixtip .r{display:flex;justify-content:space-between;gap:14px;line-height:1.55}
+#mixtip .r b{font-weight:400;color:#c5ccd6}
+#mixtip .r i{font-style:normal;color:var(--cyan);font-variant-numeric:tabular-nums}
+#mixtip .bar{height:3px;border-radius:2px;background:#4fc3d955;margin:-1px 0 2px}
+#mixtip .f{color:var(--mute);font-size:11px;margin-top:4px}
 td.sp{padding:3px 6px;width:112px}
 td.sp svg{display:block;width:108px;height:28px}
 td.zl{position:relative;font-weight:600;line-height:1.2}
@@ -152,6 +163,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const VER='12/17-9';
+const THEME=/[?&]theme=1/.test(location.search);   // 預覽你的產業／核心分類，確認後改成預設
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -245,7 +257,7 @@ function cbLine(c){const h=window.CBTag?CBTag.html(c):'';return h?`<div class="c
 function rows(){
   let R=base();const i=ST.p;
   if(ST.duo)R=R.filter(r=>r.top[RSP[i]]&&r[ST.k][i]>0);
-  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')).toLowerCase().includes(q));}
+  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')+(r.core||'')).toLowerCase().includes(q));}
   const k=ST.sk||'z'+ST.p,asc=ST.asc;
   return R.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(asc?1:-1);});
@@ -262,8 +274,8 @@ function table(){
     return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
     `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
-    `<td class="tg">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}${r.tag&&r.ind&&r.tag!==r.ind?`<small>${r.ind}</small>`:''}</td>`+
-    `<td class="blank">·</td>`+
+    `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}${r.tag&&r.ind&&r.tag!==r.ind?`<small>${r.ind}</small>`:''}</td>`+
+    (THEME?`<td class="tt" data-m="${r.c}">${coreCell(r.core)}</td>`:`<td class="blank">·</td>`)+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
     `<td class="hi">${hiCell(r)}</td>`+
     `<td class="bi">${r.b==null?'':`<span class="${r.b>=10?'hot':(r.b>0?'up':r.b<0?'dn':'dim')+' ok'}" title="離 20MA ${fmt(r.b,1)}">${fmt(r.b,1)}</span>`}</td>`+
@@ -312,10 +324,30 @@ function head(){
   $('upd').innerHTML=`主力資料 ${D.date}　${ix}　<span style="opacity:.6">頁面版本 ${VER}</span>`;
 }
 function render(){head();segs();pers();table();}
+// ---------- 你的產業 / 核心分類（預覽：網址加 ?theme=1）----------
+// theme_web.json：s[代號] = [產業, 核心分類, 來源 u 你的 / f 富邦補, 產業熱度排名]；熱度用你的產業算，前 10 名標黃字
+function applyTheme(T){D.rows.forEach(r=>{const x=T.s[r.c];if(!x)return;r.ind=x[0]||r.ind;r.tag=null;r.core=x[1];r.src=x[2];r.heat=x[3]&&x[3]<=10?x[3]:null;});}
+function coreCell(t){if(!t)return '';const i=t.indexOf('-');return i>0?`<s>${t.slice(0,i+1)}</s>${t.slice(i+1)}`:t;}
+let MIX=null,mixP=null;
+function loadMix(){return mixP||(mixP=get('revenue_mix.json').then(m=>MIX=m).catch(()=>MIX={}));}
+function mixTip(c){const r=D.rows.find(x=>x.c===c);if(!r)return '';
+  const raw=MIX&&MIX[c],yr=raw&&(raw.match(/\((\d{4})年\)\s*$/)||[])[1];
+  const items=raw?raw.replace(/\(\d{4}年\)\s*$/,'').split('、').map(z=>{const m=z.match(/^(.*?)([\d.]+)%\s*$/);return m?[m[1],+m[2]]:[z,null];}):[];
+  return `<div class="h">${r.n}<small>${r.ind||''}${r.core?' · '+r.core:''}</small></div>`+
+    (items.length?items.map(([n,v])=>`<div class="r"><b>${n}</b><i>${v==null?'':v.toFixed(1)}</i></div>${v==null?'':`<div class="bar" style="width:${Math.min(100,v)}%"></div>`}`).join('')+`<div class="f">營收比重 %${yr?'（'+yr+' 年）':''}・富邦基本資料</div>`
+      :`<div class="f">${MIX?'這檔沒有營收比重資料':'營收比重讀取中…'}</div>`)+
+    (r.src==='f'?`<div class="f">產業是富邦的（你還沒分類這檔）</div>`:'');
+}
+if(THEME){const tip=document.createElement('div');tip.id='mixtip';document.body.appendChild(tip);
+  document.addEventListener('mouseover',e=>{const td=e.target.closest&&e.target.closest('td[data-m]');if(!td){tip.style.display='none';return;}
+    const show=()=>{tip.innerHTML=mixTip(td.dataset.m);tip.style.display='block';const b=td.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+      tip.style.left=Math.min(innerWidth-w-8,Math.max(8,b.left))+'px';tip.style.top=(b.bottom+h+8>innerHeight?b.top-h-6:b.bottom+6)+'px';};
+    show();if(!MIX)loadMix().then(()=>{if(tip.style.display==='block')show();});});
+  addEventListener('scroll',()=>tip.style.display='none',{passive:true});}
 if(window.DispMarks)DispMarks.load().then(()=>{if(D)table();});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>{if(!r.ok)throw f+' '+r.status;return r.json()});
-Promise.all([get('zl_web.json'),get('rs_web.json')]).then(([Z,R])=>{D=merge(Z,R);render();})
+Promise.all([get('zl_web.json'),get('rs_web.json'),THEME?get('theme_web.json').catch(()=>null):null]).then(([Z,R,T])=>{D=merge(Z,R);if(T)applyTheme(T);render();})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
