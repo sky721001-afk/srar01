@@ -3,13 +3,14 @@ Attribute VB_Name = "RtdSender"
 ' 第一次：執行 SetupSheet，在「設定」頁 B2 貼上資料庫密鑰、B3 填普通股檔名，再執行 StartSend。
 Option Explicit
 
-Private Const VER As String = "v4"
+Private Const VER As String = "v5"
 Private stepName As String
 
 Private nextRun As Date
 Private running As Boolean
 Private lastSent As Object        ' 代碼 -> 上次送出的內容
 Private sentCount As Long, errCount As Long
+Private cName As Long, cO As Long, cH As Long, cL As Long   ' 名稱、開盤、最高、最低（沒有也可以）
 
 Private Function Cfg(ByVal r As Long) As String
     Cfg = Trim$(CStr(ThisWorkbook.Worksheets("設定").Cells(r, 2).Value))
@@ -45,8 +46,6 @@ Public Sub SetupSheet()
 End Sub
 
 ' 找出普通股表：B3 指定的活頁簿（空白就找所有開著的活頁簿），哪一頁前 5 列同時有「代碼/代號」和「成交價/Price」
-Private cName As Long, cO As Long, cH As Long, cL As Long   ' 名稱、開盤、最高、最低（沒有也可以）
-
 Private Function FindSheet(ByRef hdrRow As Long, ByRef cCode As Long, ByRef cP As Long, _
         ByRef cC As Long, ByRef cV As Long, ByRef cTV As Long, ByRef cType As Long) As Worksheet
     Dim wb As Workbook, ws As Worksheet, r As Long, c As Long, t As String, want As String
