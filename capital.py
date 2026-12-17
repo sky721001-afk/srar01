@@ -43,10 +43,12 @@ def fetch(urls):
 
 def main():
     rows = []
+    failed = []
     for label, urls in SOURCES.items():
         u, data = fetch(urls)
         if not data:
             print(f"{label}：取不到資料", flush=True)
+            failed.append(label)
             continue
         code_key = next((k for k in CODE_KEYS if k in data[0]), None)
         cap_key = next((k for k in CAP_KEYS if k in data[0]), None)
@@ -72,6 +74,13 @@ def main():
         print("沒有取得任何股本資料，保留舊檔（如果有的話）", flush=True)
         return
     df = pd.DataFrame(rows, columns=["代號", "股本億", "發行張數"]).drop_duplicates("代號")
+    # 某個市場這次抓不到：舊檔裡那些股票照舊保留，不要整批消失（2026/12/17 櫃買抓失敗，上櫃 900 檔股本比變空白）
+    if failed and os.path.exists(OUT):
+        old = pd.read_csv(OUT, dtype={"代號": str}, encoding="utf-8-sig")
+        keep = old[~old["代號"].isin(df["代號"])]
+        if len(keep):
+            df = pd.concat([df, keep[["代號", "股本億", "發行張數"]]], ignore_index=True)
+            print(f"{'、'.join(failed)}這次抓不到，沿用舊檔的 {len(keep)} 檔", flush=True)
     have = df["發行張數"].notna()
     print(f"有發行張數的股票：{int(have.sum())} 檔", flush=True)
     if have.any():
