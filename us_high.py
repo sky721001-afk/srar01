@@ -259,6 +259,8 @@ def prices(syms):
             print("補抓失敗", e, flush=True)
     C.index = pd.to_datetime(C.index).tz_localize(None).normalize()
     V.index = C.index
+    # 同一天可能有兩列（最後一天的時間戳記不是開盤時間），合成一列
+    C = C.groupby(level=0).last(); V = V.groupby(level=0).last()
     print("近 4 天每天有收盤的檔數（2年資料）：", C.notna().sum(axis=1).tail(4).to_dict(), flush=True)
     # 最新幾天再用短期間抓一次補上（Yahoo 的 2 年資料有時最後一天還沒進來）
     rc, rv = [], []
@@ -273,6 +275,7 @@ def prices(syms):
         c5 = pd.concat(rc, axis=1); v5 = pd.concat(rv, axis=1)
         c5 = c5.loc[:, ~c5.columns.duplicated()]; v5 = v5.loc[:, ~v5.columns.duplicated()]
         c5.index = pd.to_datetime(c5.index).tz_localize(None).normalize(); v5.index = c5.index
+        c5 = c5.groupby(level=0).last(); v5 = v5.groupby(level=0).last()
         print("近5日資料每天有收盤的檔數：", c5.notna().sum(axis=1).to_dict(), flush=True)
         # 用近5日的值為準（含今天），舊的日期不動
         C = C.combine_first(c5)
@@ -388,6 +391,8 @@ def main():
     prev60_52 = fl["hi52"].iloc[-61:-1].sum()
     prev60_100 = fl["hi100"].iloc[-61:-1].sum()
     max52 = F.shift(1).rolling(252, min_periods=252).max().loc[last]
+    max100 = F.shift(1).rolling(100, min_periods=100).max().loc[last]
+    min52 = F.shift(1).rolling(252, min_periods=252).min().loc[last]
     pc = F.iloc[-2]
     rows = []
     for s in pick[pick].index:
@@ -410,7 +415,10 @@ def main():
             "h20": int(win20["hi100"][s]), "y20": int(win20["hi52"][s]), "l20": int(win20["lo100"][s]), "w20": int(win20["lo52"][s]),
             "s100": streak(fl["hi100"][s].iloc[-30:]), "s52": streak(fl["hi52"][s].iloc[-30:]),
             "new52": bool(t["hi52"][s]) and int(prev60_52[s]) == 0, "new100": bool(t["hi100"][s]) and int(prev60_100[s]) == 0,
-            "off52": clean((c / max52[s] - 1) * 100, 1) if pd.notna(max52[s]) and max52[s] else None,
+            "off52": clean((c / max(max52[s], c) - 1) * 100, 1) if pd.notna(max52[s]) and max52[s] else None,
+            "brk52": clean((c / max52[s] - 1) * 100, 1) if pd.notna(max52[s]) and max52[s] else None,
+            "brk100": clean((c / max100[s] - 1) * 100, 1) if pd.notna(max100[s]) and max100[s] else None,
+            "up52": clean((c / min52[s] - 1) * 100, 1) if pd.notna(min52[s]) and min52[s] else None,
             "r20": clean(ret(20), 1), "r60": clean(ret(60), 1),
             "tw": tw.get(s, ""),
         })
