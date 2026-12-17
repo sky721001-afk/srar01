@@ -65,6 +65,9 @@ jobs:
       - name: 盤後創新高清單網頁資料
         run: python -u high_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: 相對強勢網頁資料
+        run: python -u rs_web.py
+        continue-on-error: true   # 網頁資料出錯也不要影響存檔
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
