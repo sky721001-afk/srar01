@@ -97,7 +97,9 @@ td.hi .nh{display:inline-block;font-size:11px;font-weight:700;color:#fff;backgro
 td.hi .nr{color:var(--up);font-weight:600}
 td.hi .far{color:#5d6672}
 td.bi{font-size:13.5px}
-td.bi .hot{font-weight:700}
+td.bi .ok{font-weight:600}
+td.bi .ok.up{color:#ff5d52}td.bi .ok.dn{color:#2bd47c}
+td.bi .hot{color:#4a525c}
 .cold{display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}
 .cold.on{display:inline-flex}
 .cold .num-in{width:3.2em;padding:2px 6px;font-size:12.5px;-moz-appearance:textfield;appearance:textfield}
@@ -140,13 +142,13 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   <p class="note">主力 = 富邦主力進出「買超前 15 分點 − 賣超前 15 分點」的張數，N 日是最近 N 個交易日加總；股本比 = N 日主力 ÷ 發行張數，一般數字 1.2 就是 1.2%（和創新高清單、CB專區的主5、主10 同一套）。每格大字是排序用的那個（股本比或張數），小字是另一個。<br>
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
-  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套），10 以上加粗。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。產業後面的黃色數字 = 今天的熱度排名。題材欄等題材分類資料做好再補上。點一列打開那檔股票的籌碼K。</p>
+  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。產業後面的黃色數字 = 今天的熱度排名。題材欄等題材分類資料做好再補上。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-5';
+const VER='12/17-6';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -260,7 +262,7 @@ function table(){
     `<td class="blank">·</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
     `<td class="hi">${hiCell(r)}</td>`+
-    `<td class="bi">${r.b==null?'':`<span class="${r.b>0?'up':r.b<0?'dn':'dim'}${r.b>=10?' hot':''}" title="離 20MA ${fmt(r.b,1)}">${fmt(r.b,1)}</span>`}</td>`+
+    `<td class="bi">${r.b==null?'':`<span class="${r.b>=10?'hot':(r.b>0?'up':r.b<0?'dn':'dim')+' ok'}" title="離 20MA ${fmt(r.b,1)}">${fmt(r.b,1)}</span>`}</td>`+
     `<td class="sp" title="近 ${D.days.length} 個交易日主力累積">${spark(r.cum,w0)}</td>`+
     `<td class="run">${r.run?`<span class="${r.run>0?'up':'dn'}">${r.run}</span>`:''}</td>`+
     D.win.map((w,i)=>{const p=ST.sk==null&&P===i,v=r[ST.k][i],o=ST.k==='r'?r.s[i]:r.r[i];if(v==null)return `<td class="zl${p?' p':''}"></td>`;
