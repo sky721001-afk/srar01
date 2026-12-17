@@ -14,6 +14,7 @@ insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、indus
             （最近 KEEP_DAYS 天，算得出來的才放；成交金額來自 market_vol.csv，沒有就是 null）
   index     加權、櫃買、台幣（美元兌新台幣，fx_usdtwd.csv）最近 INDEX_DAYS 天 [日期, 開, 高, 低, 收]
   heat      產業熱度（industry_heat.csv 前 15 名）
+  lim       今日漲停股 {date, s:[[代號, 名稱, 漲幅, 收盤, 市場, [所屬細產業…]]]}
   rows      今天出現在任一清單的股票，一檔一列；f = 旗標字串（H=100日新高 L=100日新低 Y=1年新高 W=1年新低）
 數字全是一般數字（6.1 代表 6.1%）。
 """
@@ -206,7 +207,27 @@ def main():
         L = L[L["代號"].isin(codes)]
         tagmap = L.groupby("代號")["產業"].apply(list).to_dict()
 
-    out = {"date": last, "tagmap": tagmap, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
+    # 今日漲停（網頁「漲停產業」用）：一檔一列 [代號, 名稱, 漲幅, 收盤, 市場, [所屬細產業…]]，產業分組在網頁上做，
+    # 之後盤中服務只要給同樣格式的漲停清單，網頁就能即時重算
+    lim = {"date": last, "s": []}
+    try:
+        lu = n[pd.to_numeric(n["今日漲停"], errors="coerce") == 1]
+        if "價量日" in lu:
+            lu = lu[lu["價量日"].astype(str).str.replace("-", "/") == last]
+        Lall = pd.read_csv("data/industry_long.csv", dtype={"代號": str}, encoding="utf-8-sig") if os.path.exists("data/industry_long.csv") else None
+        for c in lu.index:
+            inds = list(Lall[Lall["代號"] == c].sort_values("順序")["產業"]) if Lall is not None else []
+            if not inds and isinstance(n.at[c, "主產業"], str):
+                inds = [n.at[c, "主產業"]]
+            cg = chg.get(c) if c in chg else None
+            lim["s"].append([c, clean(n.at[c, "名稱"]), clean(round(cg, 2)) if cg is not None and pd.notna(cg) else None,
+                             clean(filled.at[c, last]) if c in filled.index else None,
+                             clean(n.at[c, "上市櫃別"]) if "上市櫃別" in n else None, inds])
+        lim["s"].sort(key=lambda r: -(r[2] or 0))
+    except Exception as e:
+        print(f"漲停清單沒算：{type(e).__name__}: {e}", flush=True)
+
+    out = {"date": last, "tagmap": tagmap, "lim": lim, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
            "insider_month": ins_month, "revenue_month": clean(rev["最新月份"].dropna().max()),
            "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:

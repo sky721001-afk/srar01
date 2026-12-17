@@ -63,6 +63,19 @@ main{padding:14px 16px}
 .heat button i{font-style:normal;color:#ffd23f;font-weight:800;margin-right:5px}
 .heat button em{font-style:normal;color:var(--up);margin-left:5px;font-weight:700}
 .heat button.on{background:#3a2e10;border-color:var(--gold);color:var(--gold)}
+.lim{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.lim .r{display:grid;grid-template-columns:minmax(0,10em) 1fr 2.4em;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:4px 6px;border-radius:7px;cursor:pointer;text-align:left}
+.lim .r:hover,.lim .r.on{background:var(--pan2)}
+.lim .bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lim .bn i{font-style:normal;color:#ffd23f;font-weight:800;font-size:11.5px;margin-left:5px}
+.lim .bb{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(240,68,58,.25),var(--up))}
+.lim .r b{color:var(--up);text-align:right;font-variant-numeric:tabular-nums}
+.lim .ss{display:flex;flex-wrap:wrap;gap:5px;padding:3px 6px 8px}
+.lim .ss a{font-size:12px;color:var(--ink);text-decoration:none;background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:1px 9px;white-space:nowrap}
+.lim .ss a:hover{border-color:var(--up)}
+.lim .ss a em{font-style:normal;color:var(--up);margin-left:4px;font-variant-numeric:tabular-nums}
+.lim .more{font-size:12px;color:var(--mute);padding:4px 6px 0}
+#segL button[disabled]{cursor:default;opacity:.45}
 .list{margin-top:14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px}
 .bar h2{font-size:17px;margin:0;color:var(--c)}
@@ -121,6 +134,9 @@ td.blank{color:#3a424d;text-align:center}
       <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
       <div class="hd" style="margin-top:10px"><h2>熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span></div>
       <div class="heat" id="heat"></div>
+      <div class="hd" style="margin-top:14px"><h2>漲停產業</h2><span class="sm" id="limlab"></span>
+        <div class="seg" id="segL"><button class="on">產業</button><button disabled title="題材分類做好後開放">題材</button></div></div>
+      <div class="lim" id="lim"></div>
     </div>
   </div>
 
@@ -154,7 +170,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-9';
+const VER='12/17-10';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -306,6 +322,27 @@ function heat(){
 }
 $('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;IND=IND===b.dataset.t?null:b.dataset.t;heat();table();});
 
+// ---------- 漲停產業 ----------
+// 資料只要一份今日漲停清單 [代號, 名稱, 漲幅, 收盤, 市場, [所屬產業…]]，分組在這裡做；盤中來源給同格式就能即時更新
+let LIMO=null;
+function lim(){
+  const L=(D.lim&&D.lim.s)||[],G={};
+  L.forEach(s=>(s[5]&&s[5].length?s[5]:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s)));
+  const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,10);
+  const hr={};(D.heat||[]).forEach(h=>hr[h[1]]=h[0]);
+  const mx=g.length?g[0][1].length:1;
+  $('limlab').textContent=L.length?`${D.lim.date&&D.lim.date!==D.date?D.lim.date+' ':''}今天 ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
+  if(!L.length){$('lim').innerHTML='<span class="sm">今天沒有漲停股</span>';return;}
+  if(LIMO&&!G[LIMO])LIMO=null;
+  const row=(t,a)=>`<button class="r${LIMO===t?' on':''}" data-t="${t}"><span class="bn">${t}${hr[t]?`<i title="熱門產業第 ${hr[t]} 名">${hr[t]}</i>`:''}</span><span class="bb" style="width:${Math.max(6,a.length/mx*100)}%"></span><b>${a.length}</b></button>`
+    +(LIMO===t?`<div class="ss">${a.map(s=>`<a href="./#${s[0]}" title="${s[0]} ${s[4]||''}　收 ${s[3]??''}">${s[1]}<em>${s[2]!=null?fmt(s[2],1):''}</em></a>`).join('')}</div>`:'');
+  const shown=new Set();g.forEach(e=>e[1].forEach(s=>shown.add(s[0])));
+  const rest=L.length-shown.size;
+  $('lim').innerHTML=(g.map(e=>row(e[0],e[1])).join('')||'<span class="sm">今天漲停股沒有兩檔以上同產業</span>')
+    +(rest>0?`<div class="more">另外 ${rest} 檔各自在不同產業</div>`:'');
+}
+$('lim').addEventListener('click',e=>{const b=e.target.closest('button.r');if(!b)return;LIMO=LIMO===b.dataset.t?null:b.dataset.t;lim();});
+
 // ---------- 清單 ----------
 const COLS=[
  ['c','代號','l'],['n','名稱','l'],['px','收盤',2],['chg','漲幅',2,1],['vol','成交量',0],['vr','量比',1],
@@ -362,7 +399,7 @@ function segs(){
   document.querySelectorAll('#segI button').forEach(b=>b.classList.toggle('on',b.dataset.i===ST.ix));
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',b.dataset.m===ST.m));
 }
-function all(){tiles();today();breadth();index();heat();table();}
+function all(){tiles();today();breadth();index();heat();lim();table();}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){tiles();today();breadth();index();}},150)});
 
 // 資料來源：現在只有收盤後算好的檔；之後盤中服務做好時，加一個 live 來源，同樣交給 setData() 更新這一頁
