@@ -132,7 +132,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-1';
+const VER='12/17-2';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -174,12 +174,12 @@ const HR=[1,2,3,5];   // 分布圖範圍（股本比 %）
 function pers(){
   const B=base();
   $('pers').innerHTML=D.win.map((w,i)=>{
-    const vals=B.map(r=>r.r[i]).filter(v=>v!=null),buy=vals.filter(v=>v>0).length,sell=vals.filter(v=>v<0).length;
+    const sv=B.map(r=>r.s[i]).filter(v=>v!=null),buy=sv.filter(v=>v>0).length,sell=sv.filter(v=>v<0).length;
     const t=sortBy(B,i,false).slice(0,TOP),duo=t.filter(r=>r.top[RSP[i]]&&r[ST.k][i]>0).length;
     const sold=ST.p===i&&!ST.sk&&ST.asc;
     return `<button class="per${ST.p===i&&!ST.sk?' on':''}" data-i="${i}" title="依 ${w} 日主力排序，再點一次看賣超">
       <div class="lb"><b>${w}日</b><span>主力${sold?'賣超':'買超'}</span><span class="sel">排序中</span></div>
-      <div class="ix"><span>買超<b class="up">${buy}</b></span><span>賣超<b class="dn">${sell}</b></span><span>檔</span></div>
+      <div class="ix"><span>買超<b class="up">${buy}</b> 檔</span><span>賣超<b class="dn">${sell}</b> 檔</span></div>
       <div class="mid"><span class="num">${duo}</span><span class="of">/ ${t.length} 前${TOP}名是雙強</span></div>
       <canvas></canvas><div class="ax"><span>賣 ≤ −${HR[i]}</span><span>0</span><span>買 ≥ +${HR[i]}</span></div></button>`}).join('');
   [...$('pers').children].forEach((b,i)=>hist(b.querySelector('canvas'),B.map(r=>r.r[i]).filter(v=>v!=null&&v!==0),HR[i]));
