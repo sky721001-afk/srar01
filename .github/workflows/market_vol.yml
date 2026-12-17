@@ -1,0 +1,43 @@
+name: 大盤成交金額與台幣匯率（手動）
+# 只抓兩個小檔（data/market_vol.csv、data/fx_usdtwd.csv），別的流程不會寫這兩個檔，
+# 所以不用排在 data-write 後面等。每天的更新跟著 daily.yml 跑；這個流程是手動補抓用。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/market_vol.csv
+            /data/fx_usdtwd.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 大盤成交金額（上市、上櫃）
+        run: python -u market_vol.py
+        continue-on-error: true
+      - name: 台幣匯率（美元兌新台幣）
+        run: python -u fx.py
+        continue-on-error: true
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in data/market_vol.csv data/fx_usdtwd.csv; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet && exit 0
+          git commit -m "update market volume and fx"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1

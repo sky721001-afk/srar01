@@ -10,7 +10,8 @@ insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、indus
 
 輸出：
   date      最新價量日
-  counts    每天四種家數 [日期, 100日新高, 100日新低, 1年新高, 1年新低, 當天有成交檔數]（最近 KEEP_DAYS 天，算得出來的才放）
+  counts    每天 [日期, 100日新高, 100日新低, 1年新高, 1年新低, 當天有成交檔數, 上市成交億, 上櫃成交億, 成交金額÷前20日均量]
+            （最近 KEEP_DAYS 天，算得出來的才放；成交金額來自 market_vol.csv，沒有就是 null）
   index     加權、櫃買、台幣（美元兌新台幣，fx_usdtwd.csv）最近 INDEX_DAYS 天 [日期, 開, 高, 低, 收]
   heat      產業熱度（industry_heat.csv 前 15 名）
   rows      今天出現在任一清單的股票，一檔一列；f = 旗標字串（H=100日新高 L=100日新低 Y=1年新高 W=1年新低）
@@ -81,6 +82,15 @@ def main():
     # 每天家數（只放每個窗口都算得出來的日子；1 年算不出來的日子留 null）
     have100 = T.shift(1).rolling(100, min_periods=100).max().notna().any(axis=1)
     have1y = T.shift(1).rolling(240, min_periods=240).max().notna().any(axis=1)
+    # 大盤成交金額（上市、上櫃，億元）和「今天 ÷ 前 20 日平均」的倍數，網頁用來標爆量
+    mv = {}
+    if os.path.exists("data/market_vol.csv"):
+        v = pd.read_csv("data/market_vol.csv", dtype={"日期": str}, encoding="utf-8-sig").drop_duplicates("日期", keep="last").sort_values("日期").set_index("日期")
+        tot = v["上市億"].fillna(0) + v["上櫃億"].fillna(0)
+        tot = tot[(v["上市億"].notna()) & (v["上櫃億"].notna())]
+        ratio = tot / tot.shift(1).rolling(20, min_periods=20).mean()
+        for d in tot.index:
+            mv[d] = [clean(v.at[d, "上市億"]), clean(v.at[d, "上櫃億"]), clean(ratio.get(d))]
     rows_c = []
     for d in cal[-KEEP_DAYS:]:
         if not have100.get(d, False):
@@ -90,7 +100,7 @@ def main():
                        int(flags["hi100"].loc[d].sum()), int(flags["lo100"].loc[d].sum()),
                        int(flags["hi1y"].loc[d].sum()) if y_ok else None,
                        int(flags["lo1y"].loc[d].sum()) if y_ok else None,
-                       int(traded.loc[d].sum())])
+                       int(traded.loc[d].sum())] + mv.get(d, [None, None, None]))
 
     # 近 20 個交易日創 100 日新高、新低的次數
     hi20 = flags["hi100"].tail(20).sum()

@@ -56,6 +56,9 @@ jobs:
       - name: 處置股（證交所、櫃買）
         run: python -u disposal.py
         continue-on-error: true   # 抓不到就沿用舊的 disposal.csv
+      - name: 大盤成交金額（上市、上櫃）
+        run: python -u market_vol.py
+        continue-on-error: true
       - name: 台幣匯率（美元兌新台幣）
         run: python -u fx.py
         continue-on-error: true
