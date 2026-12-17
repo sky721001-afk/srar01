@@ -131,7 +131,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pandas
+      - run: pip install pandas requests
       - name: 歸戶、做內部人頁的資料
         run: python -u insider_web.py
       - name: 存回 GitHub
