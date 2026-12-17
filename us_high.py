@@ -259,6 +259,30 @@ def prices(syms):
             print("補抓失敗", e, flush=True)
     C.index = pd.to_datetime(C.index).tz_localize(None).normalize()
     V.index = C.index
+    print("近 4 天每天有收盤的檔數（2年資料）：", C.notna().sum(axis=1).tail(4).to_dict(), flush=True)
+    # 最新幾天再用短期間抓一次補上（Yahoo 的 2 年資料有時最後一天還沒進來）
+    rc, rv = [], []
+    for i in range(0, len(syms), 400):
+        ch = syms[i:i + 400]
+        try:
+            df = yf.download(ch, period="5d", interval="1d", group_by="ticker", auto_adjust=True, threads=True, progress=False)
+            rc.append(df.xs("Close", axis=1, level=1)); rv.append(df.xs("Volume", axis=1, level=1))
+        except Exception as e:
+            print("近5日補抓失敗", e, flush=True)
+    if rc:
+        c5 = pd.concat(rc, axis=1); v5 = pd.concat(rv, axis=1)
+        c5 = c5.loc[:, ~c5.columns.duplicated()]; v5 = v5.loc[:, ~v5.columns.duplicated()]
+        c5.index = pd.to_datetime(c5.index).tz_localize(None).normalize(); v5.index = c5.index
+        print("近5日資料每天有收盤的檔數：", c5.notna().sum(axis=1).to_dict(), flush=True)
+        # 用近5日的值為準（含今天），舊的日期不動
+        C = C.combine_first(c5)
+        V = V.combine_first(v5)
+        for d in c5.index:
+            if d in C.index:
+                m = c5.loc[d].notna()
+                C.loc[d, m[m].index] = c5.loc[d, m[m].index]
+                V.loc[d, m[m].index] = v5.loc[d, m[m].index]
+        C = C.sort_index(); V = V.reindex(C.index)
     # 拿掉大部分股票都沒資料的日子（假日、半天殘值）
     good = C.notna().sum(axis=1) >= 0.5 * C.shape[1]
     return C[good].sort_index(), V[good].sort_index()
