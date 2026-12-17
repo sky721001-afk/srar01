@@ -154,6 +154,15 @@ def main():
             return None
         return int(v) if nd is None else round(float(v), nd)
 
+    # 離100高：收盤 ÷ 近100日最高收盤 − 1（netbuy_summary.csv，和創新高清單的 off100 同一套）；新高 = 今天創100日新高
+    off100, new100 = {}, {}
+    if os.path.exists("data/netbuy_summary.csv"):
+        ns = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
+        px = pd.to_numeric(ns.get("收盤價"), errors="coerce")
+        hi = pd.to_numeric(ns.get("近100日最高收盤"), errors="coerce")
+        off100 = ((px / hi - 1) * 100).round(1).to_dict()
+        new100 = (pd.to_numeric(ns.get("創100日新高"), errors="coerce") == 1).to_dict()
+
     rows = []
     for c in mat.index:
         if mat.loc[c].notna().sum() == 0:
@@ -164,6 +173,12 @@ def main():
             "r": [num(ratios[w].get(c), 2) for w in WINDOWS],
             "d": [num(v) for v in mat.loc[c, cal]],
         })
+        o = off100.get(c)
+        if o is not None and not pd.isna(o):
+            rows[-1]["h"] = 0.0 if new100.get(c) else float(o)
+            if new100.get(c):
+                rows[-1]["hn"] = 1
+
     out = {"date": latest, "win": WINDOWS, "days": cal, "fill": len(fill), "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
