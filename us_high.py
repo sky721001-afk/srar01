@@ -262,33 +262,48 @@ def prices(syms):
     # 同一天可能有兩列（最後一天的時間戳記不是開盤時間），合成一列
     C = C.groupby(level=0).last(); V = V.groupby(level=0).last()
     print("近 4 天每天有收盤的檔數（2年資料）：", C.notna().sum(axis=1).tail(4).to_dict(), flush=True)
-    # 最新幾天再用短期間抓一次補上（Yahoo 的 2 年資料有時最後一天還沒進來）
-    rc, rv = [], []
-    for i in range(0, len(syms), 400):
-        ch = syms[i:i + 400]
-        try:
-            df = yf.download(ch, period="5d", interval="1d", group_by="ticker", auto_adjust=True, threads=True, progress=False)
-            rc.append(df.xs("Close", axis=1, level=1)); rv.append(df.xs("Volume", axis=1, level=1))
-        except Exception as e:
-            print("近5日補抓失敗", e, flush=True)
-    if rc:
-        c5 = pd.concat(rc, axis=1); v5 = pd.concat(rv, axis=1)
-        c5 = c5.loc[:, ~c5.columns.duplicated()]; v5 = v5.loc[:, ~v5.columns.duplicated()]
-        c5.index = pd.to_datetime(c5.index).tz_localize(None).normalize(); v5.index = c5.index
-        c5 = c5.groupby(level=0).last(); v5 = v5.groupby(level=0).last()
-        print("近5日資料每天有收盤的檔數：", c5.notna().sum(axis=1).to_dict(), flush=True)
-        # 用近5日的值為準（含今天），舊的日期不動
-        C = C.combine_first(c5)
-        V = V.combine_first(v5)
-        for d in c5.index:
-            if d in C.index:
-                m = c5.loc[d].notna()
-                C.loc[d, m[m].index] = c5.loc[d, m[m].index]
-                V.loc[d, m[m].index] = v5.loc[d, m[m].index]
-        C = C.sort_index(); V = V.reindex(C.index)
     # 拿掉大部分股票都沒資料的日子（假日、半天殘值）
-    good = C.notna().sum(axis=1) >= 0.5 * C.shape[1]
+    good = (C.notna().sum(axis=1) >= 0.5 * C.shape[1]) | (C.index == C.index.max())
     return C[good].sort_index(), V[good].sort_index()
+
+
+def topup(C, V, day):
+    """Yahoo 的日K在收盤後幾個小時，最後一天常常是空的（收盤價只在 meta 裡）。
+    那天沒收盤價的股票，直接讀 Yahoo 線圖 API 的 meta（regularMarketPrice、regularMarketVolume）補上。"""
+    from concurrent.futures import ThreadPoolExecutor
+    day = pd.Timestamp(day)
+    if day not in C.index:
+        C.loc[day] = np.nan
+        V.loc[day] = np.nan
+        C = C.sort_index(); V = V.reindex(C.index)
+    need = [s for s in C.columns if pd.isna(C.at[day, s])]
+    print(f"{day.date()} 沒收盤價的 {len(need)} 檔，改讀 Yahoo meta 補", flush=True)
+    sess = requests.Session()
+
+    def one(s):
+        for k in range(3):
+            try:
+                r = sess.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=5d&interval=1d", headers=UA, timeout=20)
+                if r.status_code == 429:
+                    time.sleep(5 * (k + 1)); continue
+                m = r.json()["chart"]["result"][0]["meta"]
+                t = pd.Timestamp(m["regularMarketTime"], unit="s", tz="America/New_York").tz_localize(None).normalize()
+                if t == day and m.get("regularMarketPrice"):
+                    return s, float(m["regularMarketPrice"]), float(m.get("regularMarketVolume") or 0)
+                return s, None, None
+            except Exception:
+                time.sleep(2)
+        return s, None, None
+
+    got = 0
+    with ThreadPoolExecutor(12) as ex:
+        for s, p, v in ex.map(one, need):
+            if p is not None:
+                C.at[day, s] = p
+                V.at[day, s] = v
+                got += 1
+    print(f"meta 補上 {got} 檔", flush=True)
+    return C, V
 
 
 def index_k():
@@ -345,7 +360,13 @@ def main():
     syms = uni["yf"].tolist()
     print(f"要算的股票 {len(syms)} 檔", flush=True)
 
+    ix = index_k()
     C, V = prices(syms)
+    ixd = [x["k"][-1][0] for x in ix if x["k"]]
+    if ixd:
+        C, V = topup(C, V, max(ixd))
+        good = C.notna().sum(axis=1) >= 0.5 * C.shape[1]
+        C, V = C[good], V[good]
     last = C.index[-1]
     D = last.strftime("%Y-%m-%d")
     print(f"最新交易日 {D}，有資料 {int(C.loc[last].notna().sum())} 檔", flush=True)
@@ -436,7 +457,6 @@ def main():
         tab = tab[(tab["n52_5"] > 0) | (tab["n100_5"] > 0)].sort_values(["n52", "n52_5", "n100"], ascending=False)
         heat[str(L)] = [[k, int(r.n52), int(r.n52_5), int(r.n100), int(r.n100_5), int(r.tot)] for k, r in tab.iterrows()]
 
-    ix = index_k()
     out = {"date": D, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "levels": LEVELS, "default_level": DEFAULT_LEVEL,
            "universe": int(C.loc[last].notna().sum()), "counts": counts, "heat": heat, "index": ix,
            "ind_done": int((ind["quote_type"] != "").sum()), "ind_all": int(len(ind)), "rows": rows}
