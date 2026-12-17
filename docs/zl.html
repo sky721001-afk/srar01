@@ -100,7 +100,8 @@ td.bi{font-size:13.5px}
 td.bi .hot{font-weight:700}
 .cold{display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}
 .cold.on{display:inline-flex}
-.cold .num-in{width:3em;padding:2px 6px;font-size:12.5px}
+.cold .num-in{width:3.2em;padding:2px 6px;font-size:12.5px;-moz-appearance:textfield;appearance:textfield}
+.cold .num-in::-webkit-inner-spin-button,.cold .num-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lnk.ny.on{color:#7fd3ff;border-color:#24506a;background:#0f1a22}
 tbody tr{cursor:pointer}
 tbody tr.dual td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
@@ -145,7 +146,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-4';
+const VER='12/17-5';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
