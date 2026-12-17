@@ -276,6 +276,7 @@ function detail(s){
 /* ---------- 圖 ---------- */
 function setup(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return{g,W:r.width,H:r.height}}
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function pl(c){return c>=1000?String(Math.round(c)):String(+c.toFixed(c<10?2:1))}
 function niceMax(v){if(v<=0)return 1;const p=10**Math.floor(Math.log10(v));const f=v/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
 function base(g,W,H,ms,vals,closes,opt={}){
   const L=8,R=46,T=8,B=20,w=W-L-R,h=H-T-B,n=ms.length,bw=w/n;
@@ -296,6 +297,18 @@ function base(g,W,H,ms,vals,closes,opt={}){
     g.fillStyle='#8a93a0';g.textAlign='left';g.fillText(fmt(cmax-((cmax-cmin)*.08/1.16)),L+w+5,T+9);g.fillText(fmt(cmin+((cmax-cmin)*.08/1.16)),L+w+5,T+h);
   }
   if(vals.some(v=>v)){g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9)}
+  /* 數字標籤：每個點標月收盤、每根柱標張數（太擠時跳著標，不重疊） */
+  g.textAlign='center';
+  if(cs.length){const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const step=Math.max(1,Math.ceil(30/bw));
+    g.font='9.5px "Noto Sans TC",sans-serif';
+    closes.forEach((c,i)=>{if(!c||(n-1-i)%step)return;const x=L+bw*(i+.5),y=yc(c);
+      g.fillStyle=css('--gold');g.beginPath();g.arc(x,y,bw>=14?2.2:1.6,0,7);g.fill();
+      g.fillStyle='#9aa4b1';g.fillText(pl(c),x,Math.max(T+8,y-5))});}
+  g.font='bold 10px "Noto Sans TC",sans-serif';let lastX=-1e9;
+  const big=vals.map((v,i)=>[Math.abs(v),i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]);const used=[];
+  for(const[,i] of big){const x=L+bw*(i+.5);if(used.some(u=>Math.abs(u-x)<24))continue;used.push(x);
+    const v=vals[i],bh=Math.max(1,Math.abs(v)/mx*(h/2));g.fillStyle=v>0?css('--up'):css('--dn');
+    g.fillText(fmt(Math.abs(v)),x,v>0?Math.max(T+9,zero-bh-4):Math.min(T+h-2,zero+bh+11))}
   return{L,R,T,B,w,h,bw,n};
 }
 function hover(cv,geo,ms,line){
