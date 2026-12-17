@@ -98,6 +98,9 @@ canvas.sp{display:block;width:150px;height:40px}
 .thr .dir.u{color:var(--up);background:rgba(240,68,58,.12)}.thr .dir.d{color:var(--dn);background:rgba(31,191,107,.12)}
 .thr .p{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .need{font-variant-numeric:tabular-nums;font-weight:700}
+.ahd{display:flex;gap:7px;margin-top:3px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ahd b{font-weight:600;color:#c3cad3}.ahd i{font-style:normal;color:#58616c}
+.ahd em{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#d2302a;border-radius:3px;padding:0 3px;margin-left:2px}
 .need.now{color:var(--gold)}
 .cond{font-size:12px;color:var(--mute);line-height:1.5}
 .cond b{color:var(--ink);font-weight:600}
@@ -114,7 +117,7 @@ canvas.sp{display:block;width:150px;height:40px}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-4</span>
+    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-5</span>
     <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="disp.html" class="on">處置</a></nav>
   </div>
 </div></header>
@@ -211,8 +214,17 @@ function minCell(r){
   return `<td><div class="two"><span class="mn">${r.min??'—'}<small>分盤</small></span>${rep}</div></td>`;
 }
 
+function aheadLine(r){
+  if(!r.ahead)return '';
+  const op=r.dir==='up'?'≥':'≤';
+  const it=r.ahead.map(a=>{
+    const tip=a.p==null?`${a.k} 日內到不了`:`第 ${a.k} 個交易日收盤 ${op} ${a.p}${a.v?`，且量 ≥ ${a.v.toLocaleString()} 張`:''}`+(r.dk===a.k?'，每天都被列的話這天會處置':'');
+    return `<span title="${tip}">${a.k}日 ${a.p==null?'<i>—</i>':`<b>${op}${a.p}</b>`}${r.dk===a.k?'<em>處</em>':''}</span>`;
+  }).join('');
+  return `<div class="ahd">${it}</div>`;
+}
 function thrCell(r){
-  return `<td><div class="thr"><span class="dir ${r.dir==='up'?'u':'d'}">${r.dir==='up'?'收盤 ≥':'收盤 ≤'}</span><span class="p ${r.dir==='up'?'up':'dn'}">${r.price}</span></div></td>`;
+  return `<td><div class="thr"><span class="dir ${r.dir==='up'?'u':'d'}">${r.dir==='up'?'收盤 ≥':'收盤 ≤'}</span><span class="p ${r.dir==='up'?'up':'dn'}">${r.price}</span>${aheadLine(r)}</div></td>`;
 }
 function needCell(r){
   const now=(r.dir==='up'&&r.need<=0)||(r.dir==='dn'&&r.need>=0);
@@ -321,9 +333,10 @@ const NOTES={
   f1:`<b>明天門檻</b>：照證交所、櫃買第一款條文反推，明天收盤 ≥（漲方向）或 ≤（跌方向）這個價就會被列注意；<b>平盤就列</b>＝不用漲跌也會被列（假設其他股票明天不動）。
   <br>條文：最近六個營業日累積漲跌 上市超過 32%（上櫃 30%），或超過 25%（上櫃 23%）且六日起迄收盤價差達 50 元（上櫃 40 元）；而且和全體、同類股的同期累積漲跌都要差 20 個百分點以上。
   <br>累積漲跌＝六天每日漲跌幅相加（官方公告的百分比就是這樣算）。<b>前五日</b>：明天那段六天裡已知的五天。<b>列了會</b>：紅色＝依處置條件（連 3 次第一款、連 5 次、10 日 6 次、30 日 12 次，從上次處置公告後重新算）明天被列就會處置。
-  <br>回測 2025/11 起的官方公告：這樣算出的第一款名單 96% 真的被公告，官方名單 93% 有算到；處置條件抓到 974 次處置中的 972 次。除權息、減資那幾天參考價會調整，這種股票先略過。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價（明天那段六天的第一天收盤）。`,
+  <br>回測 2025/11 起的官方公告：這樣算出的第一款名單 96% 真的被公告，官方名單 93% 有算到；處置條件抓到 974 次處置中的 972 次。除權息、減資那幾天參考價會調整，這種股票先略過。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價（明天那段六天的第一天收盤）。
+  <br><b>2日／3日／4日</b>：第 2～4 個交易日收盤到這個價會被列（中間幾天不管怎麼走，只看那天收盤比今天收盤；其他股票假設不動）。<b>處</b>：如果從明天起每天都被列第一款，最早這天會處置。— ＝ 4 天內漲跌停也到不了。`,
   f3:`<b>第三款</b>＝價和量一起看：最近六個營業日累積漲跌 上市超過 25%（上櫃 27%），而且當天成交量 ≥ 最近 60 個營業日（含當天）平均量的 5 倍，還要和全市場同期累積漲跌差 20 個百分點以上。上市當天量未滿 500 張、上櫃未滿 200 張不列。
-  <br><b>明天門檻</b>：明天收盤 ≥ / ≤ 這個價，<b>而且</b>明天成交量 ≥ 量門檻，兩個都到才會被列。量門檻＝前 59 天總量 ÷ 11（把明天自己的量也算進 60 日均量）。<b>要 N 倍</b>：明天的量要是今天的幾倍，金色＝今天的量就已經夠。
+  <br><b>明天門檻</b>：明天收盤 ≥ / ≤ 這個價，<b>而且</b>明天成交量 ≥ 量門檻，兩個都到才會被列。量門檻＝前 59 天總量 ÷ 11（把明天自己的量也算進 60 日均量）。<b>2日／3日／4日</b>：第 2～4 個交易日的價門檻，量門檻放在滑鼠停留的提示裡（假設中間幾天沒成交量）；<b>處</b>＝每天都被列的話最早這天會處置。<b>要 N 倍</b>：明天的量要是今天的幾倍，金色＝今天的量就已經夠。
   <br>回測 2025/11 起 1,382 筆官方第三款公告：官方名單 99% 有算到，算出來的 87% 真的被列第三款（其餘多半同一天被列了別款）。上櫃的均量和官方偶有小差距，門檻附近的請多留意。<b>列了會</b>：紅色＝明天被列任何一款就會處置。走勢圖：紫色虛線＝門檻價，灰色虛線＝六日起算價。`,
 };
 

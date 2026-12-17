@@ -18,7 +18,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from disp_predict import disposal_rules, first_clause, third_clause
+from disp_predict import disposal_ahead, disposal_rules, first_clause, third_clause
 
 TW = dt.timezone(dt.timedelta(hours=8))
 OUT = "data/disp_web.json"
@@ -227,6 +227,22 @@ def main():
         if r.get("sp") and len(r["sp"]) >= 5:
             r["base"] = r["sp"][-5]                                # 明天那段六天的第一天收盤
     f3.sort(key=lambda r: (not r["disp"], max(r["vx"], 1.0), abs(r["need"])))
+    # 2～4 日門檻：第 k 個交易日收盤到多少會被列（中間幾天不知道，只看第 k 天比今天）
+    try:
+        ah1, ah3 = {}, {}
+        for k in (2, 3, 4):
+            for r in first_clause(px, D, k)[0]:
+                ah1.setdefault((r["c"], r["dir"]), {})[k] = {"p": r["price"]}
+            for r in third_clause(px, D, k):
+                ah3.setdefault((r["c"], r["dir"]), {})[k] = {"p": r["price"], "v": r["vneed"]}
+        dk = disposal_ahead(sorted(px["日期"].unique()), D, note, ep, {r["c"] for r in f1 + f3}) if note is not None else {}
+        for rows, ah, mode in ((f1, ah1, "k1"), (f3, ah3, "k8")):
+            for r in rows:
+                a = ah.get((r["c"], r["dir"]), {})
+                r["ahead"] = [dict(k=k, **a[k]) if k in a else {"k": k} for k in (2, 3, 4)]
+                r["dk"] = (dk.get(r["c"]) or {}).get(mode)
+    except Exception as ex:
+        print("2～4 日門檻失敗：", type(ex).__name__, ex, flush=True)
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -266,7 +282,7 @@ def main():
         print(f"  {r['c']} {r['n']} {r['s']}~{r['e']} 出關{r['out']} {r['min']}分 {'累犯' if r['rep'] else '初犯'} 次{r['nth']} 今年{r['yr']} "
               f"收{r.get('px')} {r.get('chg')}% 位階{r.get('pos')} 月斜{r.get('slope')} 累幅{r.get('cum')} 剩{r['left']} 主5 {r.get('m5')} 主10 {r.get('m10')}", flush=True)
     for r in f1[:15]:
-        print(f"  第一款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 五日{r['s5']} {r.get('warn') or ''} {'處置中' if r['jail'] else ''} 今天款{r.get('k')}", flush=True)
+        print(f"  第一款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 2~4日{[a.get('p') for a in r.get('ahead', [])]} 處{r.get('dk')} 五日{r['s5']} {r.get('warn') or ''} {'處置中' if r['jail'] else ''} 今天款{r.get('k')}", flush=True)
     for r in f3[:10]:
         print(f"  第三款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 量≥{r['vneed']} 今天{r['v']} {'處置' if r['disp'] else ''}", flush=True)
     for r in warn:
