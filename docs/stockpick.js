@@ -67,7 +67,8 @@
     }
     function pick(i){const s=items[i];if(!s)return;inp.value=s.c;close();onPick(s.c);}
     inp.addEventListener('input',show);
-    inp.addEventListener('focus',()=>{if(inp.value.trim()&&!/^[0-9A-Za-z]+$/.test(inp.value.trim()))show()});
+    // 點進去就全選，直接打新的代號或名稱就會蓋掉舊的
+    inp.addEventListener('focus',()=>{setTimeout(()=>{if(document.activeElement===inp)inp.select()},0);if(inp.value.trim()&&!/^[0-9A-Za-z]+$/.test(inp.value.trim()))show()});
     inp.addEventListener('keydown',e=>{
       if(e.isComposing)return;                // 注音、倉頡選字中，不攔
       if(ul.hidden||!items.length){if(e.key==='Escape')close();return}
