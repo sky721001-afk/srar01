@@ -70,6 +70,7 @@ main{padding:14px 16px}
 .lim .bn i{font-style:normal;color:#ffd23f;font-weight:800;font-size:11.5px;margin-left:5px}
 .lim .bb{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(240,68,58,.25),var(--up))}
 .lim .r b{color:var(--up);text-align:right;font-variant-numeric:tabular-nums}
+td .zp{display:inline-block;font-weight:700;padding:1px 7px;border-radius:9px;background:rgba(255,77,79,.18);box-shadow:inset 0 0 0 1px rgba(255,77,79,.45)}
 .lim .ss{display:flex;flex-wrap:wrap;gap:5px;padding:3px 6px 8px}
 .lim .ss a{font-size:12px;color:var(--ink);text-decoration:none;background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:1px 9px;white-space:nowrap}
 .lim .ss a:hover{border-color:var(--up)}
@@ -173,7 +174,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-19 盤中版';
+const VER='12/17-20 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -328,7 +329,7 @@ $('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 // ---------- 漲停產業 ----------
 // 資料只要一份今日漲停清單 [代號, 名稱, 漲幅, 收盤, 市場, [所屬產業…]]，分組在這裡做；盤中來源給同格式就能即時更新
-let LIMO=null;
+let LIMO=null,LIMK='';
 function lim(){
   const L=(D.lim&&D.lim.s)||[],G={};
   L.forEach(s=>(s[5]&&s[5].length?s[5]:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s)));
@@ -337,12 +338,14 @@ function lim(){
   const mx=g.length?g[0][1].length:1;
   const lp=D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)}`:`${D.lim.date||D.date} 收盤`;
   $('limlab').textContent=L.length?`${lp} ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
-  if(!L.length){$('lim').innerHTML='<span class="sm">今天沒有漲停股</span>';return;}
+  if(!L.length){LIMK='';$('lim').innerHTML=`<span class="sm">${D.mode==='live'?'目前':'今天'}沒有漲停股</span>`;return;}
   if(LIMO&&!G[LIMO])LIMO=null;
   const row=(t,a)=>`<button class="r${LIMO===t?' on':''}" data-t="${t}"><span class="bn">${t}${hr[t]?`<i title="熱門產業第 ${hr[t]} 名">${hr[t]}</i>`:''}</span><span class="bb" style="width:${Math.max(6,a.length/mx*100)}%"></span><b>${a.length}</b></button>`
     +(LIMO===t?`<div class="ss">${a.map(s=>`<a href="./#${s[0]}" title="${s[0]} ${s[4]||''}　收 ${s[3]??''}">${s[1]}<em>${s[2]!=null?fmt(s[2],1):''}</em></a>`).join('')}</div>`:'');
   const shown=new Set();g.forEach(e=>e[1].forEach(s=>shown.add(s[0])));
   const rest=L.length-shown.size;
+  const lk=$('limlab').textContent+'|'+LIMO+'|'+g.map(e=>e[0]+':'+e[1].map(s=>s[0]).join()).join(';');
+  if(lk===LIMK)return;LIMK=lk;
   $('lim').innerHTML=(g.map(e=>row(e[0],e[1])).join('')||'<span class="sm">今天漲停股沒有兩檔以上同產業</span>')
     +`<div class="more">${rest>0?`另外 ${rest} 檔在比較小的產業　`:''}黃色數字 = 這個產業在熱門產業的名次</div>`;
 }
@@ -367,6 +370,8 @@ function cell(r,c){
   if(d==='cb'||d==='dp'||d==='inv')return `<td class="${d}">${v??''}</td>`;
   if(k==='h20'){const lo=ST.list==='L'||ST.list==='W',n=lo?r.l20:v;return `<td class="dots ${lo?'dn':'hl'}" title="${n} 天">${n?'●'.repeat(Math.min(n,10))+(n>10?'+':''):''}</td>`;}
   if(k==='rev')return `<td class="hl">${v??''}</td>`;
+  // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
+  if(k[0]==='z'&&v!=null&&v>=2)return `<td><span class="zp">${sgn(v,d)}</span></td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
   if(k==='vr')return `<td class="${v>=2?'hl':''}">${fmt(v,d)}</td>`;
   return `<td>${fmt(v,d)}</td>`;
