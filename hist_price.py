@@ -8,6 +8,7 @@
 import argparse
 import os
 import random
+import subprocess
 import time
 from datetime import date, datetime, timedelta
 
@@ -47,6 +48,17 @@ def flush(buf, closed_new):
     if closed_new:
         old = pd.read_csv(CLOSED, encoding="utf-8-sig") if os.path.exists(CLOSED) else pd.DataFrame(columns=["日期", "市場"])
         pd.concat([old, pd.DataFrame(sorted(closed_new), columns=["日期", "市場"])]).drop_duplicates().sort_values(["日期", "市場"]).to_csv(CLOSED, index=False, encoding="utf-8-sig")
+
+
+def push(msg):
+    """在 GitHub Actions 裡每隔一段就存回 GitHub，中途停掉也不會白跑（本機跑不會推）。"""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    sh = ('git add data/hist && (git diff --cached --quiet || (git commit -q -m "%s" && '
+          'for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && break; '
+          'git rebase --abort 2>/dev/null; sleep $((10 + RANDOM %% 20)); done))') % msg
+    r = subprocess.run(["bash", "-c", sh], capture_output=True, text=True)
+    print(f"存回 GitHub：{'OK' if r.returncode == 0 else r.stderr[-300:]}", flush=True)
 
 
 def main():
@@ -97,6 +109,8 @@ def main():
         if n % 20 == 0:
             flush(buf, closed_new)
             buf, closed_new = [], set()
+        if n % 120 == 0:
+            push(f"hist price backfill 到 {d}")
     flush(buf, closed_new)
     left = len(todo) - n
     print(f"完成 {n} 天，失敗 {fails} 項，還剩 {left} 天", flush=True)
