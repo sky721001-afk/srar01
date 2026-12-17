@@ -1,0 +1,49 @@
+name: 美股創新高清單（美股收盤後）
+# 美股收盤後（台灣時間早上 6:40，週二到週六）重算 data/us/us_high.json 和 us_summary.json。
+# 只寫 data/us/，不動台股的檔案。
+on:
+  schedule:
+    - cron: "40 22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      info_minutes:
+        description: "這次最多花幾分鐘補細產業分類（第一次建議 45）"
+        required: false
+        default: "8"
+permissions:
+  contents: write
+concurrency:
+  group: us-high
+  cancel-in-progress: false
+jobs:
+  us:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/us/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pandas numpy yfinance
+      - run: python -u us_high.py
+        env:
+          INFO_MINUTES: ${{ inputs.info_minutes || '8' }}
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/us
+          git diff --cached --quiet && exit 0
+          git commit -m "update US new-high list"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
