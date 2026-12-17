@@ -1,4 +1,4 @@
-/* CB 標籤：全部網頁共用（主力排行、之後 CB專區、創新高、籌碼K）。
+/* CB 標籤：全部網頁共用（主力排行、CB專區、創新高、籌碼K）。
    資料：data/cb_web.json（cb_web.py 每天收盤後產生，和 CB專區同一份）。
    想法（使用者的可轉債筆記）：CB 上市滿一年後、到期前一年，平均有異常報酬；
    上市 3～6 個月內沒動通常就不會動；賣回日（常常就是到期前一年）後還沒轉換、股價離轉換價不遠，公司可能有做多表態。
@@ -12,6 +12,7 @@
      <script src="cbtag.js"></script>
      CBTag.load().then(()=>重畫);   // 讀一次就好
      CBTag.html('2548')              // 股名旁標籤的 HTML，沒有 CB 就是 ''
+     CBTag.one(row,date)             // CB專區：一列一檔 CB，用 cb_web.json 那一列自己的資料
      CBTag.get('2548')               // {stage:'y1'|'left1'|'new', months, near, list:[...原始欄位]}
 */
 (function(){
@@ -69,10 +70,18 @@
     const head=g.stage==='left1'?'CB 到期前一年（第二個窗口）':g.stage==='y1'?'CB 發行滿一年（第一個窗口）':'CB 新上市，還沒滿一年';
     return head+(g.near?'\n股價離轉換價不遠（價內外 −20%～+15%）':'')+'\n\n'+g.list.map(line).join('\n')+`\n\n資料：CB專區，${REF}`;
   }
-  function html(c){
-    const g=get(c);if(!g)return '';
+  // 單一檔 CB 的標籤（CB專區一列就是一檔 CB，用這檔自己的階段和價內外）
+  function one(b,ref){
+    if(!b)return '';
+    if(ref&&!M)REF=ref;
+    const stage=stageOf(b),g={stage,months:stage==='new'?months(b.issue,REF):null,near:b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI,list:[b]};
+    return render(g);
+  }
+  function html(c){return render(get(c));}
+  function render(g){
+    if(!g)return '';
     const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
     return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}</span>`;
   }
-  window.CBTag={load,get,html,NEAR_LO,NEAR_HI};
+  window.CBTag={load,get,html,one,NEAR_LO,NEAR_HI};
 })();
