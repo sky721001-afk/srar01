@@ -6,7 +6,8 @@
   3. 利用他人名義持有者列：歸上面那位本人，帳戶記那個名義人（例如某某投資公司）。
      若同一個法人帳戶也以法人本人列出現，合併成一筆、歸給那位自然人。
   4. 同一個帳戶在不同身份別重複列出（董事長本人＋大股東本人、法人代表＋總經理…），用「帳戶＋增減數字＋月底持股」去重，只算一次。
-  5. 夫妻都是內部人時，同一個帳戶會以甲的「本人」和乙的「家人」各列一次 → 家人那筆拿掉。
+  5. 名義人自己也是內部人（以本人列出）時，算他本人的，不再算進別人的名義帳戶。
+  6. 夫妻都是內部人時，同一個帳戶會以甲的「本人」和乙的「家人」各列一次 → 家人那筆拿掉。
 戰績只算「自有股數（集中）」的淨買賣；其它原因移轉、私募、信託不算，另外註明。
 法人單月淨增加 ≥500 張且同時設質、或 ≥1000 張：疑非市場買進，標記排除。
 
@@ -67,8 +68,10 @@ def resolve(rows):
                 continue
             key = ("fam", owner, sig)
             old = ev.get(key)
-            if not old or role_pri(r["頭身份"]) < role_pri(old["role"]):
-                ev[key] = dict(base, owner=owner, role=r["頭身份"], acct="家人", kind="family")
+            if not old:
+                ev[key] = dict(base, owner=owner, role=r["頭身份"], roles={r["頭身份"]}, acct="家人", kind="family")
+            else:
+                old["roles"].add(r["頭身份"])
             continue
         if "利用他人名義" in role:
             owner = r["頭"]
@@ -77,22 +80,30 @@ def resolve(rows):
             key = ("acct", name, sig)
             old = ev.get(key)
             if not old:
-                ev[key] = dict(base, owner=owner, role=r["頭身份"], acct=name, kind="nominee")
+                ev[key] = dict(base, owner=owner, role=r["頭身份"], roles={r["頭身份"]}, acct=name, kind="nominee")
             elif old["kind"] == "company" or (old["kind"] == "nominee" and COMPANY.search(old["owner"]) and not COMPANY.search(owner)):
-                old.update(owner=owner, role=r["頭身份"], kind="nominee")
+                old.update(owner=owner, role=r["頭身份"], roles={r["頭身份"]}, kind="nominee")
+            elif old["owner"] == owner:
+                old["roles"].add(r["頭身份"])
             continue
         if not name:
             continue
         if COMPANY.search(name):
             key = ("acct", name, sig)
             if key not in ev:
-                ev[key] = dict(base, owner=name, role=role, acct=name, kind="company")
+                ev[key] = dict(base, owner=name, role=role, roles={role}, acct=name, kind="company")
+            elif ev[key]["owner"] == name:
+                ev[key]["roles"].add(role)
         else:
             key = ("self", name, sig)
             old = ev.get(key)
-            if not old or role_pri(role) < role_pri(old["role"]):
-                ev[key] = dict(base, owner=name, role=role, acct="本人", kind="self")
+            if not old:
+                ev[key] = dict(base, owner=name, role=role, roles={role}, acct="本人", kind="self")
+            else:
+                old["roles"].add(role)
     out = list(ev.values())
+    selfs = {(e["owner"], e["sig"]) for e in out if e["kind"] == "self"}
+    out = [e for e in out if not (e["kind"] == "nominee" and (e["acct"], e["sig"]) in selfs)]   # 名義人自己也是內部人：算他本人的
     prim = {e["sig"]: e["owner"] for e in out if e["kind"] != "family"}
     return [e for e in out if e["kind"] != "family" or e["sig"] not in prim or prim[e["sig"]] == e["owner"]]
 
@@ -174,7 +185,7 @@ def main():
                 excl = 1 if (e["kind"] == "company" and net >= 500000 and (e["pset"] > 0 or net >= 1000000)) else 0
                 s["ev"][e["owner"]].append([ym, e["acct"], e["kind"][0], L(net), L(oth), L(pri), L(tru),
                                             L(a["設質"]), L(a["解質"]), excl])
-                s["roles"][e["owner"]].add(e["role"])
+                s["roles"][e["owner"]].update(e["roles"])
                 s["accts"][e["owner"]].add(e["acct"])
         for co in okset:
             if co not in per or ym not in per[co]["agg"]:
