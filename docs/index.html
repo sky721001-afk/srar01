@@ -329,7 +329,7 @@ function drawMg(R,data,x,W,zh,sa,sb2){
   if(!seg.length)return '融資 這段期間還沒有融資資料（官方資料從 2023/12 起陸續補）';
   const f=seg[0],l=seg.at(-1),pv=all[all.indexOf(f)-1],b0=pv&&pv.mgb!=null?pv.mgb:f.mgb-(f.mg||0),dm=l.mgb-b0;
   const s0=pv&&pv.shb!=null?pv.shb:f.shb-(f.sh||0),ds=l.shb-s0,ratio=l.mgb?l.shb/l.mgb*100:0;
-  return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}`;
+  return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
 }
 const nz=v=>v===''||v==null?null:+v;
 function drawCmp(R,data,x,w,W,sa,sb2,hk){
