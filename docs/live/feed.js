@@ -1,5 +1,5 @@
 // 盤中報價來源：RTD 為主，鉅亨為備援。各頁共用。
-// RTD：使用者電腦上的 Excel 每 3 秒把元大 RTD 報價送到雲端即時資料庫 /live，網頁用串流即時收。
+// RTD：使用者電腦上的 Excel 每 1～3 秒把元大 RTD 報價送到雲端即時資料庫 /live，網頁用串流即時收。
 // Excel 沒開（心跳超過 RTD_TIMEOUT 秒沒更新）就自動改用鉅亨。
 const LiveFeed = (() => {
   const CNYES = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/";
@@ -34,6 +34,8 @@ const LiveFeed = (() => {
   const rtd = {hb: {}, stk: {}};
   let hbSeen = 0;                // 本機收到心跳變動的時間（ms），避免電腦時鐘不準
   let es = null, retry = 0;
+  const subs = [];               // 有新報價寫進來就通知頁面（不用等下一輪計時器）
+  function onChange(fn) { subs.push(fn); }
 
   function setAt(parts, val) {
     if (!parts.length) { rtd.hb = val?.hb || {}; rtd.stk = val?.stk || {}; return; }
@@ -57,6 +59,7 @@ const LiveFeed = (() => {
       // 第一次載入用伺服器時間判斷（Excel 沒開時心跳很舊）；之後用本機收到的時間，避免電腦時鐘不準
       hbSeen = before == null ? Math.min(Date.now(), rtd.hb.rtd) : Date.now();
     }
+    for (const f of subs) { try { f(); } catch {} }
   }
   function connect() {
     if (test === "nortd" || typeof EventSource === "undefined") { st.rtd = "未啟用"; return; }
@@ -95,13 +98,16 @@ const LiveFeed = (() => {
   }
 
   // 取報價：RTD 有在送就用 RTD（RTD 沒有的代號才補鉅亨），否則全部走鉅亨
-  let warm = false;               // 鉅亨至少抓過一輪（拿名稱、漲跌停）
+  let warm = false, missAt = 0;               // 鉅亨至少抓過一輪（拿名稱、漲跌停）
   async function quotes(codes) {
     if (rtdAlive()) {
       const t = performance.now(), got = [], miss = [];
       for (const c of codes) { const d = fromRtd(c); d && d.p != null ? got.push(d) : miss.push(c); }
-      const need = warm ? miss : codes;
-      if (need.length) { try { const r = await cnyes(need); if (!warm) warm = true; got.push(...r.data.filter(d => miss.includes(d.c))); } catch {} }
+      // RTD 沒有的少數代號：鉅亨每 15 秒補一次就好，其餘時間用上次抓到的，避免每次更新都等網路
+      const now = Date.now();
+      const need = !warm ? codes : (now - missAt > 15000 ? miss : []);
+      if (need.length) { try { const r = await cnyes(need); if (!warm) warm = true; if (warm && need === miss) missAt = now; } catch {} }
+      for (const c of miss) if (latest[c]) got.push(latest[c]);
       return {ms: performance.now() - t, data: got, src: "RTD"};
     }
     const r = await cnyes(codes); warm = true; r.src = "鉅亨"; return r;
@@ -124,6 +130,6 @@ const LiveFeed = (() => {
     return st;
   }
 
-  return {cnyes, quotes, keep, check, inSession, rtdAlive, status: () => st,
+  return {cnyes, quotes, onChange, keep, check, inSession, rtdAlive, status: () => st,
     staleRate: () => seen ? stale / seen : null, latest, rtd};
 })();
