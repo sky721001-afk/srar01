@@ -4,101 +4,153 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>籌碼K 分點查詢</title>
-<meta name="claude:search" content="台股籌碼查詢工具：輸入股票代號看日K線，在K線上拖曳選一段期間，右邊列出這段期間買超前15與賣超前15的券商分點。深色看盤畫面，紅漲綠跌，含區間成交量、籌碼集中和周轉率。資料每天自動更新。">
+<meta name="robots" content="noindex"><meta name="claude:search" content="台股籌碼查詢工具：輸入股票代號看日K線，在K線上拖曳選一段期間，右邊列出這段期間買超前15與賣超前15的券商分點。深色看盤畫面，紅漲綠跌，含區間成交量、籌碼集中和周轉率。資料每天自動更新。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0d0f12;--pan:#161a1f;--pan2:#1e232a;--line:#2b313a;--ink:#e8ebef;--mute:#8d96a3;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b}
+:root{color-scheme:dark;--bg:#09090b;--pan:#101113;--pan2:#16171a;--line:#1f2126;--line2:#2a2d33;--ink:#ecebe6;--mute:#7d828c;--up:#ff4d3d;--dn:#23c26b;--amb:#ffb020;--amb2:rgba(255,176,32,.14);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
-header{padding:14px 16px;background:#0a0c0f;border-bottom:1px solid var(--line)}header>*{max-width:1500px;margin-inline:auto}
-.top{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:10px}
-h1{font-size:20px;margin:0 12px 0 0;font-weight:700}
-.upd{font-size:13px;color:var(--mute)}
-form{display:flex;gap:10px}
-#code{flex:1;font:inherit;font-size:26px;font-weight:600;padding:8px 16px;border-radius:8px;border:2px solid #1fae7a;background:#1b2a3f;color:#fff;min-height:54px}
-form button{font-size:18px;min-width:110px}
-input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-button{font:inherit;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
-.recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.recent button{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500;border-radius:20px;min-height:36px;padding:0 14px}
-.recent button.on{border-color:#e6b43c;color:var(--gold)}
-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;padding:14px 16px;max-width:1500px;margin:auto}
-@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
-section{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.bar b{font-size:18px;margin-right:6px}
-.chip{background:var(--pan2);color:var(--ink);font-weight:500;min-height:36px;padding:0 12px;font-size:14px}
-.chip.on{background:#3a3220;color:var(--gold)}
-.spn{display:inline-flex;gap:4px;align-items:center;margin-left:auto;font-size:13px;color:var(--mute)}
-.spn button{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500;min-height:32px;padding:0 10px;font-size:13px}
-.spn button.on{border-color:#e6b43c;color:var(--gold)}
-.ohlc{font-size:13px;color:var(--mute);min-height:20px;font-variant-numeric:tabular-nums}
-.ohlc span{margin-right:10px}
-.mas input{width:46px;font:inherit;font-size:13px;background:#14181e;border:1px solid #2b313a;border-radius:6px;color:inherit;padding:3px 6px;text-align:center}
-.sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px;font-size:13px;color:var(--mute)}
-.sub button{background:var(--pan2);color:var(--ink);font-weight:500;min-height:32px;padding:0 12px;font-size:13px}
-.sub button.on{background:#3a3220;color:var(--gold)}
-#cmpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}#cmpw[hidden]{display:none}
-#cmpc{width:120px;min-height:32px;padding:0 10px;font-size:14px;background:var(--pan2);color:var(--ink);border:1px solid #3a414b;border-radius:8px}
-.sub button.q{min-height:28px;padding:0 10px;font-size:12px;color:var(--mute)}
-.sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font-size:11px;margin-left:5px;opacity:.7}
-#subinfo{flex-basis:100%;min-height:18px}
-td label{display:flex;align-items:center;gap:6px;justify-content:center;cursor:pointer}
-td input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;accent-color:#e6b43c}
-tr.pick td{background:#2a2410}
-canvas{display:block;width:100%;height:516px;touch-action:none;cursor:crosshair}
-.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-.hint i{display:inline-block;width:14px;height:4px;background:#e6b43c;vertical-align:middle;margin:0 4px 0 2px;font-style:normal}
+.pv{background:var(--amb);color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px}.pv a{color:#1a1200}
+header{position:sticky;top:0;z-index:5;background:rgba(9,9,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{max-width:1560px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.06em}
+.brand i{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--amb);color:#1a1200;font-style:normal;font-size:16px}
+form{display:flex;align-items:center;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:0 4px 0 12px;width:min(300px,100%)}
+form:focus-within{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
+#code{flex:1;font:600 20px var(--mono);letter-spacing:.08em;background:transparent;border:0;color:#fff;min-height:42px;outline:none}
+form button{min-height:34px;padding:0 14px;background:var(--amb);color:#1a1200;border-radius:7px;font-size:14px}
+button{font:inherit;border:0;cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-offset:1px}
+.recent{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+.recent button{background:transparent;color:var(--mute);font-weight:500;font-size:14px;min-height:36px;padding:0 10px;border-bottom:2px solid transparent;border-radius:0}
+.recent button:hover{color:var(--ink)}
+.recent button.on{color:var(--ink);border-bottom-color:var(--amb)}
+.upd{font-size:12px;color:var(--mute);font-family:var(--mono)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1px;max-width:1560px;margin:16px auto;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
+section{background:var(--pan);padding:16px 18px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
+.bar b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}
+.seg{display:inline-flex;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:2px}
+.chip,.sub button{background:transparent;color:var(--mute);font-weight:500;font-size:13px;min-height:32px;padding:0 12px;border-radius:6px}
+.chip:hover,.sub button:hover{color:var(--ink)}
+.chip.on,.sub button.on{background:var(--amb2);color:var(--amb)}
+.ohlc{font:12px/1.8 var(--mono);color:var(--mute);min-height:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0 8px}
+.ohlc span{margin-right:14px;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
+.mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
+.mas span{letter-spacing:0}
+#subinfo{display:block;font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}
+#subinfo b{font-family:var(--mono)}
+canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
+.hint{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.7}
+.hint i{display:inline-block;width:14px;height:4px;background:var(--amb);vertical-align:middle;margin:0 4px 0 2px}
 .msg{padding:40px 10px;text-align:center;color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat{background:var(--pan2);border-radius:8px;padding:8px 10px}
-.stat small{display:block;color:var(--mute);font-size:13px}
-.stat strong{font-size:20px;font-variant-numeric:tabular-nums}
-.stat em{font-style:normal;font-size:13px;margin-left:6px}
-.range{font-size:14px;color:var(--mute);margin:0 0 8px}
-.range strong{color:var(--ink)}
-.warn{color:var(--gold)}
-h2{font-size:16px;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
-h2 small{font-weight:400;color:var(--mute);font-size:13px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
-th{color:var(--mute);font-weight:500;text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-size:13px}
-td{text-align:right;padding:5px 6px;border-bottom:1px solid #20252c}
-th:nth-child(2),td:nth-child(2){text-align:left}
-th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
-.up{color:var(--up)}.dn{color:var(--dn)}
+.range{font-size:13px;color:var(--mute);margin:0 0 12px}.range strong{color:var(--ink);font-family:var(--mono);font-weight:600}
+.warn{color:var(--amb)}
+.gauge{border:1px solid var(--line2);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(180deg,#14151a,#101113)}
+.gauge .top{display:flex;align-items:baseline;gap:10px}
+.gauge small{color:var(--mute);font-size:12px;letter-spacing:.1em}
+.gauge strong{font:700 40px/1.1 var(--mono);margin-left:auto}
+.gauge em{font-style:normal;font-weight:700;font-size:15px;padding:2px 10px;border-radius:20px;background:var(--pan2)}
+.gauge em.up{background:rgba(255,77,61,.14)}.gauge em.dn{background:rgba(35,194,107,.14)}
+.track{position:relative;height:8px;border-radius:4px;margin:14px 0 4px;background:linear-gradient(90deg,var(--dn) 0,#1b2a22 37.5%,#202226 37.5% 62.5%,#2e1b19 62.5%,var(--up))}
+.track b{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.6);transform:translateX(-2px);transition:left .3s}
+.scale{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.stat{padding:9px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat small{display:block;color:var(--mute);font-size:12px}
+.stat strong{font:600 17px var(--mono)}
+.stat em{font-style:normal;font-size:12px;margin-left:6px;font-family:"Noto Sans TC",sans-serif}
+.stat:last-child{display:none}
+h2{font-size:14px;letter-spacing:.12em;margin:18px 0 6px;display:flex;justify-content:space-between;align-items:center}
+h2::before{content:"";width:8px;height:8px;border-radius:2px;margin-right:8px;background:currentColor}
+h2 small{font-weight:400;color:var(--mute);font-size:12px;margin-left:auto;letter-spacing:0}
 .buy h2{color:var(--up)}.sell h2{color:var(--dn)}
-.note{font-size:13px;color:var(--mute);margin-top:12px}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th:nth-child(6),td:nth-child(6){display:none}}
+table{width:100%;border-collapse:collapse;font:13px var(--mono)}
+th{color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;text-align:right;padding:6px;border-bottom:1px solid var(--line2)}
+td{text-align:right;padding:6px;border-bottom:1px solid var(--line)}
+td:nth-child(2){text-align:left;font-family:"Noto Sans TC",sans-serif;font-size:14px}
+th:nth-child(2){text-align:left}
+th:first-child,td:first-child{text-align:center;color:var(--mute);width:3.6em}
+td.nb{position:relative;font-weight:700}
+td.nb::before{content:"";position:absolute;right:0;top:5px;bottom:5px;width:var(--w,0%);border-radius:3px;opacity:.16;background:currentColor}
+tbody tr:hover td{background:#15161a}
+tr.pick td{background:rgba(255,176,32,.08)}tr.pick td:nth-child(2){color:var(--amb)}
+td label{display:flex;align-items:center;gap:6px;justify-content:center;cursor:pointer}
+td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.note{font-size:12px;color:var(--mute);margin-top:14px;line-height:1.8}
+@media(max-width:600px){canvas{height:440px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}th:nth-child(6),td:nth-child(6){display:none}.gauge strong{font-size:32px}}
+/*extra*/
+.spn{display:inline-flex;gap:4px;align-items:center;margin-left:auto;font-size:12px;color:var(--mute)}
+.spn button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:600 12px var(--mono);min-height:30px;padding:0 10px;border-radius:7px}
+.spn button.on{border-color:var(--amb);color:var(--amb);background:var(--amb2)}
+.sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px var(--mono);margin-left:5px;opacity:.75}
+#cmpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;letter-spacing:0}#cmpw[hidden]{display:none}
+#cmpc{width:130px;min-height:32px;padding:0 10px;font:600 13px var(--mono);background:var(--pan2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;outline:none}
+#cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
+.sub button.q{border:1px solid var(--line2);min-height:30px}
+.cbl{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:6px 12px}.cbl:hover{color:var(--ink)}
+.insw{max-width:1560px;margin:0 auto 24px;border:1px dashed var(--line2);border-radius:14px;background:var(--pan);padding:16px 18px}
+.insw .ih{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.insw .ih b{font-size:16px;letter-spacing:.08em}
+.insw .ih span{font-size:12px;color:var(--amb);background:var(--amb2);border-radius:20px;padding:2px 10px}
+.insw .ih small{color:var(--mute);font-size:12px;margin-left:auto}
+.icols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.insw{margin:0 10px 20px}.icols{grid-template-columns:minmax(0,1fr)}}
+.icard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#0d0e10}
+.icard h3{margin:0 0 4px;font-size:14px}.icard p{margin:0 0 10px;font-size:12px;color:var(--mute);line-height:1.7}
+.sk{height:26px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#141518,#1b1c20,#141518);background-size:200% 100%;animation:sk 1.6s linear infinite}
+.sk:nth-child(odd){width:92%}@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><h1>籌碼K 分點查詢</h1><span class="upd" id="upd">讀取資料中…</span><span style="margin-left:auto;display:flex;gap:8px"><a href="cb.html" style="font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)">CB專區</a><a href="high.html" style="font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)">創新高</a></span></div>
-  <form id="f"><input id="code" inputmode="numeric" autocomplete="off" aria-label="股票代號" placeholder="輸入股號"><button>查詢</button></form>
+<header><div class="hd">
+  <div class="brand"><i>籌</i>籌碼K</div>
+  <form id="f"><input id="code" inputmode="numeric" autocomplete="off" aria-label="股票代號" placeholder="股號"><button>查詢</button></form>
   <div class="recent" id="recent"></div>
-</header>
+  <span class="upd" id="upd">讀取資料中…</span>
+  <a class="cbl" href="cb.html">CB專區</a>
+  <a class="cbl" href="high.html">創新高</a>
+</div></header>
 <main>
   <section>
     <div class="bar"><b id="title"></b>
-      <button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button>
+      <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
       <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
-    <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"><span>填天數，留空就不畫</span></div>
-    <div class="sub">副圖（可多選，疊成好幾排）<button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="cmp">比對K線</button><span id="cmpw" hidden>比對<input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="subinfo"></span></div>
+    <div class="tools">
+      <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
+      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
+    </div>
+    <span id="subinfo"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上按住拖曳選一段期間，或點一根K棒看單日；右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。在右邊表格勾選分點，副圖打開「分點進出」就會畫出它們每天的買賣超和區間累計。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。K線上白色數字是畫面裡的最高、最低價，金色是選取區間的。副圖裡的白線是選取區間從第一天開始的累計買賣超，尾端寫著累計張數。金色虛線左邊的日子還沒有分點資料。</p>
+    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；琥珀色虛線左邊的日子還沒有分點資料。</p>
   </section>
   <section>
     <p class="range" id="range"></p>
+    <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
     <div class="buy"><h2>買超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>買超</th><th>佔量比</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="sell"><h2>賣超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>賣超</th><th>佔量比</th></tr></thead><tbody id="ts"></tbody></table></div>
-    <p class="note">資料來源是富邦每天公布的前15大買超和賣超分點。單日數字和富邦一樣；多日區間是把每天的前15大加總後重新排名，和富邦直接查區間會有一點差距。<br>佔量比 = 分點買賣超 ÷ 區間成交量 × 100。籌碼集中 = (買超前15合計 + 賣超前15合計) ÷ 區間成交量 × 100，大於 5 偏多、小於 −5 偏空。周轉率 = 區間成交量 ÷ 發行張數 × 100。</p>
+    <p class="note">資料來源是富邦每天公布的前15大買超和賣超分點（富邦抓不到時改用康和）。單日數字和富邦一樣；多日區間是把每天的前15大加總後重新排名。<br>佔量比 = 分點買賣超 ÷ 區間成交量 × 100。籌碼集中 = (買超前15合計 + 賣超前15合計) ÷ 區間成交量 × 100，大於 5 偏多、小於 −5 偏空。周轉率 = 區間成交量 ÷ 發行張數 × 100。外資、投信來自證交所和櫃買中心。</p>
   </section>
 </main>
+<div class="insw" aria-label="內部人動向（預留位置）">
+  <div class="ih"><b>內部人動向</b><span>資料準備中</span><small>內部人資料從最新往回補，滿 3 年就接上這裡</small></div>
+  <div class="icols">
+    <div class="icard"><h3>超額買超</h3><p>這檔股票的董監、經理人裡，這段期間買超特別多的人：買了多少、買在哪、估計均價。</p><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+    <div class="icard"><h3>低買高賣 前幾名</h3><p>過去在這檔股票買低賣高最準的內部人，看他們最近在買還是在賣，買賣點會標在上面的K線。</p><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+  </div>
+</div>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -237,11 +289,13 @@ async function calc(){
   $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} 個交易日）`+(miss?`<br><span class="warn">其中 ${miss} 天還沒有分點資料，只算有資料的 ${r.have} 天${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}</span>`:'');
   const base=a?all[a-1].c:ks[0].o,chg=(ks.at(-1).c/base-1)*100,sh=shares[code];
   const dir=r.conc>5?['偏多','up']:r.conc<-5?['偏空','dn']:['中立',''];
+  {const g=Math.max(-20,Math.min(20,r.conc));$('gval').textContent=(r.conc>0?'+':'')+d1(r.conc);$('gval').className=r.conc>=0?'up':'dn';$('gdir').textContent=dir[0];$('gdir').className=dir[1];$('gmark').style.left=(g+20)/40*100+'%'}
   const st=[['區間漲跌',d1(chg),chg>=0?'up':'dn'],['區間成交量',fmt(r.vol)+' 張',''],['周轉率',sh?d1(r.vol/sh*100):'—',''],
     ['買超前15合計',sgn(r.sb)+' 張','up'],['賣超前15合計',sgn(r.ss)+' 張','dn'],['籌碼集中',d1(r.conc)+`<em class="${dir[1]}">${dir[0]}</em>`,r.conc>=0?'up':'dn']];
   $('stats').innerHTML=st.map(([k,v,c])=>`<div class="stat"><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
   const pk=picks();
-  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${esc(x.n)}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c}">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
+  const mxB=Math.max(1,...r.buy.map(x=>Math.abs(x.net))),mxS=Math.max(1,...r.sell.map(x=>Math.abs(x.net)));
+  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${esc(x.n)}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;
@@ -253,26 +307,26 @@ let geo=null;
 function drawCmp(R,data,x,w,W,sa,sb2,hk){
   // 比對K線那一排：自己的價格刻度、紅漲綠跌K棒、上方一行開高低收、最高最低標示；回傳區間漲跌的比較
   const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(k=>cmpMap.get(k.d));
-  ctx.fillStyle='#8d96a3';
+  ctx.fillStyle='#7d828c';
   if(!cmpMap.size){ctx.fillText(cmpErr||'讀取中…',PAD.l+6,R.zt+12);return cmpErr?'比對K線：'+esc(cmpErr):''}
   let hi=-Infinity,lo=Infinity;for(const q of ks)if(q){hi=Math.max(hi,q.h);lo=Math.min(lo,q.l)}
   if(hi===-Infinity){ctx.fillText(esc(cmpName)+' 這段期間沒有資料',PAD.l+6,R.zt+12);return ''}
   if(hi===lo){hi+=1;lo-=1}{const mg=(hi-lo)*.08;hi+=mg;lo-=mg}
   const y=p=>top+(hi-p)/(hi-lo)*(bot-top);
-  ctx.strokeStyle='#232931';for(let g=0;g<=3;g++){const p=lo+(hi-lo)*g/3,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(Math.round(p*100)/100),W-PAD.r+6,yy+4)}
+  ctx.strokeStyle='#1a1c20';for(let g=0;g<=3;g++){const p=lo+(hi-lo)*g/3,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(Math.round(p*100)/100),W-PAD.r+6,yy+4)}
   let prev=null,hI=-1,lI=-1;
   ks.forEach((q,i)=>{if(!q)return;const col=q.c>q.o||q.c===q.o&&!(prev&&q.c<prev.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
     const cx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(cx,y(q.h));ctx.lineTo(cx,y(q.l));ctx.stroke();
     ctx.fillRect(x(i)-w/2,y(Math.max(q.o,q.c)),w,Math.max(1,Math.abs(y(q.o)-y(q.c))));prev=q;
     if(hI<0||q.h>ks[hI].h)hI=i;if(lI<0||q.l<ks[lI].l)lI=i});
-  ctx.font='bold 11px system-ui';ctx.fillStyle='#e8ebef';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
+  ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#e8ebef';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
   ctx.fillText(px(ks[hI].h),cl(x(hI)),y(ks[hI].h)-4);ctx.fillText(px(ks[lI].l),cl(x(lI)),y(ks[lI].l)+12);ctx.textAlign='left';
   // 上方一行：游標那天（沒有游標就是選取區間最後一天）的開高低收
   const dI=all.findIndex(k=>k===hk),q=cmpMap.get(hk.d);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
-  ctx.fillStyle='#e6b43c';ctx.fillText(cmpName,PAD.l+6,R.zt+11);let tx=PAD.l+12+ctx.measureText(cmpName).width;ctx.font='11px system-ui';
+  ctx.fillStyle='#ffb020';ctx.fillText(cmpName,PAD.l+6,R.zt+11);let tx=PAD.l+12+ctx.measureText(cmpName).width;ctx.font='11px JetBrains Mono,ui-monospace,monospace';
   if(q){const ch=pq?(q.c-pq.c)/pq.c*100:0;
     for(const[t,c]of[[`開 ${px(q.o)}`,'#b7bec8'],[`高 ${px(q.h)}`,'#b7bec8'],[`低 ${px(q.l)}`,'#b7bec8'],[`收 ${px(q.c)}（${ch>=0?'+':''}${d1(ch)}%）`,ch>=0?'#f0443a':'#1fbf6b']]){ctx.fillStyle=c;ctx.fillText(t,tx,R.zt+11);tx+=ctx.measureText(t).width+10}}
-  else{ctx.fillStyle='#8d96a3';ctx.fillText(hk.d+' 沒有資料',tx,R.zt+11)}
+  else{ctx.fillStyle='#7d828c';ctx.fillText(hk.d+' 沒有資料',tx,R.zt+11)}
   // 選取區間：從區間前一天收盤算到區間最後一天，兩邊用同一段日期
   let d0=null,d9=null;for(let j=Math.max(0,sa-1);j<=sb2;j++){const d=all[j].d;if(cmpMap.has(d)){if(!d0)d0=d;d9=d}}
   if(!d0||d0===d9)return `比對 ${esc(cmpName)}：這段區間沒有可比的資料`;
@@ -295,10 +349,10 @@ function draw(){
   {const mg=(hi-lo)*.06;hi+=mg*.5;lo=lo>=0?Math.max(0,lo-mg):lo-mg}
   const y=p=>PAD.t+(hi-p)/(hi-lo)*kh,x=i=>PAD.l+i*bw+bw/2;
   geo={bw,n};
-  ctx.font='11px system-ui';ctx.fillStyle='#8d96a3';ctx.strokeStyle='#232931';ctx.lineWidth=1;
+  ctx.font='11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#7d828c';ctx.strokeStyle='#1a1c20';ctx.lineWidth=1;
   for(let g=0;g<=4;g++){const p=lo+(hi-lo)*g/4,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(p),W-PAD.r+6,yy+4)}
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;
-  if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(240,190,60,.13)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#e6b43c';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
+  if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(255,176,32,.10)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#ffb020';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
   // 副圖：每排 0 軸在中間，紅買綠賣
   const pk=picks(),hasBr=subs.includes('br');
@@ -307,10 +361,10 @@ function draw(){
   const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'?(kOf.get(d)?.[m]||0):(zl.get(d)||0);
   let off=0;const rows=subs.map(m=>{const zt=vb+12+off,h=rowH(m)-14;off+=rowH(m);return{m,zt,h,z0:zt+h/2,zm:m==='cmp'?1:Math.max(1,...data.map(k=>Math.abs(valOf(m,k.d))))}});
   for(const R of rows){
-    ctx.strokeStyle='#2b313a';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
+    ctx.strokeStyle='#22252b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
     if(R.m==='cmp')continue;
-    ctx.strokeStyle='#3a414b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.z0)+.5);ctx.lineTo(W-PAD.r,Math.round(R.z0)+.5);ctx.stroke();
-    ctx.fillStyle='#8d96a3';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+zh-2);
+    ctx.strokeStyle='#33363d';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.z0)+.5);ctx.lineTo(W-PAD.r,Math.round(R.z0)+.5);ctx.stroke();
+    ctx.fillStyle='#7d828c';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+zh-2);
   }
   data.forEach((k,i)=>{
     const pc=all[view+i-1],col=k.c>k.o||k.c===k.o&&!(pc&&k.c<pc.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
@@ -318,24 +372,24 @@ function draw(){
     const t=y(Math.max(k.o,k.c)),hh=Math.max(1,Math.abs(y(k.o)-y(k.c)));
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
-    if(brDays.has(k.d)){ctx.fillStyle='#e6b43c';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
+    if(brDays.has(k.d)){ctx.fillStyle='#ffb020';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
     for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?R.z0-hz:R.z0,w,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
   if(firstBr){const fi=data.findIndex(k=>k.d>=firstBr);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5,lb=rows.length?rows.at(-1).zt+rows.at(-1).h:vb;
-    ctx.save();ctx.strokeStyle='rgba(230,180,60,.75)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(lx,PAD.t);ctx.lineTo(lx,lb);ctx.stroke();ctx.restore();
+    ctx.save();ctx.strokeStyle='rgba(255,176,32,.75)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(lx,PAD.t);ctx.lineTo(lx,lb);ctx.stroke();ctx.restore();
     const t='分點資料從 '+firstBr.slice(2)+' 起 →',tw=ctx.measureText(t).width,tx=Math.max(PAD.l+2,lx-tw-6);
-    ctx.fillStyle='rgba(13,15,18,.85)';ctx.fillRect(tx-3,PAD.t+1,tw+6,15);ctx.fillStyle='#e6b43c';ctx.fillText(t,tx,PAD.t+12)}}
+    ctx.fillStyle='rgba(13,15,18,.85)';ctx.fillRect(tx-3,PAD.t+1,tw+6,15);ctx.fillStyle='#ffb020';ctx.fillText(t,tx,PAD.t+12)}}
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
   maP.forEach((p,i)=>{if(p)ma(p,MAC[i])});
   // 最高、最低價標示：整個畫面一組（白），選取區間一組（金）
   const mark=(i0,i1,col)=>{let hI=-1,lI=-1;for(let i=Math.max(0,i0);i<=Math.min(n-1,i1);i++){if(hI<0||data[i].h>data[hI].h)hI=i;if(lI<0||data[i].l<data[lI].l)lI=i}if(hI<0)return;
-    ctx.font='bold 11px system-ui';ctx.fillStyle=col;ctx.textAlign='center';
+    ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle=col;ctx.textAlign='center';
     const cl=v=>Math.min(Math.max(v,PAD.l+18),W-PAD.r-18);
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
-    ctx.textAlign='left';ctx.font='11px system-ui'};
-  mark(0,n-1,'#e8ebef');if(b>=0&&(a>0||b<n-1))mark(a,b,'#e6b43c');
+    ctx.textAlign='left';ctx.font='11px JetBrains Mono,ui-monospace,monospace'};
+  mark(0,n-1,'#e8ebef');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
   // 每排畫選取區間的累計線（白線，從區間第一天 0 開始），上方各寫一行累計
   const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]],infos=[];
   const hk=all[hover>=0?view+hover:view+Math.max(0,b)];
@@ -359,7 +413,7 @@ function draw(){
       :`${SUBN[R.m]} 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`);
   }
   $('subinfo').innerHTML=infos.join('<br>');
-  ctx.fillStyle='#8d96a3';
+  ctx.fillStyle='#7d828c';
   for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,rows.length?rows.at(-1).zt+rows.at(-1).h:vb);ctx.stroke()}
   const hi2=all.indexOf(hk),k=hk,pc=all[hi2-1];
