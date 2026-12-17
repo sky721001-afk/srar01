@@ -61,13 +61,14 @@ main{padding:14px 16px}
 .tw{overflow:auto;max-height:calc(100vh - 110px)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
 th{position:sticky;top:0;z-index:2;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 8px;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th,td{padding-left:6px;padding-right:6px}
 th:hover{color:var(--ink)}
 th.s{color:var(--gold)}th.s::after{content:"▼";font-size:9px;margin-left:3px}th.s.asc::after{content:"▲"}
 th.nos{cursor:default}th.nos:hover{color:var(--mute)}
 th.zl{min-width:6.6em}
 th.zl.p{color:var(--gold);background:#1f1c14}
 th small{display:block;font-size:10.5px;color:#5d6672;line-height:1.1}
-td{text-align:right;padding:6px 8px;border-bottom:1px solid #1d2229}
+td{text-align:right;padding:6px 6px;border-bottom:1px solid #1d2229}
 td.l,th.l{text-align:left}
 td.rk{color:#5d6672;font-size:12.5px;text-align:right;width:3em}
 td.cd{color:var(--mute)}
@@ -76,7 +77,7 @@ td.tg{text-align:left;font-size:13px;color:#c5ccd6}
 td.tg i{font-style:normal;color:#ffd23f;font-weight:700;margin-left:3px}
 td.tg small{display:block;font-size:11px;color:var(--mute);line-height:1.2}
 td.blank{color:#3a424d;text-align:center}
-td.sp{padding:3px 8px;width:116px}
+td.sp{padding:3px 6px;width:112px}
 td.sp svg{display:block;width:108px;height:28px}
 td.zl{position:relative;font-weight:600;line-height:1.2}
 td.zl .bg{position:absolute;top:6px;bottom:6px;right:4px;border-radius:3px;pointer-events:none}
@@ -87,7 +88,7 @@ td.zl small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
 td.zl.p{background:#16140f}
 td.run{font-size:13px}
 td.rsc{text-align:left}
-.chip{display:inline-block;font-size:11px;line-height:16px;min-width:22px;text-align:center;border-radius:8px;padding:0 5px;margin-right:3px;color:#5d6672;border:1px solid #232930}
+.chip{display:inline-block;font-size:11px;line-height:16px;min-width:22px;text-align:center;border-radius:8px;padding:0 5px;margin-right:2px;color:#5d6672;border:1px solid #232930}
 .chip.y{color:#c5ccd6;border-color:#3a424d}
 .chip.m{color:#1a1406;background:var(--gold);border-color:var(--gold);font-weight:700}
 .duo{display:inline-block;font-size:11px;font-weight:700;color:#1a1406;background:linear-gradient(180deg,#ffd978,#e7ae3a);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
@@ -150,7 +151,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-8';
+const VER='12/17-9';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
