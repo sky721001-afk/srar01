@@ -210,7 +210,7 @@ function minCell(r){
 }
 
 function thrCell(r){
-  return `<td><div class="thr"><span class="dir ${r.dir==='up'?'u':'d'}">${r.dir==='up'?'收盤漲到':'收盤跌到'}</span><span class="p ${r.dir==='up'?'up':'dn'}">${r.price}</span></div></td>`;
+  return `<td><div class="thr"><span class="dir ${r.dir==='up'?'u':'d'}">${r.dir==='up'?'收盤 ≥':'收盤 ≤'}</span><span class="p ${r.dir==='up'?'up':'dn'}">${r.price}</span></div></td>`;
 }
 function needCell(r){
   const now=(r.dir==='up'&&r.need<=0)||(r.dir==='dn'&&r.need>=0);
@@ -232,7 +232,7 @@ function f1Stock(r){
 function warnThr(r){
   const f=F1BY()[r.c];
   if(!f)return '<td><span class="mini">明天到不了</span></td>';
-  return `<td><div class="two"><span class="a ${f.dir==='up'?'up':'dn'}" style="font-weight:700">${f.dir==='up'?'漲到':'跌到'} ${f.price}</span><span class="b">${pm(f.need,2)}%</span></div></td>`;
+  return `<td><div class="two"><span class="a ${f.dir==='up'?'up':'dn'}" style="font-weight:700">${f.dir==='up'?'≥':'≤'} ${f.price}</span><span class="b">${pm(f.need,2)}%</span></div></td>`;
 }
 
 const COLS={
@@ -304,7 +304,7 @@ const NOTES={
   <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開籌碼K。`,
   out:`<b>處置期間%</b>：處置前收盤到處置最後一天收盤。<b>出關後</b>：處置最後一天收盤到最新收盤；出關日還沒收盤前寫「出關後尚未交易」。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
   warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br><b>第一款門檻</b>：明天收盤漲／跌到這個價，依條文會被列第一款注意（算法見「第一款門檻」分頁）。`,
-  f1:`<b>明天門檻</b>：照證交所、櫃買第一款條文反推，明天收盤到這個價就會被列注意（假設其他股票明天不動）。
+  f1:`<b>明天門檻</b>：照證交所、櫃買第一款條文反推，明天收盤 ≥（漲方向）或 ≤（跌方向）這個價就會被列注意；<b>平盤就列</b>＝不用漲跌也會被列（假設其他股票明天不動）。
   <br>條文：最近六個營業日累積漲跌 上市超過 32%（上櫃 30%），或超過 25%（上櫃 23%）且六日起迄收盤價差達 50 元（上櫃 40 元）；而且和全體、同類股的同期累積漲跌都要差 20 個百分點以上。
   <br>累積漲跌＝六天每日漲跌幅相加（官方公告的百分比就是這樣算）。<b>前五日</b>：明天那段六天裡已知的五天。<b>列了會</b>：紅色＝依處置條件（連 3 次第一款、連 5 次、10 日 6 次、30 日 12 次，從上次處置公告後重新算）明天被列就會處置。
   <br>回測 2025/11 起的官方公告：這樣算出的第一款名單 96% 真的被公告，官方名單 93% 有算到；處置條件抓到 974 次處置中的 972 次。除權息、減資那幾天參考價會調整，這種股票先略過。紫色虛線＝門檻價。`,
