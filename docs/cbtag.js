@@ -16,6 +16,7 @@
      CBTag.one(row,date)             // CB專區：一列一檔 CB，用 cb_web.json 那一列自己的資料
      CBTag.get('2548')               // {stage:'y1'|'left1'|'new', months, near, list:[...原始欄位]}
      CBTag.price('2548',px)          // 盤中用即時股價重算價內外（px = null 還原）
+     CBTag.mini('2548')              // 精簡版：只有一個小「CB」，紅 = 價內、綠 = 價外，階段和 % 滑過看（12/17 創新高試做）
 */
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/cb_web.json';
@@ -38,6 +39,10 @@
 .cbt>i.m.in{color:#ff6a5f}
 .cbt>i.m.out{color:#3ecf8e}
 .cbt>i.m.eq{color:#c5ccd6}
+.cbm{display:inline-block;margin-left:6px;vertical-align:1px;padding:0 4px;border-radius:4px;font-size:10px;line-height:14px;font-weight:800;letter-spacing:.03em;cursor:help}
+.cbm.in{color:#ff6a5f;background:rgba(255,90,95,.14);box-shadow:inset 0 0 0 1px rgba(255,90,95,.5)}
+.cbm.out{color:#3ecf8e;background:rgba(62,207,142,.12);box-shadow:inset 0 0 0 1px rgba(62,207,142,.45)}
+.cbm.eq{color:#c5ccd6;background:rgba(197,204,214,.1);box-shadow:inset 0 0 0 1px rgba(197,204,214,.35)}
 .cbt.new.near{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45),0 0 9px rgba(240,68,58,.45)}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -91,6 +96,14 @@
     return p>0?`<i class="m in">價內${v}%</i>`:`<i class="m out">價外${v}%</i>`;
   }
   function html(c){return render(get(c));}
+  // 精簡版標籤：一個小 CB，顏色看價內外；階段、近轉換、% 都放滑鼠提示
+  function mini(c){
+    const g=get(c);if(!g)return '';
+    const p=g.pin,cls=p==null||Math.abs(p)<0.05?'eq':p>0?'in':'out';
+    const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
+    const pm=p==null?'':Math.abs(p)<0.05?'　價平':`　${p>0?'價內':'價外'} ${Math.abs(p).toFixed(1)}%`;
+    return `<span class="cbm ${cls}" title="${esc('CB '+s+(g.near?'　近轉換':'')+pm+'\n\n'+title(g))}">CB</span>`;
+  }
   function render(g){
     if(!g)return '';
     const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
@@ -102,5 +115,5 @@
     g.list.forEach(b=>{if(!('pin0' in b))b.pin0=b.pin;b.pin=px>0&&b.conv>0?Math.round((px/b.conv-1)*1000)/10:b.pin0;});
     g.pin=g.list[0].pin;g.near=g.list.some(b=>b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI);
   }
-  window.CBTag={load,get,html,one,price,NEAR_LO,NEAR_HI};
+  window.CBTag={load,get,html,mini,one,price,NEAR_LO,NEAR_HI};
 })();
