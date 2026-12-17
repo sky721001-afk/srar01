@@ -80,9 +80,9 @@ td.blank{color:#3a424d;text-align:center}
 td.sp{padding:3px 8px;width:96px}
 td.sp svg{display:block;width:88px;height:26px}
 td.rs{position:relative;font-weight:600}
-td.rs .bg{position:absolute;top:5px;bottom:5px;border-radius:3px;pointer-events:none}
-td.rs .bg.u{right:4px;background:linear-gradient(270deg,rgba(240,68,58,.30),rgba(240,68,58,.08))}
-td.rs .bg.d{right:4px;background:linear-gradient(270deg,rgba(31,191,107,.26),rgba(31,191,107,.07))}
+td.rs .bg{position:absolute;top:8px;bottom:8px;border-radius:3px;pointer-events:none}
+td.rs .bg.u{right:4px;background:linear-gradient(270deg,rgba(240,68,58,.24),rgba(240,68,58,.05))}
+td.rs .bg.d{right:4px;background:linear-gradient(270deg,rgba(31,191,107,.22),rgba(31,191,107,.05))}
 td.rs span{position:relative}
 td.rs.p{background:#16140f}
 tbody tr{cursor:pointer}
@@ -118,14 +118,14 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   </section>
   <p class="note">相對強度 = 個股近 N 日漲幅 − 所屬大盤同期漲幅（上市股比加權指數、上櫃股比櫃買指數），單位是百分點，6.1 就是比大盤多漲 6.1%。和 Excel「相對強度」分頁、雲端彙總的「N日強於大盤」同一套算法；N 日前還沒上市的新股那一格空白。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；成交量、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
-  卡片下方的小圖是全部股票的分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強，第一天和今天各一個點。<br>
+  卡片下方的小圖是符合市場、成交量條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強，第一天和今天各一個點。<br>
   產業後面的黃色數字 = 這個產業今天的熱度排名（同創新高清單、CB專區）。題材欄等題材分類資料做好再補上。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-1';
+const VER='12/17-2';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -163,18 +163,19 @@ function pers(){
       <div class="lb"><b>${w}日</b><span>大盤漲幅</span><span class="sel">排序中</span></div>
       <div class="ix">${ix}</div>
       <div class="mid"><span class="num">${up}</span><span class="of">/ ${vals.length} 檔強於大盤</span><span class="ratio ${pct>=50?'up':'dn'}">${pct==null?'':fmt(pct,0)+'%'}</span></div>
-      <canvas></canvas><div class="ax"><span>−20</span><span>0</span><span>+20</span></div></button>`}).join('');
-  [...$('pers').children].forEach((b,i)=>hist(b.querySelector('canvas'),B.map(r=>r.rs[i]).filter(v=>v!=null)));
+      <canvas></canvas><div class="ax"><span>≤ −${HR[i]}</span><span>0</span><span>≥ +${HR[i]}</span></div></button>`}).join('');
+  [...$('pers').children].forEach((b,i)=>hist(b.querySelector('canvas'),B.map(r=>r.rs[i]).filter(v=>v!=null),HR[i]));
 }
-// 分布長條：每 2 個百分點一格，−20 以下、+20 以上併到最邊邊那格
-function hist(cv,vals){
+// 分布長條：範圍依週期（3日 ±10、10日 ±20、20日 ±30、60日 ±50），切 20 格，超出範圍的併到最邊邊那格（顏色淡一點）
+const HR=[10,20,30,50];
+function hist(cv,vals,R){
   const r=window.devicePixelRatio||1,w=cv.clientWidth||240,h=46;
   cv.width=Math.round(w*r);cv.height=Math.round(h*r);const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);
-  const LO=-20,HI=20,STEP=2,N=(HI-LO)/STEP,bins=new Array(N).fill(0);
+  const LO=-R,HI=R,N=20,STEP=(HI-LO)/N,bins=new Array(N).fill(0);
   vals.forEach(v=>{let k=Math.floor((v-LO)/STEP);k=Math.max(0,Math.min(N-1,k));bins[k]++;});
   const mx=Math.max(...bins,1),bw=w/N;
   bins.forEach((c,k)=>{if(!c)return;const bh=Math.max(1.5,c/mx*(h-3)),mid=LO+(k+.5)*STEP;
-    g.fillStyle=mid>0?'#f0443a':'#1fbf6b';g.globalAlpha=.35+.65*Math.min(1,Math.abs(mid)/14);
+    g.fillStyle=mid>0?'#f0443a':'#1fbf6b';g.globalAlpha=(k===0||k===N-1)?.45:.35+.65*Math.min(1,Math.abs(mid)/(R*.7));
     g.beginPath();g.roundRect?g.roundRect(k*bw+1,h-bh,Math.max(1,bw-2),bh,[2,2,0,0]):g.rect(k*bw+1,h-bh,Math.max(1,bw-2),bh);g.fill();});
   g.globalAlpha=1;g.strokeStyle='#8a93a0';g.setLineDash([2,3]);g.beginPath();g.moveTo(w/2+.5,0);g.lineTo(w/2+.5,h);g.stroke();
 }
@@ -215,8 +216,8 @@ function rows(){
 }
 function table(){
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;
-  // 每個週期的長條用「目前清單裡的最大絕對值」當滿格，最多 30 個百分點
-  const mx=D.win.map((w,i)=>Math.min(30,Math.max(1,...R.map(r=>Math.abs(r.rs[i]??0)))));
+  // 每個週期的長條：目前清單裡第 90 百分位的絕對值當滿格（少數飆股不會把其他格壓扁，也不會整欄塗滿）
+  const mx=D.win.map((w,i)=>{const a=R.map(r=>Math.abs(r.rs[i]??0)).sort((x,y)=>x-y);return Math.max(2,a[Math.floor(a.length*.9)]||2);});
   $('ln').textContent=`共 ${R.length} 檔`;
   $('lt').textContent=(ST.sk?'':D.win[ST.p]+'日')+'相對強勢排行';
   const head='<thead><tr>'+C.map(c=>`<th data-k="${c[0]}" class="${c[2]}${sk===c[0]?' s'+(ST.asc?' asc':''):''}">${c[1]}</th>`).join('')+'</tr></thead>';
@@ -229,7 +230,7 @@ function table(){
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.a5,0)}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${D.index[r.m]?D.index[r.m].name:'大盤'}">${spark(r.rl)}</td>`+
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
-      const wd=Math.min(1,Math.abs(v)/mx[i])*92;
+      const wd=Math.min(1,Math.abs(v)/mx[i])*88;
       return `<td class="rs${p?' p':''}"><i class="bg ${v>=0?'u':'d'}" style="width:${wd.toFixed(0)}%"></i><span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,1)}</span></td>`}).join('')+
     '</tr>').join('')
     :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或門檻看看</td></tr>`;
