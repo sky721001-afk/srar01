@@ -173,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-18 盤中版';
+const VER='12/17-19 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -335,7 +335,8 @@ function lim(){
   const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,8);
   const hr={};(D.heat||[]).slice(0,12).forEach(h=>hr[h[1]]=h[0]);
   const mx=g.length?g[0][1].length:1;
-  $('limlab').textContent=L.length?`${D.lim.date&&D.lim.date!==D.date?D.lim.date+' ':''}今天 ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
+  const lp=D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)}`:`${D.lim.date||D.date} 收盤`;
+  $('limlab').textContent=L.length?`${lp} ${L.length} 檔漲停，依產業分組（一檔可屬多個產業），點一下看是哪幾檔`:'';
   if(!L.length){$('lim').innerHTML='<span class="sm">今天沒有漲停股</span>';return;}
   if(LIMO&&!G[LIMO])LIMO=null;
   const row=(t,a)=>`<button class="r${LIMO===t?' on':''}" data-t="${t}"><span class="bn">${t}${hr[t]?`<i title="熱門產業第 ${hr[t]} 名">${hr[t]}</i>`:''}</span><span class="bb" style="width:${Math.max(6,a.length/mx*100)}%"></span><b>${a.length}</b></button>`
@@ -469,6 +470,9 @@ function idxQuotes(){
     out[name]={o,h,l,c:r.p,t:ts||b.t,src:'RTD'};}
   return out;
 }
+// 漲停價：昨收 ×1.1，依漲停價所在價位的升降單位無條件捨去
+function tickOf(p){return p<10?0.01:p<50?0.05:p<100?0.1:p<500?0.5:p<1000?1:5;}
+function limUp(pc){const x=pc*1.1,tk=tickOf(x);return Math.floor(x/tk+1e-6)*tk;}
 function liveIdx(t){
   // 今天這根 K 接在收盤資料後面；報價日期不是今天就不接
   const Q=idxQuotes();
@@ -487,10 +491,12 @@ async function liveTick(){
   const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
   if(!ok){if(LIVE){LIVE=false;liveFirst=true;TK[0].t=TK[1].t='收盤 13:30';setData(CLOSE);}liveBadge(st);return;}
   LIVE=true;
-  const rows=[];let H=0,L=0,Y=0,W=0,tr=0;
+  const rows=[],LU=[];let H=0,L=0,Y=0,W=0,tr=0;
   for(const c in REF.ref){
     const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
-    const px=q.p,f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
+    const px=q.p;
+    if(a[5]>0&&px>=limUp(a[5])-1e-9)LU.push([c,a[0],q.pc!=null?r2(q.pc,2):r2((px/a[5]-1)*100,2),px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
+    const f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
     if(f.includes('H'))H++;if(f.includes('L'))L++;if(f.includes('Y'))Y++;if(f.includes('W'))W++;
     if(!f)continue;
     rows.push({c,n:a[0],m:a[1],ind:a[2],tag:a[3],heat:a[4],f,px,
@@ -499,10 +505,10 @@ async function liveTick(){
       h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
   }
   const idx=liveIdx(t);TK[0].t=TK[1].t='盤中 '+t.t.slice(0,5);
-  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:withFx(idx),
+  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:withFx(idx),lim:{date:t.d,s:LU.sort((x,y)=>(y[2]||0)-(x[2]||0))},
     counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
   if(liveFirst){liveFirst=false;setData(d);}
-  else{D=d;marks();tiles();breadth();table();if(IXQ||LiveFeed.rtd.idx){today();index();}}
+  else{D=d;marks();tiles();breadth();table();lim();if(IXQ||LiveFeed.rtd.idx){today();index();}}
   $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交）　頁面版本 ${VER}`;
   liveBadge(st);
 }
