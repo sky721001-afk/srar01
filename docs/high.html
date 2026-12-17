@@ -108,6 +108,7 @@ th.nos{cursor:default}
 td{text-align:right;padding:6px 7px;border-bottom:1px solid #1d2229}
 td.l,th.l{text-align:left}
 td.cd{color:var(--mute)}
+td.gy{color:#a3abb6}
 td.nm b{font-weight:700}
 td.nm small{display:block;font-size:11px;color:var(--mute);line-height:1.2}
 td.nm small.tg .cpl{vertical-align:1px}
@@ -444,6 +445,7 @@ function cell(r,c){
   if(k[0]==='z'&&v!=null&&v>0)return `<td><span class="dim">${fmt(v,d)}</span></td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
   if(k==='vr')return `<td class="${v>=2?'hl':''}">${fmt(v,d)}</td>`;
+  if(k==='px'||k==='vol')return `<td class="gy">${fmt(v,d)}</td>`;   // 12/17 使用者：收盤、成交量改灰（舊版 high_pxwhite.html）
   return `<td>${fmt(v,d)}</td>`;
 }
 function table(){
