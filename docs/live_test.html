@@ -38,8 +38,8 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 </head>
 <body>
 <header>
-<h1>盤中速度測試（鉅亨直連）<span style="font-size:13px;color:var(--gold);margin-left:10px">版本 4（12/17 10:50）</span><span id="src" class="badge bk">備援・鉅亨</span></h1>
-<div class="note">測試用頁面，不影響其他頁。報價由你的瀏覽器直接向鉅亨網抓，不經雲端。請和元大 RTD 並排看：成交價、成交時間是否一致，延遲幾秒。</div>
+<h1>盤中報價測試（RTD 優先，鉅亨備援）<span style="font-size:13px;color:var(--gold);margin-left:10px">版本 5（12/17 RTD）</span><span id="src" class="badge bk">連線中</span></h1>
+<div class="note">測試用頁面，不影響其他頁。你電腦的 Excel 有在送元大 RTD 時，右上角顯示綠色 RTD，報價來自你的 RTD；Excel 沒開或停送超過 15 秒，自動改用鉅亨（黃色 備援）。RTD 沒有時間欄位，成交時間欄顯示的是 Excel 送出的時間。</div>
 </header>
 <main>
 <div id="freeze"></div>
@@ -72,14 +72,14 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 <section class="card">
   <div class="row"><b>自選</b><span class="note" id="watchStat"></span></div>
   <table>
-    <thead><tr><th>代號</th><th>名稱</th><th>成交價</th><th>漲跌%</th><th>量（張）</th><th>成交時間</th><th>抓到時間</th><th>延遲秒</th></tr></thead>
+    <thead><tr><th>代號</th><th>名稱</th><th>成交價</th><th>漲跌%</th><th>量（張）</th><th>成交時間</th><th>抓到時間</th><th>延遲秒</th><th>來源</th></tr></thead>
     <tbody id="wbody"></tbody>
   </table>
 </section>
 
 <section class="card"><b>紀錄</b><div id="log"></div></section>
 </main>
-<script src="live/feed.js?v=4"></script>
+<script src="live/feed.js?v=5"></script>
 <script>
 const API = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/";
 const RAW = "https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv";
@@ -90,7 +90,7 @@ const hms = s => s ? new Date(s * 1000).toLocaleTimeString("zh-TW", {hour12: fal
 const nowS = () => Date.now() / 1000;
 function log(t) { const el = $("log"); el.textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false})} ${t}\n` + el.textContent.slice(0, 6000); }
 
-const q = codes => LiveFeed.cnyes(codes);
+const q = codes => LiveFeed.quotes(codes);
 
 async function qSafe(codes) {           // 一批失敗時拆半找出抓不到的代號
   try { return await q(codes); }
@@ -143,18 +143,18 @@ async function watch() {
     $("watchStat").textContent = `一次 ${Math.round(r.ms)}ms`;
     const by = Object.fromEntries(r.data.map(d => [d.c, keep(d)]));
     $("wbody").innerHTML = codes.map(c => {
-      const d = by[c]; if (!d) return `<tr><td>${c}</td><td colspan="7">抓不到</td></tr>`;
+      const d = by[c]; if (!d) return `<tr><td>${c}</td><td colspan="8">抓不到</td></tr>`;
       const cls = d.pc > 0 ? "up" : d.pc < 0 ? "dn" : "", ch = prev[c] !== undefined && prev[c] !== d.p ? " flash" : "";
       prev[c] = d.p;
       return `<tr class="${ch}"><td>${c}</td><td>${d.n ?? ""}</td><td class="${cls}">${d.p ?? "-"}</td><td class="${cls}">${d.pc != null ? d.pc.toFixed(2) : "-"}</td>` +
-        `<td>${d.v != null ? Math.round(d.v).toLocaleString() : "-"}</td><td>${hms(d.t)}</td><td>${hms(n)}</td><td>${d.t ? (n - d.t).toFixed(1) : "-"}</td></tr>`;
+        `<td>${d.v != null ? Math.round(d.v).toLocaleString() : "-"}</td><td>${hms(d.t)}</td><td>${hms(n)}</td><td>${d.t ? (n - d.t).toFixed(1) : "-"}</td><td class="${d.src === "RTD" ? "dn" : ""}">${d.src ?? ""}</td></tr>`;
     }).join("");
   } catch (e) { errs++; $("tErr").textContent = errs; log(`自選失敗：${e.message}`); }
 }
 
 function showStatus() {
   const st = LiveFeed.check(), b = $("src"), f = $("freeze");
-  b.textContent = st.source === "RTD" ? "RTD" : `備援・鉅亨（RTD ${st.rtd}）`;
+  b.textContent = st.source === "RTD" ? `RTD・元大（${st.rtdRows.toLocaleString()} 檔）` : `備援・鉅亨（RTD ${st.rtd}）`;
   b.className = "badge " + (st.source === "RTD" ? "rtd" : "bk");
   if (st.frozen) {
     f.style.display = "block";
@@ -170,6 +170,7 @@ function loop(fn, gapEl) {
   })();
 }
 
+setInterval(showStatus, 1000);
 $("toggle").onclick = () => { running = !running; $("toggle").textContent = running ? "暫停" : "繼續"; $("toggle").classList.toggle("on", running); };
 
 fetch(RAW, {cache: "no-store"}).then(r => r.text()).then(t => {
