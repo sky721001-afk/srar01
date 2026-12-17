@@ -199,7 +199,7 @@ def main():
         st = stats(r["c"])
         if st:
             cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
-            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "ind")})
+            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "slope", "ind")})
             r["sp"] = [r1(x, 2) for x in cl[-12:]]
         r["n"] = names.get(r["c"])
         r["warn"] = wst.get(r["c"])
