@@ -220,6 +220,7 @@ def main():
     print(n.tail(15).to_string(), flush=True)
     if TEST:
         return
+    os.makedirs("data", exist_ok=True)
     if hist:
         h.to_csv(HIST, index=False, encoding="utf-8-sig")
     if note:
