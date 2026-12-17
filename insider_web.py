@@ -124,10 +124,14 @@ def load_vba():
 
 
 def load_close():
-    d = pd.read_csv("data/price_monthly.csv", dtype={"資料年月": str, "代號": str}, encoding="utf-8-sig")
+    """月底收盤：2023/12 起用 price_monthly.csv，更早的用 price_monthend_old.csv（有的話）。"""
     out = defaultdict(dict)
-    for t in d[["資料年月", "代號", "月底收盤"]].dropna().itertuples(index=False):
-        out[t[1]][t[0]] = float(t[2])
+    for p in ("data/price_monthend_old.csv", "data/price_monthly.csv"):
+        if not os.path.exists(p):
+            continue
+        d = pd.read_csv(p, dtype={"資料年月": str, "代號": str}, encoding="utf-8-sig")
+        for t in d[["資料年月", "代號", "月底收盤"]].dropna().itertuples(index=False):
+            out[t[1]][t[0]] = float(t[2])
     return out
 
 

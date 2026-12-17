@@ -31,6 +31,7 @@ Excel 讀取網址：`https://raw.githubusercontent.com/sky721001-afk/srar01/mai
 | `mops_insider.py` | 公開資訊觀測站「公司高層持股異動」單檔單月抓取＋解析＋彙總（月份用兩位數，如 `05`） | — |
 | `mops_batch.py` | 批次跑內部人：全市場某月，可只補沒抓過的、可指定代號（排除 13 檔金控股，MOPS 查不到） | `insider_YYYY.csv`（每年一檔，依民國年+1911） |
 | `insider_people.py` | 內部人逐人資料：每檔每月一頁，只存有異動的人（買賣、其它原因、私募、信託、設質），每列標「頭」＝屬於哪位本人（家人、利用他人名義歸到上面那位）；內部人頁、經理人戰績表、籌碼K共用 | `insider_p/民國年月.csv`、`insider_p/民國年月_done.csv` |
+| `price_monthend_old.py` | 補 2023/11 以前每月最後交易日的全市場收盤（上市證交所、上櫃櫃買），內部人頁 10 年回補與低檔判斷用 | `price_monthend_old.csv` |
 | `insider_web.py` | 內部人頁的資料：把逐人資料歸戶（本人＋配偶子女＋利用他人名義合併、重複列只算一次、疑非市場買進標記），每檔一個 JSON；戰績、評分在網頁上算（docs/insider.js，籌碼K 也可共用） | `insider_web/代號.json`、`insider_web/index.json` |
 | `revenue.py` | 抓富邦月營收（每檔約 48 個月），依日曆年存檔 | `revenue_YYYY.csv` |
 | `revenue_summary.py` | 每檔最新月營收「創幾個月新高」（讀 revenue_YYYY.csv，不連網；月營收流程跑完自動執行） | `revenue_summary.csv`（Excel 的「營收摘要」） |
