@@ -1,5 +1,7 @@
 name: CB 盤中轉接
 on:
+  schedule:
+    - cron: "45 0 * * 1-5"   # 台北 08:45 平日，跑到 13:35 自己停
   workflow_dispatch:
     inputs:
       gap: {description: "幾秒一輪", default: "30"}
@@ -14,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q requests
-      - run: python live/cb_relay.py --gap "${{ inputs.gap || 30 }}" --minutes "${{ inputs.minutes || 300 }}"
+      - run: python live/cb_relay.py --gap "${{ inputs.gap || 20 }}" --minutes "${{ inputs.minutes || 300 }}"
         env:
           FIREBASE_URL: https://srar01-live-default-rtdb.asia-southeast1.firebasedatabase.app
           FIREBASE_SECRET: ${{ secrets.FIREBASE_SECRET }}
