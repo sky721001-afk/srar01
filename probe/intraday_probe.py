@@ -448,9 +448,31 @@ def jump(minutes, codes_arg=""):
         print(f"[{now()}] {k}: 抓 {n} 次，回跳 {b} 筆，失敗 {f} 次")
 
 
+def rawdump(minutes, codes_arg=""):
+    """鉅亨原始欄位逐秒印出，查成交量來回跳。"""
+    code = (codes_arg or "2471").split(",")[0]
+    end = time.time() + minutes * 60
+    i = 0
+    prev = None
+    while time.time() < end:
+        for col in ("K,E,KEY,M,AI", None):
+            code_, sec, text = get(cnyes_url([f"TWS:{code}:STOCK"], col), "https://www.cnyes.com/")
+            try:
+                d = json.loads(text)["data"][0]
+            except Exception:
+                print(f"[{now()}] 失敗 {text[:120]}"); continue
+            keep = {k: d.get(k) for k in ("6", "200007", "200013", "800001", "800002", "200067", "13", "12")}
+            if i < 6:
+                nums = {k: v for k, v in d.items() if isinstance(v, (int, float)) or (isinstance(v, str) and v.replace('.', '', 1).isdigit())}
+                print(f"[{now()}] col={col} 全部數字欄位 {json.dumps(nums, ensure_ascii=False)[:1500]}")
+            print(f"[{now()}] col={col} {sec*1000:.0f}ms {json.dumps(keep, ensure_ascii=False)}")
+        i += 1
+        time.sleep(1)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["discover", "run", "cors", "jump"])
+    ap.add_argument("mode", choices=["discover", "run", "cors", "jump", "raw"])
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
@@ -460,6 +482,8 @@ if __name__ == "__main__":
         discover()
     elif a.mode == "cors":
         cors()
+    elif a.mode == "raw":
+        rawdump(a.minutes, a.codes)
     elif a.mode == "jump":
         jump(a.minutes, a.codes)
     else:
