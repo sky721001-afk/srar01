@@ -1,0 +1,55 @@
+name: 處置專區歷史（處置、注意公告回補，手動）
+# 只寫處置專區自己的小檔（disp_hist.csv、notice_hist.csv），不動共用的 disposal.csv / disp_marks.json。
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "回補起日 YYYY/MM/DD（空白＝最近40天）"
+        required: false
+        default: ""
+      test:
+        description: "只印不存"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/disp_hist.csv
+            /data/notice_hist.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 處置與注意歷史
+        env:
+          FROM: ${{ inputs.from }}
+          TEST: ${{ inputs.test }}
+        run: |
+          ARGS=""
+          if [ -n "$FROM" ]; then ARGS="--from $FROM"; fi
+          if [ "$TEST" = "true" ]; then ARGS="$ARGS --test"; fi
+          python -u disp_history.py $ARGS
+      - name: 存回 GitHub
+        if: ${{ !inputs.test }}
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in data/disp_hist.csv data/notice_hist.csv; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet && exit 0
+          git commit -m "update disposal history"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
