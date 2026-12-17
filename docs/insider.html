@@ -295,7 +295,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 function pl(c){return c>=1000?String(Math.round(c)):String(+c.toFixed(c<10?2:1))}
 function niceMax(v){if(v<=0)return 1;const p=10**Math.floor(Math.log10(v));const f=v/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
 function base(g,W,H,ms,vals,closes,opt={}){
-  const L=8,R=46,T=8,B=20,w=W-L-R,h=H-T-B,n=ms.length,bw=w/n;
+  const L=8,R=22,T=12,B=20,w=W-L-R,h=H-T-B,n=ms.length,bw=w/n;
   const mx=niceMax(Math.max(1e-9,...vals.map(Math.abs)));
   const zero=T+h/2;
   g.strokeStyle='#1f252d';g.lineWidth=1;
@@ -310,14 +310,13 @@ function base(g,W,H,ms,vals,closes,opt={}){
     g.strokeStyle=css('--gold');g.lineWidth=1.6;g.beginPath();let st=false;
     closes.forEach((c,i)=>{if(!c){st=false;return}const x=L+bw*(i+.5),y=yc(c);st?g.lineTo(x,y):g.moveTo(x,y);st=true});g.stroke();
     if(opt.extra){g.setLineDash([5,4]);g.strokeStyle='#ffd23f';g.lineWidth=1.2;g.beginPath();g.moveTo(L,yc(opt.extra));g.lineTo(L+w,yc(opt.extra));g.stroke();g.setLineDash([])}
-    g.fillStyle='#8a93a0';g.textAlign='left';g.fillText(fmt(cmax-((cmax-cmin)*.08/1.16)),L+w+5,T+9);g.fillText(fmt(cmin+((cmax-cmin)*.08/1.16)),L+w+5,T+h);
   }
   if(vals.some(v=>v)){g.fillStyle='#5d6672';g.textAlign='left';g.fillText('±'+fmt(mx),L+2,T+9)}
   /* 數字標籤：每個點標月收盤、每根柱標張數（太擠時跳著標，不重疊） */
   g.textAlign='center';
   if(cs.length){const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const step=Math.max(1,Math.ceil(30/bw));
     g.font='9.5px "Noto Sans TC",sans-serif';
-    closes.forEach((c,i)=>{if(!c||(n-1-i)%step||(opt.dots&&vals[i]))return;const x=L+bw*(i+.5),y=yc(c);
+    closes.forEach((c,i)=>{if(!c||(n-1-i)%step||vals[i])return;const x=L+bw*(i+.5),y=yc(c);
       g.fillStyle=css('--gold');g.beginPath();g.arc(x,y,bw>=14?2.2:1.6,0,7);g.fill();
       g.fillStyle='#9aa4b1';g.fillText(pl(c),x,Math.max(T+8,y-5))});}
   if(opt.dots&&cs.length){const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const amx=Math.max(...vals.map(Math.abs));
