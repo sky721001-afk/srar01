@@ -52,7 +52,7 @@ main{padding:14px 16px}
 .seg button.on{background:#2a313b;color:var(--ink)}
 .num-in{font:inherit;font-size:13.5px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:3px 8px;width:5.6em;text-align:right;font-variant-numeric:tabular-nums}
 .num-in:focus{outline:none;border-color:var(--gold)}
-#q{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:12em;margin-left:auto}
+#q{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}
 .lnk{font:inherit;font-size:12.5px;background:transparent;border:1px solid var(--line);border-radius:14px;color:var(--mute);padding:2px 11px;cursor:pointer}
 .lnk:hover{color:var(--ink);border-color:#3a424d}
 .lnk.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
@@ -98,9 +98,9 @@ td.hi .nr{color:var(--up);font-weight:600}
 td.hi .far{color:#5d6672}
 td.bi{font-size:13.5px}
 td.bi .hot{font-weight:700}
-.cold{display:none;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.cold{display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}
 .cold.on{display:inline-flex}
-.cold .num-in{width:3.6em;padding:2px 6px;font-size:12.5px}
+.cold .num-in{width:3em;padding:2px 6px;font-size:12.5px}
 .lnk.ny.on{color:#7fd3ff;border-color:#24506a;background:#0f1a22}
 tbody tr{cursor:pointer}
 tbody tr.dual td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
@@ -130,7 +130,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
       <span class="grp"><div class="seg" id="segV"><button data-v="vol" class="on">今日量</button><button data-v="a5">5日均量</button></div> ≥ <input class="num-in" id="minv" type="number" min="0" step="100" inputmode="numeric" aria-label="最低成交量"> 張</span>
       <button class="lnk" id="duo" title="只列出相對強勢也在前 30 名的股票">只看雙強</button>
       <button class="lnk ny" id="cold" title="只排還沒漲的：離 20MA 不遠、也還沒碰到近 100 日高點">還沒漲</button>
-      <span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限">　離100高 ≤ <input class="num-in" id="cb2" type="number" step="1" inputmode="decimal" aria-label="離100高上限"></span>
+      <span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"> 離100高 ≤ <input class="num-in" id="cb2" type="number" step="1" inputmode="decimal" aria-label="離100高上限"></span>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
     </div>
     <div class="tw"><table id="tb"></table></div>
