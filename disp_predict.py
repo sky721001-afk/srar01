@@ -77,7 +77,9 @@ def first_clause(px, D, k=1):
     grp = pd.Series({c: f"{mk.get(c)}-{sec.get(c, 'NA')}" for c in C.columns})
     ok = traded & ~bad & S5.notna()
     mS5 = S5[ok].groupby(mk.reindex(S5.index)[ok]).mean()
+    mN = S5[ok].groupby(mk.reindex(S5.index)[ok]).size()
     gS5 = S5[ok].groupby(grp[ok]).mean()
+    gN = S5[ok].groupby(grp[ok]).size()
     out = []
     for c in S5.index[ok]:
         m = mk.get(c)
@@ -85,9 +87,16 @@ def first_clause(px, D, k=1):
             continue
         s5, c0, b = S5[c], cl[c], base[c]
         mm, gg = mS5.get(m, 0.0), gS5.get(grp[c], 0.0)
+        # 平均裡也有這檔自己：它明天漲 p，平均跟著動 p/n，所以差距只長 p×(1-1/n)。
+        # 同類只有它自己一檔（例如風青）→ 官方照樣列，同類差距不看。
+        fm = 1 - 1 / max(int(mN.get(m, 1)), 2)
+        ng = int(gN.get(grp[c], 1))
+        fg = 1 - 1 / ng if ng > 1 else None
         lim_up, lim_dn = lim_k(c0, k)
         # 漲方向：明天漲幅 p（%）至少要多少
-        dmin = max(DIFF + mm - s5, DIFF + gg - s5)
+        dmin = (DIFF + mm - s5) / fm
+        if fg:
+            dmin = max(dmin, (DIFF + gg - s5) / fg)
         a = max(HI[m] - s5 + EPS, dmin)
         bb = max(LO[m] - s5 + EPS, ((b + GAP[m]) / c0 - 1) * 100, dmin)
         for need, why in sorted(((a, "pct"), (bb, "gap"))):
@@ -97,7 +106,9 @@ def first_clause(px, D, k=1):
                                 why=why, s5=round(float(s5), 2), s6=round(float(S6[c]), 2), base=round(float(b), 2)))
                 break
         # 跌方向
-        dmax = min(-DIFF + mm - s5, -DIFF + gg - s5)
+        dmax = (-DIFF + mm - s5) / fm
+        if fg:
+            dmax = min(dmax, (-DIFF + gg - s5) / fg)
         a = min(-HI[m] - s5 - EPS, dmax)
         bb = min(-LO[m] - s5 - EPS, ((b - GAP[m]) / c0 - 1) * 100, dmax)
         for need, why in sorted(((a, "pct"), (bb, "gap")), reverse=True):
@@ -143,22 +154,24 @@ def third_clause(px, D, k=1):
     nhist = C.notna().sum()
     ok = traded & ~bad & S5.notna() & (nhist >= 60)
     mS5 = S5[ok].groupby(mk.reindex(S5.index)[ok]).mean()
+    mN3 = S5[ok].groupby(mk.reindex(S5.index)[ok]).size()
     out = []
     for c in S5.index[ok]:
         m = mk.get(c)
         if m not in T3:
             continue
         s5, c0, mm = S5[c], cl[c], mS5.get(m, 0.0)
+        fm = 1 - 1 / max(int(mN3.get(m, 1)), 2)      # 平均裡也有它自己
         lim_up, lim_dn = lim_k(c0, k)
         vneed = int(max(VMIN3[m], math.ceil(sum59[c] / 11)))
         vavg = float(sum59[c] + V[c].iloc[-60]) / 60 if len(V) >= 60 else float(V[c].mean())
         base = dict(c=c, m=m, s5=round(float(s5), 2), vneed=vneed, v=int(round(V[c].iloc[-1])),
                     vavg=int(round(vavg)), lim=None)
-        need = max(T3[m] - s5 + EPS, DIFF + mm - s5)
+        need = max(T3[m] - s5 + EPS, (DIFF + mm - s5) / fm)
         pr = max(up_tick(c0 * (1 + need / 100)), lim_dn)
         if pr <= lim_up:
             out.append(dict(base, dir="up", price=float(pr), lim=float(lim_up), need=round(float(pr / c0 - 1) * 100, 2)))
-        need = min(-T3[m] - s5 - EPS, -DIFF + mm - s5)
+        need = min(-T3[m] - s5 - EPS, (-DIFF + mm - s5) / fm)
         pr = min(dn_tick(c0 * (1 + need / 100)), lim_up)
         if pr >= lim_dn and pr > 0:
             out.append(dict(base, dir="dn", price=float(pr), lim=float(lim_dn), need=round(float(pr / c0 - 1) * 100, 2)))
