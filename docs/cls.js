@@ -7,7 +7,7 @@
   const C={S:null,F:{},T:{},HOT:{},date:'',src:'',basis:'',fineHeat:[],themeHeat:[],P:null};
   const st=document.createElement('style');
   st.textContent='.cpl{display:inline-block;font-size:11.5px;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid #2c3540;color:#a9b4c2;background:#1a2028;margin:0 4px 0 0;white-space:nowrap;font-weight:400}'+
-    '.cpl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}.cpl.mo{color:#9aa6b4;border-style:dashed;border-color:#3a4552;background:none;cursor:pointer}.cpl.mo:hover{color:#e6ebf2;border-color:#6b7888}.cxr{display:none}.cxo>.cxr{display:inline}.cxo>.cpl.mo{display:none}'+
+    '.cpl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}.cpl.mo{color:#9aa6b4;border-style:dashed;border-color:#3a4552;background:none;cursor:pointer}.cpl.mo:hover{color:#e6ebf2;border-color:#6b7888}.cfit{display:inline-flex;flex-wrap:nowrap;align-items:center;vertical-align:middle;max-width:100%;overflow:hidden}.cfit .cx{display:none}.cfit.cxo{flex-wrap:wrap;row-gap:4px;overflow:visible;white-space:normal}.cfit.cxo .cx{display:inline-block}.cfit.cxo>.cpl.mo{display:none}th.rzt{position:relative}th .rzh{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:4}th .rzh:hover,th .rzh.on{background:linear-gradient(90deg,transparent 3px,#e8b931 3px,#e8b931 5px,transparent 5px)}body.rzing,body.rzing *{cursor:col-resize!important;user-select:none}'+
     '[data-cf],[data-cx]{cursor:pointer;-webkit-tap-highlight-color:rgba(232,185,49,.25)}.cpl[data-cf]{transition:border-color .12s,color .12s,background .12s}.cpl[data-cf]:hover{border-color:#6b7888;color:#f2f5f9;background:#232b35}.cind[data-cf]{border-bottom:1px dotted rgba(232,185,49,.45);padding:2px 0}.cpl.hot[data-cf]:hover{border-color:#b0611f;color:#ffc48a}.cind[data-cf]:hover{border-bottom-style:solid;border-bottom-color:#e8b931;color:#ffd75e}'+
     '.cpl.on{border-color:#e8b931;color:#ffd75e;background:#3a2e10}.cind.on{color:#ffd75e}'+
     '#clschip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;background:#2a2410f2;border:1px solid #e8b931;color:#ffd75e;border-radius:999px;padding:7px 10px 7px 15px;font-size:13.5px;box-shadow:0 6px 20px #000b}'+
@@ -26,10 +26,12 @@
   C.thAll=c=>C.S&&C.S[c]?(C.S[c][2]||[]):[];
   // 題材和細產業同名（例如工業電腦）就不重複列小圓標，🔥 改亮在細產業上
   C.th=c=>{const i=C.ind(c);return C.thAll(c).filter(t=>t!==i).sort((x,y)=>(C.HOT[y]||0)-(C.HOT[x]||0));};
-  C.pillsOf=function(a,max){if(!a||!a.length)return '';const sh=max?a.slice(0,max):a;
+  C.pillsOf=function(a,max){if(!a||!a.length)return '';
     const on=t=>C.flt&&C.flt.k==='題材'&&C.flt.v===t?' on':'';
-    return sh.map(t=>C.HOT[t]?`<span class="cpl hot${on(t)}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`).join('')+
-      (max&&a.length>max?`<span class="cpl mo" data-cx="1" title="還有：${a.slice(max).join('、')}・點一下全部展開">+${a.length-max}</span><span class="cxr">${C.pillsOf(a.slice(max))}</span>`:'');};
+    const one=(t,k)=>{const x=k>=max&&max?' cx':'';return C.HOT[t]?`<span class="cpl hot${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}${x}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`;};
+    if(!max)return a.map((t,k)=>one(t,k)).join('');
+    // 全部都畫出來，放不下的先藏起來；欄位拉寬時 C.fit() 依寬度多露幾個，+N 點一下全部展開
+    return `<span class="cfit" data-max="${max}">${a.map((t,k)=>one(t,k)).join('')}${a.length>max?`<span class="cpl mo" data-cx="1" title="點一下全部展開">+${a.length-max}</span>`:''}</span>`;};
   C.pills=(c,max)=>C.pillsOf(C.th(c),max);
   // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
   C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
@@ -51,5 +53,40 @@
     e.stopPropagation();e.preventDefault();const i=el.dataset.cf.indexOf('|');C.set(el.dataset.cf.slice(0,i),el.dataset.cf.slice(i+1));},true);
   C.text=c=>C.ind(c)+' '+C.big(c)+' '+C.thAll(c).join(' ');   // 給搜尋用
   C.label=()=>C.src?`題材資料 FinLab ${C.src}，分類 ${C.date} 更新`:'';
+  // ---- 題材小圓標依欄寬顯示：欄位拉寬就多露幾個，剩下的收在 +N ----
+  C.fit=function(root){(root||document).querySelectorAll('.cfit:not(.cxo)').forEach(el=>{
+    const td=el.closest('td,th');const ps=[...el.querySelectorAll('.cpl[data-cf]')],mo=el.querySelector('.cpl.mo');
+    const wide=td&&td.dataset.rzw;let n;
+    if(!wide)n=+el.dataset.max||ps.length;
+    else{const cs=getComputedStyle(td),avail=td.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+      ps.forEach(p=>p.classList.remove('cx'));let used=0;n=0;
+      for(let k=0;k<ps.length;k++){const w=ps[k].offsetWidth+4,rest=k<ps.length-1?34:0;if(used+w+rest>avail&&k>0)break;if(used+w>avail&&k===0){n=1;break;}used+=w;n++;}}
+    ps.forEach((p,k)=>p.classList.toggle('cx',k>=n));
+    if(mo){mo.style.display=n<ps.length?'':'none';mo.textContent='+'+(ps.length-n);mo.title='還有：'+ps.slice(n).map(p=>p.textContent).join('、')+'・點一下全部展開';}});};
+  // ---- 欄寬拖拉（頁面設 Cls.rz = true 才開）：拖欄位名稱右邊的線改寬窄，記在這台電腦；雙擊那條線恢復 ----
+  const RK='colw:'+(location.pathname.split('/').pop()||'index');let RW={};try{RW=JSON.parse(localStorage.getItem(RK)||'{}');}catch(e){}
+  const rst=document.createElement('style');document.head.appendChild(rst);let dragged=0;
+  function rzApply(){if(!C.rz)return;let css='';
+    document.querySelectorAll('table').forEach((tb,ti)=>{const ths=tb.querySelectorAll('thead th');if(!ths.length)return;
+      if(!tb.dataset.rzid)tb.dataset.rzid='t'+ti;
+      ths.forEach((th,k)=>{const key=th.dataset.k||th.textContent.trim();th.classList.add('rzt');
+        if(!th.querySelector('.rzh')){const h=document.createElement('span');h.className='rzh';h.title='拖拉改欄寬・雙擊恢復';h.dataset.key=key;th.appendChild(h);}
+        const w=RW[key];const sel=`table[data-rzid="${tb.dataset.rzid}"] tr>*:nth-child(${k+1})`;
+        if(w){css+=`${sel}{width:${w}px;min-width:${w}px;max-width:${w}px;overflow:hidden;text-overflow:ellipsis}`;
+          tb.querySelectorAll(`tbody tr>td:nth-child(${k+1})`).forEach(td=>td.dataset.rzw=w);}});});
+    rst.textContent=css;}
+  let pend=0;const tick=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;rzApply();C.fit();});};
+  new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches&&(n.matches('table,thead,tbody,tr')||n.querySelector&&n.querySelector('.cfit,thead'))))))tick();}).observe(document.documentElement,{childList:true,subtree:true});
+  addEventListener('resize',tick);
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.rzh');if(!h)return;e.preventDefault();e.stopPropagation();
+    const th=h.parentElement,x0=e.clientX,w0=th.getBoundingClientRect().width,key=h.dataset.key;h.classList.add('on');document.body.classList.add('rzing');dragged=0;
+    const mv=ev=>{dragged=1;RW[key]=Math.max(32,Math.round(w0+ev.clientX-x0));rzApply();C.fit();};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);h.classList.remove('on');document.body.classList.remove('rzing');
+      try{localStorage.setItem(RK,JSON.stringify(RW));}catch(e){}setTimeout(()=>dragged=0,0);};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);},true);
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.rzh')||dragged){e.stopPropagation();e.preventDefault();}},true);
+  document.addEventListener('dblclick',e=>{const h=e.target.closest&&e.target.closest('.rzh');if(!h)return;e.stopPropagation();delete RW[h.dataset.key];
+    try{localStorage.setItem(RK,JSON.stringify(RW));}catch(x){}document.querySelectorAll('td[data-rzw]').forEach(td=>delete td.dataset.rzw);rzApply();C.fit();},true);
+  C.rzReset=()=>{RW={};try{localStorage.removeItem(RK);}catch(x){}document.querySelectorAll('td[data-rzw]').forEach(td=>delete td.dataset.rzw);rzApply();C.fit();};
   window.Cls=C;
 })();
