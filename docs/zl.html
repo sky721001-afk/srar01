@@ -10,7 +10,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
-.wrap,main{max-width:1600px;margin-inline:auto}
+.wrap,main{max-width:2200px;margin-inline:auto}
 .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -83,9 +83,9 @@ td.tt{text-align:left;white-space:nowrap}
 .pl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}
 .pl.mo{color:#6c7684;border-color:transparent;background:none;padding-left:1px}
 #mixtip .t{margin:2px 0 5px}#mixtip .t .pl{margin:0 4px 3px 0}
-td.tg[data-m]{white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
+td.tg[data-m]{white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 td.tt s{text-decoration:none;color:#5f6b78}
-#mixtip{position:fixed;z-index:50;pointer-events:none;background:#161b22f2;border:1px solid #2f3742;border-radius:10px;padding:9px 12px 8px;min-width:200px;max-width:340px;box-shadow:0 8px 24px #000a;font-size:12.5px;color:var(--ink);display:none}
+#mixtip{position:fixed;z-index:50;pointer-events:auto;background:#161b22f2;border:1px solid #2f3742;border-radius:10px;padding:9px 12px 8px;min-width:200px;max-width:340px;box-shadow:0 8px 24px #000a;font-size:12.5px;color:var(--ink);display:none}
 #mixtip .h{color:var(--gold);font-weight:700;margin-bottom:4px}
 #mixtip .h small{color:var(--mute);font-weight:400;margin-left:6px}
 #mixtip .r{display:flex;justify-content:space-between;gap:14px;line-height:1.55}
@@ -162,10 +162,10 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
   籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
-  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，滑鼠停上去看全部），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
+  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 5 個，點 +N 展開全部），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
 <script src="marks.js"></script>
-<script src="cls.js?v=4"></script>
+<script src="cls.js?v=5"></script>
 <script src="cbtag.js?v=4"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
@@ -286,7 +286,7 @@ function table(){
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
     `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
     `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
-    `<td class="tt" data-m="${r.c}">${window.Cls&&Cls.S?Cls.pills(r.c,3):pills(r.th,3)}</td>`+
+    `<td class="tt" data-m="${r.c}">${window.Cls&&Cls.S?Cls.pills(r.c,5):pills(r.th,5)}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
     `<td class="hi">${hiCell(r)}</td>`+
     `<td class="bi">${r.b==null?'':`<span class="${r.b>=10?'hot':(r.b>0?'up':r.b<0?'dn':'dim')+' ok'}" title="離 20MA ${fmt(r.b,1)}">${fmt(r.b,1)}</span>`}</td>`+
@@ -343,7 +343,7 @@ function render(){head();segs();pers();table();}
 // fine：[熱度排名, 細產業, 大類, 創高, 漲停, 檔數, 均漲]；theme：[熱度排名, 題材, 創高, 漲停, 檔數, 均漲]；s[代號] = [名稱, 細產業, [題材...]]
 // 產業欄 = 細產業，黃字 = 細產業今天熱度前 10；題材欄 = 小圓標，題材裡今天有股票創 100 日新高就亮 🔥（排前面）
 let HOT={},TSRC='';
-if(window.Cls)Cls.onFilter=()=>{if(D)table();};   // 點細產業／題材小圓標 → 只看那個，再點一次或按 ✕ 取消
+if(window.Cls)Cls.onFilter=()=>{hideTip();if(D)table();};   // 點細產業／題材小圓標 → 只看那個，再點一次或按 ✕ 取消
 function applyTheme(T){const F={};(T.fine||[]).forEach(f=>F[f[1]]=f);(T.theme||[]).forEach(t=>{if(t[2]>0)HOT[t[1]]=t[2];});TSRC=T.src||'';
   D.rows.forEach(r=>{const x=T.s[r.c];if(!x)return;const f=F[x[1]];r.ind=x[1]||r.ind;r.tag=null;r.big=f?f[2]:'';
     r.heat=f&&f[0]&&f[0]<=10?f[0]:null;r.th=(x[2]||[]).slice().sort((a,b)=>(HOT[b]||0)-(HOT[a]||0));});
@@ -355,17 +355,25 @@ function loadMix(){return mixP||(mixP=get('revenue_mix.json').then(m=>MIX=m).cat
 function mixTip(c){const r=D.rows.find(x=>x.c===c);if(!r)return '';
   const raw=MIX&&MIX[c],yr=raw&&(raw.match(/\((\d{4})年\)\s*$/)||[])[1];
   const items=raw?raw.replace(/\(\d{4}年\)\s*$/,'').split('、').map(z=>{const m=z.match(/^(.*?)([\d.]+)%\s*$/);return m?[m[1],+m[2]]:[z,null];}):[];
-  return `<div class="h">${r.n}<small>${r.ind||''}${r.big?' · '+r.big:''}</small></div>`+(r.th&&r.th.length?`<div class="t">${pills(r.th)}</div>`:'')+
+  return `<div class="h">${r.n}<small>${r.ind||''}${r.big?' · '+r.big:''}</small></div>`+(r.th&&r.th.length?`<div class="t">${window.Cls&&Cls.S?Cls.indHtml(c,false)+' '+Cls.pillsOf(Cls.th(c)):pills(r.th)}</div>`:'')+
     (items.length?items.map(([n,v])=>`<div class="r"><b>${n}</b><i>${v==null?'':v.toFixed(1)}</i></div>${v==null?'':`<div class="bar" style="width:${Math.min(100,v)}%"></div>`}`).join('')+`<div class="f">營收比重 %${yr?'（'+yr+' 年）':''}・富邦基本資料</div>`
       :`<div class="f">${MIX?'這檔沒有營收比重資料':'營收比重讀取中…'}</div>`);
 }
-if(THEME){const tip=document.createElement('div');tip.id='mixtip';document.body.appendChild(tip);
-  // 只有滑鼠才跳營收比重小窗；手機點一下時跳小窗會讓 iPhone 吃掉那次點擊（標籤點不到）
-  document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const td=e.target.closest&&e.target.closest('td[data-m]');if(!td){tip.style.display='none';return;}
+// 營收比重小窗：只有滑鼠才跳（手機點一下時跳小窗會讓 iPhone 吃掉那次點擊）。
+// 滑鼠可以移進小窗裡，小窗裡的細產業、題材小圓標也點得到；離開格子和小窗一下下才關。
+let hideTip=()=>{};
+if(THEME){const tip=document.createElement('div');tip.id='mixtip';document.body.appendChild(tip);let cur=null,tm=0;
+  hideTip=()=>{clearTimeout(tm);tip.style.display='none';cur=null;};
+  const later=()=>{clearTimeout(tm);tm=setTimeout(hideTip,280);};
+  document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;
+    if(tip.contains(e.target)){clearTimeout(tm);return;}
+    const td=e.target.closest&&e.target.closest('td[data-m]');if(!td){if(tip.style.display==='block')later();return;}
+    clearTimeout(tm);if(cur===td&&tip.style.display==='block')return;cur=td;
     const show=()=>{tip.innerHTML=mixTip(td.dataset.m);tip.style.display='block';const b=td.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
-      tip.style.left=Math.min(innerWidth-w-8,Math.max(8,b.left))+'px';tip.style.top=(b.bottom+h+8>innerHeight?b.top-h-6:b.bottom+6)+'px';};
-    show();if(!MIX)loadMix().then(()=>{if(tip.style.display==='block')show();});});
-  addEventListener('scroll',()=>tip.style.display='none',{passive:true});}
+      tip.style.left=Math.min(innerWidth-w-8,Math.max(8,b.left))+'px';tip.style.top=(b.bottom+h+4>innerHeight?b.top-h-2:b.bottom+2)+'px';};
+    show();if(!MIX)loadMix().then(()=>{if(cur===td&&tip.style.display==='block')show();});});
+  tip.addEventListener('click',e=>{if(!e.target.closest('[data-cf]'))e.stopPropagation();});
+  addEventListener('scroll',hideTip,{passive:true});}
 // ---------- 盤中即時（RTD 優先，鉅亨備援；和創新高清單同一套） ----------
 // 盤中只有股價類欄位即時：現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外。主力張數／股本比還是前一天盤後的。
 // zl_web.json 每檔多存 pc（昨收）、s19（最近 19 天收盤加總）、h99（最近 99 天最高收盤）：

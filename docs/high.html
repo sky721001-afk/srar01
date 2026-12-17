@@ -10,7 +10,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
-.wrap,main{max-width:1600px;margin-inline:auto}
+.wrap,main{max-width:2200px;margin-inline:auto}
 .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -174,11 +174,11 @@ td.blank{color:#3a424d;text-align:center}
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的籌碼K。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
   主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有可轉債，標籤看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
-  名稱下面是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄 = FinLab 公開概念股清單的小圓標（最多 3 個），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：橘「1年」、紅「2年」、亮紅「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
+  名稱下面是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄 = FinLab 公開概念股清單的小圓標（最多 5 個，點 +N 展開全部），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：橘「1年」、紅「2年」、亮紅「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
 <script src="marks.js"></script>
-<script src="cls.js?v=4"></script>
+<script src="cls.js?v=5"></script>
 <script src="cbtag.js?v=3"></script>
 <script>
 {
@@ -410,7 +410,7 @@ function cell(r,c){
   if(k==='n'){const bd=hiBadge(r.f)+(ST.list!=='W'&&r.f.includes('W')?'<span class="bd bW">1年</span>':''); 
     return `<td class="l nm"><b>${r.n}</b>${bd}<small class="tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
   if(d==='blank')return '<td class="blank">·</td>';
-  if(d==='th')return `<td class="l" style="white-space:nowrap">${CL()?Cls.pills(r.c,3):''}</td>`;
+  if(d==='th')return `<td class="l" style="white-space:nowrap">${CL()?Cls.pills(r.c,5):''}</td>`;
   if(d==='dp')return `<td class="dp${v&&v.startsWith('快')?' w':''}">${v??''}</td>`;
   // CB 欄：換成共用 CB 階段標籤（cbtag.js）；想回舊樣子把 CB_TAG 改成 false
   if(d==='cb'&&CB_TAG&&window.CBTag){const t=CBTag.html(r.c);if(t)return `<td class="cb cbn">${t}</td>`;}
