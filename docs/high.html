@@ -50,10 +50,10 @@ main{padding:14px 16px}
 .tk .top .tm{margin-left:auto;font-variant-numeric:tabular-nums}
 .tk .mid{display:flex;align-items:center;gap:8px;margin-top:2px}
 .tk .px{font-size:24px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.15}
-.tk .ch{font-size:12.5px;line-height:1.3;color:var(--c);font-variant-numeric:tabular-nums}
+.tk .ch{font-size:12.5px;line-height:1.3;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tk .tag{font-size:11px;border:1px solid var(--c);color:var(--c);border-radius:10px;padding:0 6px;margin-left:6px;white-space:nowrap;vertical-align:1px}
-.tk .sp{display:block;width:92px;height:32px;margin-left:auto;flex:none}
-.tk .kc{display:block;width:30px;height:54px;flex:none;margin-left:6px}
+.tk .sp{display:block;width:100%;height:28px;margin:3px 0 2px}
+.tk .kc{display:block;width:34px;height:52px;flex:none;margin-left:auto}
 .tk .st{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 10px}
 .tk .st span b{color:var(--ink);font-weight:500;margin-left:3px}
 .chart{overflow:hidden}
@@ -155,7 +155,7 @@ let D=null,IND=null,Q='';
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
 const VER='12/17-8';
-const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':32,'tk-sp1':32,'tk-sp2':32};
+const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
@@ -192,7 +192,8 @@ function todayCard(i,q){
   el.style.setProperty('--c',ch>0?'var(--up)':ch<0?'var(--dn)':'var(--mute)');
   const tag=x.n==='台幣'&&ch?`<span class="tag" title="美元兌台幣的數字變大 = 台幣貶值，變小 = 台幣升值">${ch>0?'台幣貶值':'台幣升值'}</span>`:'';
   el.innerHTML=`<div class="top"><b>${x.full}</b><span>今日K</span><span class="tm">${q.d.slice(5)} ${q.t}</span></div>
-  <div class="mid"><div><div class="px">${fmt(q.c,x.dp)}</div><div class="ch">${ch==null?'':(ch>0?'▲':ch<0?'▼':'')+fmt(Math.abs(ch),x.dp)+'（'+(pct>0?'+':'')+fmt(pct,2)+'）'}${tag}</div></div><canvas class="sp" id="tk-sp${i}" title="近 20 天收盤，顏色跟今天漲跌一樣，黃虛線 = 昨收"></canvas><canvas class="kc" id="tk-k${i}" title="今天這根K：上下細線 = 最高到最低，實體 = 開盤到收盤（紅漲綠跌），黃虛線 = 昨收"></canvas></div>
+  <div class="mid"><div><div class="px">${fmt(q.c,x.dp)}</div><div class="ch">${ch==null?'':(ch>0?'▲':ch<0?'▼':'')+fmt(Math.abs(ch),x.dp)+'（'+(pct>0?'+':'')+fmt(pct,2)+'）'}${tag}</div></div><canvas class="kc" id="tk-k${i}" title="今天這根K：上下細線 = 最高到最低，實體 = 開盤到收盤（紅漲綠跌），黃虛線 = 昨收"></canvas></div>
+  <canvas class="sp" id="tk-sp${i}" title="近 20 天收盤，顏色跟今天漲跌一樣，黃虛線 = 昨收"></canvas>
   <div class="st"><span>開<b>${fmt(q.o,x.dp)}</b></span><span>高<b>${fmt(q.h,x.dp)}</b></span><span>低<b>${fmt(q.l,x.dp)}</b></span><span>昨收<b>${fmt(q.pc,x.dp)}</b></span><span>振幅<b>${fmt(amp,2)}</b></span></div>`;
   candle($('tk-k'+i),q);if(q.hist)miniLine($('tk-sp'+i),q.hist,ch,q.pc);
 }
