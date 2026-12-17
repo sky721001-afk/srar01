@@ -52,7 +52,7 @@ td.cb{text-align:left;color:#9fb4c2;font-size:13px}
   <p class="note">
   這是給你先看的預覽，還沒放到主力排行。標籤照你的可轉債筆記分階段：<br>
   <b>新 N月</b> = CB 發行還沒滿一年，N 是已經發行幾個月（3～6 個月沒動通常就不會動，所以淡色）。<b>滿1年</b> = 發行滿一年、離到期還超過一年，第一個窗口。<b>剩1年</b> = 到期剩不到一年，第二個窗口，賣回日常常就落在這裡。<br>
-  <b>近轉換</b> = 股價離轉換價不遠，價內外在 −20%～+15%（和 CB專區策略清單用的範圍一樣），標籤會發紅光。一檔股票有好幾檔 CB 時，標籤用最「熟」的那檔，近轉換看任何一檔。滑鼠停在標籤上可以看每檔 CB 的發行、賣回、到期日和價內外。<br>
+  <b>近轉換</b> = 股價離轉換價不遠，價內外在 −20%～+15%（和 CB專區策略清單用的範圍一樣），標籤會發紅光。一檔股票有好幾檔 CB 時，標籤用最「熟」的那檔，近轉換看任何一檔，價內外欄也是顯示離轉換價最近的那檔。滑鼠停在標籤上可以看每檔 CB 的發行、賣回、到期日和價內外。<br>
   點上面的卡片只看那個階段。資料和 CB專區同一份，每天收盤後更新。</p>
 </main>
 <script src="cbtag.js"></script>
@@ -73,7 +73,7 @@ function draw(M,J){
   R.sort((a,b)=>(b[1].near-a[1].near)||RK[a[1].stage]-RK[b[1].stage]||a[0].localeCompare(b[0]));
   $('lt').textContent=F?ST.find(s=>s[0]===F)[1]:'全部有 CB 的股票';$('ln').textContent=`${R.length} 檔`;
   $('tb').innerHTML='<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>股價</th><th class="l">CB</th><th>價內外</th><th>發行</th><th>賣回</th><th>到期</th><th>剩幾天</th></tr></thead><tbody>'+
-    R.map(([c,g])=>{const b=g.list[0];const pin=Math.max(...g.list.map(x=>x.pin??-999));
+    R.map(([c,g])=>{const b=g.list[0];const ps=g.list.map(x=>x.pin).filter(v=>v!=null),pin=ps.length?ps.reduce((m,v)=>Math.abs(v)<Math.abs(m)?v:m):-999;   // 好幾檔 CB 時顯示離轉換價最近的那檔
       return `<tr><td class="l cd">${c}</td><td class="l nm"><b>${name[c]||''}</b>${CBTag.html(c)}</td><td>${fmt(b.px,2)}</td>
       <td class="cb">${g.list.map(x=>x.name).join('、')}</td><td class="${pin>=0?'up':pin>=-20?'':'dim'}">${pin>-999?(pin>0?'+':'')+fmt(pin,1):''}</td>
       <td>${b.issue}</td><td>${b.put||''}</td><td>${b.mature}</td><td>${fmt(b.days,0)}</td></tr>`}).join('')+'</tbody>';
