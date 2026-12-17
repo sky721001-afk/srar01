@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>題材表</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--gold:#f3c35b;--cyan:#4fc3d9;--fire:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1280px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+h1 small{font-size:13px;font-weight:600;color:var(--gold);border:1px solid #5a4a22;border-radius:12px;padding:1px 9px;margin-left:8px;letter-spacing:0;vertical-align:3px}
+.upd{font-size:13px;color:var(--mute)}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute);white-space:nowrap}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+main{padding:14px 16px 40px}
+.intro{color:var(--mute);font-size:13.5px;margin:2px 0 14px;line-height:1.7}
+.intro b{color:var(--ink);font-weight:600}
+.panels{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+.pan{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px}
+.pan h2{font-size:15px;margin:0 0 8px;font-weight:700;display:flex;gap:10px;align-items:baseline}
+.pan h2 small{color:var(--mute);font-weight:400;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:inherit;font-size:12.5px;line-height:1.3;color:#b8c2ce;background:#161b21;border:1px solid #333b46;border-radius:11px;padding:2px 9px;cursor:pointer;white-space:nowrap}
+.pill:hover{border-color:#56606d;color:var(--ink)}
+.pill.hot{color:#ffd9bf;background:#2a1508;border-color:#7a3a12}
+.pill b{font-weight:700;color:var(--fire);margin-left:3px;font-variant-numeric:tabular-nums}
+.pill.sel{outline:2px solid var(--gold);outline-offset:1px}
+.pill.pin{border-style:dashed}
+.fl{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.fl div{padding:2px 0;border-bottom:1px solid #1f242b;cursor:pointer}
+.fl .r{color:var(--gold);text-align:right}.fl .b{color:var(--mute);font-size:12px}.fl .h{color:var(--fire);text-align:right}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.tools input,.tools select{font:inherit;font-size:13px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.tools input{width:200px}
+.lnk{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:16px;padding:3px 11px;cursor:pointer}
+.lnk.on{color:var(--gold);border-color:#5a4a22}
+table{width:100%;border-collapse:collapse;background:var(--pan);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{font-size:12.5px;font-weight:600;color:var(--mute);text-align:left;padding:8px 12px;background:#11151a;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-top:1px solid #1d2229;vertical-align:top;font-size:14px}
+td.nm{white-space:nowrap}td.nm span{color:var(--mute);font-size:12.5px;margin-right:6px;font-variant-numeric:tabular-nums}
+td.old{color:#7d8794;font-size:13px}td.old i{font-style:normal;color:#5f6b78}
+td.nw .fi{color:#9fd8e6;font-weight:600;margin-right:6px}td.nw .bg{color:#5f6b78;font-size:12px;margin-right:8px}
+td.nw .pill{margin:2px 4px 2px 0;cursor:pointer;font-size:12px;padding:1px 8px}
+td.mx{font-size:12px;color:#6c7682;max-width:340px}
+.more{display:block;margin:12px auto 0}
+.empty{color:var(--mute);padding:30px;text-align:center}
+@media(max-width:900px){.panels{grid-template-columns:1fr}td.mx{display:none}th.mx{display:none}}
+.pill.on{outline:2px solid var(--gold);outline-offset:1px}
+.fl div.on{color:var(--gold)}
+td.nw .cind{color:#9fd8e6;font-weight:600;margin-right:6px}td.nw .cind.on{color:#ffd75e}
+td.nw .cpl{margin:2px 4px 2px 0}
+.fchip{display:none;align-items:center;gap:6px;color:#ffd75e;border:1px solid #e8b931;background:#2a2410;border-radius:16px;padding:2px 4px 2px 11px}
+.fchip button{font:inherit;background:#e8b93133;border:0;color:#ffd75e;border-radius:50%;width:20px;height:20px;cursor:pointer;line-height:1}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <h1>題材表</h1>
+  <span class="upd" id="upd">讀取中…</span>
+  <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html" class="on">題材表</a><a href="us.html">美股創高</a><a href="leap.html">或躍在淵</a></nav>
+</div></header>
+<main>
+<p class="intro">每檔一個<b>細產業</b>（富邦產業併成固定 150 個），加上好幾個<b>題材</b>（FinLab 公開概念股清單），每天收盤後自動更新。題材裡有股票今天創 100 日新高就亮 🔥，數字是創高檔數。點任何細產業或題材只看那個，再點一次或按 ✕ 取消。營收比重只當參考。</p>
+<div class="panels">
+  <section class="pan"><h2>題材熱度 <small id="tsub"></small></h2><div class="chips" id="themes"></div></section>
+  <section class="pan"><h2>細產業熱度 <small>前 15，依創高家數</small></h2><div class="fl" id="fine"></div></section>
+</div>
+<div class="tools">
+  <input id="q" type="search" placeholder="搜尋代號、名稱、產業、題材">
+  <select id="big"><option value="">全部大類</option></select>
+  <button class="lnk" id="onlyT">只看有題材的</button>
+  <span class="fchip" id="fchip"></span>
+  <button class="lnk" id="clr" hidden>全部清除</button>
+  <span id="cnt"></span>
+</div>
+<table><thead><tr><th>股票</th><th>細產業＋題材</th><th class="mx">營收比重（參考）</th></tr></thead><tbody id="tb"></tbody></table>
+<button class="lnk more" id="more" hidden>再顯示 300 檔</button>
+</main>
+<script src="cls.js?v=3"></script>
+<script>
+const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let M={},ROWS=[],SHOW=300,ONLYT=false,FINE=[];
+Cls.chip=false;
+const P=new URLSearchParams(location.search);
+if(P.get('t'))Cls.flt={k:'題材',v:P.get('t')};else if(P.get('i'))Cls.flt={k:'產業',v:P.get('i')};
+if(P.get('q'))$('q').value=P.get('q');
+Promise.all([Cls.load(),fetch(RAW+'revenue_mix.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([s,m])=>{
+  if(!s){$('upd').textContent='讀不到資料';return}
+  M=m||{};FINE=s.fine||[];
+  $('upd').textContent=`價量 ${s.date||'—'} · 題材資料 FinLab ${s.src||'—'}`;
+  const lit=Object.keys(Cls.HOT).length;
+  $('tsub').textContent=`${(s.theme||[]).length} 個，今天亮火 ${lit} 個 · 點一下只看那個`;
+  const bigs=[...new Set(FINE.map(r=>r[2]))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+  $('big').innerHTML+=bigs.map(b=>`<option>${esc(b)}</option>`).join('');
+  ROWS=Object.entries(s.s).map(([c,v])=>({c,n:v[0],f:v[1],b:Cls.big(c),t:v[2]||[]}));
+  const hot=r=>r.t.filter(x=>Cls.HOT[x]).length;
+  ROWS.sort((a,b)=>(hot(b)-hot(a))||a.c.localeCompare(b.c));
+  render();
+});
+function panels(){
+  const F=Cls.flt,T=[...Object.values(Cls.T)].sort((a,b)=>(Cls.HOT[b[1]]||0)-(Cls.HOT[a[1]]||0)||(b[4]-a[4]));
+  $('themes').innerHTML=T.map(r=>{const t=r[1],h=Cls.HOT[t],on=F&&F.v===t?' on':'';
+    return `<button class="pill${h?' hot':''}${on}" data-cf="題材|${esc(t)}" title="${r[4]} 檔">${h?'🔥':''}${esc(t)}${h?`<b>${h}</b>`:''}</button>`}).join('');
+  $('fine').innerHTML=FINE.slice(0,15).map(r=>{const on=F&&F.k==='產業'&&F.v===r[1]?' on':'';
+    return `<div class="r">${r[0]||''}</div><div class="${on}" data-cf="產業|${esc(r[1])}">${esc(r[1])} <span class="b">${esc(r[2])}</span></div><div class="h">${r[3]?'創高 '+r[3]:''}</div><div class="b">${r[4]?'漲停 '+r[4]:''}</div>`}).join('');
+}
+function list(){
+  const q=$('q').value.trim().toLowerCase(),b=$('big').value;
+  return ROWS.filter(r=>(!b||r.b===b)&&Cls.match(r.c)&&(!ONLYT||r.t.length)&&(!q||(r.c+' '+r.n+' '+r.f+' '+r.b+' '+r.t.join(' ')).toLowerCase().includes(q)));
+}
+function render(){
+  panels();
+  const L=list(),F=Cls.flt;
+  $('cnt').textContent=`${L.length} 檔`;
+  const fc=$('fchip');
+  if(F){fc.innerHTML=`只看${F.k}：<b>${esc(F.v)}</b><button title="取消">✕</button>`;fc.style.display='inline-flex'}else fc.style.display='none';
+  $('clr').hidden=!(F||$('q').value||$('big').value||ONLYT);
+  $('tb').innerHTML=L.length?L.slice(0,SHOW).map(r=>`<tr><td class="nm"><span>${r.c}</span><a href="./#${r.c}" style="color:inherit;text-decoration:none">${esc(r.n)}</a></td>`+
+    `<td class="nw">${Cls.indHtml(r.c,false)||'<span class="cind">（還沒有富邦產業）</span>'}<span class="bg">${esc(r.b)}</span>${Cls.pills(r.c)}</td>`+
+    `<td class="mx">${esc(M[r.c]||'')}</td></tr>`).join(''):`<tr><td colspan="3" class="empty">沒有符合的股票</td></tr>`;
+  $('more').hidden=L.length<=SHOW;
+}
+Cls.onFilter=f=>{SHOW=300;const u=new URL(location.href);u.searchParams.delete('t');u.searchParams.delete('i');if(f)u.searchParams.set(f.k==='題材'?'t':'i',f.v);history.replaceState(null,'',u);render();
+  if(f)window.scrollTo({top:document.querySelector('.tools').offsetTop-8,behavior:'smooth'})};
+$('fchip').onclick=e=>{if(e.target.closest('button'))Cls.set(null)};
+$('q').oninput=()=>{SHOW=300;render()};$('big').onchange=()=>{SHOW=300;render()};
+$('onlyT').onclick=()=>{ONLYT=!ONLYT;$('onlyT').classList.toggle('on',ONLYT);SHOW=300;render()};
+$('clr').onclick=()=>{ONLYT=false;$('onlyT').classList.remove('on');$('q').value='';$('big').value='';SHOW=300;Cls.flt?Cls.set(null):render()};
+$('more').onclick=()=>{SHOW+=300;render()};
+</script>
+</body>
+</html>

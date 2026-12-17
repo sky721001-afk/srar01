@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-of
 .nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;flex:none}
 .nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute);white-space:nowrap}
 .nav a:hover{color:var(--ink);border-color:#3a424d}
+.clst{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;margin-left:10px;font-size:13px;font-weight:400;vertical-align:middle}.clst .cind{color:#9fd8e6;font-weight:600;margin-right:6px}
 .nav a.on{color:var(--amb);border-color:#5a4a22;background:#1d1910}
 main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1px;max-width:1560px;margin:16px auto;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
@@ -117,7 +118,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <div class="brand"><i>籌</i>籌碼K</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
   <div class="recent" id="recent"></div>
-  <nav class="nav"><a href="./" class="on">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="us.html">美股創高</a><a href="leap.html">或躍在淵</a></nav>
+  <nav class="nav"><a href="./" class="on">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="leap.html">或躍在淵</a></nav>
 </div></header>
 <main>
   <section>
@@ -157,6 +158,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=3"></script>
+<script src="cls.js?v=3"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -252,7 +254,11 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||'';$('cv').hidden=!!t
 // 股名下的處置／快處置標籤（共用 marks.js，和創新高清單、CB專區同一套）
 // 股名旁的 CB 階段標籤（共用 cbtag.js，和主力排行、創新高、CB專區同一套）；想回舊樣子把 CB_TAG 改成 false
 const CB_TAG=true;
-function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')}
+// 股名旁的細產業＋題材（共用 cls.js）；點下去跳到題材表，只看那個
+function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
+if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{Cls.flt=null;if(f)location.href='themes.html?'+(f.k==='題材'?'t=':'i=')+encodeURIComponent(f.v)}}
+function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
+if(window.Cls)Cls.load().then(setTitle);
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
 
