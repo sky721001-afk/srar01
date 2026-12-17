@@ -204,7 +204,7 @@ def main():
         st = stats(r["c"])
         if st:
             cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
-            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "slope", "ind")})
+            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "slope", "ind", "ma20", "m5", "m10")})
             r["sp"] = [r1(x, 2) for x in cl[-12:]]
         r["n"] = names.get(r["c"])
         r["warn"] = wst.get(r["c"])
@@ -254,6 +254,13 @@ def main():
             r["must"] = True
             r["warn"] = "必關股"
             must[r["c"]] = "跌停也會列第一款" if r["dir"] == "up" else "漲停也會列第一款"
+    # 訊號歷史：必關股記在「必關那天」（下一個交易日），之後回測放空／出關買點用
+    try:
+        sig_log([dict(日期=f(nxt), 訊號="必關股", 代號=r["c"], 名稱=r.get("n"), 方向=r["dir"], 前收=r.get("px"),
+                      位階=r.get("pos"), 月線距離=r1((float(r["px"]) / r["ma20"] - 1) * 100) if r.get("ma20") else None,
+                      主5=r.get("m5"), 主10=r.get("m10"), 來源="即時") for r in f1 if r.get("must")])
+    except Exception as ex:
+        print("訊號歷史寫入失敗：", type(ex).__name__, ex, flush=True)
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -302,6 +309,20 @@ def main():
         print(f"  第三款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 量≥{r['vneed']} 今天{r['v']} {'處置' if r['disp'] else ''}", flush=True)
     for r in warn:
         print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}% {r.get('why') or ''}", flush=True)
+
+
+SIG = "data/disp_signals.csv"
+SIG_COLS = ["日期", "訊號", "代號", "名稱", "方向", "前收", "位階", "月線距離", "主5", "主10", "來源"]
+
+
+def sig_log(rows):
+    """訊號歷史：同一天同一檔同一訊號只留一筆（重跑以最後一次為準）。回補的列 來源=回測。"""
+    old = pd.read_csv(SIG, dtype={"代號": str}, encoding="utf-8-sig") if os.path.exists(SIG) else pd.DataFrame(columns=SIG_COLS)
+    new = pd.DataFrame(rows, columns=SIG_COLS)
+    if new.empty and os.path.exists(SIG):
+        return
+    allr = pd.concat([old, new], ignore_index=True).drop_duplicates(["日期", "訊號", "代號"], keep="last")
+    allr.sort_values(["日期", "訊號", "代號"]).to_csv(SIG, index=False, encoding="utf-8-sig")
 
 
 def cal_back(cal, d, n):
