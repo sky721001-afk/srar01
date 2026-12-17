@@ -173,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-14 盤中版';
+const VER='12/17-15 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -443,7 +443,26 @@ function liveBadge(st){
   b.textContent=rtd?'盤中・RTD 即時':(st.frozen?`備援・鉅亨資料停在 ${new Date(st.last*1000).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})}`:'盤中・備援 鉅亨');
   b.title=rtd?'報價來自你電腦的元大 RTD':'你電腦的 Excel 沒在送 RTD，改用鉅亨網免費報價';
 }
+// 大盤指數（加權、櫃買）：鉅亨免費報價，5 秒抓一次就好
+let IXQ=null,IXAt=0;
+async function liveIndex(){
+  if(Date.now()-IXAt<5000)return IXQ;IXAt=Date.now();
+  try{const r=await fetch('https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWS:TSE01:INDEX,TWS:OTC01:INDEX?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
+    const j=await r.json();if(j.statusCode!==200||!Array.isArray(j.data))return IXQ;
+    const o={};for(const x of j.data){const n=x['200010']==='TSE01'?'加權':x['200010']==='OTC01'?'櫃買':null;
+      if(n&&x['6']!=null)o[n]={o:x['19'],h:x['12'],l:x['13'],c:x['6'],t:x['200007']};}
+    if(Object.keys(o).length)IXQ=o;
+  }catch(e){}
+  return IXQ;
+}
+function liveIdx(t){
+  // 今天這根 K 接在收盤資料後面；報價日期不是今天就不接
+  return CLOSE.index.map(s=>{const q=IXQ&&IXQ[s.name];
+    if(!q||q.o==null||!q.t||(!FORCE_LIVE&&dayOf(q.t)!==t.d))return s;
+    const k=s.k.filter(r=>r[0]!==t.d).concat([[t.d,q.o,q.h,q.l,q.c]]);return Object.assign({},s,{k});});
+}
 async function liveTick(){
+  await liveIndex();
   const codes=Object.keys(REF.ref),bs=[],Qs={};
   for(let i=0;i<codes.length;i+=200)bs.push(codes.slice(i,i+200));
   await Promise.all(bs.map(b=>LiveFeed.quotes(b).then(r=>{for(const d of r.data)if(d&&d.p!=null)Qs[d.c]=d;}).catch(()=>{})));
@@ -451,7 +470,7 @@ async function liveTick(){
   let newest=0;for(const c in Qs)if(Qs[c].t>newest)newest=Qs[c].t;
   // 報價不是今天的（假日、開盤前）就不切盤中，除非網址加 ?live 測試
   const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
-  if(!ok){if(LIVE){LIVE=false;liveFirst=true;setData(CLOSE);}liveBadge(st);return;}
+  if(!ok){if(LIVE){LIVE=false;liveFirst=true;TK[0].t=TK[1].t='收盤 13:30';setData(CLOSE);}liveBadge(st);return;}
   LIVE=true;
   const rows=[];let H=0,L=0,Y=0,W=0,tr=0;
   for(const c in REF.ref){
@@ -464,10 +483,11 @@ async function liveTick(){
       z5:a[11],z10:a[12],z20:a[13],bias:a[14],off1y:a[23]?r2((px/Math.max(a[23],px)-1)*100,1):null,
       h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
   }
-  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,
+  const idx=liveIdx(t);TK[0].t=TK[1].t='盤中 '+t.t.slice(0,5);
+  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:idx,
     counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
   if(liveFirst){liveFirst=false;setData(d);}
-  else{D=d;marks();tiles();breadth();table();}
+  else{D=d;marks();tiles();breadth();table();if(IXQ){today();index();}}
   $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交）　頁面版本 ${VER}`;
   liveBadge(st);
 }
