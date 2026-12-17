@@ -93,6 +93,7 @@ td.rsc{text-align:left}
 .duo{display:inline-block;font-size:11px;font-weight:700;color:#1a1406;background:linear-gradient(180deg,#ffd978,#e7ae3a);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
 /* 離100日高 */
 td.hi{font-size:13.5px}
+.cbl{margin-top:3px;line-height:1}
 td.hi .nh{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(180deg,#ff5d52,#d8322a);border-radius:4px;padding:0 6px;line-height:17px;box-shadow:0 0 10px rgba(240,68,58,.35)}
 td.hi .nr{color:var(--up);font-weight:600}
 td.hi .far{color:#5d6672}
@@ -149,7 +150,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-7';
+const VER='12/17-8';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -239,6 +240,7 @@ function hiCell(r){   // 新高 = 今天創 100 日新高；5% 以內紅字；�
   if(r.hn)return '<span class="nh" title="今天創 100 日新高">新高</span>';
   return `<span class="${r.h>=-5?'nr':'far'}" title="離近 100 日最高收盤 ${r.h.toFixed(1)}">${r.h.toFixed(1)}</span>`;
 }
+function cbLine(c){const h=window.CBTag?CBTag.html(c):'';return h?`<div class="cbl">${h}</div>`:'';}   // CB 標籤放股名下一行，表格不會變太寬
 function rows(){
   let R=base();const i=ST.p;
   if(ST.duo)R=R.filter(r=>r.top[RSP[i]]&&r[ST.k][i]>0);
@@ -258,7 +260,7 @@ function table(){
   const body=show.length?show.map((r,j)=>{const duo=r.top[RSP[P]]&&r[ST.k][P]>0;
     return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${window.CBTag?CBTag.html(r.c):''}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
     `<td class="tg">${r.tag||r.ind||''}${r.heat?`<i>${r.heat}</i>`:''}${r.tag&&r.ind&&r.tag!==r.ind?`<small>${r.ind}</small>`:''}</td>`+
     `<td class="blank">·</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
