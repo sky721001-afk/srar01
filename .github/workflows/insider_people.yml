@@ -1,0 +1,102 @@
+name: 內部人逐人資料（回補＋每月更新）
+
+# 公開資訊觀測站內部人持股異動，逐人存 data/insider_p/<民國年月>.csv（只存有異動的人）。
+# 回補：分成好幾組月份同時在不同機器跑（每台一次只抓一檔、間隔約 1 秒，避免被擋），每組跑完各自存回。
+on:
+  schedule:
+    - cron: "17 16 16,19 * *"   # 每月 17、20 日台灣 00:17：補上個月（公司 15 日前申報完）
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "指定月份（民國，例 11511,11510；留空＝自動找最近幾個月還沒抓完的）"
+        required: false
+        default: ""
+      recent:
+        description: "自動模式往回看幾個月（36＝3年，120＝10年）"
+        required: false
+        default: "36"
+      chunk:
+        description: "每台機器負責幾個月"
+        required: false
+        default: "3"
+      parallel:
+        description: "最多幾台同時跑"
+        required: false
+        default: "3"
+      limit:
+        description: "每月只抽幾檔試跑（0＝全部）"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-people
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.p.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/k/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - id: p
+        run: |
+          if [ -n "${{ github.event.inputs.months }}" ]; then
+            G=$(python -c "import json,sys;m=[x for x in sys.argv[1].split(',') if x];c=int(sys.argv[2]);print(json.dumps([','.join(m[i:i+c]) for i in range(0,len(m),c)]))" "${{ github.event.inputs.months }}" "${{ github.event.inputs.chunk || 3 }}")
+          else
+            G=$(python -u insider_people.py --plan "${{ github.event.inputs.recent || 2 }}" --chunk "${{ github.event.inputs.chunk || 3 }}")
+          fi
+          echo "groups=$G" >> "$GITHUB_OUTPUT"
+          echo "要抓的月份組：$G"
+
+  fetch:
+    needs: plan
+    if: needs.plan.outputs.groups != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(github.event.inputs.parallel || '1') }}
+      matrix:
+        months: ${{ fromJSON(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/k/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - name: 抓逐人資料
+        run: python -u insider_people.py --ym "${{ matrix.months }}" --limit "${{ github.event.inputs.limit || 0 }}" --max-minutes 320
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/insider_p
+          git diff --cached --quiet && exit 0
+          git commit -m "insider people ${{ matrix.months }}"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
