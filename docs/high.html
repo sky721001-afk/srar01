@@ -151,7 +151,7 @@ td.blank{color:#3a424d;text-align:center}
         <span class="sm">（紅 = 加權收漲、綠 = 收跌）</span></div>
     </div>
     <div class="card">
-      <div class="hd"><h2>大盤</h2><span class="sm" id="ixlab"></span>
+      <div class="hd"><h2 id="ixttl">加權指數</h2><span class="sm" id="ixlab"></span>
         <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button><button data-i="台幣">台幣</button></div></div>
       <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
       <div class="hd" style="margin-top:10px"><h2>熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業，點一下只看那個產業</span></div>
@@ -196,7 +196,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-25 盤中版';
+const VER='12/17-26 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -321,6 +321,7 @@ $('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- 大盤小K ----------
 let IX=null;
 function index(){
+  $('ixttl').textContent={'加權':'加權指數','櫃買':'櫃買指數','台幣':'美元兌台幣'}[ST.ix]||'大盤';
   const cv=$('cv-ix'),[g,w,h]=prep(cv),s=D.index.find(x=>x.name===ST.ix);if(!s||!s.k.length){$('ixlab').textContent=ST.ix+' 還沒有資料';IX=null;return;}
   const fx=s.name==='台幣',dp=fx?3:2,ad=fx?3:0;
   const K=s.k.slice(-60),L=4,R=52,T=10,B=18,pw=w-L-R,ph=h-T-B;
