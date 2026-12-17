@@ -237,7 +237,7 @@ function lots2(v){return `<b class="${sgn(v)}">${v>0?'+':''}${fmt(v)||0}</b> 張
 
 const RANK={a:4,b:3,c:2,d:1,n:0,s:-1};
 function key(s,k){switch(k){case'rate':return RANK[s.rating.c];case'r1':return s.ret[1];case'r3':return s.ret[3];case'r6':return s.ret[6];case'r12':return s.ret[12];default:return s[k]}}
-function drawPeople(ppl,ms){
+function drawPeople(ppl,ms){allPpl=ppl;
   let rows=showAll?ppl:ppl.filter(s=>s.buyLots>0&&!s.company);
   if(!rows.length&&ppl.length)rows=ppl;
   rows=rows.slice().sort((a,b)=>{const x=key(a,sortKey),y=key(b,sortKey);if(x===y)return b.buyLots-a.buyLots;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return sortAsc?x-y:y-x});
@@ -259,6 +259,21 @@ function drawPeople(ppl,ms){
     tr.onclick=t;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
   tb.querySelectorAll('tr.det canvas').forEach(cv=>{const s=rows.find(r=>r.name===cv.dataset.n);if(s)drawPerson(cv,ms,s)});
 }
+let allPpl=[];
+function facts(s){
+  const ms=s.months.filter(m=>m.net);if(!ms.length)return '';
+  const last=ms[ms.length-1],latest=doc.cl[doc.to];
+  const amt=s.months.reduce((a,m)=>a+(m.net>0&&doc.cl[m.ym]?m.net*doc.cl[m.ym]/10:0),0);
+  const bm=s.months.filter(m=>m.net>0).map(m=>m.ym);
+  const tog=bm.filter(ym=>allPpl.some(o=>o!==s&&!o.company&&o.months.some(m=>m.ym===ym&&m.net>0))).length;
+  const vs=s.avgCost&&latest?(latest/s.avgCost-1)*100:null;
+  const it=[];
+  if(amt)it.push(`<span>買進金額約<b>${fmt(Math.round(amt))}</b> 萬元</span>`);
+  if(vs!==null)it.push(`<span>最新價 ${price(latest)} 對成本<b class="${sgn(vs)}">${vs>0?'+':''}${vs.toFixed(1)}</b></span>`);
+  if(bm.length)it.push(`<span>和其他高層同月買進<b>${tog} / ${bm.length}</b> 個月</span>`);
+  it.push(`<span>最近動作<b>${ymT(last.ym)} <span class="${sgn(last.net)}">${last.net>0?'+':''}${fmt(last.net)}</span> 張</b></span>`);
+  return `<div class="pts">${it.join('')}</div>`;
+}
 function scoreColor(v){return v>=75?'#ffd23f':v>=60?'#f0a03a':v>=45?'#8a93a0':'#4a525d'}
 function detail(s){
   const p=s.parts;
@@ -267,7 +282,8 @@ function detail(s){
     if(m.pset)other.push(`設質${fmt(m.pset)}`);if(m.unp)other.push(`解質${fmt(m.unp)}`);if(m.excl)other.push(`疑非市場買進 ${fmt(m.excl)} 不算`);
     return `<tr><td class="l">${ymT(m.ym)}</td><td>${m.net?lots(m.net):'<span class="z">0</span>'}</td><td class="hl">${price(doc.cl[m.ym]??null)}</td><td class="l dim">${[...m.acc].map(a=>a==='家人'?'配偶子女':a).join('、')}</td><td class="l dim">${other.join('　')}</td></tr>`}).join('');
   return `<div class="dbox"><div><canvas data-n="${esc(s.name)}"></canvas>
-    <div class="lg"><span><i style="background:var(--up)"></i>買進（集中）</span><span><i style="background:var(--dn)"></i>賣出（集中）</span><span><i style="background:var(--gold);height:2px"></i>月收盤</span>${s.avgCost?'<span><i style="background:transparent;border-top:2px dashed #ffd23f;height:0"></i>買進成本</span>':''}</div>
+    <div class="lg"><span><i style="background:var(--up);border-radius:50%"></i>買進（點越大張數越多，下方是當月收盤）</span><span><i style="background:var(--dn);border-radius:50%"></i>賣出</span><span><i style="background:var(--gold);height:2px"></i>月收盤</span>${s.avgCost?'<span><i style="background:transparent;border-top:2px dashed #ffd23f;height:0"></i>買進成本</span>':''}</div>
+    ${facts(s)}
     ${p?`<div class="pts"><span>評分拆解</span><span>買後報酬<b>${Math.round(p.buyPt)}</b>/40</span><span>最大跌幅<b>${Math.round(p.ddPt)}</b>/20</span><span>低檔買<b>${Math.round(p.lowPt)}</b>/20</span><span>張數<b>${p.sizePt}</b>/12</span><span>買進月數<b>${p.perPt}</b>/8</span>${s.sell6!==null?`<span>賣後6月<b class="${sgn(s.sell6)}">${s.sell6>0?'+':''}${s.sell6.toFixed(1)}</b></span>`:''}</div>`:''}
     </div>
     <div class="ev"><table><thead><tr><th class="l">年月</th><th>集中淨買賣</th><th>月收盤</th><th class="l">帳戶</th><th class="l">其它異動（不算戰績）</th></tr></thead><tbody>${ev}</tbody></table></div></div>`;
@@ -286,7 +302,7 @@ function base(g,W,H,ms,vals,closes,opt={}){
   for(const y of [T,zero,T+h]){g.beginPath();g.moveTo(L,Math.round(y)+.5);g.lineTo(L+w,Math.round(y)+.5);g.stroke()}
   g.font='10.5px "Noto Sans TC",sans-serif';g.fillStyle='#5d6672';g.textAlign='center';
   let lastY='';ms.forEach((m,i)=>{const y=m.slice(0,-2);if(m.slice(-2)==='01'||i===0){if(y!==lastY&&(i===0?ms.length>6&&+m.slice(-2)<=9:true)){g.fillText(+y+1911,L+bw*(i+.5),H-5);lastY=y}}});
-  vals.forEach((v,i)=>{if(!v)return;const bh=Math.max(1,Math.abs(v)/mx*(h/2));g.fillStyle=v>0?css('--up'):css('--dn');
+  if(!opt.dots)vals.forEach((v,i)=>{if(!v)return;const bh=Math.max(1,Math.abs(v)/mx*(h/2));g.fillStyle=v>0?css('--up'):css('--dn');
     const x=L+bw*i+Math.max(.5,bw*.14);g.fillRect(x,v>0?zero-bh:zero,Math.max(1,bw*.72),bh)});
   const cs=closes.filter(c=>c);let cmin=0,cmax=1;
   if(cs.length){cmin=Math.min(...cs);cmax=Math.max(...cs);if(opt.extra){cmin=Math.min(cmin,opt.extra);cmax=Math.max(cmax,opt.extra)}const pad=(cmax-cmin)*.08||cmax*.05;cmin-=pad;cmax+=pad;
@@ -301,10 +317,17 @@ function base(g,W,H,ms,vals,closes,opt={}){
   g.textAlign='center';
   if(cs.length){const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const step=Math.max(1,Math.ceil(30/bw));
     g.font='9.5px "Noto Sans TC",sans-serif';
-    closes.forEach((c,i)=>{if(!c||(n-1-i)%step)return;const x=L+bw*(i+.5),y=yc(c);
+    closes.forEach((c,i)=>{if(!c||(n-1-i)%step||(opt.dots&&vals[i]))return;const x=L+bw*(i+.5),y=yc(c);
       g.fillStyle=css('--gold');g.beginPath();g.arc(x,y,bw>=14?2.2:1.6,0,7);g.fill();
       g.fillStyle='#9aa4b1';g.fillText(pl(c),x,Math.max(T+8,y-5))});}
-  g.font='bold 10px "Noto Sans TC",sans-serif';let lastX=-1e9;
+  if(opt.dots&&cs.length){const yc=c=>T+h-(c-cmin)/(cmax-cmin)*h;const amx=Math.max(...vals.map(Math.abs));
+    vals.forEach((v,i)=>{if(!v||!closes[i])return;const x=L+bw*(i+.5),y=yc(closes[i]),r=3+6*Math.sqrt(Math.abs(v)/amx);
+      g.fillStyle=v>0?css('--up'):css('--dn');g.globalAlpha=.9;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;
+      g.strokeStyle='#0d1013';g.lineWidth=1.2;g.stroke();
+      g.font='bold 10.5px "Noto Sans TC",sans-serif';g.fillText((v>0?'+':'−')+fmt(Math.abs(v)),x,Math.max(T+9,y-r-4));
+      g.font='10px "Noto Sans TC",sans-serif';g.fillStyle='#d6dbe2';g.fillText(pl(closes[i]),x,Math.min(T+h+2,y+r+11))});
+    return{L,R,T,B,w,h,bw,n};}
+  g.font='bold 10px "Noto Sans TC",sans-serif';
   const big=vals.map((v,i)=>[Math.abs(v),i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]);const used=[];
   for(const[,i] of big){const x=L+bw*(i+.5);if(used.some(u=>Math.abs(u-x)<24))continue;used.push(x);
     const v=vals[i],bh=Math.max(1,Math.abs(v)/mx*(h/2));g.fillStyle=v>0?css('--up'):css('--dn');
@@ -325,7 +348,7 @@ function drawPanel(cv,ms,vals){
 function drawPerson(cv,ms,s){
   const{g,W,H}=setup(cv);const by={};for(const m of s.months)by[m.ym]=m;
   const vals=ms.map(m=>by[m]?by[m].net:0),cl=ms.map(m=>doc.cl[m]||null);
-  const geo=base(g,W,H,ms,vals,cl,{extra:s.avgCost});
+  const geo=base(g,W,H,ms,vals,cl,{extra:s.avgCost,dots:true});
   hover(cv,geo,ms,i=>{const m=by[ms[i]];return `<b>${ymT(ms[i])}</b><br>集中淨買賣 <span class="${sgn(vals[i])}">${fmt(vals[i])||0}</span> 張<br>月收盤 ${price(cl[i])}`+(m&&m.excl?`<br><span class="dim">疑非市場買進 ${fmt(m.excl)} 張不算</span>`:'')});
 }
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(doc)render()},150)});
