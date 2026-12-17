@@ -22,11 +22,15 @@ form:focus-within{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
 form button{min-height:34px;padding:0 14px;background:var(--amb);color:#1a1200;border-radius:7px;font-size:14px}
 button{font:inherit;border:0;cursor:pointer;font-weight:700}
 button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-offset:1px}
-.recent{display:flex;flex-wrap:wrap;gap:2px;flex:1}
-.recent button{background:transparent;color:var(--mute);font-weight:500;font-size:14px;min-height:36px;padding:0 10px;border-bottom:2px solid transparent;border-radius:0}
+.recent{display:flex;flex-wrap:wrap;gap:2px;flex:1 1 360px;min-width:0}
+.recent button{white-space:nowrap;background:transparent;color:var(--mute);font-weight:500;font-size:14px;min-height:36px;padding:0 10px;border-bottom:2px solid transparent;border-radius:0}
 .recent button:hover{color:var(--ink)}
 .recent button.on{color:var(--ink);border-bottom-color:var(--amb)}
-.upd{font-size:12px;color:var(--mute);font-family:var(--mono)}
+.upd{font-size:12px;color:var(--mute);font-family:var(--mono);margin:0 0 8px}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;flex:none}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute);white-space:nowrap}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--amb);border-color:#5a4a22;background:#1d1910}
 main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1px;max-width:1560px;margin:16px auto;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
 section{background:var(--pan);padding:16px 18px}
@@ -113,13 +117,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <div class="brand"><i>籌</i>籌碼K</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
   <div class="recent" id="recent"></div>
-  <span class="upd" id="upd">讀取資料中…</span>
-  <a class="cbl" href="cb.html">CB專區</a>
-  <a class="cbl" href="high.html">創新高</a>
-  <a class="cbl" href="rs.html">相對強勢</a>
-  <a class="cbl" href="zl.html">主力排行</a>
-  <a class="cbl" href="us.html">美股創高</a>
-  <a class="cbl" href="leap.html">或躍在淵</a>
+  <nav class="nav"><a href="./" class="on">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="us.html">美股創高</a><a href="leap.html">或躍在淵</a></nav>
 </div></header>
 <main>
   <section>
@@ -138,6 +136,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；琥珀色虛線左邊的日子還沒有分點資料。</p>
   </section>
   <section>
+    <p class="upd" id="upd">讀取資料中…</p>
     <p class="range" id="range"></p>
     <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
