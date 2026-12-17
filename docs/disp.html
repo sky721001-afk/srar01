@@ -166,6 +166,7 @@ const md=s=>s?s.slice(5):'';
 const num=(v,k=1)=>v==null?'—':(+v).toFixed(k);
 const sgn=v=>v==null?'fl':v>0?'up':v<0?'dn':'fl';
 const pm=(v,k=1)=>v==null?'—':(v>0?'+':'')+(+v).toFixed(k);
+const TAB0=new URLSearchParams(location.search).get('tab');
 let D=null,TAB='jail',SORT={k:null,asc:false},DIR='all';
 
 function taipeiToday(){const n=new Date(Date.now()+8*3600e3);return n.toISOString().slice(0,10).replace(/-/g,'/');}
@@ -459,8 +460,12 @@ async function liveTick(){
     let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;
     const ok=Object.keys(Q).length>0&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
     if(!ok){if(LV){LV=null;render();}}
-    else{LV={t:t.t,src:st.source==='RTD'?'RTD':'鉅亨',q:Q};
-      $('upd').textContent=`盤中 ${t.t}（${LV.src}）· 門檻用 ${md(D.date)} 收盤算`;render();}
+    else{
+      // 報價沒變就只更新時間，不重畫整頁（避免點擊、滑鼠停留被打斷）
+      const sig=Object.keys(Q).sort().map(c=>c+':'+Q[c].p+':'+Q[c].v).join('|'),same=LV&&LV.sig===sig;
+      LV={t:t.t,src:st.source==='RTD'?'RTD':'鉅亨',q:Q,sig};
+      $('upd').textContent=`盤中 ${t.t}（${LV.src}）· 門檻用 ${md(D.date)} 收盤算`;
+      if(same)liveBox();else render();}
   }finally{lvBusy=false;lvLast=Date.now();}
 }
 LiveFeed.onChange(()=>{if(!LV||lvPend||!LiveFeed.rtdAlive())return;lvPend=setTimeout(()=>{lvPend=null;liveTick();},Math.max(0,1500-(Date.now()-lvLast)));});
@@ -511,7 +516,7 @@ fetch(BASE+'disp_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).t
   D=d;
   $('upd').textContent=`${d.date} 收盤資料 · 名單 ${d.marks_updated||d.built} 更新`;
   $('foot').innerHTML=`資料：證交所、櫃買中心公告的處置股、注意累計名單與每日價量（${esc(d.built)} 整理）。處置名單每天收盤後與早上 8 點各更新一次。<br>位階、月斜、累幅、主力等數字為盤後計算，僅供觀察，不是買賣建議。`;
-  const s=sessions();if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';
+  const s=sessions();if(TAB0&&TABS[TAB0])TAB=TAB0;else if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';
   render();
   if(window.Cls)Cls.load().then(m=>{if(m)render();});
   if(window.CBTag)CBTag.load().then(()=>{if(D)render();});
