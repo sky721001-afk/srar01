@@ -4,19 +4,22 @@
 訊號（使用者自己的權證短線招）：
   收盤低於 20MA 15% 以上（20日乖離 <= -15%），而且當天量 >= 前 20 日均量 2 倍（不含當天），前 20 日均量 >= 200 張。
 大盤恐慌度：當天（前 20 日均量 >= 200 張的股票裡）收盤低於自己 20MA 10% 以上的比例。
-  恐慌度 >= 50% 的訊號 = 強；其他 = 弱（回測：恐慌日 5 天勝率約 9 成，平常日子約一半）。
+創低家數：當天創 100 日新低的一般上市櫃股票家數（和創新高頁同一套：收盤 <= 前 100 個交易日每天的收盤，打平也算）。
+  恐慌度 >= 50% 而且創低 >= 300 家的訊號 = 強；其他 = 弱（2026/12/17 使用者決定兩個都要過。
+  回測 2023/11 起：兩個都過 5 天勝率約 96%；只看恐慌度約 92%，多出來的那幾天是大跌後已經在反彈、創低只剩幾十家的日子）。
 排除：近 21 個交易日內有單日漲跌超過 10.5% 的股票（除權息、減資、分割等未還原跳空會讓乖離失真）。
 
 輸出（數字都是一般數字，6.1 = 6.1%）：
   date    最新價量日
   params  門檻
-  panic   近 250 個交易日 [日期, 恐慌度, 訊號數]
-  hist    歷史訊號（2023/11 起）[日期, 代號, 收盤, 乖離, 量倍, 成交量張, 恐慌度, 1日, 3日, 5日, 10日]（收盤買、N 天後收盤賣）
+  panic   近 250 個交易日 [日期, 恐慌度, 訊號數, 創100日新低家數]
+  hist    歷史訊號（2023/11 起）[日期, 代號, 收盤, 乖離, 量倍, 成交量張, 恐慌度, 1日, 3日, 5日, 10日, 創低家數]（收盤買、N 天後收盤賣）
   names   代號 -> [名稱, 市場, 主產業]
-  summary 本頁歷史訊號的統計（恐慌日／平常／全部 × 1/3/5/10 天）
+  summary 本頁歷史訊號的統計（panic = 強訊號、calm = 其他、old = 只看恐慌度、all × 1/3/5/10 天）
   long    長期回測（data/backtest/bias_vol_panic_episodes.csv、bias_vol_by_year.csv，有就放）
   live    盤中用，代號 -> [昨收, 近19日收盤合計, 近20日均量(張)]：下一個交易日盤中
           20MA = (近19日收盤合計 + 現價) / 20，現價 <= 0.0425*S19/0.9575 就是乖離 <= -15%
+  lo      盤中算創低家數用，代號 -> 100 日新低門檻（最近 100 個交易日收盤的最低，含最新一天）；下一個交易日現價 <= 它就是創 100 日新低
 """
 import glob
 import json
@@ -29,6 +32,8 @@ import pandas as pd
 
 OUT = "data/leap_web.json"
 TH, VM, MINV, PANIC, PANIC_TH = -0.15, 2.0, 200, 50, -0.10
+NL, NLW = 300, 100   # 創 100 日新低 >= 300 家
+DEEP = -0.25          # 加分標示：乖離 <= -25%（量 3~5 倍另一個）
 HS = [1, 3, 5, 10]
 START = "2023/11/01"
 
@@ -57,7 +62,7 @@ def load():
     df["c"] = pd.to_numeric(df.c, errors="coerce")
     df["v"] = pd.to_numeric(df.v, errors="coerce") / 1000
     df = df.dropna(subset=["c"]).query("c > 0")
-    df = df[df.date >= "2023/09/01"]
+    df = df[df.date >= "2023/01/01"]   # 創 100 日新低要往前看 100 天
     return df.drop_duplicates(["code", "date"], keep="last").sort_values(["code", "date"]).reset_index(drop=True)
 
 
@@ -88,6 +93,15 @@ def main():
     liq = df[(df.vavg >= MINV) & df.ma20.notna()]
     panic = liq.groupby("date").bias.apply(lambda b: (b <= PANIC_TH).mean() * 100)
     df["panic"] = df.date.map(panic)
+    # 創 100 日新低家數（沒成交的日子沿用前一個收盤；今天沒成交、歷史不足的不算）
+    raw = df.pivot(index="date", columns="code", values="c").sort_index()
+    T = raw.ffill()
+    pmin = T.shift(1).rolling(NLW, min_periods=NLW).min()
+    nl = ((T <= pmin) & raw.notna() & pmin.notna()).sum(axis=1)
+    nl[pmin.notna().sum(axis=1) == 0] = np.nan
+    df["nl"] = df.date.map(nl)
+    lo_next = T.tail(NLW).min()
+    lo_next = lo_next[T.tail(NLW).notna().all()]
 
     sig = df[(df.bias <= TH) & (df.vr >= VM) & (df.vavg >= MINV) & ~df.jb & (df.date >= START)].copy()
     nsig = sig.groupby("date").size()
@@ -100,7 +114,8 @@ def main():
                     clean(n.at[c, "主產業"]) if c in n.index and "主產業" in n.columns else None]
 
     hist = [[d, c, clean(px), clean(b * 100, 1), clean(vr, 2), clean(v, 0), clean(p, 1)] + [clean(r * 100 if pd.notna(r) else None, 2) for r in rs]
-            for d, c, px, b, vr, v, p, *rs in sig[["date", "code", "c", "bias", "vr", "v", "panic"] + [f"r{h}" for h in HS]].itertuples(index=False)]
+            + [clean(x, 0)]
+            for d, c, px, b, vr, v, p, *rs, x in sig[["date", "code", "c", "bias", "vr", "v", "panic"] + [f"r{h}" for h in HS] + ["nl"]].itertuples(index=False)]
     hist.sort(key=lambda r: (r[0], r[3]), reverse=False)
 
     def stat(x, k):
@@ -111,13 +126,18 @@ def main():
                 "p10": clean(r.quantile(0.1)), "min": clean(r.min()), "days": int(x.loc[r.index, "date"].nunique())}
 
     summary = {}
-    for lab, x in (("panic", sig[sig.panic >= PANIC]), ("calm", sig[sig.panic < PANIC]), ("all", sig)):
+    strong = (sig.panic >= PANIC) & (sig.nl >= NL)
+    for lab, x in (("panic", sig[strong]), ("calm", sig[~strong]), ("old", sig[sig.panic >= PANIC]), ("all", sig)):
         summary[lab] = {str(h): stat(x, f"r{h}") for h in HS}
+    # 強訊號裡的加分條件（回測比較好的兩種，只拿來排序和標示，不改規則）：乖離 <= -25%、量 3~5 倍
+    deep, v35 = sig.bias <= DEEP, (sig.vr >= 3) & (sig.vr < 5)
+    summary["tiers"] = {k: stat(sig[strong & m], "r5") for k, m in
+                        (("deep", deep), ("vol", v35), ("both", deep & v35), ("none", ~deep & ~v35))}
     ep = []
-    sp = sig[sig.panic >= PANIC].copy()
+    sp = sig[strong].copy()
     sp["mon"] = sp.date.str[:7]
     for mon, x in sp.groupby("mon"):
-        ep.append({"mon": mon, "days": int(x.date.nunique()), "n": int(len(x)), "peak": clean(x.panic.max(), 1),
+        ep.append({"mon": mon, "days": int(x.date.nunique()), "n": int(len(x)), "peak": clean(x.panic.max(), 1), "nl": clean(x.nl.max(), 0),
                    **{f"r{h}": stat(x, f"r{h}") for h in (1, 5)}})
     summary["episodes"] = ep
 
@@ -135,13 +155,14 @@ def main():
             names[c] = [clean(n.at[c, "名稱"]) if c in n.index else c, clean(mk.get(c)),
                         clean(n.at[c, "主產業"]) if c in n.index and "主產業" in n.columns else None]
 
-    pan = [[d, clean(p, 1), int(nsig.get(d, 0))] for d, p in panic.tail(250).items()]
-    out = {"date": last, "params": {"bias": TH * 100, "vr": VM, "minv": MINV, "panic": PANIC, "panic_bias": PANIC_TH * 100},
-           "panic": pan, "hist_cols": ["date", "code", "px", "bias", "vr", "vol", "panic"] + [f"r{h}" for h in HS],
-           "hist": hist, "names": names, "summary": summary, "long": long, "live": live}
+    pan = [[d, clean(p, 1), int(nsig.get(d, 0)), clean(nl.get(d), 0)] for d, p in panic.tail(250).items()]
+    lo = {c: clean(v, 3) for c, v in lo_next.items()}
+    out = {"date": last, "params": {"bias": TH * 100, "vr": VM, "minv": MINV, "panic": PANIC, "panic_bias": PANIC_TH * 100, "nl": NL, "deep": DEEP * 100},
+           "panic": pan, "hist_cols": ["date", "code", "px", "bias", "vr", "vol", "panic"] + [f"r{h}" for h in HS] + ["nl"],
+           "hist": hist, "names": names, "summary": summary, "long": long, "live": live, "lo": lo}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"已寫入 {OUT}：{last}，恐慌度 {panic.iloc[-1]:.1f}%，今天訊號 {int(nsig.get(last, 0))} 檔，歷史訊號 {len(hist)} 筆，盤中門檻 {len(live)} 檔", flush=True)
+    print(f"已寫入 {OUT}：{last}，恐慌度 {panic.iloc[-1]:.1f}%，創低 {nl.get(last)} 家，今天訊號 {int(nsig.get(last, 0))} 檔，歷史訊號 {len(hist)} 筆，盤中門檻 {len(live)} 檔", flush=True)
 
 
 if __name__ == "__main__":
