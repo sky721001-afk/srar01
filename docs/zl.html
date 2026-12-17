@@ -83,6 +83,7 @@ td.tt{text-align:left;white-space:nowrap}
 .pl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}
 .pl.mo{color:#6c7684;border-color:transparent;background:none;padding-left:1px}
 #mixtip .t{margin:2px 0 5px}#mixtip .t .pl{margin:0 4px 3px 0}
+td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 td.tg[data-m]{white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
 td.tt s{text-decoration:none;color:#5f6b78}
 #mixtip{position:fixed;z-index:50;pointer-events:auto;background:#161b22f2;border:1px solid #2f3742;border-radius:10px;padding:9px 12px 8px;min-width:200px;max-width:340px;box-shadow:0 8px 24px #000a;font-size:12.5px;color:var(--ink);display:none}
@@ -257,12 +258,23 @@ function spark(a,w0){   // 累積籌碼線，淡底色 = 目前週期
 }
 const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px',LIVE?'現價':'收盤',''],['chg','漲幅',''],['vol','成交量',''],['h','離100高',''],['b','乖離',''],['_s','籌碼線','nos l'],['run','連買','']]
   .concat(D.win.map((w,i)=>['z'+i,`${w}日<small>${ST.k==='r'?'股本比 / 張':'張 / 股本比'}</small>`,'zl'+(ST.sk==null&&ST.p===i?' p':'')]))
-  .concat([['_r','相對強勢<small>前30名</small>','nos l']]);
+  .concat([['_r','相對強勢<small>前30名</small>','nos l'],['_d','處置','nos l']]);   // 12/17 晚：處置／注意標籤從股名下面搬到這欄（舊版 zl_dispname.html）
 function val(r,k){if(k[0]==='z'&&k.length===2)return r[ST.k][+k[1]];if(k==='ind')return r.tag||r.ind;return r[k];}
 function hiCell(r){   // 新高 = 今天創 100 日新高；5% 以內紅字；更遠灰字
   if(r.h==null)return '';
   if(r.hn)return '<span class="nh" title="今天創 100 日新高">新高</span>';
   return `<span class="${r.h>=-5?'nr':'far'}" title="離近 100 日最高收盤 ${r.h.toFixed(1)}">${r.h.toFixed(1)}</span>`;
+}
+// 處置欄：紅字 = 處置中（幾分盤＋出關日），「12/18起」= 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
+function dispCell(c){
+  const m=window.DispMarks&&DispMarks.get(c);if(!m)return '<td class="dp"></td>';
+  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
+  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
+  let cls='',txt;
+  if(m.kind==='warn'){cls=' w';txt='快處置'+(m.st?' '+m.st:'');}
+  else if(m.st==='將處置'){cls=' nx';txt=md(m.s)+'起 '+mins;}
+  else txt=mins+md(m.out)+'出關';
+  return `<td class="dp${cls}" title="${tip}">${txt}</td>`;
 }
 function cbLine(c){const h=window.CBTag?CBTag.html(c):'';return h?`<div class="cbl">${h}</div>`:'';}   // CB 標籤放股名下一行，表格不會變太寬
 function rows(){
@@ -285,7 +297,7 @@ function table(){
   const body=show.length?show.map((r,j)=>{const duo=r.top[RSP[P]]&&r[ST.k][P]>0;
     return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
     `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="tt" data-m="${r.c}">${window.Cls&&Cls.S?Cls.pills(r.c,3):pills(r.th,3)}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
@@ -297,6 +309,7 @@ function table(){
       const wd=Math.min(1,Math.abs(v)/mx[i])*88;
       return `<td class="zl${p?' p':''}"><i class="bg ${v>=0?'u':'d'}" style="width:${wd.toFixed(0)}%"></i><span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,ST.k==='r'?2:0)}</span><small>${fmt(o,ST.k==='r'?0:2)}</small></td>`}).join('')+
     `<td class="rsc">${['3','10','20','60'].map((t,i)=>`<span class="chip${r.top[i]?(i===RSP[P]?' m':' y'):''}" title="${t}日相對強勢${r.top[i]?'在':'不在'}前${TOP}名">${t}</span>`).join('')}</td>`+
+    dispCell(r.c)+
     '</tr>'}).join('')
     :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或還沒漲的門檻看看</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
