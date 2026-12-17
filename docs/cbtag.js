@@ -7,6 +7,7 @@
      滿1年    發行滿一年、離到期還超過一年（第一個窗口）   實心青色
      剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色
      近轉換   股價離轉換價不遠：價內外 −20%～+15%（和 CB專區策略清單同一個範圍）  右邊加一段紅色並發光
+     價內/價外 最後一段：股價比轉換價高 = 價內 x%（紅字），低 = 價外 x%（綠字）；用標籤描述的那一檔 CB
    一檔股票有好幾檔 CB 時，取階段最「熟」的那檔（剩1年 > 滿1年 > 新）；近轉換看任何一檔。
    用法：
      <script src="cbtag.js"></script>
@@ -32,6 +33,10 @@
 .cbt.left1{background:linear-gradient(180deg,#c9a6ff,#8b63e6);color:#150a2b}
 .cbt.left1>i.k{background:rgba(21,10,43,.16)}
 .cbt.near{box-shadow:0 0 9px rgba(240,68,58,.45)}
+.cbt>i.m{background:#161b22;font-weight:700;padding:0 5px}
+.cbt>i.m.in{color:#ff6a5f}
+.cbt>i.m.out{color:#3ecf8e}
+.cbt>i.m.eq{color:#c5ccd6}
 .cbt.new.near{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45),0 0 9px rgba(240,68,58,.45)}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -50,7 +55,7 @@
       const L=m[c].slice().sort((x,y)=>RANK[stageOf(y)]-RANK[stageOf(x)]||(x.days??9e9)-(y.days??9e9));
       const top=L[0],stage=stageOf(top);
       const near=L.some(b=>b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI);
-      out[c]={stage,months:stage==='new'?months(top.issue,REF):null,near,list:L};
+      out[c]={stage,months:stage==='new'?months(top.issue,REF):null,near,pin:top.pin,list:L};
     }
     return out;
   }
@@ -74,14 +79,21 @@
   function one(b,ref){
     if(!b)return '';
     if(ref&&!M)REF=ref;
-    const stage=stageOf(b),g={stage,months:stage==='new'?months(b.issue,REF):null,near:b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI,list:[b]};
+    const stage=stageOf(b),g={stage,months:stage==='new'?months(b.issue,REF):null,near:b.pin!=null&&b.pin>=NEAR_LO&&b.pin<=NEAR_HI,pin:b.pin,list:[b]};
     return render(g);
+  }
+  // 價內外一段：用標籤描述的那一檔 CB 的價內外（股價 ÷ 轉換價 − 1）
+  function money(p){
+    if(p==null||isNaN(p))return '';
+    const a=Math.abs(p),v=a>=10?Math.round(a):a.toFixed(1);
+    if(v==0)return '<i class="m eq">價平</i>';
+    return p>0?`<i class="m in">價內${v}%</i>`:`<i class="m out">價外${v}%</i>`;
   }
   function html(c){return render(get(c));}
   function render(g){
     if(!g)return '';
     const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
-    return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}</span>`;
+    return `<span class="cbt ${g.stage}${g.near?' near':''}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${g.near?'<i class="n">近轉換</i>':''}${money(g.pin)}</span>`;
   }
   window.CBTag={load,get,html,one,NEAR_LO,NEAR_HI};
 })();
