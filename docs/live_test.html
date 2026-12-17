@@ -30,15 +30,19 @@ th{color:var(--mute);font-weight:500;font-size:13px}
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .flash{background:#2a2410}
+.badge{display:inline-block;font-size:13px;padding:1px 9px;border-radius:20px;border:1px solid var(--line);margin-left:8px;vertical-align:middle}
+.badge.rtd{color:var(--dn);border-color:var(--dn)}.badge.bk{color:var(--gold);border-color:var(--gold)}
+#freeze{display:none;background:#3a1512;border:1px solid var(--up);color:#ffd3cf;border-radius:10px;padding:10px 14px;font-weight:600}
 #log{font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre}
 </style>
 </head>
 <body>
 <header>
-<h1>盤中速度測試（鉅亨直連）<span style="font-size:13px;color:var(--gold);margin-left:10px">版本 3（12/17 09:20）</span></h1>
+<h1>盤中速度測試（鉅亨直連）<span style="font-size:13px;color:var(--gold);margin-left:10px">版本 4（12/17 10:50）</span><span id="src" class="badge bk">備援・鉅亨</span></h1>
 <div class="note">測試用頁面，不影響其他頁。報價由你的瀏覽器直接向鉅亨網抓，不經雲端。請和元大 RTD 並排看：成交價、成交時間是否一致，延遲幾秒。</div>
 </header>
 <main>
+<div id="freeze"></div>
 <section class="card">
   <div class="row">
     <label>全市場每 <select id="fullGap"><option>3</option><option selected>5</option><option>8</option><option>15</option></select> 秒</label>
@@ -75,30 +79,18 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 
 <section class="card"><b>紀錄</b><div id="log"></div></section>
 </main>
+<script src="live/feed.js?v=4"></script>
 <script>
 const API = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/";
 const RAW = "https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv";
 const $ = id => document.getElementById(id);
-let running = true, all = [], bad = new Set(), errs = 0, prev = {}, latest = {}, stale = 0, seen = 0;
-// 鉅亨有部分伺服器會回舊快照：同一檔只接受成交時間更新（或同時間量更大）的資料，舊的丟掉並計數
-function keep(d) {
-  seen++;
-  const o = latest[d.c];
-  if (o && (d.t < o.t || (d.t === o.t && (d.v ?? 0) < (o.v ?? 0)))) { stale++; return o; }
-  latest[d.c] = d; return d;
-}
+let running = true, all = [], bad = new Set(), errs = 0, prev = {};
+const keep = d => d;  // 只留最新一筆的邏輯已在 live/feed.js
 const hms = s => s ? new Date(s * 1000).toLocaleTimeString("zh-TW", {hour12: false, timeZone: "Asia/Taipei"}) : "-";
 const nowS = () => Date.now() / 1000;
 function log(t) { const el = $("log"); el.textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false})} ${t}\n` + el.textContent.slice(0, 6000); }
 
-async function q(codes) {
-  const t = performance.now();
-  const r = await fetch(API + codes.map(c => `TWS:${c}:STOCK`).join(",") + "?column=K,E,KEY,M,AI&_=" + Date.now(), {cache: "no-store"});
-  const j = await r.json();
-  const ms = performance.now() - t;
-  if (j.statusCode !== 200 || !Array.isArray(j.data)) throw new Error(`${j.statusCode} ${j.message || ""}`);
-  return {ms, data: j.data.map(d => ({c: String(d["200010"]), n: d["200009"], p: d["6"], pc: d["56"], v: d["200013"] ?? d["800001"], t: d["200007"], y: d["21"], up: d["75"], dn: d["76"]}))};
-}
+const q = codes => LiveFeed.cnyes(codes);
 
 async function qSafe(codes) {           // 一批失敗時拆半找出抓不到的代號
   try { return await q(codes); }
@@ -137,7 +129,8 @@ async function sweep() {
   $("tLast").textContent = hms(last);
   $("tLag").textContent = last ? (n - last).toFixed(1) : "-";
   $("tErr").textContent = errs;
-  $("tStale").textContent = seen ? (stale / seen * 100).toFixed(0) + "%" : "-";
+  const sr = LiveFeed.staleRate(); $("tStale").textContent = sr == null ? "-" : (sr * 100).toFixed(0) + "%";
+  showStatus();
   $("fullStat").textContent = `${list.length} 檔，${batches.length} 批同時抓${bad.size ? `；抓不到 ${bad.size} 檔` : ""}`;
   log(`全市場 ${dur.toFixed(2)}s，${rows.length} 檔，最新成交 ${hms(last)}`);
 }
@@ -157,6 +150,16 @@ async function watch() {
         `<td>${d.v != null ? Math.round(d.v).toLocaleString() : "-"}</td><td>${hms(d.t)}</td><td>${hms(n)}</td><td>${d.t ? (n - d.t).toFixed(1) : "-"}</td></tr>`;
     }).join("");
   } catch (e) { errs++; $("tErr").textContent = errs; log(`自選失敗：${e.message}`); }
+}
+
+function showStatus() {
+  const st = LiveFeed.check(), b = $("src"), f = $("freeze");
+  b.textContent = st.source === "RTD" ? "RTD" : `備援・鉅亨（RTD ${st.rtd}）`;
+  b.className = "badge " + (st.source === "RTD" ? "rtd" : "bk");
+  if (st.frozen) {
+    f.style.display = "block";
+    f.textContent = `鉅亨資料停在 ${hms(st.last)}，比現在慢 ${Math.round(st.lag / 60)} 分鐘，報價可能不是最新的。`;
+  } else f.style.display = "none";
 }
 
 function loop(fn, gapEl) {
