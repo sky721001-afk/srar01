@@ -31,14 +31,14 @@ const LiveFeed = (() => {
   }
 
   // ---------- RTD（雲端即時資料庫串流） ----------
-  const rtd = {hb: {}, stk: {}};
+  const rtd = {hb: {}, stk: {}, idx: {}};
   let hbSeen = 0;                // 本機收到心跳變動的時間（ms），避免電腦時鐘不準
   let es = null, retry = 0;
   const subs = [];               // 有新報價寫進來就通知頁面（不用等下一輪計時器）
   function onChange(fn) { subs.push(fn); }
 
   function setAt(parts, val) {
-    if (!parts.length) { rtd.hb = val?.hb || {}; rtd.stk = val?.stk || {}; return; }
+    if (!parts.length) { rtd.hb = val?.hb || {}; rtd.stk = val?.stk || {}; rtd.idx = val?.idx || {}; return; }
     let o = rtd;
     for (let i = 0; i < parts.length - 1; i++) {
       if (o[parts[i]] == null || typeof o[parts[i]] !== "object") o[parts[i]] = {};

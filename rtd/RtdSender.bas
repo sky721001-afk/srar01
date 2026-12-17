@@ -3,7 +3,7 @@ Attribute VB_Name = "RtdSender"
 ' 第一次：執行 SetupSheet，在「設定」頁 B2 貼上資料庫密鑰、B3 填普通股檔名，再執行 StartSend。
 Option Explicit
 
-Private Const VER As String = "v3"
+Private Const VER As String = "v4"
 Private stepName As String
 
 Private nextRun As Date
@@ -45,6 +45,8 @@ Public Sub SetupSheet()
 End Sub
 
 ' 找出普通股表：B3 指定的活頁簿（空白就找所有開著的活頁簿），哪一頁前 5 列同時有「代碼/代號」和「成交價/Price」
+Private cName As Long, cO As Long, cH As Long, cL As Long   ' 名稱、開盤、最高、最低（沒有也可以）
+
 Private Function FindSheet(ByRef hdrRow As Long, ByRef cCode As Long, ByRef cP As Long, _
         ByRef cC As Long, ByRef cV As Long, ByRef cTV As Long, ByRef cType As Long) As Worksheet
     Dim wb As Workbook, ws As Worksheet, r As Long, c As Long, t As String, want As String
@@ -54,7 +56,7 @@ Private Function FindSheet(ByRef hdrRow As Long, ByRef cCode As Long, ByRef cP A
             For Each ws In wb.Worksheets
                 If ws.Name <> "設定" Then
                     For r = 1 To 5
-                        cCode = 0: cP = 0: cC = 0: cV = 0: cTV = 0: cType = 0
+                        cCode = 0: cP = 0: cC = 0: cV = 0: cTV = 0: cType = 0: cName = 0: cO = 0: cH = 0: cL = 0
                         For c = 1 To 30
                             t = LCase$(Replace(Replace(Replace(CStr(ws.Cells(r, c).Value), " ", ""), vbLf, ""), vbCr, ""))
                             Select Case t
@@ -64,6 +66,10 @@ Private Function FindSheet(ByRef hdrRow As Long, ByRef cCode As Long, ByRef cP A
                                 Case "單量", "volume": cV = c
                                 Case "總量", "cumulativevolume": cTV = c
                                 Case "類型": cType = c
+                                Case "名稱", "name": cName = c
+                                Case "開盤", "開盤價", "open": cO = c
+                                Case "最高", "最高價", "high": cH = c
+                                Case "最低", "最低價", "low": cL = c
                             End Select
                         Next c
                         If cCode > 0 And cP > 0 Then hdrRow = r: Set FindSheet = ws: Exit Function
@@ -87,6 +93,20 @@ Private Function Num(ByVal v As Variant) As String
     Else
         Num = "null"           ' 無資料、檔數超限、空白都送空值
     End If
+End Function
+
+' 雲端資料庫的代碼只能有英文字母和數字（$ . # / [ ] 會讓整包被退回）
+Private Function IsKey(ByVal k As String) As Boolean
+    Dim i As Long
+    If Len(k) = 0 Or Len(k) > 10 Then Exit Function
+    For i = 1 To Len(k)
+        If Not (Mid$(k, i, 1) Like "[A-Za-z0-9]") Then Exit Function
+    Next i
+    IsKey = True
+End Function
+
+Private Function JStr(ByVal v As Variant) As String
+    JStr = """" & Replace(Replace(Trim$(CStr(v)), "\", ""), """", "") & """"
 End Function
 
 Private Function Post(ByVal json As String) As Boolean
@@ -123,7 +143,24 @@ Public Sub SendOnce()
         If cType > 0 Then
             If Trim$(CStr(data(r, cType))) = "CB" Then GoTo nextRow     ' CB 不走 RTD
         End If
-        If Len(code) >= 4 And Len(code) <= 6 Then
+        If Left$(code, 1) = "$" Then
+            ' 指數（例如 $TWT 加權）：送到 idx/TWT，給網頁大盤卡用
+            code = Mid$(code, 2)
+            If Not IsKey(code) Then GoTo nextRow
+            item = "{""p"":" & Num(data(r, cP))
+            If cC > 0 Then item = item & ",""c"":" & Num(data(r, cC))
+            If cO > 0 Then item = item & ",""o"":" & Num(data(r, cO))
+            If cH > 0 Then item = item & ",""h"":" & Num(data(r, cH))
+            If cL > 0 Then item = item & ",""l"":" & Num(data(r, cL))
+            If cName > 0 Then item = item & ",""n"":" & JStr(data(r, cName))
+            item = item & "}"
+            If lastSent.Exists("$" & code) Then
+                If lastSent("$" & code) = item Then GoTo nextRow
+            End If
+            parts = parts & ",""idx/" & code & """:" & item
+            lastSent("$" & code) = item
+            n = n + 1
+        ElseIf Len(code) >= 4 And Len(code) <= 6 And IsKey(code) Then
             rows = rows + 1
             item = "{""p"":" & Num(data(r, cP))
             If cC > 0 Then item = item & ",""c"":" & Num(data(r, cC))

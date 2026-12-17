@@ -152,7 +152,7 @@ td.blank{color:#3a424d;text-align:center}
   主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。CB = 這檔有可轉債，標籤看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股：「12/21出關」是處置中，「12/18起」是已公告即將處置，「快處置 連2」是官方公布注意累計次數可能達處置標準、下一個交易日再被列注意就會處置（連2 = 連續兩次、9中5 = 九個營業日已有五次）。股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置，滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   名稱下面是產業標籤，黃色數字 = 這個產業今天的熱度排名（同 CB專區）。橘色「1年」= 同時創 1 年新高，綠色「1年」= 同時創 1 年新低。高手有買、題材等內部人和題材資料做好再補上。</p>
 </main>
-<script src="live/feed.js?v=6"></script>
+<script src="live/feed.js?v=7"></script>
 <script src="marks.js"></script>
 <script src="cbtag.js?v=2"></script>
 <script>
@@ -173,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-15 盤中版';
+const VER='12/17-16 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -455,9 +455,23 @@ async function liveIndex(){
   }catch(e){}
   return IXQ;
 }
+// 你電腦的 RTD 有送指數（$TWT 等）就用它的成交價，開高低沒送就沿用鉅亨並用成交價補
+function idxQuotes(){
+  const out=Object.assign({},IXQ||{});
+  if(!LiveFeed.rtdAlive())return out;
+  const I=LiveFeed.rtd.idx||{},ts=Math.round((LiveFeed.rtd.hb.rtd||0)/1000);
+  for(const k in I){const r=I[k];if(!r||!(r.p>0))continue;
+    const n=String(r.n||'');
+    const name=(k==='TWT'||/加權/.test(n))?'加權':/櫃|OTC/i.test(n+k)?'櫃買':null;if(!name)continue;
+    const b=out[name]||{},o=r.o>0?r.o:(b.o!=null?b.o:r.p);
+    const h=Math.max(r.h>0?r.h:-Infinity,b.h!=null?b.h:-Infinity,r.p),l=Math.min(r.l>0?r.l:Infinity,b.l!=null?b.l:Infinity,r.p);
+    out[name]={o,h,l,c:r.p,t:ts||b.t,src:'RTD'};}
+  return out;
+}
 function liveIdx(t){
   // 今天這根 K 接在收盤資料後面；報價日期不是今天就不接
-  return CLOSE.index.map(s=>{const q=IXQ&&IXQ[s.name];
+  const Q=idxQuotes();
+  return CLOSE.index.map(s=>{const q=Q[s.name];
     if(!q||q.o==null||!q.t||(!FORCE_LIVE&&dayOf(q.t)!==t.d))return s;
     const k=s.k.filter(r=>r[0]!==t.d).concat([[t.d,q.o,q.h,q.l,q.c]]);return Object.assign({},s,{k});});
 }
@@ -487,7 +501,7 @@ async function liveTick(){
   const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:idx,
     counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
   if(liveFirst){liveFirst=false;setData(d);}
-  else{D=d;marks();tiles();breadth();table();if(IXQ){today();index();}}
+  else{D=d;marks();tiles();breadth();table();if(IXQ||LiveFeed.rtd.idx){today();index();}}
   $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交）　頁面版本 ${VER}`;
   liveBadge(st);
 }
