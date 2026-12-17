@@ -124,10 +124,263 @@ def discover():
     show("Yahoo 分時", get("https://tw.quote.finance.yahoo.net/quote/q?type=tick&perd=1m&mkt=10&sym=2330", yref), 400)
 
 
+# ---------- 持續測試 ----------
+SAMPLE = ["2330", "2317", "2454", "2603", "3231", "6488", "8299", "5274", "3105", "6547"]
+LOCK = threading.Lock()
+
+
+def log(obj):
+    obj["at"] = now()
+    with LOCK:
+        with open(f"{OUT}/events.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+
+
+def sample_row(src, code, price, qtime, vol, fetched):
+    with LOCK:
+        new = not os.path.exists(f"{OUT}/samples.csv")
+        with open(f"{OUT}/samples.csv", "a", encoding="utf-8") as f:
+            if new:
+                f.write("抓取時間,來源,代號,價,成交時間,量\n")
+            f.write(f"{fetched},{src},{code},{price},{qtime},{vol}\n")
+
+
+def fnum(x):
+    try:
+        v = float(x)
+        return v
+    except Exception:
+        return None
+
+
+def ts_tw(sec):
+    return datetime.fromtimestamp(sec, TW).strftime("%H:%M:%S")
+
+
+class Source:
+    """每個來源：parse(text) -> {code: (價, 成交時間秒, 量)}；None=被擋/格式錯。"""
+    name = ""
+    def __init__(self):
+        self.s = requests.Session()
+        self.s.headers.update(S.headers)
+
+    def fetch(self, batch):
+        t = time.time()
+        try:
+            r = self.s.get(self.url(batch), headers={"Referer": self.ref}, timeout=10)
+            sec = time.time() - t
+            if r.status_code != 200:
+                return None, sec, f"HTTP {r.status_code}"
+            d = self.parse(r.text)
+            if d is None:
+                return None, sec, "格式錯/空 " + r.text[:120].replace("\n", " ")
+            return d, sec, ""
+        except Exception as e:
+            return None, time.time() - t, repr(e)[:120]
+
+
+class MIS(Source):
+    name = "MIS"
+    ref = "https://mis.twse.com.tw/stock/index.jsp"
+    def url(self, batch):
+        return mis_url(batch)
+    def parse(self, text):
+        try:
+            arr = json.loads(text).get("msgArray", [])
+        except Exception:
+            return None
+        if not arr:
+            return None
+        out = {}
+        for m in arr:
+            c = m.get("c")
+            if not c:
+                continue
+            p = fnum(m.get("z"))
+            if p is None:  # 這一刻沒成交價，用最佳買價當參考
+                b = (m.get("b") or "").split("_")[0]
+                p = fnum(b)
+            tl = fnum(m.get("tlong"))
+            out[c] = (p, tl / 1000 if tl else None, fnum(m.get("v")))
+        return out
+
+
+class Cnyes(Source):
+    name = "鉅亨"
+    ref = "https://www.cnyes.com/"
+    def url(self, batch):
+        return cnyes_url([f"TWS:{b.split('_')[1]}:STOCK" for b in batch], "K,E,KEY,M,AI")
+    def parse(self, text):
+        try:
+            j = json.loads(text)
+        except Exception:
+            return None
+        if j.get("statusCode") != 200 or not j.get("data"):
+            return None
+        out = {}
+        for m in j["data"]:
+            c = str(m.get("200010") or m.get("0", "").split(":")[1])
+            out[c] = (fnum(m.get("6")), fnum(m.get("200007")), fnum(m.get("200013") or m.get("800001")))
+        return out
+
+
+class Yahoo(Source):
+    name = "Yahoo"
+    ref = "https://tw.stock.yahoo.com/"
+    def url(self, batch):
+        return yahoo_url([f"{b.split('_')[1]}.{'TW' if b.startswith('tse') else 'TWO'}" for b in batch])
+    def parse(self, text):
+        try:
+            arr = json.loads(text)
+        except Exception:
+            return None
+        if not isinstance(arr, list) or not arr:
+            return None
+        out = {}
+        for m in arr:
+            c = (m.get("symbol") or m.get("systexId") or "").split(".")[0]
+            p = fnum((m.get("price") or {}).get("raw"))
+            t = m.get("regularMarketTime")
+            try:
+                tsec = datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() if t else None
+            except Exception:
+                tsec = None
+            out[c] = (p, tsec, fnum(m.get("volume")) if not isinstance(m.get("volume"), dict) else fnum(m["volume"].get("raw")))
+        return out
+
+
+def sweep(src, items, size, workers, gap):
+    batches = [items[i:i + size] for i in range(0, len(items), size)]
+    got, errs, lat = {}, [], []
+    def one(b):
+        d, sec, err = src.fetch(b)
+        if gap:
+            time.sleep(gap)
+        return d, sec, err
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for d, sec, err in ex.map(one, batches):
+            lat.append(sec)
+            if d is None:
+                errs.append(err)
+            else:
+                got.update(d)
+    return got, errs, lat, time.time() - t0, len(batches)
+
+
+def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=True):
+    end = time.time() + minutes * 60
+    n = 0
+    durs, freshs, errn = [], [], 0
+    while time.time() < end:
+        t0 = time.time()
+        got, errs, lat, dur, nb = sweep(src, items, size, workers, gap)
+        n += 1
+        fetched = time.time()
+        priced = sum(1 for v in got.values() if v[0] is not None)
+        # 新鮮度：近 60 秒內有成交的檔，報價時間落後抓取時間幾秒
+        lags = [fetched - v[1] for v in got.values() if v[1] and 0 <= fetched - v[1] < 60]
+        fresh = statistics.median(lags) if lags else None
+        durs.append(dur); errn += len(errs)
+        if fresh is not None:
+            freshs.append(fresh)
+        log({"src": src.name, "stage": label, "sweep": n, "sec": round(dur, 2), "batches": nb,
+             "size": size, "workers": workers, "gap": gap, "symbols": len(items), "got": len(got),
+             "priced": priced, "errors": len(errs), "err_sample": errs[:2],
+             "req_ms_med": round(statistics.median(lat) * 1000) if lat else None,
+             "fresh_lag_med": round(fresh, 1) if fresh is not None else None,
+             "active60": len(lags)})
+        if sample:
+            fs = datetime.fromtimestamp(fetched, TW).strftime("%H:%M:%S")
+            for c in SAMPLE:
+                if c in got:
+                    p, qt, v = got[c]
+                    sample_row(src.name, c, p, ts_tw(qt) if qt else "", v, fs)
+        if errs and len(errs) == nb:  # 整輪被擋，退避
+            time.sleep(30)
+        else:
+            rest = pause - (time.time() - t0)
+            if rest > 0:
+                time.sleep(rest)
+    msg = (f"[{now()}] {src.name} {label}: {n} 輪，每輪中位 {statistics.median(durs):.2f}s，"
+           f"最快 {min(durs):.2f}s，錯誤 {errn} 次，新鮮度中位 "
+           f"{statistics.median(freshs):.1f}s" if durs and freshs else
+           f"[{now()}] {src.name} {label}: {n} 輪，錯誤 {errn} 次（無新鮮度資料）")
+    print(msg); sys.stdout.flush()
+    return msg
+
+
+def yahoo_batch_probe(items):
+    y = Yahoo()
+    for n in (60, 50, 40, 30, 20, 10):
+        d, sec, err = y.fetch(items[:n])
+        print(f"[{now()}] Yahoo 批次{n}: {'OK ' + str(len(d)) + '檔' if d else '失敗 ' + err} {sec*1000:.0f}ms")
+        if d:
+            return n
+        time.sleep(1)
+    return 10
+
+
+def mis_batch_probe(items):
+    m = MIS()
+    best = 100
+    for n in (120, 140, 160, 180):
+        d, sec, err = m.fetch(items[:n])
+        print(f"[{now()}] MIS 批次{n}: {'OK ' + str(len(d)) + '檔' if d else '失敗 ' + err} {sec*1000:.0f}ms")
+        if d and len(d) >= n * 0.95:
+            best = n
+        else:
+            break
+        time.sleep(2)
+    return best
+
+
+def run(minutes, plan):
+    codes = load_codes()
+    cbs = load_cbs()
+    stocks = [f"{m}_{c}" for c, m in codes]
+    cbitems = [f"otc_{c}" for c in cbs]
+    watch = [f"{m}_{c}" for c, m in codes if c in SAMPLE] + stocks[:20]
+    print(f"[{now()}] 個股 {len(stocks)}、CB {len(cbitems)}、自選 {len(watch)}")
+    ysize = yahoo_batch_probe(stocks)
+    msize = mis_batch_probe(stocks)
+    seg = minutes / 4
+    results = []
+    def mis_plan():
+        m = MIS()
+        results.append(stage_loop(m, stocks, "全市場 一次一批 間隔1s", msize, 1, 1.0, seg, 0))
+        results.append(stage_loop(m, stocks, "全市場 一次一批 不間隔", msize, 1, 0, seg, 0))
+        results.append(stage_loop(m, stocks, "全市場 同時4批", msize, 4, 0, seg, 0))
+        results.append(stage_loop(m, cbitems, "CB全部 一次一批", msize, 1, 0, seg / 2, 3, sample=False))
+        results.append(stage_loop(m, watch, "自選30檔 每秒", 30, 1, 0, seg / 2, 1))
+    def cnyes_plan():
+        c = Cnyes()
+        results.append(stage_loop(c, stocks, "全市場 一次一批", 200, 1, 0, seg, 0))
+        results.append(stage_loop(c, stocks, "全市場 同時4批", 200, 4, 0, seg, 0))
+        results.append(stage_loop(c, stocks, "全市場 同時10批", 200, 10, 0, seg, 0))
+        results.append(stage_loop(c, watch, "自選30檔 每秒", 30, 1, 0, seg, 1))
+    def yahoo_plan():
+        y = Yahoo()
+        results.append(stage_loop(y, stocks, "全市場 同時4批", ysize, 4, 0, seg, 0))
+        results.append(stage_loop(y, stocks, "全市場 同時10批", ysize, 10, 0, seg, 0))
+        results.append(stage_loop(y, [f"otc_{c}" for c in cbs], "CB全部 同時4批", ysize, 4, 0, seg, 3, sample=False))
+        results.append(stage_loop(y, watch, "自選30檔 每秒", 30, 1, 0, seg, 1))
+    plans = {"mis": mis_plan, "cnyes": cnyes_plan, "yahoo": yahoo_plan}
+    ths = [threading.Thread(target=plans[p]) for p in plan.split(",")]
+    for t in ths: t.start()
+    for t in ths: t.join()
+    print("\n===== 總結 =====")
+    for r in results:
+        print(r)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["discover", "run"])
     ap.add_argument("--minutes", type=float, default=20)
+    ap.add_argument("--plan", default="mis,cnyes,yahoo")
     a = ap.parse_args()
     if a.mode == "discover":
         discover()
+    else:
+        run(a.minutes, a.plan)
