@@ -199,7 +199,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-2';
+const VER='12/17-3';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -248,10 +248,10 @@ function spark(){
 // ---------- 回測卡 ----------
 function btCard(){
   const S=D.summary,p=S.panic['5'],c=S.calm['5'];
-  const big=s=>s?`<div>勝率<b class="${s.win>=50?'up':'dn'}">${fmt(s.win,0)}%</b></div><div>平均<b class="${s.avg>0?'up':'dn'}">${s.avg>0?'+':''}${fmt(s.avg,1)}%</b></div><div>中位數<b class="${s.med>0?'up':'dn'}">${s.med>0?'+':''}${fmt(s.med,1)}%</b></div>`:'';
+  const big=s=>s?`<div>勝率<b class="${s.win>=50?'up':'dn'}">${fmt(s.win,0)}%</b></div><div>平均<b class="${s.avg>0?'up':'dn'}">${s.avg>0?'+':''}${fmt(s.avg,1)}%</b></div>`:'';
   $('bp').innerHTML=big(p);$('bc').innerHTML=big(c);
-  $('bpn').textContent=p?`${p.n} 次、${p.days} 天；最差一檔 ${fmt(p.min,1)}%`:'';
-  $('bcn').textContent=c?`${c.n} 次、${c.days} 天；最差一檔 ${fmt(c.min,1)}%`:'';
+  $('bpn').textContent=p?`中位數 ${p.med>0?'+':''}${fmt(p.med,1)}%・${p.n} 次、${p.days} 天・最差一檔 ${fmt(p.min,1)}%`:'';
+  $('bcn').textContent=c?`中位數 ${c.med>0?'+':''}${fmt(c.med,1)}%・${c.n} 次、${c.days} 天・最差一檔 ${fmt(c.min,1)}%`:'';
   $('btr').textContent=`${D.hist.length?D.hist[0][0]:''} 起`;
   const row=(lab,k)=>`<tr><td>${lab}</td>${['1','3','5','10'].map(h=>{const s=S[k][h];return `<td>${s?`<span class="${s.win>=50?'up':'dn'}">${fmt(s.win,0)}%</span> <span class="dim">${s.avg>0?'+':''}${fmt(s.avg,1)}</span>`:''}</td>`;}).join('')}</tr>`;
   $('bmini').innerHTML=`<thead><tr><th>勝率／平均</th><th>1天</th><th>3天</th><th>5天</th><th>10天</th></tr></thead><tbody>${row('恐慌日','panic')}${row('平常日子','calm')}${row('全部','all')}</tbody>`;
@@ -419,6 +419,7 @@ async function liveTick(){
   let n=0,low=0;const hits=[],qq={};
   for(const c of codes){
     const q=Q[c];if(!q||!(q.p>0))continue;
+    if(D.live[c][0]&&Math.abs(q.p/D.live[c][0]-1)>0.105)continue;   // 除權息、減資等跳空，乖離會失真，跳過
     const [pc,s19,v20]=D.live[c],ma=(s19+q.p)/20,bias=(q.p/ma-1)*100,evr=f>0&&v20>0&&q.v!=null?q.v/f/v20:null;
     n++;if(bias<=P.panic_bias)low++;
     qq[c]={p:q.p,v:q.v,evr};
