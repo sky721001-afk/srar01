@@ -1,6 +1,6 @@
 """回補 2023/11 以前的每日價量（創新高頁的 5年、歷史新高要用）。
 來源和每天排程一樣：證交所 MI_INDEX（2004/02/11 起才有）、櫃買中心每日收盤行情（2007 年起）。免費、官方。
-從新往舊抓（先補到 5 年，再一路補到最早），每抓 20 天存一次，時間到就停，下次接著跑。
+從新往舊抓（先補到 5 年，再一路補到最早），上市、上櫃兩邊同時抓，每 60 分鐘存回 GitHub 一次，時間到就停，下次接著跑。
 產出：data/hist/price_YYYY.csv.gz（欄位同 price_YYYY.csv）、data/hist/closed_days.csv（確認沒資料的日子）。
 不動 data/price_YYYY.csv，所以每天的排程完全不受影響。
 用法：python hist_price.py [--end 2023-11-30] [--minutes 320]
@@ -9,6 +9,7 @@ import argparse
 import os
 import random
 import subprocess
+import threading
 import time
 from datetime import date, datetime, timedelta
 
@@ -65,55 +66,76 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--end", default="2023-11-30")
     ap.add_argument("--minutes", type=float, default=320)
+    ap.add_argument("--push-every", type=float, default=60, help="幾分鐘存回 GitHub 一次")
     a = ap.parse_args()
     t0 = time.time()
     end = datetime.strptime(a.end, "%Y-%m-%d").date()
     done, closed = read_done()
-    todo = []
-    d = end
-    while d >= min(FIRST.values()):
-        if d.weekday() < 5:
-            ms = [m for m in ("上市", "上櫃") if d >= FIRST[m] and (d.strftime("%Y/%m/%d"), m) not in done | closed]
-            if ms:
-                todo.append((d, ms))
-        d -= timedelta(days=1)
-    print(f"還要補 {len(todo)} 天（{todo[0][0] if todo else '-'} 往前），這次最多跑 {a.minutes:.0f} 分鐘", flush=True)
+    todo = {}
+    for m in ("上市", "上櫃"):
+        todo[m] = []
+        d = end
+        while d >= FIRST[m]:
+            if d.weekday() < 5 and (d.strftime("%Y/%m/%d"), m) not in done | closed:
+                todo[m].append(d)
+            d -= timedelta(days=1)
+    print(f"還要補：上市 {len(todo['上市'])} 天、上櫃 {len(todo['上櫃'])} 天，這次最多跑 {a.minutes:.0f} 分鐘（兩個市場同時抓）", flush=True)
 
-    buf, closed_new, n, fails, streak, good = [], set(), 0, 0, 0, 0
-    for d, ms in todo:
-        if time.time() - t0 > a.minutes * 60:
-            print("時間到，先停，下次接著跑", flush=True)
-            break
-        got = {}
-        for m in ms:
+    lock = threading.Lock()
+    buf, closed_new = [], set()
+    stat = {m: {"n": 0, "good": 0, "fails": 0, "stop": False, "at": None} for m in todo}
+
+    def worker(m):
+        st, streak = stat[m], 0
+        for d in todo[m]:
+            if time.time() - t0 > a.minutes * 60:
+                break
             try:
                 rows = fetch_market(m, d)
-                buf += rows
-                got[m] = len(rows)
-                streak = 0
+                with lock:
+                    buf.extend(rows)
+                got, streak = len(rows), 0
             except NoData:
-                closed_new.add((d.strftime("%Y/%m/%d"), m))
-                got[m] = "沒資料"
-                streak = 0
+                with lock:
+                    closed_new.add((d.strftime("%Y/%m/%d"), m))
+                got, streak = "沒資料", 0
             except Exception as e:
-                got[m] = f"失敗 {e}"
-                fails += 1
+                got = f"失敗 {e}"
+                st["fails"] += 1
                 streak += 1
-            time.sleep(random.uniform(3.5, 5))
-        n += 1
-        good += any(not str(v).startswith("失敗") for v in got.values())
-        print(f"{d} {got}", flush=True)
-        if streak >= 12:
-            print("連續失敗太多次，可能被擋，先停", flush=True)
-            break
-        if n % 20 == 0:
-            flush(buf, closed_new)
+            st["n"] += 1
+            st["good"] += not str(got).startswith("失敗")
+            st["at"] = d
+            print(f"{m} {d} {got}", flush=True)
+            if streak >= 12:
+                print(f"{m} 連續失敗太多次，可能被擋，先停", flush=True)
+                st["stop"] = True
+                break
+            time.sleep(random.uniform(3, 4))
+
+    def save(push_too):
+        nonlocal buf, closed_new
+        with lock:
+            b, c = buf, closed_new
             buf, closed_new = [], set()
-        if n % 120 == 0:
-            push(f"hist price backfill 到 {d}")
-    flush(buf, closed_new)
-    left = len(todo) - n
-    print(f"完成 {n} 天，失敗 {fails} 項，還剩 {left} 天", flush=True)
+        flush(b, c)
+        if push_too:
+            push(f"hist price backfill 上市到 {stat['上市']['at']}、上櫃到 {stat['上櫃']['at']}")
+
+    ths = [threading.Thread(target=worker, args=(m,), daemon=True) for m in todo]
+    for t in ths:
+        t.start()
+    last_push = time.time()
+    while any(t.is_alive() for t in ths):
+        time.sleep(10)
+        if time.time() - last_push > a.push_every * 60:
+            save(True)
+            last_push = time.time()
+    save(False)
+    left = sum(len(todo[m]) - stat[m]["n"] for m in todo)
+    good = sum(stat[m]["good"] for m in todo)
+    for m in todo:
+        print(f"{m}：這次 {stat[m]['n']} 天（到 {stat[m]['at']}），失敗 {stat[m]['fails']}，還剩 {len(todo[m]) - stat[m]['n']} 天", flush=True)
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as fh:
         # 剩下的如果都是一直失敗的日子，就不要無限接力
         fh.write(f"left={left if good >= 30 else 0}\n")
