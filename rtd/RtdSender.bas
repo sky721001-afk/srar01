@@ -3,6 +3,9 @@ Attribute VB_Name = "RtdSender"
 ' 第一次：執行 SetupSheet，在「設定」頁 B2 貼上資料庫密鑰、B3 填普通股檔名，再執行 StartSend。
 Option Explicit
 
+Private Const VER As String = "v3"
+Private stepName As String
+
 Private nextRun As Date
 Private running As Boolean
 Private lastSent As Object        ' 代碼 -> 上次送出的內容
@@ -14,7 +17,7 @@ End Function
 
 Private Sub SetStatus(ByVal msg As String)
     With ThisWorkbook.Worksheets("設定")
-        .Range("B8").Value = Format$(Now, "hh:nn:ss") & "  " & msg
+        .Range("B8").Value = Format$(Now, "hh:nn:ss") & "  [" & VER & "] " & msg
         .Range("B9").Value = sentCount
         .Range("B10").Value = errCount
     End With
@@ -103,15 +106,19 @@ Public Sub SendOnce()
     Dim r As Long, lastRow As Long, code As String, item As String, parts As String, n As Long, rows As Long
     If lastSent Is Nothing Then Set lastSent = CreateObject("Scripting.Dictionary")
     On Error GoTo fail
+    stepName = "找表"
     Set ws = FindSheet(hdr, cCode, cP, cC, cV, cTV, cType)
     If ws Is Nothing Then
         errCount = errCount + 1
         SetStatus "找不到普通股表。B3 要是普通股檔的檔名（或留空自動找），表頭要有 代碼 和 成交價。這個 Excel 裡開著的檔：" & OpenBooks()
         Exit Sub
     End If
+    stepName = "讀表 " & ws.Name
     lastRow = ws.Cells(ws.Rows.Count, cCode).End(xlUp).Row
+    If lastRow <= hdr Then SetStatus "表裡沒有資料列": Exit Sub
     Dim data As Variant: data = ws.Range(ws.Cells(1, 1), ws.Cells(lastRow, 30)).Value2
     For r = hdr + 1 To lastRow
+        stepName = "第 " & r & " 列"
         code = Trim$(CStr(data(r, cCode)))
         If cType > 0 Then
             If Trim$(CStr(data(r, cType))) = "CB" Then GoTo nextRow     ' CB 不走 RTD
@@ -132,6 +139,7 @@ Public Sub SendOnce()
         End If
 nextRow:
     Next r
+    stepName = "送出"
     If Post("{""hb/rtd"":{"".sv"":""timestamp""},""hb/rtdRows"":" & rows & parts & "}") Then
         sentCount = sentCount + 1
         SetStatus "送出 " & n & " 檔有變動，共 " & rows & " 檔（" & ws.Parent.Name & " / " & ws.Name & "）"
@@ -142,7 +150,7 @@ nextRow:
     Exit Sub
 fail:
     errCount = errCount + 1
-    SetStatus "錯誤：" & Err.Description
+    SetStatus "錯誤（" & stepName & "）：" & Err.Description
 End Sub
 
 Public Sub StartSend()
