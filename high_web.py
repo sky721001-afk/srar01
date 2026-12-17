@@ -15,7 +15,11 @@ insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、indus
   index     加權、櫃買、台幣（美元兌新台幣，fx_usdtwd.csv）最近 INDEX_DAYS 天 [日期, 開, 高, 低, 收]
   heat      產業熱度（industry_heat.csv 前 15 名）
   lim       今日漲停股 {date, s:[[代號, 名稱, 漲幅, 收盤, 市場, [所屬細產業…]]]}
-  rows      今天出現在任一清單的股票，一檔一列；f = 旗標字串（H=100日新高 L=100日新低 Y=1年新高 W=1年新低）
+  rows      今天出現在任一清單的股票，一檔一列；f = 旗標字串（H=100日新高 L=100日新低 Y=1年新高 W=1年新低，
+            另外 T=2年新高 F=5年新高 A=歷史新高，只在有 Y 時才會出現，網頁標籤只顯示最高的一級）
+  long      更長的新高（2年＝480、5年＝1200 個交易日，歷史＝資料裡全部收盤），同一套「收盤 >= 前 N 天每天收盤」算法。
+            較舊的收盤在 data/hist/（hist_price.py 回補）；沒有的話就只用 price_YYYY.csv。
+            歷史新高只給「上市櫃日在我們資料範圍內」的股票，太早上市、看不到全部歷史的不標。
 數字全是一般數字（6.1 代表 6.1%）。
 """
 import glob, json, math, os, re
@@ -24,6 +28,8 @@ import pandas as pd
 
 OUT = "data/high_web.json"
 WINDOWS = {"100": 100, "1y": 240}
+LONG = {"T": 480, "F": 1200}          # 2年、5年（交易日）；A = 歷史（全部）
+HIST_DIR = "data/hist"
 KEEP_DAYS = 250
 INDEX_DAYS = 260
 PRICE_COVER = 0.9
@@ -50,6 +56,54 @@ def load_price():
     paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
     parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
     return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
+
+
+def load_hist(codes):
+    """較舊的每日收盤（data/hist/price_YYYY.csv.gz，hist_price.py 回補的），回傳 (收盤寬表 代號×日期, 各市場資料起日)。"""
+    paths = sorted(glob.glob(os.path.join(HIST_DIR, "price_*.csv.gz")))
+    if not paths:
+        return None, {}
+    parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收"], encoding="utf-8-sig") for p in paths]
+    h = pd.concat(parts, ignore_index=True)
+    start = h.groupby("市場")["日期"].min().to_dict()
+    h = h[h["代號"].isin(codes)].drop_duplicates(["日期", "代號"], keep="last")
+    return h.pivot(index="代號", columns="日期", values="收"), start
+
+
+def long_highs(close, last, codes):
+    """2年、5年、歷史新高：回傳 (今天旗標 {代號: 'TFA' 字串}, 門檻 {鍵: Series}, 說明)。
+    門檻（給盤中用）= 最近 N 天（含今天）最高收盤；旗標 = 今天收盤 >= 前 N 天（不含今天）最高收盤。"""
+    hist, start = load_hist(set(codes))
+    full = close if hist is None else pd.concat([hist[[d for d in hist.columns if d < close.columns[0]]], close.reindex(hist.index.union(close.index))], axis=1)
+    full = full.reindex(close.index)
+    full = full[sorted(full.columns)]
+    f = full.ffill(axis=1)
+    cols = list(f.columns)
+    i = cols.index(last)
+    prior = f.iloc[:, :i]
+    today = f[last]
+    traded = close[last].notna()
+    nprior = f.iloc[:, :i].notna().sum(axis=1)          # 上市後（含沒成交沿用前收）的天數，和 1年 的算法一樣
+    first = full.apply(lambda r: r.first_valid_index(), axis=1)
+    data_start = min(start.values()) if start else cols[0]
+    # 上市櫃日在資料範圍內（第一個收盤比資料起日晚 20 個交易日以上）才知道全部歷史
+    k = {d: j for j, d in enumerate(cols)}
+    s0 = k.get(data_start, 0)
+    full_life = first.map(lambda d: d is not None and k.get(d, 0) > s0 + 20)
+    flags, th = {}, {}
+    for key, w in LONG.items():
+        pm = prior.iloc[:, -w:].max(axis=1) if i >= w else pd.Series(np.nan, index=f.index)
+        ok = (nprior >= w) & pm.notna()
+        flags[key] = (today >= pm) & traded & ok
+        win = f.iloc[:, max(0, i + 1 - w):i + 1]
+        th[key] = win.max(axis=1).where(nprior + 1 >= w)
+    pm = prior.max(axis=1)
+    okA = full_life & (nprior >= WINDOWS["1y"]) & pm.notna()
+    flags["A"] = (today >= pm) & traded & okA
+    th["A"] = f.iloc[:, :i + 1].max(axis=1).where(full_life & (nprior + 1 >= WINDOWS["1y"]))
+    out = {c: "".join(ch for ch in ("T", "F", "A") if bool(flags[ch].get(c, False))) for c in codes}
+    note = f"長天期資料 {cols[0]} 起（舊資料 {'有' if hist is not None else '沒有'}，{len(cols)} 天）；今天 2年新高 {int(flags['T'].sum())}、5年新高 {int(flags['F'].sum())}、歷史新高 {int(flags['A'].sum())}；看得到全部歷史的 {int(full_life.sum())} 檔"
+    return out, th, note
 
 
 def main():
@@ -166,9 +220,18 @@ def main():
     except Exception as e:
         print(f"產業熱度沒算：{type(e).__name__}: {e}", flush=True)
 
+    try:
+        lf, lth, note = long_highs(close, last, list(close.index))
+        print(note, flush=True)
+    except Exception as e:
+        print(f"2年／5年／歷史新高沒算：{type(e).__name__}: {e}", flush=True)
+        lf, lth = {}, {}
+
     rows = []
     for c in codes:
         f = "".join(ch for k, ch in (("hi100", "H"), ("lo100", "L"), ("hi1y", "Y"), ("lo1y", "W")) if bool(today[k].get(c, False)))
+        if "Y" in f:
+            f += lf.get(c, "")
         t = tag.get(c, (None, None))
         a5 = avg5.get(c)
         vr = (vol_lots.get(c) / a5) if a5 and a5 > 0 else None
@@ -227,7 +290,7 @@ def main():
     except Exception as e:
         print(f"漲停清單沒算：{type(e).__name__}: {e}", flush=True)
 
-    write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp)
+    write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp, lth)
 
     out = {"date": last, "tagmap": tagmap, "lim": lim, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
            "insider_month": ins_month, "revenue_month": clean(rev["最新月份"].dropna().max()),
@@ -248,11 +311,13 @@ def main():
 LIVE_REF = "data/high_live_ref.json"
 
 
-def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp):
+def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp, lth=None):
     """盤中創新高用的門檻：下一個交易日盤中，現價 >= hi 就是創 N 日新高（<= lo 是新低），和盤後同一套算法。
     hi/lo 取最近 N 個交易日（含最新價量日）的收盤，沒成交的日子沿用前一個收盤；歷史不足 N 天的給 null。
     每檔 [名稱, 市場, 主產業, 產業標籤, 熱度, 昨收, hi100, lo100, hi1y, lo1y, 5日均量, 主5, 主10, 主20, 乖離,
-          近19日創100高次數, 近19日創100低次數, 營收創高, 內部人, 設質, 被投資, CB, 處置, 近240日最高收盤]"""
+          近19日創100高次數, 近19日創100低次數, 營收創高, 內部人, 設質, 被投資, CB, 處置, 近240日最高收盤,
+          hi2年, hi5年, hi歷史]（後三個：現價 >= 就是創 2年／5年／歷史新高；算不出來是 null）"""
+    lth = lth or {}
     if len(cal) < 2:
         return
     T = filled.T
@@ -287,7 +352,8 @@ def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, 
                   clean(i3.get(c)) if c in i3 and i3.get(c) != 0 else None,
                   clean(p12.get(c)) if c in p12 and p12.get(c) != 0 else None,
                   clean(rel["被投資"].get(c)) if c in rel.index else None,
-                  cb.get(c), disp.get(c), g(hi1y_px, c)]
+                  cb.get(c), disp.get(c), g(hi1y_px, c),
+                  g(lth.get("T"), c), g(lth.get("F"), c), g(lth.get("A"), c)]
     with open(LIVE_REF, "w", encoding="utf-8") as fh:
         json.dump({"date": last, "ref": ref, "tagmap": tagmap}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"已寫入 {LIVE_REF}：{len(ref)} 檔（{last} 收盤後的門檻，給下一個交易日盤中用）", flush=True)
