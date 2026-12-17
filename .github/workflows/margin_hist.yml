@@ -1,0 +1,77 @@
+name: 融資融券餘額（籌碼K副圖，官方資料）
+
+on:
+  schedule:
+    # 證交所、櫃買晚上 9 點多公布：週一到週五 台灣時間 22:25；週二到週六 08:55 再補一次
+    - cron: "25 14 * * 1-5"
+    - cron: "55 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "從哪天開始補（YYYY-MM-DD；留空＝最近 10 天）"
+        required: false
+        default: ""
+      end:
+        description: "補到哪天（留空＝今天）"
+        required: false
+        default: ""
+      chunk:
+        description: "每批幾天（每批存一次）"
+        required: false
+        default: "40"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: margin-hist
+  cancel-in-progress: false
+
+jobs:
+  marginh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 分點資料（data/branch，好幾百 MB）這個流程用不到，不下載，跑起來比較快
+          sparse-checkout: |
+            /*
+            !/data/branch/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓融資融券（新到舊，分批存檔）
+        env:
+          START: ${{ github.event.inputs.start }}
+          END: ${{ github.event.inputs.end }}
+          CHUNK: ${{ github.event.inputs.chunk || '40' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          END=${END:-$(TZ=Asia/Taipei date +%F)}
+          START=${START:-$(TZ=Asia/Taipei date -d '10 days ago' +%F)}
+          T0=$(date +%s)
+          for round in $(seq 1 60); do
+            MAX_DATES=$CHUNK python -u marginh.py "$START" "$END" | tee out.txt
+            git add data/marginh_*.csv
+            if ! git diff --cached --quiet; then
+              git commit -q -m "融資融券餘額 $START ~ $END（第 $round 批）"
+              for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin main && break; sleep 10; done
+            fi
+            grep -q "還有 0 天沒處理" out.txt && break
+            [ $(( $(date +%s) - T0 )) -gt 15000 ] && { echo "時間到，下次再補"; break; }
+          done
+      - name: 重做籌碼K的K線小檔（帶入融資融券）
+        run: |
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python -u kline.py
+            git add data/k
+            git diff --cached --quiet && break
+            git commit -q -m "籌碼K K線小檔：帶入融資融券"
+            git push -q origin main && break
+            sleep 15
+          done
