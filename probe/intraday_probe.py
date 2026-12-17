@@ -397,14 +397,36 @@ def run(minutes, plan, start=""):
         print(r)
 
 
+def cors():
+    """網頁（github.io）能不能在瀏覽器直接抓這些來源：看 Access-Control-Allow-Origin。"""
+    origin = "https://sky721001-afk.github.io"
+    tests = {
+        "MIS": mis_url(["tse_2330", "otc_6488", "otc_11011"]),
+        "鉅亨": cnyes_url(["TWS:2330:STOCK", "TWS:6488:STOCK"], "K,E,KEY,M,AI"),
+        "Yahoo": yahoo_url(["2330.TW", "11011.TWO"]),
+    }
+    for k, u in tests.items():
+        for method in ("OPTIONS", "GET"):
+            try:
+                h = {"Origin": origin, "Access-Control-Request-Method": "GET"}
+                r = S.request(method, u, headers=h, timeout=10)
+                acao = {x: r.headers.get(x) for x in r.headers if x.lower().startswith("access-control")}
+                print(f"[{now()}] {k} {method}: HTTP {r.status_code} {acao or '沒有 CORS 標頭'}")
+            except Exception as e:
+                print(f"[{now()}] {k} {method}: {e!r}"[:200])
+    sys.stdout.flush()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["discover", "run"])
+    ap.add_argument("mode", choices=["discover", "run", "cors"])
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
     a = ap.parse_args()
     if a.mode == "discover":
         discover()
+    elif a.mode == "cors":
+        cors()
     else:
         run(a.minutes, a.plan, a.start)
