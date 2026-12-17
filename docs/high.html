@@ -124,7 +124,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 td.inv{white-space:normal;min-width:6em;max-width:12em;font-size:12px;line-height:1.3;color:#d9b48a;text-align:left}
 td.cb{text-align:left;color:var(--cyan);font-size:13px}
 td.cbn .cbt{margin-left:0}
-td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}
+td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 td.blank{color:#3a424d;text-align:center}
 .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.hl{color:var(--gold)}
 .dots{letter-spacing:-1px}
@@ -175,7 +175,7 @@ td.blank{color:#3a424d;text-align:center}
   </section>
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的籌碼K。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
-  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置 = 證交所／櫃買公告的處置股，股名下面的紅色標籤寫幾分盤、第幾天和出關日，黃色標籤是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
+  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（點點越多越強；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，紅色「近轉換」= 股價離轉換價 −20%～+15%，滑鼠停上去看每檔 CB 的日期和價內外（和主力排行同一套）。處置欄 = 證交所／櫃買公告的處置股，紅字寫幾分盤和出關日（「12/18起」= 明天起處置），黃字是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   名稱下面是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10），後面的小圓標是 FinLab 公開概念股清單的題材（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：橘「1年」、紅「2年」、亮紅「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
@@ -392,11 +392,12 @@ $('lim').addEventListener('click',e=>{const b=e.target.closest('button.r');if(!b
 $('segL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.lk=b.dataset.l;LIMO=null;LIMK='';save();lim();});
 
 // ---------- 清單 ----------
+// 12/17 晚：處置／注意標籤太長、股名那行太花 → 搬回「處置」欄（短字，滑過看完整），股名下面不放（舊版 high_dispname.html）
 // 12/17 使用者：CB 欄、處置欄和股名旁的標籤重複 → 拿掉兩欄，CB 標籤放在股名後面（舊版 high_cbcol.html）
 const COLS=[
  ['c','代號','l'],['n','名稱','l'],['px','收盤',2],['chg','漲幅',2,1],['vol','成交量',0],['vr','量比',1],
  ['z5','主5',2,1],['z10','主10',2,1],['z20','主20',2,1],['bias','乖離',1,1],['h20','近20日創高',0],['off1y','離1年高',1,1],
- ['rev','營收創高',0],['ins','內部人',0,1],['pl','設質',0,1],['inv','被投資','inv'],
+ ['rev','營收創高',0],['ins','內部人',0,1],['pl','設質',0,1],['_d','處置','dpm'],['inv','被投資','inv'],
  ['_m','高手有買','blank']];   // 題材欄拿掉：題材小圓標放在股名下面細產業後面（12/17 使用者說重複）
 const CB_TAG=true;
 // 新高標籤只顯示最高的一級（歷史 > 5年 > 2年 > 1年）；在「創1年新高」清單裡不再標 1年
@@ -407,12 +408,24 @@ function hiBadge(f){
   if(!lv||(lv[0]==='Y'&&ST.list==='Y'))return '';
   return `<span class="bd ${lv[2]}" title="${lv[3]}">${lv[1]}</span>`;
 }
+// 處置欄：紅字 = 處置中（幾分盤＋出關日），框線紅 = 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
+function dispCell(c){
+  const m=window.DispMarks&&DispMarks.get(c);if(!m)return '<td class="dp"></td>';
+  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
+  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
+  let cls='',txt;
+  if(m.kind==='warn'){cls=' w';txt='快處置'+(m.st?' '+m.st:'');}
+  else if(m.st==='將處置'){cls=' nx';txt=md(m.s)+'起 '+mins;}
+  else txt=mins+md(m.out)+'出關';
+  return `<td class="dp${cls}" title="${tip}">${txt}</td>`;
+}
 function cell(r,c){
   const [k,,d,signed]=c,v=r[k];
   if(k==='c')return `<td class="l cd">${r.c}</td>`;
   if(k==='n'){const bd=hiBadge(r.f)+(ST.list!=='W'&&r.f.includes('W')?'<span class="bd bW">1年</span>':''); 
-    return `<td class="l nm"><b>${r.n}</b>${bd}${CB_TAG&&window.CBTag?CBTag.html(r.c):''}<small class="tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c)+' '+Cls.pills(r.c,3):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</small>${window.DispMarks?DispMarks.html(r.c):''}</td>`;}
+    return `<td class="l nm"><b>${r.n}</b>${bd}${CB_TAG&&window.CBTag?CBTag.html(r.c):''}<small class="tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c)+' '+Cls.pills(r.c,3):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</small></td>`;}
   if(d==='blank')return '<td class="blank">·</td>';
+  if(d==='dpm')return dispCell(r.c);
   if(d==='th')return `<td class="l" style="white-space:nowrap">${CL()?Cls.pills(r.c,3):''}</td>`;
   if(d==='dp')return `<td class="dp${v&&v.startsWith('快')?' w':''}">${v??''}</td>`;
   // CB 欄：換成共用 CB 階段標籤（cbtag.js）；想回舊樣子把 CB_TAG 改成 false
@@ -447,8 +460,8 @@ function table(){
   $('ln').innerHTML=rows.length<tot||ST.cold||+ST.minv>0||ST.m||IND||Q?`共 ${rows.length} 檔<span class="lnall">（全部 ${tot}）</span>`:`共 ${rows.length} 檔`;
   $('fchip').innerHTML=IND?`<span class="chipf">只看${INDK==='題材'?'題材 ':' '}${IND}<button aria-label="取消">✕</button></span>`:'';
   const lo=L.k==='L'||L.k==='W';
-  const head='<thead><tr>'+COLS.map(c=>{const on=st.k===c[0]||(lo&&c[0]==='h20'&&st.k==='l20'),ns=c[2]==='blank';if(c[0]==='h20'&&lo)c=['l20','近20日創低',0];
-    return `<th data-k="${c[0]}" class="${c[2]==='l'||['cb','dp','inv'].includes(c[2])?'l ':''}${ns?'nos ':''}${on?'s'+(st.asc?' asc':''):''}">${c[1]}</th>`}).join('')+'</tr></thead>';
+  const head='<thead><tr>'+COLS.map(c=>{const on=st.k===c[0]||(lo&&c[0]==='h20'&&st.k==='l20'),ns=c[2]==='blank'||c[2]==='dpm';if(c[0]==='h20'&&lo)c=['l20','近20日創低',0];
+    return `<th data-k="${c[0]}" class="${c[2]==='l'||['cb','dp','dpm','inv'].includes(c[2])?'l ':''}${ns?'nos ':''}${on?'s'+(st.asc?' asc':''):''}">${c[1]}</th>`}).join('')+'</tr></thead>';
   const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${r.c}" title="打開 ${r.c} ${r.n} 的籌碼K">`+COLS.map(c=>cell(r,c)).join('')+'</tr>').join('')
     :`<tr><td colspan="${COLS.length}" class="empty">沒有符合的股票</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
