@@ -111,7 +111,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <body>
 <header><div class="hd">
   <div class="brand"><i>籌</i>籌碼K</div>
-  <form id="f"><input id="code" inputmode="numeric" autocomplete="off" aria-label="股票代號" placeholder="股號"><button>查詢</button></form>
+  <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
   <div class="recent" id="recent"></div>
   <span class="upd" id="upd">讀取資料中…</span>
   <a class="cbl" href="cb.html">CB專區</a>
@@ -156,6 +156,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   </div>
 </div>
 <script src="marks.js"></script>
+<script src="stockpick.js"></script>
 <script src="cbtag.js?v=3"></script>
 <script>
 {
@@ -451,7 +452,9 @@ for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
   cb.closest('tr').classList.toggle('pick',cb.checked);
   if(cb.checked&&!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}
 });
-$('f').addEventListener('submit',e=>{e.preventDefault();load($('code').value)});
+$('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
+// 打中文名稱也能查：共用候選清單（stockpick.js）
+if(window.StockPick)StockPick.attach($('code'),c=>load(c));
 const ro=new ResizeObserver(()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
 document.querySelector('.chip[data-n="20"]').classList.add('on');
 const spUI=()=>document.querySelectorAll('#spn button').forEach(b=>b.classList.toggle('on',+b.dataset.s===span));
