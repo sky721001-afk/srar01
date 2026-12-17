@@ -173,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-17 盤中版';
+const VER='12/17-18 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -203,7 +203,7 @@ function today(){
   TK.forEach((x,i)=>{const s=D.index.find(z=>z.name===x.n),k=s&&s.k;
     if(!k||!k.length){$('tk'+i).innerHTML=`<div class="top"><b>${x.full}</b><span>今日K</span></div><div class="st">還沒有資料</div>`;return;}
     const t=k[k.length-1],p=k[k.length-2];
-    todayCard(i,{o:t[1],h:t[2],l:t[3],c:t[4],pc:p?p[4]:null,d:t[0],t:x.t,hist:k.slice(-20).map(r=>r[4])});});
+    todayCard(i,{o:t[1],h:t[2],l:t[3],c:t[4],pc:p?p[4]:null,d:t[0],t:x.n==='台幣'?fxLabel(t[0]):x.t,hist:k.slice(-20).map(r=>r[4])});});
 }
 function todayCard(i,q){
   const x=TK[i],el=$('tk'+i);if(!el)return;
@@ -312,7 +312,8 @@ function index(){
   g.fillText(fmt(hi,ad),L+pw+4,T+8);g.fillText(fmt(lo,ad),L+pw+4,T+ph);
   g.fillText(K[0][0].slice(5),L,h-4);g.textAlign='right';g.fillText(K[K.length-1][0].slice(5),L+pw,h-4);
   const t=K[K.length-1],p=K[K.length-2],chg=p?(t[4]/p[4]-1)*100:null;
-  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],dp)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>${fx?'　美元兌台幣：往上 = 台幣貶值，往下 = 台幣升值':''}`;
+  const nowT=tpeNow(),open=t[0]===nowT.d&&(fx?nowT.m<16*60:LIVE);
+  $('ixlab').innerHTML=`${t[0]} ${open?'盤中':'收'} <b>${fmt(t[4],dp)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>${fx?'　美元兌台幣：往上 = 台幣貶值，往下 = 台幣升值':''}`;
   IX={K,L,bw,dp};
 }
 hover($('cv-ix'),$('tip-ix'),x=>{if(!IX)return;const i=Math.floor((x-IX.L)/IX.bw),k=IX.K[i];if(!k)return;const p=IX.K[i-1];
@@ -414,7 +415,7 @@ function marks(){if(D&&window.DispMarks&&DispMarks.data())D.rows.forEach(r=>{r.d
 if(window.DispMarks)DispMarks.load().then(()=>{if(D){marks();table();}});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 function setData(d){
-  D=d;D.tagmap=d.tagmap||{};marks();
+  D=d;D.tagmap=d.tagmap||{};D.index=withFx(D.index||[]);marks();
   const live=d.mode==='live';
   $('upd').textContent=(live?`盤中 ${d.time||''}`:`收盤資料 ${d.date}`)+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'')+`　頁面版本 ${VER}`;
   if(d.revenue_month)$('revm').textContent=`（${String(d.revenue_month).slice(0,3)}年${+String(d.revenue_month).slice(3)}月）`;
@@ -498,7 +499,7 @@ async function liveTick(){
       h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
   }
   const idx=liveIdx(t);TK[0].t=TK[1].t='盤中 '+t.t.slice(0,5);
-  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:idx,
+  const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:withFx(idx),
     counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
   if(liveFirst){liveFirst=false;setData(d);}
   else{D=d;marks();tiles();breadth();table();if(IXQ||LiveFeed.rtd.idx){today();index();}}
@@ -519,6 +520,34 @@ function onRtd(){
   if(!LIVE||pend||!LiveFeed.rtdAlive()||!liveWindow())return;
   pend=setTimeout(()=>{pend=null;runTick();},Math.max(0,400-(Date.now()-lastRun)));
 }
+// 美元兌台幣：鉅亨免費即時匯率（台北外匯 09:00–16:00），不用快，30 秒抓一次
+let FXQ=null;
+async function fxFetch(){
+  try{const r=await fetch('https://ws.api.cnyes.com/ws/api/v1/quote/quotes/FX:USDTWD:FOREX?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
+    const j=await r.json(),x=j&&j.statusCode===200&&Array.isArray(j.data)&&j.data[0];
+    if(x&&x['6']>0&&x['200007'])FXQ={o:x['19']>0?x['19']:x['6'],h:Math.max(x['12']||0,x['6']),l:Math.min(x['13']>0?x['13']:x['6'],x['6']),c:x['6'],pc:x['21'],t:x['200007']};
+  }catch(e){}
+  return FXQ;
+}
+// 今天的台幣 K 換成即時匯率；報價日期不是今天就不動
+function withFx(ix){
+  if(!FXQ)return ix;const d=dayOf(FXQ.t);
+  return ix.map(s=>{if(s.name!=='台幣'||!s.k||!s.k.length)return s;
+    const k=s.k.filter(r=>r[0]!==d);if(k.length&&k[k.length-1][0]>d)return s;
+    return Object.assign({},s,{k:k.concat([[d,FXQ.o,FXQ.h,FXQ.l,FXQ.c]])});});
+}
+// 16:00 前今天這根還沒收完，寫盤中＋報價時間
+function fxLabel(d){const t=tpeNow();
+  if(d!==t.d||t.m>=16*60)return '收盤 16:00';
+  const hm=FXQ&&dayOf(FXQ.t)===d?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(FXQ.t*1000)):'';
+  return '盤中'+(hm?' '+hm:'');}
+function fxLoop(){
+  (async function go(){
+    const t=tpeNow(),on=!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&t.m<=16*60+10;
+    if(on||!FXQ){await fxFetch();if(D&&FXQ){D.index=withFx(D.index);today();index();}}
+    setTimeout(go,on?30000:300000);
+  })();
+}
 function liveLoop(){
   LiveFeed.onChange(onRtd);
   (async function go(){
@@ -532,7 +561,7 @@ function liveLoop(){
 Promise.all([
   fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),
   fetch(BASE+'high_live_ref.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
-]).then(([c,ref])=>{CLOSE=c;REF=ref;setData(c);if(typeof LiveFeed!=='undefined'&&REF)liveLoop();})
+]).then(([c,ref])=>{CLOSE=c;REF=ref;setData(c);fxLoop();if(typeof LiveFeed!=='undefined'&&REF)liveLoop();})
  .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
