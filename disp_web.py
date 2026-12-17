@@ -18,6 +18,8 @@ import re
 import numpy as np
 import pandas as pd
 
+from disp_predict import disposal_rules, first_clause
+
 TW = dt.timezone(dt.timedelta(hours=8))
 OUT = "data/disp_web.json"
 
@@ -179,6 +181,62 @@ def main():
     order = {"必關股": 0}
     warn.sort(key=lambda r: (order.get(r["st"], 1), -int(re.sub(r"\D.*", "", r["st"][1:]) or 0) if r["st"].startswith("連") else 0, r["c"]))
 
+    # 第一款預測：明天收盤到多少會被列注意（官方條文反推）
+    f1, f1meta = [], {}
+    try:
+        f1, f1meta = first_clause(px, D)
+    except Exception as ex:
+        print("第一款預測失敗：", type(ex).__name__, ex, flush=True)
+    names = nb["名稱"].to_dict() if "名稱" in nb.columns else {}
+    wst = {c: (w.get("st") or "注意") for c, w in (marks.get("warn") or {}).items()}
+    jailset = {r["c"] for r in jail} | {r["c"] for r in soon}
+    note = pd.read_csv("data/notice_hist.csv", dtype=str, encoding="utf-8-sig") if os.path.exists("data/notice_hist.csv") else None
+    todayk = {}
+    if note is not None:
+        nd = note[note["日期"] == D]
+        todayk = dict(zip(nd["代號"], nd["款"].fillna("")))
+    for r in f1:
+        st = stats(r["c"])
+        if st:
+            cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
+            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "ind")})
+            r["sp"] = [r1(x, 2) for x in cl[-12:]]
+        r["n"] = names.get(r["c"])
+        r["warn"] = wst.get(r["c"])
+        r["jail"] = r["c"] in jailset
+        r["k"] = todayk.get(r["c"])
+        mine = ep[ep["代號"] == r["c"]]
+        r["yr"] = int((mine["起"] >= f"{Dd.year}/01/01").sum())
+    rules = {}
+    if note is not None:
+        try:
+            rules = disposal_rules(sorted(px["日期"].unique()), D, note, ep.rename(columns={}))
+        except Exception as ex:
+            print("處置條件計算失敗：", type(ex).__name__, ex, flush=True)
+    for r in f1:
+        r["disp"] = (rules.get(r["c"]) or {}).get("k1") or []
+    f1.sort(key=lambda r: (not r["disp"], abs(r["need"])))
+    for r in warn:
+        r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
+        r["jail"] = r["c"] in jailset
+    have = {r["c"] for r in warn}
+    for c, v in rules.items():
+        if c in have:
+            continue
+        st = f"連{v['n1']}" if "連3" in v["k1"] and v["k1"] == ["連3"] else (f"連{v['c5']}" if v["c5"] >= 4 else f"{9}中{v['n10']}")
+        rec = {"c": c, "n": names.get(c), "st": st, "txt": "依官方注意公告推算", "disp": v["any"], "k1only": not v["any"],
+               "jail": c in jailset, "mine": True}
+        sx = stats(c)
+        if sx:
+            for k in ("_dates", "_cl", "_vol"):
+                sx.pop(k)
+            rec.update(sx)
+        mine = ep[ep["代號"] == c]
+        rec["m"] = mine["市場"].iloc[-1] if len(mine) else None
+        rec["yr"] = int((mine["起"] >= f"{Dd.year}/01/01").sum())
+        rec["rep"] = bool((mine["起"] >= f(cal_back(cal, nxt, 30))).any())
+        warn.append(rec)
+
     trading = []
     d = cal.step(Dd, -1)
     for _ in range(8):
@@ -188,13 +246,16 @@ def main():
     res = {"date": D, "next": f(nxt), "built": dt.datetime.now(TW).strftime("%Y/%m/%d %H:%M"),
            "marks_updated": marks.get("updated"), "trading": trading,
            "jail": sorted(jail, key=lambda r: (r["e"], r["c"])), "soon": soon, "out": outs, "warn": warn,
-           "yearCount": int((other["起"] >= f"{Dd.year}/01/01").sum())}
+           "yearCount": int((other["起"] >= f"{Dd.year}/01/01").sum()),
+           "f1": f1, "f1meta": f1meta}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{OUT}：資料日 {D}，坐牢中 {len(jail)}、將處置 {len(soon)}、近日出關 {len(outs)}、快處置 {len(warn)}", flush=True)
     for r in jail + soon + outs:
         print(f"  {r['c']} {r['n']} {r['s']}~{r['e']} 出關{r['out']} {r['min']}分 {'累犯' if r['rep'] else '初犯'} 次{r['nth']} 今年{r['yr']} "
               f"收{r.get('px')} {r.get('chg')}% 位階{r.get('pos')} 月斜{r.get('slope')} 累幅{r.get('cum')} 剩{r['left']} 主5 {r.get('m5')} 主10 {r.get('m10')}", flush=True)
+    for r in f1[:15]:
+        print(f"  第一款 {r['c']} {r.get('n')} {r['dir']} 門檻{r['price']} ({r['need']}%) 五日{r['s5']} {r.get('warn') or ''} {'處置中' if r['jail'] else ''} 今天款{r.get('k')}", flush=True)
     for r in warn:
         print(f"  快處置 {r['c']} {r['n']} {r['st']} 收{r.get('px')} {r.get('chg')}%", flush=True)
 
