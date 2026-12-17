@@ -68,6 +68,9 @@ jobs:
       - name: 相對強勢網頁資料
         run: python -u rs_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: 主力排行網頁資料
+        run: python -u zl_web.py
+        continue-on-error: true   # 網頁資料出錯也不要影響存檔
       - name: 處置專區歷史（最近40天處置、注意公告）
         run: python -u disp_history.py
         continue-on-error: true
