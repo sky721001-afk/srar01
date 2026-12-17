@@ -129,6 +129,7 @@ td.blank{color:#3a424d;text-align:center}
 .dots{letter-spacing:-1px}
 .empty{padding:36px 10px;text-align:center;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
+.lnall{color:var(--mute);font-weight:400;margin-left:2px}
 </style>
 </head>
 <body>
@@ -412,6 +413,7 @@ function table(){
   const L=LISTS.find(x=>x.k===ST.list);
   $('list').style.setProperty('--c',`var(${L.c})`);$('lt').textContent=L.name;
   let rows=D.rows.filter(r=>r.f.includes(L.k));
+  const tot=rows.length;
   if(ST.m)rows=rows.filter(r=>r.m===ST.m);
   // 還沒漲：乖離（收盤離 20MA %）≤ 門檻，預設 10（使用者 12/17 定）；盤中用即時價算的乖離
   if(ST.cold)rows=rows.filter(r=>r.bias!=null&&r.bias<=+ST.cb1);
@@ -421,7 +423,8 @@ function table(){
   const st=ST.sort[L.k]||{k:L.k==='H'||L.k==='Y'?'chg':'chg',asc:L.k==='L'||L.k==='W'};
   rows=rows.slice().sort((a,b)=>{const x=a[st.k],y=b[st.k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(st.asc?1:-1);});
-  $('ln').textContent=`共 ${rows.length} 檔`;
+  // 有開篩選（還沒漲／成交量／上市櫃／產業／搜尋）時顯示「共 N 檔（全部 M）」
+  $('ln').innerHTML=rows.length<tot||ST.cold||+ST.minv>0||ST.m||IND||Q?`共 ${rows.length} 檔<span class="lnall">（全部 ${tot}）</span>`:`共 ${rows.length} 檔`;
   $('fchip').innerHTML=IND?`<span class="chipf">只看 ${IND}<button aria-label="取消">✕</button></span>`:'';
   const lo=L.k==='L'||L.k==='W';
   const head='<thead><tr>'+COLS.map(c=>{const on=st.k===c[0]||(lo&&c[0]==='h20'&&st.k==='l20'),ns=c[2]==='blank';if(c[0]==='h20'&&lo)c=['l20','近20日創低',0];
