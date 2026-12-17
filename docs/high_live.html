@@ -483,7 +483,7 @@ function liveLoop(){
 Promise.all([
   fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),
   fetch(BASE+'high_live_ref.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
-]).then(([c,ref])=>{CLOSE=c;REF=ref;setData(c);if(window.LiveFeed&&REF)liveLoop();})
+]).then(([c,ref])=>{CLOSE=c;REF=ref;setData(c);if(typeof LiveFeed!=='undefined'&&REF)liveLoop();})
  .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
