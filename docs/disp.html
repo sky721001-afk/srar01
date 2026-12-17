@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>處置專區</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9;--vio:#b388ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+main{padding:14px 16px 40px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{font:inherit;text-align:left;color:inherit;background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:9px 12px 8px;cursor:pointer;position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.tile:hover{border-color:#3a424d}
+.tile.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c),0 0 18px -8px var(--c)}
+.tile .lb{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:6px}
+.tile .num{font-size:32px;font-weight:800;line-height:1.15;color:var(--c);font-variant-numeric:tabular-nums}
+.tile .num small{font-size:14px;font-weight:600;color:var(--mute);margin-left:4px}
+.tile .dl{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.static{cursor:default}
+.list{margin-top:14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:11px 14px 9px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:17px;margin:0;color:var(--c)}
+.bar .n{font-size:13px;color:var(--mute)}
+.bar .help{margin-left:auto;font-size:12.5px;color:var(--mute);cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:2px 11px;background:transparent;font-family:inherit}
+.bar .help:hover{color:var(--ink)}
+.note{display:none;padding:10px 16px 12px;font-size:12.5px;line-height:1.75;color:#aab2bd;background:#11151a;border-bottom:1px solid var(--line)}
+.note.on{display:block}
+.note b{color:var(--ink);font-weight:600}
+.grp{padding:8px 14px 6px;font-size:13px;color:var(--mute);background:#161a20;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.grp b{color:var(--c,var(--ink));font-size:14px}
+.tw{overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{position:sticky;top:0;z-index:2;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 9px;font-size:12.5px;line-height:1.3;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th:hover{color:var(--ink)}
+th.s{color:var(--gold)}
+th.l,td.l{text-align:left}
+th.nos{cursor:default}
+td{text-align:right;padding:8px 9px;border-bottom:1px solid #1d2229;vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:#1a1f26}
+td.stk{position:sticky;left:0;background:var(--pan);z-index:1;min-width:150px}
+tbody tr:hover td.stk{background:#1a1f26}
+th.stk{position:sticky;left:0;z-index:3}
+.nm{font-size:15.5px;font-weight:700;letter-spacing:.02em}
+.cd{font-size:12px;color:var(--mute);margin-left:6px}
+.ind{font-size:11.5px;color:#7d8794;margin-top:1px}
+.per{display:inline-block;margin-top:3px;font-size:11.5px;border-radius:4px;padding:0 6px;line-height:17px}
+.per.first{color:var(--cyan);background:rgba(79,195,217,.10);box-shadow:inset 0 0 0 1px rgba(79,195,217,.3)}
+.per.rep{color:var(--gold);background:rgba(243,195,91,.10);box-shadow:inset 0 0 0 1px rgba(243,195,91,.35)}
+.per.oth{color:var(--vio);background:rgba(179,136,255,.10);box-shadow:inset 0 0 0 1px rgba(179,136,255,.35)}
+.two{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.25}
+.two .a{font-size:15px;font-weight:700}
+.two .b{font-size:12.5px;color:var(--mute)}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--ink)}
+.pxbox{display:inline-block;padding:0 6px;border-radius:4px;font-weight:800}
+.pxbox.lu{background:var(--up);color:#fff}.pxbox.ld{background:var(--dn);color:#fff}
+.mn{font-size:15px;font-weight:800}
+.mn small{font-size:11px;font-weight:500;color:var(--mute);margin-left:1px}
+.tag2{font-size:11.5px;font-weight:600}
+.tag2.rep{color:var(--gold)}.tag2.first{color:var(--cyan)}
+.prog{display:flex;gap:2px;margin-top:4px;justify-content:flex-end}
+.prog i{display:block;width:7px;height:4px;border-radius:1px;background:#2c333d}
+.prog i.d{background:#e05a4f}
+.prog i.t{background:#ffb4ac;box-shadow:0 0 6px #ff6a5c}
+.pos{display:inline-flex;align-items:center;gap:4px}
+.pos .gg{width:46px;height:6px;border-radius:3px;background:#232a33;position:relative;overflow:hidden}
+.pos .gg i{position:absolute;top:0;bottom:0}
+.pos .gg::after{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#566070}
+canvas.sp{display:block;width:150px;height:40px}
+.yr{font-size:17px;font-weight:800}
+.yr.hot{color:var(--gold)}
+.st{display:inline-block;min-width:44px;text-align:center;font-size:13px;font-weight:800;padding:2px 8px;border-radius:5px;border:1px solid #3a424d;background:#20262e}
+.st.must{background:linear-gradient(180deg,#ffd76a,#f3b43b);color:#2a1d00;border-color:#f3c35b}
+.st.c4{color:#ff8f86;border-color:rgba(240,68,58,.5);background:rgba(240,68,58,.12)}
+.st.c2{color:var(--gold);border-color:rgba(243,195,91,.45);background:rgba(243,195,91,.08)}
+.st.nm{color:var(--cyan);border-color:rgba(79,195,217,.45);background:rgba(79,195,217,.08)}
+.txt{font-size:12px;color:var(--mute);max-width:420px;white-space:normal;line-height:1.45;text-align:left}
+.empty{padding:34px 16px;text-align:center;color:var(--mute);font-size:14px}
+.foot{margin-top:12px;font-size:12px;color:#6f7884;line-height:1.7}
+.foot b{color:#9aa3ae;font-weight:600}
+.ver{font-size:11px;color:#58616c;margin-left:8px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span><span class="ver">預覽版 12/17-1</span>
+    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="disp.html" class="on">處置</a></nav>
+  </div>
+</div></header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="list" id="list" style="--c:var(--up)">
+    <div class="bar"><h2 id="ttl"></h2><span class="n" id="cnt"></span><button class="help" id="helpb" type="button">欄位說明</button></div>
+    <div class="note" id="note"></div>
+    <div class="tw" id="tw"></div>
+  </section>
+  <div class="foot" id="foot"></div>
+</main>
+<script>
+const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md=s=>s?s.slice(5):'';
+const num=(v,k=1)=>v==null?'—':(+v).toFixed(k);
+const sgn=v=>v==null?'fl':v>0?'up':v<0?'dn':'fl';
+const pm=(v,k=1)=>v==null?'—':(v>0?'+':'')+(+v).toFixed(k);
+let D=null,TAB='jail',SORT={k:null,asc:false};
+
+function taipeiToday(){const n=new Date(Date.now()+8*3600e3);return n.toISOString().slice(0,10).replace(/-/g,'/');}
+function sessions(){
+  // 今天＝台北日期；不是交易日就用下一個交易日（標日期）
+  const t=taipeiToday(),tr=D.trading||[];
+  let i=tr.findIndex(d=>d>=t);
+  if(i<0)return{today:D.next,tomorrow:null,isToday:false};
+  return{today:tr[i],tomorrow:tr[i+1]||null,isToday:tr[i]===t};
+}
+const ALL=()=>[...D.jail,...D.out];
+
+const TABS={
+  jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>D.jail,dl:()=>{const n=D.jail.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${D.jail.length-n}`}},
+  today:{t:'今天出關',c:'var(--gold)',rows:()=>ALL().filter(r=>r.out===sessions().today)},
+  tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow):[]}},
+  warn:{t:'快處置名單',c:'#ffb44d',rows:()=>D.warn,dl:()=>'再被列注意一次就處置'},
+};
+
+function tiles(){
+  const s=sessions();
+  const lab={today:(s.isToday?'今天出關':'出關')+` ${md(s.today)}`,tomorrow:(s.isToday?'明天出關':'再下一個交易日')+(s.tomorrow?` ${md(s.tomorrow)}`:'')};
+  let h='';
+  for(const k of ['jail','today','tomorrow','warn']){
+    const T=TABS[k],n=T.rows().length,lb=lab[k]||T.t;
+    const dl=T.dl?T.dl():(n?T.rows().map(r=>r.n).slice(0,4).join('、'):'沒有');
+    h+=`<button class="tile${TAB===k?' on':''}" data-k="${k}" style="--c:${T.c}"><div class="lb"><span>${lb}</span></div><div class="num">${n}<small>檔</small></div><div class="dl">${esc(dl)}</div></button>`;
+  }
+  h+=`<div class="tile static" style="--c:#7d8794"><div class="lb"><span>${(D.date||'').slice(0,4)} 年累計處置</span></div><div class="num">${D.yearCount??'—'}<small>次</small></div><div class="dl">${D.soon.length?'已公告將處置 '+D.soon.map(r=>r.n).join('、'):'上市＋上櫃股票'}</div></div>`;
+  $('tiles').innerHTML=h;
+  $('tiles').querySelectorAll('button.tile').forEach(b=>b.onclick=()=>{TAB=b.dataset.k;SORT={k:null,asc:false};render();});
+}
+
+function perTag(r){
+  const cls=r.min&&r.min!==2?'oth':r.rep?'rep':'first';
+  return `<span class="per ${cls}">${md(r.s)}~${md(r.e)}</span>`;
+}
+function stockCell(r,extra=''){
+  return `<td class="l stk"><div><span class="nm">${esc(r.n)}</span><span class="cd">${r.c}</span></div>${r.ind?`<div class="ind">${esc(r.ind)}</div>`:''}${extra}</td>`;
+}
+function pxCell(r){
+  if(r.px==null)return '<td>—</td>';
+  const lim=r.chg!=null&&Math.abs(r.chg)>=9.5;
+  const a=lim?`<span class="pxbox ${r.chg>0?'lu':'ld'}">${r.px}</span>`:`<span class="${sgn(r.chg)}">${r.px}</span>`;
+  return `<td><div class="two"><span class="a">${a}</span><span class="b ${sgn(r.chg)}">${r.chg==null?'':(r.chg>0?'▲ ':r.chg<0?'▼ ':'')+Math.abs(r.chg).toFixed(2)+'%'}</span></div></td>`;
+}
+function volCell(r){
+  const hot=r.vr!=null&&r.vr>=2;
+  return `<td><div class="two"><span class="a" style="font-weight:600">${r.vol==null?'—':r.vol.toLocaleString()}</span><span class="b" ${hot?'style="color:var(--gold)"':''}>${r.vr==null?'':'量比 '+r.vr.toFixed(2)}</span></div></td>`;
+}
+function posCell(r){
+  if(r.pos==null)return '<td>—</td>';
+  const p=Math.max(-12,Math.min(12,r.pos)),w=Math.abs(p)/12*50;
+  const bar=`<span class="gg"><i style="${p>=0?'left:50%':'right:50%'};width:${w}%;background:${p>=0?'var(--up)':'var(--dn)'}"></i></span>`;
+  return `<td><div class="two"><span class="a pos ${sgn(r.pos)}">${bar}${r.pos}</span><span class="b ${sgn(r.slope)}">月斜 ${pm(r.slope)}</span></div></td>`;
+}
+function cumCell(r){
+  if(TAB==='jail'){
+    const prog=r.days?`<div class="prog">${Array.from({length:Math.min(r.days,12)},(_,i)=>`<i class="${i<r.day-1?'d':i===r.day-1?'t':''}"></i>`).join('')}</div>`:'';
+    return `<td><div class="two"><span class="a ${sgn(r.cum)}">${pm(r.cum)}</span><span class="b">剩 ${r.left} 天 · 第${r.day}/${r.days}</span>${prog}</div></td>`;
+  }
+  if(r.after!=null)return `<td><div class="two"><span class="a ${sgn(r.after)}">${pm(r.after)}</span><span class="b">處置期間 <span class="${sgn(r.dcum)}">${pm(r.dcum)}</span></span></div></td>`;
+  return `<td><div class="two"><span class="a ${sgn(r.cum)}">${pm(r.cum)}</span><span class="b">今天最後一天</span></div></td>`;
+}
+function mainCell(r){return `<td><div class="two"><span class="a ${sgn(r.m5)}">${pm(r.m5)}</span><span class="b ${sgn(r.m10)}">${pm(r.m10)}</span></div></td>`;}
+function minCell(r){
+  const rep=r.rep?'<span class="tag2 rep">累犯</span>':'<span class="tag2 first">初犯</span>';
+  return `<td><div class="two"><span class="mn">${r.min??'—'}<small>分盤</small></span>${rep}${r.nth?`<span class="b">第${r.nth}次</span>`:''}</div></td>`;
+}
+
+const COLS={
+  jail:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['累幅%<br>剩天','cum'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
+  out:[['股票','n',1],['分盤<br>犯次','rep'],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['出關後%<br>處置期間','after'],['主5<br>主10','m5'],['走勢（處置期間）',null],['今年<br>次數','yr']],
+  warn:[['狀態','st',1],['股票','n',1],['收盤<br>漲跌','chg'],['成交量<br>量比','vr'],['位階<br>月斜','pos'],['主5<br>主10','m5'],['公告原文',null,1],['再處置<br>犯次','rep'],['今年<br>次數','yr']],
+};
+
+function sorted(rows){
+  if(!SORT.k)return rows;
+  const k=SORT.k;
+  return [...rows].sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*(SORT.asc?1:-1);});
+}
+function head(cols){
+  return '<thead><tr>'+cols.map(([t,k,l],i)=>`<th class="${l?'l':''}${i===(TAB==='warn'?1:0)?' stk':''}${k?'':' nos'}${SORT.k===k&&k?' s':''}" data-k="${k||''}">${t}</th>`).join('')+'</tr></thead>';
+}
+function statusChip(st){
+  const cls=st==='必關股'?'must':/^連[4-9]/.test(st)?'c4':/^連/.test(st)?'c2':'nm';
+  return `<span class="st ${cls}">${esc(st)}</span>`;
+}
+
+function table(rows,kind){
+  const cols=COLS[kind];
+  let h='<table>'+head(cols)+'<tbody>';
+  for(const r of sorted(rows)){
+    if(kind==='warn'){
+      h+=`<tr data-c="${r.c}"><td class="l">${statusChip(r.st)}</td>${stockCell(r)}${pxCell(r)}${volCell(r)}${posCell(r)}${mainCell(r)}<td class="l"><div class="txt">${esc(r.txt||'')}</div></td><td><span class="tag2 ${r.rep?'rep':'first'}">${r.rep?'累犯':'初犯'}</span></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
+    }else{
+      h+=`<tr data-c="${r.c}">${stockCell(r,perTag(r))}${minCell(r)}${pxCell(r)}${volCell(r)}${posCell(r)}${cumCell(r)}${mainCell(r)}<td><canvas class="sp" data-c="${r.c}"></canvas></td><td><span class="yr${r.yr>=3?' hot':''}">${r.yr}</span></td></tr>`;
+    }
+  }
+  return h+'</tbody></table>';
+}
+
+function spark(cv,r){
+  const sp=r.sp;if(!sp||sp.length<2)return;
+  const dpr=window.devicePixelRatio||1,W=150,H=40;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const vals=sp.filter(v=>v!=null);if(r.base!=null)vals.push(r.base);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi===lo){hi+=1;lo-=1;}
+  const pad=4,x=i=>pad+(W-2*pad)*i/(sp.length-1),y=v=>H-pad-(H-2*pad)*(v-lo)/(hi-lo);
+  // 處置期間底色
+  if(r.si!=null){
+    const a=x(Math.max(0,r.si-0.5)),b=r.ei!=null?x(Math.min(sp.length-1,r.ei+0.5)):W-pad;
+    g.fillStyle='rgba(240,68,58,.09)';g.fillRect(a,1,b-a,H-2);
+    g.strokeStyle='rgba(240,68,58,.35)';g.lineWidth=1;g.beginPath();g.moveTo(a,1);g.lineTo(a,H-1);g.stroke();
+  }
+  // 基準價虛線
+  if(r.base!=null){g.setLineDash([3,3]);g.strokeStyle='#8a93a0';g.lineWidth=1;g.beginPath();g.moveTo(pad,y(r.base));g.lineTo(W-pad,y(r.base));g.stroke();g.setLineDash([]);}
+  // 線：基準以上紅、以下綠
+  const base=r.base??sp[0];
+  for(let i=1;i<sp.length;i++){
+    if(sp[i]==null||sp[i-1]==null)continue;
+    g.strokeStyle=(sp[i]+sp[i-1])/2>=base?'#f0443a':'#1fbf6b';g.lineWidth=1.6;
+    g.beginPath();g.moveTo(x(i-1),y(sp[i-1]));g.lineTo(x(i),y(sp[i]));g.stroke();
+  }
+  const l=sp.length-1;g.fillStyle=sp[l]>=base?'#ff6a5c':'#2fd67f';g.beginPath();g.arc(x(l),y(sp[l]),2.4,0,7);g.fill();
+}
+
+const NOTES={
+  jail:`<b>分盤</b>：處置期間大約每幾分鐘撮合一次（2026/8/10 新制一般處置 2 分鐘，變更交易方法的較長，紫色）。<b>犯次</b>：公告寫第幾次處置；沒寫就看處置起日往前 30 個交易日內有沒有被處置過，有＝累犯（金色），沒有＝初犯（藍色）。
+  <br><b>量比</b>：今天成交量 ÷ 前 5 日均量，2 倍以上金色。<b>位階</b>：(收盤 − 20MA) ÷ 近 20 日收盤標準差 × 5，四捨五入；0 ＝貼月線，越大離月線越遠。<b>月斜</b>：20MA 今天比昨天漲跌幾 %。
+  <br><b>累幅</b>：處置起日前一個交易日收盤到今天收盤的漲跌 %。<b>剩天</b>：今天之後還要關幾個交易日；格子是處置天數，亮的那格是今天。<b>主5／主10</b>：主力 5／10 日買賣超 ÷ 同期成交量 × 100。
+  <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開籌碼K。`,
+  out:`<b>出關後%</b>：處置最後一天收盤到今天收盤；還沒出關的寫「今天最後一天」，顯示處置期間累幅。<b>處置期間</b>：處置前收盤到處置最後一天收盤。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
+  warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br>今日價格門檻（再漲／跌到多少會被列注意）照證交所、櫃買條文計算，下一步加上。`,
+};
+
+function render(){
+  tiles();
+  const T=TABS[TAB],rows=T.rows(),kind=TAB==='warn'?'warn':TAB==='jail'?'jail':'out';
+  const s=sessions();
+  $('list').style.setProperty('--c',T.c);
+  $('ttl').textContent=TAB==='today'?(s.isToday?'今天出關':'出關')+` ${md(s.today)}`:TAB==='tomorrow'?(s.isToday?'明天出關':'再下一個交易日出關')+(s.tomorrow?` ${md(s.tomorrow)}`:''):T.t;
+  $('cnt').textContent=`${rows.length} 檔 · ${md(D.date)} 收盤資料`;
+  $('note').innerHTML=NOTES[kind];
+  if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':'這一天沒有出關的股票'}</div>`;return;}
+  let h='';
+  if(TAB==='jail'&&D.soon.length){
+    h+=`<div class="grp" style="--c:var(--gold)"><b>已公告、下個交易日開始處置</b><span>${D.soon.map(r=>`${esc(r.n)} ${md(r.s)}~${md(r.e)}`).join('　')}</span></div>`;
+  }
+  $('tw').innerHTML=h+table(rows,kind);
+  $('tw').querySelectorAll('th[data-k]').forEach(th=>{const k=th.dataset.k;if(!k)return;th.onclick=()=>{SORT=SORT.k===k?{k,asc:!SORT.asc}:{k,asc:false};render();};});
+  $('tw').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{location.href='./#'+tr.dataset.c;});
+  const byC=Object.fromEntries(rows.map(r=>[r.c,r]));
+  $('tw').querySelectorAll('canvas.sp').forEach(cv=>spark(cv,byC[cv.dataset.c]));
+}
+$('helpb').onclick=()=>$('note').classList.toggle('on');
+
+fetch(BASE+'disp_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  D=d;
+  $('upd').textContent=`${d.date} 收盤資料 · 名單 ${d.marks_updated||d.built} 更新`;
+  $('foot').innerHTML=`資料：證交所、櫃買中心公告的處置股、注意累計名單與每日價量（${esc(d.built)} 整理）。處置名單每天收盤後與早上 8 點各更新一次。<br>位階、月斜、累幅、主力等數字為盤後計算，僅供觀察，不是買賣建議。`;
+  const s=sessions();if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';
+  render();
+}).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
+</script>
+</body>
+</html>
