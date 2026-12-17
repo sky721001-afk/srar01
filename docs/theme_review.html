@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>分類建議（待確認）</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:84px}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1200px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.upd{font-size:13px;color:var(--mute)}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
+main{padding:14px 16px}
+.intro{color:var(--mute);font-size:13.5px;margin:2px 0 12px}
+.intro b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{font:inherit;font-size:14px;color:var(--mute);background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:5px 15px;cursor:pointer}
+.tab b{color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}
+.tab.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.tools input{font:inherit;font-size:13px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 10px;width:180px}
+.lnk{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:16px;padding:3px 11px;cursor:pointer}
+.lnk:hover{color:var(--ink)}
+.grp{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.gh{display:flex;align-items:baseline;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.gh small{color:var(--mute);font-weight:400;font-size:12.5px}
+.gh .lnk{margin-left:auto;font-weight:400;padding:1px 9px;font-size:12px}
+.it{display:grid;grid-template-columns:34px 150px minmax(0,1fr);gap:4px 12px;padding:9px 14px;border-top:1px solid #1f242b;align-items:start}
+.it:first-of-type{border-top:0}
+.it.off{opacity:.45}
+.ck{width:26px;height:26px;border-radius:8px;border:1.5px solid #3a424d;background:none;cursor:pointer;color:transparent;font-size:15px;line-height:1;display:grid;place-items:center;margin-top:1px}
+.it:not(.off) .ck{border-color:#2d8a57;background:#12301f;color:#5be39a}
+.nm b{font-weight:600}
+.nm span{color:var(--mute);font-size:12.5px;margin-right:6px;font-variant-numeric:tabular-nums}
+.nm .cur{display:block;font-size:12px;color:#7d8794;margin-top:1px}
+.sg .to{font-size:14.5px}
+.sg .to s{text-decoration:none;color:#5f6b78}
+.sg .to i{font-style:normal;color:#9fd8e6}
+.sg .to em{font-style:normal;color:var(--gold);font-size:12px;border:1px solid #5a4a22;border-radius:10px;padding:0 6px;margin-left:6px}
+.sg .why{font-size:12.5px;color:#aab3bf;margin-top:2px}
+.sg .mx{font-size:11.5px;color:#6c7682;margin-top:2px}
+.lv{font-size:11px;border-radius:10px;padding:0 6px;margin-left:6px;border:1px solid}
+.lv.h{color:#5be39a;border-color:#2d6b4a}.lv.m{color:#e8c36a;border-color:#5a4a22}.lv.l{color:#ff8a80;border-color:#6b2d2d}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d1014f2;border-top:1px solid var(--line);backdrop-filter:blur(6px);padding:12px 16px}
+.bar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .n{font-size:14px;color:var(--mute)}
+.bar .n b{color:var(--ink);font-variant-numeric:tabular-nums}
+.go{font:inherit;font-size:15px;font-weight:700;color:#111;background:var(--gold);border:0;border-radius:22px;padding:8px 20px;cursor:pointer;margin-left:auto}
+.ok{font-size:13px;color:#5be39a}
+.empty{color:var(--mute);padding:30px;text-align:center}
+@media(max-width:640px){.it{grid-template-columns:30px minmax(0,1fr)}.sg{grid-column:2}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <h1>分類建議</h1><span class="upd" id="upd">讀取中…</span>
+  <nav class="nav"><a href="zl.html?theme=1">主力排行（預覽）</a></nav></div></header>
+<main>
+<p class="intro">這頁是 Claude 依<b>營收比重</b>和<b>富邦所屬產業</b>幫你想的分類，<b>還沒寫進你的分類</b>。照你自己的寫法（大類-細項）。打勾 = 要用，點一下取消；看完按下面「複製給 Claude」，貼回聊天，我就照你勾的改。勾選會記在這台電腦。</p>
+<div class="tabs" id="tabs"></div>
+<div class="tools"><input id="q" type="search" placeholder="搜尋代號、名稱、分類"><button class="lnk" id="all">全部勾</button><button class="lnk" id="none">全部不勾</button><span id="cnt"></span></div>
+<div id="list"></div>
+</main>
+<div class="bar"><div class="wrap"><span class="n" id="sel"></span><span class="ok" id="okmsg"></span><button class="go" id="copy">複製給 Claude</button></div></div>
+<script>
+const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const $=id=>document.getElementById(id);
+const TABS=[['new','補核心分類'],['check','可能要改'],['ind','補產業']];
+let D=null,TAB='new',Q='';
+let ST=JSON.parse(localStorage.getItem('theme_review')||'{}');   // {ver, off:{key:1}}
+const key=x=>x.k+':'+x.c;
+function off(x){return !!(ST.off||{})[key(x)];}
+function save(){localStorage.setItem('theme_review',JSON.stringify(ST));}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function lab(t){t=esc(t);const i=t.indexOf('-');return i>0?`<s>${t.slice(0,i+1)}</s><i>${t.slice(i+1)}</i>`:`<i>${t}</i>`;}
+function items(){return D.items.filter(x=>x.k===TAB&&(!Q||(x.c+x.n+x.ind+x.core+(x.s_ind||'')+(x.s_core||'')).toLowerCase().includes(Q)));}
+function render(){
+  $('tabs').innerHTML=TABS.map(([k,t])=>{const n=D.items.filter(x=>x.k===k).length;return n?`<button class="tab${TAB===k?' on':''}" data-t="${k}">${t}<b>${n}</b></button>`:''}).join('');
+  const L=items(),g={};L.forEach(x=>{const h=(TAB==='ind'?(x.s_ind||'其他'):(x.ind||'未分類'));(g[h]=g[h]||[]).push(x);});
+  const hs=Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b,'zh-Hant'));
+  $('cnt').textContent=`${L.length} 檔`;
+  $('list').innerHTML=hs.length?hs.map(h=>`<section class="grp"><div class="gh">${esc(h)}<small>${g[h].length} 檔</small><button class="lnk" data-g="${esc(h)}">這組全不勾</button></div>`+
+    g[h].map(x=>{const lv=x.lv==='h'?'<span class="lv h">很像</span>':x.lv==='l'?'<span class="lv l">不確定</span>':'<span class="lv m">應該是</span>';
+      const to=TAB==='ind'?`${lab(x.s_ind)}${x.s_core?' · '+lab(x.s_core):''}`:TAB==='check'?`${x.s_ind&&x.s_ind!==x.ind?lab(x.s_ind)+' · ':''}${lab(x.s_core||x.core)}`:lab(x.s_core);
+      return `<div class="it${off(x)?' off':''}" data-k="${esc(key(x))}"><button class="ck" aria-label="要不要用">✓</button>`+
+        `<div class="nm"><span>${x.c}</span><b>${esc(x.n)}</b><span class="cur">${TAB==='new'?'現在：'+esc(x.ind||'—')+' · （沒有核心分類）':'現在：'+esc(x.ind||'—')+(x.core?' · '+esc(x.core):'')}</span></div>`+
+        `<div class="sg"><div class="to">→ ${to}${lv}${x.used?'<em>你用過的名稱</em>':''}</div><div class="why">${esc(x.why)}</div>${x.mix?`<div class="mx">營收比重：${esc(x.mix)}</div>`:''}</div></div>`}).join('')+'</section>').join('')
+    :'<div class="empty">沒有符合的</div>';
+  const all=D.items.length,on=D.items.filter(x=>!off(x)).length;
+  $('sel').innerHTML=`已勾 <b>${on}</b> / ${all} 筆（三個分頁合計）`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]');if(t){TAB=t.dataset.t;render();scrollTo(0,0);return;}
+  const it=e.target.closest('.it');if(it){ST.off=ST.off||{};const k=it.dataset.k;if(ST.off[k])delete ST.off[k];else ST.off[k]=1;save();render();return;}
+  const gb=e.target.closest('[data-g]');if(gb){ST.off=ST.off||{};items().filter(x=>(TAB==='ind'?(x.s_ind||'其他'):(x.ind||'未分類'))===gb.dataset.g).forEach(x=>ST.off[key(x)]=1);save();render();}
+});
+$('all').onclick=()=>{ST.off=ST.off||{};items().forEach(x=>delete ST.off[key(x)]);save();render();};
+$('none').onclick=()=>{ST.off=ST.off||{};items().forEach(x=>ST.off[key(x)]=1);save();render();};
+$('q').oninput=e=>{Q=e.target.value.trim().toLowerCase();render();};
+$('copy').onclick=()=>{
+  const by=k=>D.items.filter(x=>x.k===k),ok=k=>by(k).filter(x=>!off(x)).map(x=>x.c),no=k=>by(k).filter(x=>off(x)).map(x=>x.c);
+  const line=(k,t)=>{const a=ok(k),b=no(k);if(!by(k).length)return '';return `${t}：採用 ${a.length} 筆`+(b.length?`，不要 ${b.join(',')}`:'')};
+  const txt=[`分類建議 ${D.ver}`,line('new','補核心分類'),line('check','可能要改'),line('ind','補產業')].filter(Boolean).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{$('okmsg').textContent='已複製，貼回聊天就好';setTimeout(()=>$('okmsg').textContent='',4000);})
+    .catch(()=>prompt('複製這段，貼回聊天：',txt));
+};
+fetch(BASE+'theme_suggest.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  D=d;if(ST.ver!==d.ver){ST={ver:d.ver,off:{}};D.items.forEach(x=>{if(x.def_off)ST.off[key(x)]=1;});save();}
+  if(!D.items.some(x=>x.k===TAB))TAB=(TABS.find(([k])=>D.items.some(x=>x.k===k))||['new'])[0];
+  $('upd').textContent=`第 ${d.ver} 版 · ${d.made}`;render();
+}).catch(e=>{$('upd').textContent='還沒有建議資料（'+e+'）';});
+</script>
+</body>
+</html>
