@@ -307,17 +307,24 @@ def topup(C, V, day):
 
 
 def index_k():
+    import time
     import yfinance as yf
     out = []
-    df = yf.download([t for _, t in INDEXES], period="2y", interval="1d", group_by="ticker", auto_adjust=False, threads=True, progress=False)
     for name, t in INDEXES:
-        try:
-            d = df[t].dropna(subset=["Close"]).tail(INDEX_DAYS)
-            k = [[ix.strftime("%Y-%m-%d"), round(float(r.Open), 2), round(float(r.High), 2), round(float(r.Low), 2), round(float(r.Close), 2)]
-                 for ix, r in d.iterrows()]
-        except Exception as e:
-            print("指數讀不到", name, e)
-            k = []
+        k = []
+        for tries in range(3):  # 一次抓一檔，空的就重試（多執行緒偶爾 database is locked）
+            try:
+                d = yf.download(t, period="2y", interval="1d", auto_adjust=False, threads=False, progress=False)
+                if isinstance(d.columns, pd.MultiIndex):
+                    d.columns = d.columns.get_level_values(0)
+                d = d.dropna(subset=["Close"]).tail(INDEX_DAYS)
+                k = [[ix.strftime("%Y-%m-%d"), round(float(r.Open), 2), round(float(r.High), 2), round(float(r.Low), 2), round(float(r.Close), 2)]
+                     for ix, r in d.iterrows()]
+            except Exception as e:
+                print("指數讀不到", name, tries + 1, e)
+            if k:
+                break
+            time.sleep(3)
         out.append({"name": name, "k": k})
     return out
 
