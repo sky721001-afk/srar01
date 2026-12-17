@@ -59,7 +59,10 @@ def mis_url(items):  # items: ["tse_2330", "otc_6488"]
 
 def cnyes_url(syms, column=None):  # syms: ["TWS:2330:STOCK"]
     u = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/" + ",".join(syms)
-    return u + (f"?column={column}" if column else "")
+    u += f"?column={column}" if column else "?"
+    if os.environ.get("CNYES_BUST"):
+        u += f"&_={time.time_ns()}"
+    return u
 
 
 def yahoo_url(syms):  # syms: ["2330.TW", "6488.TWO"]
@@ -477,6 +480,7 @@ if __name__ == "__main__":
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
     ap.add_argument("--codes", default="")
+    ap.add_argument("--bust", action="store_true")
     a = ap.parse_args()
     if a.mode == "discover":
         discover()

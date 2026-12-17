@@ -35,7 +35,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 </head>
 <body>
 <header>
-<h1>盤中速度測試（鉅亨直連）</h1>
+<h1>盤中速度測試（鉅亨直連）<span style="font-size:13px;color:var(--gold);margin-left:10px">版本 3（12/17 09:20）</span></h1>
 <div class="note">測試用頁面，不影響其他頁。報價由你的瀏覽器直接向鉅亨網抓，不經雲端。請和元大 RTD 並排看：成交價、成交時間是否一致，延遲幾秒。</div>
 </header>
 <main>
@@ -93,7 +93,7 @@ function log(t) { const el = $("log"); el.textContent = `${new Date().toLocaleTi
 
 async function q(codes) {
   const t = performance.now();
-  const r = await fetch(API + codes.map(c => `TWS:${c}:STOCK`).join(",") + "?column=K,E,KEY,M,AI", {cache: "no-store"});
+  const r = await fetch(API + codes.map(c => `TWS:${c}:STOCK`).join(",") + "?column=K,E,KEY,M,AI&_=" + Date.now(), {cache: "no-store"});
   const j = await r.json();
   const ms = performance.now() - t;
   if (j.statusCode !== 200 || !Array.isArray(j.data)) throw new Error(`${j.statusCode} ${j.message || ""}`);

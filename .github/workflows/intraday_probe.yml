@@ -43,6 +43,7 @@ jobs:
       - name: 測試
         env:
           PROBE_OUT: probe_out
+          CNYES_BUST: ${{ contains(inputs.extra, '--bust') && '1' || '' }}
         run: python -u probe/intraday_probe.py "${{ inputs.mode }}" --minutes "${{ inputs.minutes }}" ${{ inputs.extra }}
       - uses: actions/upload-artifact@v4
         if: always()
