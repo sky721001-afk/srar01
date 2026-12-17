@@ -78,7 +78,8 @@ td.tg i{font-style:normal;color:#ffd23f;font-weight:700;margin-left:3px}
 td.tg small{display:block;font-size:11px;color:var(--mute);line-height:1.2}
 td.blank{color:#3a424d;text-align:center}
 td.tg.fb{color:#7d8794}
-td.tt{text-align:left;font-size:12.5px;color:#9fd8e6;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+td.tt{text-align:left;font-size:12px;color:#9fd8e6;white-space:nowrap;max-width:118px;overflow:hidden;text-overflow:ellipsis}
+td.tg[data-m]{white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
 td.tt s{text-decoration:none;color:#5f6b78}
 #mixtip{position:fixed;z-index:50;pointer-events:none;background:#161b22f2;border:1px solid #2f3742;border-radius:10px;padding:9px 12px 8px;min-width:200px;max-width:340px;box-shadow:0 8px 24px #000a;font-size:12.5px;color:var(--ink);display:none}
 #mixtip .h{color:var(--gold);font-weight:700;margin-bottom:4px}
@@ -162,7 +163,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-9';
+const VER='12/17-10';
 const THEME=/[?&]theme=1/.test(location.search);   // 預覽你的產業／核心分類，確認後改成預設
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
