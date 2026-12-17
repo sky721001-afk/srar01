@@ -227,6 +227,8 @@ def main():
     except Exception as e:
         print(f"漲停清單沒算：{type(e).__name__}: {e}", flush=True)
 
+    write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp)
+
     out = {"date": last, "tagmap": tagmap, "lim": lim, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
            "insider_month": ins_month, "revenue_month": clean(rev["最新月份"].dropna().max()),
            "rows": rows}
@@ -241,6 +243,54 @@ def main():
             mine = set(c for c in n.index if bool(today[key].get(c, False)))
             theirs = set(n.index[pd.to_numeric(n[col], errors="coerce") == 1])
             print(f"核對 {col}：這裡 {len(mine)} 檔，netbuy_summary {len(theirs)} 檔，只在這裡 {sorted(mine - theirs)[:10]}，只在那裡 {sorted(theirs - mine)[:10]}", flush=True)
+
+
+LIVE_REF = "data/high_live_ref.json"
+
+
+def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp):
+    """盤中創新高用的門檻：下一個交易日盤中，現價 >= hi 就是創 N 日新高（<= lo 是新低），和盤後同一套算法。
+    hi/lo 取最近 N 個交易日（含最新價量日）的收盤，沒成交的日子沿用前一個收盤；歷史不足 N 天的給 null。
+    每檔 [名稱, 市場, 主產業, 產業標籤, 熱度, 昨收, hi100, lo100, hi1y, lo1y, 5日均量, 主5, 主10, 主20, 乖離,
+          近19日創100高次數, 近19日創100低次數, 營收創高, 內部人, 設質, 被投資, CB, 處置, 近240日最高收盤]"""
+    if len(cal) < 2:
+        return
+    T = filled.T
+    th = {}
+    for key, w in WINDOWS.items():
+        win = T.tail(w)
+        ok = len(win) >= w
+        th[key] = (win.max() if ok else None, win.min() if ok else None)
+    h19 = flags["hi100"].tail(19).sum()
+    l19 = flags["lo100"].tail(19).sum()
+    tagmap = {}
+    if os.path.exists("data/industry_long.csv"):
+        L = pd.read_csv("data/industry_long.csv", dtype={"代號": str}, encoding="utf-8-sig")
+        tagmap = L[L["代號"].isin(filled.index)].groupby("代號")["產業"].apply(list).to_dict()
+
+    def g(s, c):
+        return clean(s.get(c)) if s is not None and c in s.index else None
+
+    ref = {}
+    for c in filled.index:
+        if c not in n.index or pd.isna(filled.at[c, last]):
+            continue
+        t = tag.get(c, (None, None))
+        rv = rev["創高月數"].get(c) if c in rev.index else None
+        ref[c] = [clean(n.at[c, "名稱"]), clean(n.at[c, "上市櫃別"]) if "上市櫃別" in n else None,
+                  clean(n.at[c, "主產業"]) if "主產業" in n else None, t[0], clean(t[1]),
+                  clean(filled.at[c, last]),
+                  g(th["100"][0], c), g(th["100"][1], c), g(th["1y"][0], c), g(th["1y"][1], c),
+                  g(avg5, c), g(z5, c), g(z10, c), g(z20, c), g(bias, c),
+                  int(h19.get(c, 0)), int(l19.get(c, 0)),
+                  clean(rv) if rv is not None and pd.notna(rv) and rv > 1 else None,
+                  clean(i3.get(c)) if c in i3 and i3.get(c) != 0 else None,
+                  clean(p12.get(c)) if c in p12 and p12.get(c) != 0 else None,
+                  clean(rel["被投資"].get(c)) if c in rel.index else None,
+                  cb.get(c), disp.get(c), g(hi1y_px, c)]
+    with open(LIVE_REF, "w", encoding="utf-8") as fh:
+        json.dump({"date": last, "ref": ref, "tagmap": tagmap}, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"已寫入 {LIVE_REF}：{len(ref)} 檔（{last} 收盤後的門檻，給下一個交易日盤中用）", flush=True)
 
 
 if __name__ == "__main__":
