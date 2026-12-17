@@ -186,7 +186,7 @@ function cumCell(r){
 function mainCell(r){return `<td><div class="two"><span class="a ${sgn(r.m5)}">${pm(r.m5)}</span><span class="b ${sgn(r.m10)}">${pm(r.m10)}</span></div></td>`;}
 function minCell(r){
   const rep=r.rep?'<span class="tag2 rep">累犯</span>':'<span class="tag2 first">初犯</span>';
-  return `<td><div class="two"><span class="mn">${r.min??'—'}<small>分盤</small></span>${rep}${r.nth?`<span class="b">第${r.nth}次</span>`:''}</div></td>`;
+  return `<td><div class="two"><span class="mn">${r.min??'—'}<small>分盤</small></span>${rep}</div></td>`;
 }
 
 const COLS={
