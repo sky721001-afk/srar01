@@ -173,7 +173,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-16 盤中版';
+const VER='12/17-17 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -462,7 +462,7 @@ function idxQuotes(){
   const I=LiveFeed.rtd.idx||{},ts=Math.round((LiveFeed.rtd.hb.rtd||0)/1000);
   for(const k in I){const r=I[k];if(!r||!(r.p>0))continue;
     const n=String(r.n||'');
-    const name=(k==='TWT'||/加權/.test(n))?'加權':/櫃|OTC/i.test(n+k)?'櫃買':null;if(!name)continue;
+    const name=(k==='TWT'||/加權/.test(n))?'加權':(k==='TWO'||/櫃|OTC/i.test(n+k))?'櫃買':null;if(!name)continue;
     const b=out[name]||{},o=r.o>0?r.o:(b.o!=null?b.o:r.p);
     const h=Math.max(r.h>0?r.h:-Infinity,b.h!=null?b.h:-Infinity,r.p),l=Math.min(r.l>0?r.l:Infinity,b.l!=null?b.l:Infinity,r.p);
     out[name]={o,h,l,c:r.p,t:ts||b.t,src:'RTD'};}
