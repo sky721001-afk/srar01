@@ -95,6 +95,7 @@ tr.new td{animation:flash 2.4s ease-out}
 .bd.s{color:#fff;background:linear-gradient(90deg,#c8322a,#f0443a)}
 .bd.w{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 .bd.lv{color:var(--cyan);box-shadow:inset 0 0 0 1px #2b5560;margin-left:4px}
+.bd.lv.pre{color:#1a1205;background:linear-gradient(90deg,#f5c451,#f0a23a);box-shadow:0 0 8px rgba(245,196,81,.45);font-weight:700}
 .vb{position:relative;display:inline-block;min-width:4.4em}
 .vb i{position:absolute;left:0;top:3px;bottom:3px;border-radius:3px;background:linear-gradient(90deg,rgba(243,195,91,.32),rgba(243,195,91,.06))}
 .vb span{position:relative}
@@ -189,7 +190,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
   <p class="note">
   乖離 = 收盤 ÷ 20MA − 1（20MA 含當天）；量倍 = 當天成交量 ÷ 前 20 個交易日均量（不含當天）。只看一般上市櫃股票，前 20 日均量不到 200 張的不算；近一個月有單日漲跌超過 10.5% 的（除權息、減資等跳空）先排除，免得乖離算錯。<br>
   恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例。回測（2023/11 起）：恐慌度 50% 以上那幾天的訊號，抱 5 天勝率約 9 成；平常日子單檔跌深爆量，勝率不到一半、平均小賠。所以恐慌度是這招的開關。<br>
-  盤中：用 RTD（電腦開著）或鉅亨即時報價算。20MA 用「前 19 天收盤 + 現價」，量用「到這個時間應有的量」估全天量再比 2 倍，開盤 10 分鐘內不判斷；成立的標「盤中」。收盤後到晚上 8 點官方收盤資料出來前，先用即時報價的收盤價算今天的結果；官方資料出來後以它為準。觀察名單的觸發價 = 現價跌到這裡乖離就到 −15%。<br>
+  盤中：用 RTD（電腦開著）或鉅亨即時報價算。20MA 用「前 19 天收盤 + 現價」，量用「到這個時間應有的量」估全天量再比 2 倍，開盤 10 分鐘內不判斷；成立的標「盤中」；13:20 到收盤標「收盤前成立」，並把整份清單再通知一次，方便收盤集合競價下單。收盤後到晚上 8 點官方收盤資料出來前，先用即時報價的收盤價算今天的結果；官方資料出來後以它為準。觀察名單的觸發價 = 現價跌到這裡乖離就到 −15%。<br>
   通知要網頁開著、瀏覽器允許通知；每檔每天只通知一次，恐慌度第一次衝上 50% 也會通知。點一列打開那檔股票的籌碼K。
   </p>
 </main>
@@ -199,7 +200,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-4';
+const VER='12/17-5';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -261,8 +262,8 @@ function btCard(){
 function today(){
   const P=D.params.panic;let rows,title,note,pan;
   if(LIVE){
-    pan=LIVE.panic;rows=LIVE.hits;title=LIVE.after?'今日訊號（即時報價收盤價）':'盤中訊號';
-    note=LIVE.after?`${LIVE.t} 讀・官方收盤資料約晚上 8 點更新後以它為準`:`盤中 ${LIVE.t}・量用估計全天量・收盤後以收盤資料為準`;
+    pan=LIVE.panic;rows=LIVE.hits;title=LIVE.after?'今日訊號（即時報價收盤價）':LIVE.pre?'收盤前成立':'盤中訊號';
+    note=LIVE.after?`${LIVE.t} 讀・官方收盤資料約晚上 8 點更新後以它為準`:LIVE.pre?`${LIVE.t}・量用估計全天量・收盤集合競價前可下單`:`盤中 ${LIVE.t}・量用估計全天量・收盤後以收盤資料為準`;
   }else{
     const last=D.date;pan=(D.panic[D.panic.length-1]||[])[1];
     rows=D.hist.filter(r=>r[0]===last).map(r=>({c:r[1],px:r[2],bias:r[3],vr:r[4],vol:r[5],chg:null}));
@@ -276,7 +277,7 @@ function today(){
   if(!rows.length){$('tb1').innerHTML=`<tbody><tr><td class="empty">${LIVE?'盤中還沒有股票成立':'這天沒有股票符合條件'}</td></tr></tbody>`;return;}
   const mv=Math.max(...rows.map(r=>r.vr||0),2);
   $('tb1').innerHTML=`<thead><tr><th class="l">強弱</th><th class="l">代號</th><th class="l">名稱</th><th class="l">產業</th><th>${LIVE?'現價':'收盤'}</th>${LIVE?'<th>漲跌%</th>':''}<th>乖離%</th><th>量倍</th><th>${LIVE?'目前量':'成交量'}</th><th>20日均量</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}">${strong?'強':'弱'}</span>${LIVE?`<span class="bd lv">${LIVE.after?'即時':'盤中'}</span>`:''}</td>
+    rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}">${strong?'強':'弱'}</span>${LIVE?`<span class="bd lv${LIVE.pre?' pre':''}">${LIVE.pre?'收盤前成立':LIVE.after?'即時':'盤中'}</span>`:''}</td>
       <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${tag(r.c)}</td><td class="ind">${esc(ind(r.c))}</td>
       <td>${fmt(r.px,2)}</td>${LIVE?`<td>${sgn(r.chg,2)}</td>`:''}<td class="dn">${fmt(r.bias,1)}</td>
       <td><span class="vb"><i style="width:${Math.min(100,(r.vr||0)/mv*100).toFixed(0)}%"></i><span class="hl">${fmt(r.vr,2)}×</span></span></td>
@@ -395,7 +396,8 @@ function markSent(s){localStorage.setItem(dayKey(),JSON.stringify([...s]));
 // 台股全天累積成交量的大概比例（開盤後分鐘 → 已成交比例），用來估全天量；13:25–13:30 收盤集合競價約一成
 const CURVE=[[0,0],[5,.07],[15,.15],[30,.24],[60,.37],[90,.47],[120,.56],[150,.64],[180,.72],[210,.80],[240,.87],[265,.91],[270,1]];
 const frac=m=>{if(m<=0)return 0;if(m>=270)return 1;for(let i=1;i<CURVE.length;i++){const[a,x]=CURVE[i-1],[b,y]=CURVE[i];if(m<=b)return x+(y-x)*(m-a)/(b-a);}return 1;};
-const FORCE_LIVE=new URLSearchParams(location.search).has('live');
+const FORCE_LIVE=new URLSearchParams(location.search).has('live'),FORCE_PRE=new URLSearchParams(location.search).has('pre');
+const PRE_FROM=13*60+20,PRE_TO=13*60+30;   // 收盤前提醒：13:20 到收盤，收盤集合競價前下單
 function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`};}
 const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
@@ -428,7 +430,8 @@ async function liveTick(){
   }
   const panic=n?low/n*100:null,hitSet=new Set(hits.map(h=>h.c));
   hits.forEach(h=>h.fresh=prevHits.size>0&&!prevHits.has(h.c));
-  LIVE={t:t.t,panic,hits,hitSet,q:qq,after:m>=270};
+  const pre=FORCE_PRE||(t.m>=PRE_FROM&&t.m<PRE_TO);
+  LIVE={t:t.t,panic,hits,hitSet,q:qq,after:m>=270&&!FORCE_PRE,pre};
   render();
   $('upd').textContent=`${m>=270?'收盤後':'盤中'} ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${n} 檔有報價）　收盤資料 ${D.date}　頁面版本 ${VER}`;
   liveBadge(st);
@@ -441,6 +444,15 @@ async function liveTick(){
       fresh.forEach(h=>S.add(h.c));
       const body=fresh.slice(0,6).map(h=>`${h.c} ${nm(h.c)} 乖離 ${fmt(h.bias,1)}% 量 ${fmt(h.vr,1)}×`).join('\n')+(fresh.length>6?`\n…還有 ${fresh.length-6} 檔`:'');
       notify(`或躍在淵 ${strong?'強訊號':'弱訊號'}：${fresh.length} 檔盤中成立`,body,strong);
+    }
+    // 收盤前提醒：13:20 起把當下成立的整份清單再送一次，方便收盤集合競價下單
+    if(pre&&!S.has('pre')){
+      const list=hits.filter(h=>strong||ST.weak);
+      if(list.length){
+        S.add('pre');
+        const body=`恐慌度 ${fmt(panic,1)}%\n`+list.slice(0,8).map(h=>`${h.c} ${nm(h.c)} ${fmt(h.px,2)} 乖離 ${fmt(h.bias,1)}% 量 ${fmt(h.vr,1)}×`).join('\n')+(list.length>8?`\n…還有 ${list.length-8} 檔`:'');
+        notify(`收盤前成立 ${list.length} 檔（${strong?'強訊號':'弱訊號'}）`,body,true);
+      }
     }
     markSent(S);
   }
