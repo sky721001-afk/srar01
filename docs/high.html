@@ -82,6 +82,20 @@ td .zp{display:inline-block;font-weight:700;padding:1px 7px;border-radius:9px;ba
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px}
 .bar h2{font-size:17px;margin:0;color:var(--c)}
 .bar .n{font-size:13px;color:var(--mute)}
+.flt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.tg2{font:inherit;font-size:12.5px;background:transparent;border:1px solid var(--line);border-radius:14px;color:var(--mute);padding:3px 12px;cursor:pointer;transition:all .15s}
+.tg2:hover{color:var(--ink);border-color:#3a424d}
+.tg2.ny.on{color:#7fd3ff;border-color:#24506a;background:#0f1a22}
+.cold{display:none;align-items:center;gap:5px}.cold.on{display:inline-flex}
+.bar .num-in{font:inherit;font-size:12.5px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:2px 7px;width:3.4em;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.bar .vf .num-in{width:5em}
+.bar .num-in:focus{outline:none;border-color:var(--gold)}
+.bar .num-in::-webkit-inner-spin-button,.bar .num-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.vp{display:inline-flex;gap:4px;margin-left:2px}
+.vp button{font:inherit;font-size:12px;background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--mute);padding:2px 9px;cursor:pointer;transition:all .15s}
+.vp button:hover{color:var(--ink);border-color:#3a424d}
+.vp button.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+.bar .vf .num-in.on{border-color:#5a4a22;color:var(--gold)}
 .bar input{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:12em}
 .chipf{font-size:12px;background:#2a2410;color:var(--gold);border:1px solid #5a4a22;border-radius:12px;padding:1px 4px 1px 10px}
 .chipf button{font:inherit;background:transparent;border:0;color:var(--gold);cursor:pointer;padding:0 4px}
@@ -145,6 +159,8 @@ td.blank{color:#3a424d;text-align:center}
 
   <section class="list" id="list">
     <div class="bar"><h2 id="lt"></h2><span class="n" id="ln"></span><span id="fchip"></span>
+      <span class="flt"><button class="tg2 ny" id="cold" title="只看還沒漲的：收盤離 20MA 不遠，預設乖離 10% 以內，旁邊可以改">還沒漲</button><span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"></span></span>
+      <span class="flt vf">成交量 ≥ <input class="num-in" id="minv" type="number" min="0" step="100" inputmode="numeric" placeholder="不限" aria-label="最低成交量"> 張<span class="vp" id="vp"><button data-v="0">不限</button><button data-v="500">500</button><button data-v="1000">1000</button><button data-v="3000">3000</button></span></span>
       <div class="seg" id="segM" style="margin-left:auto"><button data-m="" class="on">全部</button><button data-m="上市">上市</button><button data-m="上櫃">上櫃</button></div>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋"></div>
     <div class="tw"><table id="tb"></table></div>
@@ -169,13 +185,13 @@ const LISTS=[
  {k:'Y',i:3,name:'創1年新高',c:'--hy'},
  {k:'L',i:2,name:'創100日新低',c:'--dn'},
  {k:'W',i:4,name:'創1年新低',c:'--lw'}];
-const ST=Object.assign({list:'H',w:'100',r:120,ix:'加權',vx:1.3,m:'',sort:{}},JSON.parse(localStorage.getItem('hi_state')||'{}'));
+const ST=Object.assign({list:'H',w:'100',r:120,ix:'加權',vx:1.3,m:'',sort:{},cold:false,cb1:10,minv:0},JSON.parse(localStorage.getItem('hi_state')||'{}'));
 const save=()=>localStorage.setItem('hi_state',JSON.stringify(ST));
 let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-22 盤中版';
+const VER='12/17-24 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -385,6 +401,9 @@ function table(){
   $('list').style.setProperty('--c',`var(${L.c})`);$('lt').textContent=L.name;
   let rows=D.rows.filter(r=>r.f.includes(L.k));
   if(ST.m)rows=rows.filter(r=>r.m===ST.m);
+  // 還沒漲：乖離（收盤離 20MA %）≤ 門檻，預設 10（使用者 12/17 定）；盤中用即時價算的乖離
+  if(ST.cold)rows=rows.filter(r=>r.bias!=null&&r.bias<=+ST.cb1);
+  if(+ST.minv>0)rows=rows.filter(r=>(r.vol||0)>=+ST.minv);
   if(IND)rows=rows.filter(r=>(D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND);
   if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+r.n+(r.tag||'')+(r.ind||'')).toLowerCase().includes(q));}
   const st=ST.sort[L.k]||{k:L.k==='H'||L.k==='Y'?'chg':'chg',asc:L.k==='L'||L.k==='W'};
@@ -408,6 +427,10 @@ $('tb').addEventListener('click',e=>{
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;}});
 $('segM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.m=b.dataset.m;save();segs();table();});
 $('q').addEventListener('input',e=>{Q=e.target.value.trim();table();});
+$('cold').addEventListener('click',()=>{ST.cold=!ST.cold;save();segs();table();});
+$('cb1').addEventListener('input',e=>{const v=e.target.value.trim();if(v===''||isNaN(+v))return;ST.cb1=+v;save();table();});
+$('vp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.minv=+b.dataset.v;save();segs();table();});
+$('minv').addEventListener('input',e=>{const v=e.target.value.trim();ST.minv=v===''?0:Math.max(0,+v||0);save();segs();table();});
 
 function segs(){
   document.querySelectorAll('#segW button').forEach(b=>b.classList.toggle('on',b.dataset.w===ST.w));
@@ -415,6 +438,11 @@ function segs(){
   document.querySelectorAll('#segV button').forEach(b=>b.classList.toggle('on',+b.dataset.v===ST.vx));
   document.querySelectorAll('#segI button').forEach(b=>b.classList.toggle('on',b.dataset.i===ST.ix));
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',b.dataset.m===ST.m));
+  $('cold').classList.toggle('on',!!ST.cold);$('coldp').classList.toggle('on',!!ST.cold);
+  if(document.activeElement!==$('cb1'))$('cb1').value=ST.cb1;
+  if(document.activeElement!==$('minv'))$('minv').value=+ST.minv>0?ST.minv:'';
+  $('minv').classList.toggle('on',+ST.minv>0);
+  document.querySelectorAll('#vp button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(+ST.minv||0)));
 }
 function all(){tiles();today();breadth();index();heat();lim();table();}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){tiles();today();breadth();index();}},150)});
