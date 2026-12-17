@@ -19,7 +19,7 @@ insider_YYYY.csv、relations_summary.csv、cb_summary.csv、disposal.csv、indus
             另外 T=2年新高 F=5年新高 A=歷史新高，只在有 Y 時才會出現，網頁標籤只顯示最高的一級）
   long      更長的新高（2年＝480、5年＝1200 個交易日，歷史＝資料裡全部收盤），同一套「收盤 >= 前 N 天每天收盤」算法。
             較舊的收盤在 data/hist/（hist_price.py 回補）；沒有的話就只用 price_YYYY.csv。
-            歷史新高只給「上市櫃日在我們資料範圍內」的股票，太早上市、看不到全部歷史的不標。
+            歷史新高只給看得到全部歷史的股票：上市櫃日在每日資料範圍內，或 pre_high.csv 查好了更早的最高價。
 數字全是一般數字（6.1 代表 6.1%）。
 """
 import glob, json, math, os, re
@@ -30,6 +30,7 @@ OUT = "data/high_web.json"
 WINDOWS = {"100": 100, "1y": 240}
 LONG = {"T": 480, "F": 1200}          # 2年、5年（交易日）；A = 歷史（全部）
 HIST_DIR = "data/hist"
+PRE_HIGH = "data/hist/pre_high.csv"   # 早期上市櫃股票在每日資料以前的最高價（pre_high.py 查的）
 KEEP_DAYS = 250
 INDEX_DAYS = 260
 PRICE_COVER = 0.9
@@ -85,11 +86,19 @@ def long_highs(close, last, codes):
     traded = close[last].notna()
     nprior = f.iloc[:, :i].notna().sum(axis=1)          # 上市後（含沒成交沿用前收）的天數，和 1年 的算法一樣
     first = full.apply(lambda r: r.first_valid_index(), axis=1)
-    data_start = min(start.values()) if start else cols[0]
-    # 上市櫃日在資料範圍內（第一個收盤比資料起日晚 20 個交易日以上）才知道全部歷史
     k = {d: j for j, d in enumerate(cols)}
-    s0 = k.get(data_start, 0)
-    full_life = first.map(lambda d: d is not None and k.get(d, 0) > s0 + 20)
+    # 上市櫃日在每日資料範圍內（第一個收盤比資料起日晚 20 個交易日以上；有舊資料時兩個市場都要晚於起日）= 看得到全部歷史。
+    # 更早就上市櫃的，要有 pre_high.csv 查好的「資料以前最高價」（而且查得完整）才能算歷史新高。
+    s0 = max(k.get(d, 0) for d in start.values()) if start else 0
+    old = first.map(lambda d: d is None or k.get(d, 0) <= s0 + 20)
+    pre = pd.Series(np.nan, index=f.index)
+    pre_ok = pd.Series(False, index=f.index)
+    if os.path.exists(PRE_HIGH):
+        ph = pd.read_csv(PRE_HIGH, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
+        ph = ph[ph.index.isin(f.index)]
+        pre.loc[ph.index] = pd.to_numeric(ph["舊最高"], errors="coerce")
+        pre_ok.loc[ph.index] = pd.to_numeric(ph["完整"], errors="coerce") == 1
+    full_life = ~old | pre_ok
     flags, th = {}, {}
     for key, w in LONG.items():
         pm = prior.iloc[:, -w:].max(axis=1) if i >= w else pd.Series(np.nan, index=f.index)
@@ -97,12 +106,12 @@ def long_highs(close, last, codes):
         flags[key] = (today >= pm) & traded & ok
         win = f.iloc[:, max(0, i + 1 - w):i + 1]
         th[key] = win.max(axis=1).where(nprior + 1 >= w)
-    pm = prior.max(axis=1)
+    pm = pd.concat([prior.max(axis=1), pre], axis=1).max(axis=1)
     okA = full_life & (nprior >= WINDOWS["1y"]) & pm.notna()
     flags["A"] = (today >= pm) & traded & okA
-    th["A"] = f.iloc[:, :i + 1].max(axis=1).where(full_life & (nprior + 1 >= WINDOWS["1y"]))
+    th["A"] = pd.concat([f.iloc[:, :i + 1].max(axis=1), pre], axis=1).max(axis=1).where(full_life & (nprior + 1 >= WINDOWS["1y"]))
     out = {c: "".join(ch for ch in ("T", "F", "A") if bool(flags[ch].get(c, False))) for c in codes}
-    note = f"長天期資料 {cols[0]} 起（舊資料 {'有' if hist is not None else '沒有'}，{len(cols)} 天）；今天 2年新高 {int(flags['T'].sum())}、5年新高 {int(flags['F'].sum())}、歷史新高 {int(flags['A'].sum())}；看得到全部歷史的 {int(full_life.sum())} 檔"
+    note = f"長天期資料 {cols[0]} 起（舊資料 {'有' if hist is not None else '沒有'}，{len(cols)} 天）；今天 2年新高 {int(flags['T'].sum())}、5年新高 {int(flags['F'].sum())}、歷史新高 {int(flags['A'].sum())}；看得到全部歷史的 {int(full_life.sum())} 檔（其中靠舊最高價補齊的 {int((old & pre_ok).sum())} 檔）"
     return out, th, note
 
 
