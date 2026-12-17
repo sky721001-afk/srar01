@@ -1,0 +1,41 @@
+name: 處置與快處置標記（手動）
+# 只寫處置相關的小檔（disposal.csv、disp_warn.csv、holidays.csv、disp_marks.json）。
+# 每天的更新跟著 daily.yml / high.yml 跑；這個流程是手動補抓用，不用排在 data-write 後面等。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/disposal.csv
+            /data/disp_warn.csv
+            /data/holidays.csv
+            /data/disp_marks.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 處置股與快處置名單
+        run: python -u disposal.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in data/disposal.csv data/disp_warn.csv data/holidays.csv data/disp_marks.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet && exit 0
+          git commit -m "update disposal marks"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
