@@ -282,7 +282,7 @@ def sweep(src, items, size, workers, gap):
 def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=True):
     end = time.time() + minutes * 60
     n = 0
-    durs, freshs, errn, errs1, gotn = [], [], 0, [], []
+    durs, freshs, errn, errs1, gotn, lagk = [], [], 0, [], [], []
     while time.time() < end:
         t0 = time.time()
         got, errs, lat, dur, nb = sweep(src, items, size, workers, gap)
@@ -297,6 +297,9 @@ def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=Tru
             errs1.append(errs[0][:100])
         if fresh is not None:
             freshs.append(fresh)
+        for kc in ("2330", "2317", "2454"):
+            if kc in got and got[kc][1]:
+                lagk.append(fetched - got[kc][1])
         log({"src": src.name, "stage": label, "sweep": n, "sec": round(dur, 2), "batches": nb,
              "size": size, "workers": workers, "gap": gap, "symbols": len(items), "got": len(got),
              "priced": priced, "errors": len(errs), "err_sample": errs[:2],
@@ -320,6 +323,9 @@ def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=Tru
            f"最快 {min(durs):.2f}s，錯誤 {errn} 次，新鮮度中位 "
            f"{statistics.median(freshs):.1f}s" if durs and freshs else
            f"[{now()}] {src.name} {label}: {n} 輪，錯誤 {errn} 次（無新鮮度資料）")
+    if lagk:
+        lagk.sort()
+        msg += f"；台積鴻海聯發科成交落後 中位{statistics.median(lagk):.1f}s 九成內{lagk[int(len(lagk)*0.9)]:.1f}s 最大{lagk[-1]:.0f}s"
     msg += f"；每輪有價 {min(gotn) if gotn else 0}~{max(gotn) if gotn else 0} 檔；錯誤例 {errs1}"
     print(msg); sys.stdout.flush()
     return msg
@@ -473,9 +479,32 @@ def rawdump(minutes, codes_arg=""):
         time.sleep(1)
 
 
+def ypace(minutes):
+    """只測 Yahoo：找出不被限流的全市場速度，同時每 5 秒抓全部 CB。"""
+    codes = load_codes(); cbs = load_cbs()
+    stocks = [f"{m}_{c}" for c, m in codes]
+    seg = minutes / 4
+    res = []
+    def full():
+        y = Yahoo()
+        res.append(stage_loop(y, stocks, "全市場 一次一批", 60, 1, 0, seg, 0))
+        res.append(stage_loop(y, stocks, "全市場 同時2批", 60, 2, 0, seg, 0))
+        res.append(stage_loop(y, stocks, "全市場 一次一批 每8秒一輪", 60, 1, 0, seg, 8))
+        res.append(stage_loop(y, stocks, "全市場 同時3批", 60, 3, 0, seg, 0))
+    def cb():
+        y = Yahoo(); y.name = "YahooCB"
+        res.append(stage_loop(y, [f"otc_{c}" for c in cbs], "CB全部 每5秒", 60, 1, 0, minutes, 5, sample=False))
+    ths = [threading.Thread(target=full), threading.Thread(target=cb)]
+    for t in ths: t.start()
+    for t in ths: t.join()
+    print("\n===== 總結 =====")
+    for r in res:
+        print(r)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["discover", "run", "cors", "jump", "raw"])
+    ap.add_argument("mode", choices=["discover", "run", "cors", "jump", "raw", "ypace"])
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--plan", default="mis,cnyes,yahoo")
     ap.add_argument("--start", default="")
@@ -486,6 +515,8 @@ if __name__ == "__main__":
         discover()
     elif a.mode == "cors":
         cors()
+    elif a.mode == "ypace":
+        ypace(a.minutes)
     elif a.mode == "raw":
         rawdump(a.minutes, a.codes)
     elif a.mode == "jump":
