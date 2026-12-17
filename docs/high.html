@@ -178,7 +178,7 @@ td.blank{color:#3a424d;text-align:center}
 </main>
 <script src="live/feed.js?v=7"></script>
 <script src="marks.js"></script>
-<script src="cls.js?v=2"></script>
+<script src="cls.js?v=3"></script>
 <script src="cbtag.js?v=3"></script>
 <script>
 {
@@ -360,7 +360,7 @@ function heat(){
 }
 $('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=ST.hk||'產業';if(CL()){Cls.set(k,b.dataset.t);return;}if(INDK===k&&IND===b.dataset.t)IND=null;else{IND=b.dataset.t;INDK=k;}heat();table();});
 $('segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.hk=b.dataset.h;save();heat();});
-function inInd(r){if(!CL())return (D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND;return INDK==='題材'?Cls.th(r.c).includes(IND):Cls.ind(r.c)===IND;}
+function inInd(r){if(!CL())return (D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND;return INDK==='題材'?Cls.thAll(r.c).includes(IND):Cls.ind(r.c)===IND||Cls.thAll(r.c).includes(IND);}
 
 // ---------- 漲停產業 ----------
 // 資料只要一份今日漲停清單 [代號, 名稱, 漲幅, 收盤, 市場, [所屬產業…]]，分組在這裡做；盤中來源給同格式就能即時更新
@@ -368,7 +368,7 @@ let LIMO=null,LIMK='';
 function lim(){
   const L=(D.lim&&D.lim.s)||[],G={};
   const lk=ST.lk||'產業';document.querySelectorAll('#segL button').forEach(b=>b.classList.toggle('on',b.dataset.l===lk));
-  const grp=s=>CL()?(lk==='題材'?Cls.th(s[0]):[Cls.ind(s[0])].filter(Boolean)):(lk==='題材'?[]:s[5]);
+  const grp=s=>CL()?(lk==='題材'?Cls.thAll(s[0]):[Cls.ind(s[0])].filter(Boolean)):(lk==='題材'?[]:s[5]);
   L.forEach(s=>{const a=grp(s);if(lk==='題材'&&!a.length)return;(a&&a.length?a:['未分類']).forEach(t=>(G[t]=G[t]||[]).push(s));});
   const g=Object.entries(G).filter(e=>e[1].length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-Hant')).slice(0,8);
   const hr={};heatList(lk).slice(0,12).forEach(h=>hr[h[1]]=h[0]);

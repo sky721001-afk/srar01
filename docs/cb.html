@@ -146,7 +146,7 @@ body.wide main,body.wide .wrap{max-width:none}
   </div>
 </main>
 <script src="marks.js"></script>
-<script src="cls.js?v=2"></script>
+<script src="cls.js?v=3"></script>
 <script src="cbtag.js?v=3"></script>
 <script>
 {
@@ -157,7 +157,9 @@ const fmt=(v,d)=>{if(v==null)return '';const s=Number(v).toLocaleString('en-US',
 const TODAY=new Date(Date.now()+8*3600e3).toISOString().slice(0,10).replace(/-/g,'/');
 // 股名下面的標籤：產業（黃色數字 = 這個產業今天的熱度排名）＋ 今日法說
 // 12/17 起用新分類：細產業（黃色數字 = 細產業今天熱度前 10）＋ FinLab 題材小圓標（今天有創新高的亮 🔥）
-const clsTag=c=>{const h=Cls.heat(c);return `<span class="tg">${Cls.ind(c)}${h?`<i>${h}</i>`:''}</span> ${Cls.pills(c,2)}`;};
+const clsTag=c=>`<span class="tg">${Cls.indHtml(c)}</span> ${Cls.pills(c,2)}`;
+const clsOk=r=>!window.Cls||Cls.match(r.code);   // 點細產業／題材小圓標 → 只看那個
+if(window.Cls)Cls.onFilter=()=>{if(D){draw('new20');draw('volup');drawAll();}};
 const tags=r=>(window.Cls&&Cls.S&&Cls.S[r.code]?clsTag(r.code):r.tag?`<span class="tg">${r.tag}${r.heat?`<i>${r.heat}</i>`:''}</span>`:'')+(r.conf&&r.conf.includes(TODAY)?'<span class="fs">今日法說</span>':'');
 // 處置／快處置標籤（共用 marks.js）：先看標的股；CB 本身被處置另外標
 const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=DispMarks.get(r.id);
@@ -182,7 +184,7 @@ function cell(r,c){
 function draw(key){
   const cols=COLS[key],ids=D[key],t=$('t-'+key);
   $('n-'+key).textContent=`共 ${ids.length} 檔`;
-  let rows=ids.map(i=>byId[i]).filter(Boolean);
+  let rows=ids.map(i=>byId[i]).filter(Boolean).filter(clsOk);
   const st=sortSt[key];
   if(st){const k=st.k,dir=st.asc?1:-1;
     rows=rows.slice().sort((a,b)=>{const x=a[k],y=b[k];
@@ -265,7 +267,7 @@ function isOn(k){return !!fDesc(k)}
 function drawAll(){
   if(!D)return;
   const t=$('t-all');
-  let rows=D.rows.filter(pass);
+  let rows=D.rows.filter(pass).filter(clsOk);
   const {k,asc}=aSort,dir=asc?1:-1;
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*dir;});
