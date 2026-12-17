@@ -52,6 +52,15 @@ main{padding:14px 16px}
 .btn.on{color:#111;background:var(--gold);border-color:var(--gold);font-weight:700}
 .btn.sm{font-size:12px;padding:2px 11px;color:var(--mute)}
 .btn.sm.on{color:var(--gold);background:#1d1910;border-color:#5a4a22;font-weight:600}
+.snd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed #262c34}
+.snd .sl{font-size:12px;color:var(--mute);margin-right:2px}
+.sb{font:inherit;font-size:12px;color:var(--ink);background:linear-gradient(180deg,#171c22,#10141a);border:1px solid #2c333d;border-radius:14px;padding:2px 10px 2px 8px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.sb i{font-style:normal;color:var(--gold);margin-right:4px}
+.sb:hover{border-color:#5a4a22;box-shadow:0 0 8px rgba(245,196,81,.18)}
+.sb.play{border-color:var(--gold);box-shadow:0 0 10px rgba(245,196,81,.35)}
+.vl{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--mute)}
+.vl input{width:90px;accent-color:#f5c451}
+.vl b{font-weight:500;color:var(--ink);min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .al .hint{font-size:12px;color:var(--mute)}
 .bt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bt .col{border-radius:9px;padding:8px 11px;background:#11151a;border:1px solid var(--line)}
@@ -150,6 +159,13 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
         <button class="btn sm" id="bt" title="播一次提示音、跳一則測試通知">測試</button>
         <span class="hint" id="nh">網頁開著才會通知</span>
       </div>
+      <div class="snd"><span class="sl">試聽</span>
+        <button class="sb" data-k="strong" title="強訊號成立"><i>♪</i>強訊號</button>
+        <button class="sb" data-k="pre" title="13:20 收盤前成立清單"><i>♪</i>收盤前</button>
+        <button class="sb" data-k="panic" title="恐慌度第一次衝上 50%"><i>♪</i>恐慌 50%</button>
+        <button class="sb" data-k="weak" title="弱訊號（有開「弱訊號也通知」才響）"><i>♪</i>弱訊號</button>
+        <label class="vl" title="音量（這台裝置記住）"><span>音量</span><input type="range" id="vol" min="0" max="100" step="5"><b id="volv"></b></label>
+      </div>
     </section>
     <section class="card">
       <h3><b>回測成績</b><span id="btr"></span></h3>
@@ -191,7 +207,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
   乖離 = 收盤 ÷ 20MA − 1（20MA 含當天）；量倍 = 當天成交量 ÷ 前 20 個交易日均量（不含當天）。只看一般上市櫃股票，前 20 日均量不到 200 張的不算；近一個月有單日漲跌超過 10.5% 的（除權息、減資等跳空）先排除，免得乖離算錯。<br>
   恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例。回測（2023/11 起）：恐慌度 50% 以上那幾天的訊號，抱 5 天勝率約 9 成；平常日子單檔跌深爆量，勝率不到一半、平均小賠。所以恐慌度是這招的開關。<br>
   盤中：用 RTD（電腦開著）或鉅亨即時報價算。20MA 用「前 19 天收盤 + 現價」，量用「到這個時間應有的量」估全天量再比 2 倍，開盤 10 分鐘內不判斷；成立的標「盤中」；13:20 到收盤標「收盤前成立」，並把整份清單再通知一次，方便收盤集合競價下單。收盤後到晚上 8 點官方收盤資料出來前，先用即時報價的收盤價算今天的結果；官方資料出來後以它為準。觀察名單的觸發價 = 現價跌到這裡乖離就到 −15%。<br>
-  通知要網頁開著、瀏覽器允許通知；每檔每天只通知一次，恐慌度第一次衝上 50% 也會通知。點一列打開那檔股票的籌碼K。
+  通知要網頁開著、瀏覽器允許通知；四種提示音都是這頁自己合成的（強訊號、收盤前、恐慌 50%、弱訊號），可以在「試聽」先聽，音量這台裝置會記住；每檔每天只通知一次，恐慌度第一次衝上 50% 也會通知。點一列打開那檔股票的籌碼K。
   </p>
 </main>
 <div class="toast" id="toast"></div>
@@ -200,7 +216,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-6';
+const VER='12/17-7';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -357,21 +373,62 @@ function render(){
 }
 
 // ---------- 通知、聲音 ----------
-let AC=null;
-function beep(strong){
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-    const tones=strong?[880,1175,1568]:[660];let t=AC.currentTime;
-    for(const f of tones){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
-      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
-      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+0.25);t+=0.16;}}catch{}
+let AC=null,MASTER=null,VERB=null;
+// 自己合成的提示音（Web Audio，不用任何音檔）
+function audio(){
+  if(AC)return AC;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  MASTER=AC.createGain();MASTER.gain.value=vol();
+  // 小殘響：用衰減雜訊當脈衝響應
+  VERB=AC.createConvolver();const len=AC.sampleRate*2.2,ir=AC.createBuffer(2,len,AC.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+  VERB.buffer=ir;const wet=AC.createGain();wet.gain.value=0.22;
+  MASTER.connect(comp);MASTER.connect(VERB);VERB.connect(wet).connect(comp);comp.connect(AC.destination);
+  return AC;
+}
+const vol=()=>(ST.vol??70)/100;
+// 一次敲擊：基音 f、泛音比例 parts=[[比例,音量,衰減秒數]...]
+function strike(t,f,parts,amp,opt={}){
+  for(const [r,a,dec] of parts){
+    const o=AC.createOscillator(),g=AC.createGain();o.type=opt.type||'sine';
+    o.frequency.setValueAtTime(f*r,t);
+    if(opt.bend)o.frequency.exponentialRampToValueAtTime(f*r*opt.bend,t+dec);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp*a,t+(opt.att||0.004));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    o.connect(g).connect(MASTER);o.start(t);o.stop(t+dec+0.05);
+  }
+}
+const BELL=[[1,1,1.2],[2.01,.42,.8],[2.76,.28,.55],[5.4,.12,.25],[8.93,.05,.12]];
+const SOUNDS={
+  // 強訊號：明亮上行的四音（D 大調五聲：D–F♯–A–D），最後一音拉長
+  strong(t){[1175,1480,1760,2349].forEach((f,i)=>strike(t+i*0.095,f,i<3?BELL.map(([r,a,d])=>[r,a,d*0.6]):BELL.map(([r,a,d])=>[r,a,d*1.5]),0.22));},
+  // 收盤前：雙響鐘，敲兩組「叮叮」，提醒該下單了
+  pre(t){for(const [dt,f] of [[0,784],[0.22,784],[0.75,988],[0.97,988]])strike(t+dt,f,[[1,1,1.6],[2,.5,1.1],[2.76,.32,.7],[3.0,.22,.6],[4.07,.12,.35],[6.2,.05,.18]],0.26);},
+  // 恐慌度到 50%：低沉的鑼，音高微微往下沉，加一點低頻風聲
+  panic(t){
+    strike(t,92,[[1,1,3.6],[1.48,.55,3.0],[2.1,.42,2.4],[2.9,.3,1.8],[4.1,.18,1.2],[5.6,.08,.7]],0.42,{att:0.03,bend:0.96});
+    const n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const lp=AC.createBiquadFilter(),g=AC.createGain();lp.type='lowpass';lp.frequency.value=220;n.buffer=b;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.25);g.gain.exponentialRampToValueAtTime(0.0001,t+1.9);
+    n.connect(lp).connect(g).connect(MASTER);n.start(t);n.stop(t+2);
+  },
+  // 弱訊號：輕輕一聲木魚般的「咚」
+  weak(t){strike(t,520,[[1,1,.32],[2.02,.25,.12],[3.9,.08,.05]],0.2,{type:'triangle',att:0.002});},
+};
+function play(kind){
+  try{audio();if(AC.state==='suspended')AC.resume();MASTER.gain.setValueAtTime(vol(),AC.currentTime);
+    (SOUNDS[kind]||SOUNDS.weak)(AC.currentTime+0.03);}catch(e){console.warn(e);}
 }
 function toast(title,body,strong){
   const d=document.createElement('div');if(!strong)d.className='w';
   d.innerHTML=`<b>${esc(title)}</b>${esc(body)}`;$('toast').prepend(d);setTimeout(()=>d.remove(),15000);
   while($('toast').children.length>5)$('toast').lastChild.remove();
 }
-function notify(title,body,strong){
-  beep(strong);toast(title,body,strong);
+function notify(title,body,kind){
+  const strong=kind!=='weak';
+  play(kind);toast(title,body,strong);
   if('Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body,tag:title,requireInteraction:strong});}catch{}}
 }
 function btns(){
@@ -382,11 +439,15 @@ function btns(){
 }
 $('bn').addEventListener('click',async()=>{
   ST.notify=!ST.notify;save();
-  if(ST.notify){beep(false);if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch{}}}
+  if(ST.notify){play('weak');if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch{}}}
   btns();
 });
 $('bw').addEventListener('click',()=>{ST.weak=!ST.weak;save();btns();});
-$('bt').addEventListener('click',()=>notify('測試：或躍在淵','這是測試通知，盤中有股票成立會像這樣跳出來',true));
+document.querySelectorAll('.sb').forEach(b=>b.addEventListener('click',()=>{play(b.dataset.k);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),900);}));
+$('vol').value=ST.vol??70;$('volv').textContent=$('vol').value;
+$('vol').addEventListener('input',e=>{ST.vol=+e.target.value;$('volv').textContent=ST.vol;save();if(MASTER)MASTER.gain.setValueAtTime(vol(),AC.currentTime);});
+$('vol').addEventListener('change',()=>play('weak'));
+$('bt').addEventListener('click',()=>notify('測試：或躍在淵','這是測試通知，盤中有股票成立會像這樣跳出來','strong'));
 const dayKey=()=>'leap_sent_'+tpeNow().d.replace(/\//g,'');
 function sent(){try{return new Set(JSON.parse(localStorage.getItem(dayKey())||'[]'));}catch{return new Set();}}
 function markSent(s){localStorage.setItem(dayKey(),JSON.stringify([...s]));
@@ -438,12 +499,12 @@ async function liveTick(){
   // 通知：每檔每天一次；恐慌度第一次到 50% 也通知
   if(ST.notify){
     const S=sent(),strong=panic!=null&&panic>=P.panic;
-    if(strong&&!S.has('panic')){S.add('panic');notify(`恐慌度 ${fmt(panic,1)}%，到 50% 了`,'或躍在淵的訊號從現在起算強訊號',true);}
+    if(strong&&!S.has('panic')){S.add('panic');notify(`恐慌度 ${fmt(panic,1)}%，到 50% 了`,'或躍在淵的訊號從現在起算強訊號','panic');}
     const fresh=hits.filter(h=>!S.has(h.c)&&(strong||ST.weak));
     if(fresh.length){
       fresh.forEach(h=>S.add(h.c));
       const body=fresh.slice(0,6).map(h=>`${h.c} ${nm(h.c)} 乖離 ${fmt(h.bias,1)}% 量 ${fmt(h.vr,1)}×`).join('\n')+(fresh.length>6?`\n…還有 ${fresh.length-6} 檔`:'');
-      notify(`或躍在淵 ${strong?'強訊號':'弱訊號'}：${fresh.length} 檔盤中成立`,body,strong);
+      notify(`或躍在淵 ${strong?'強訊號':'弱訊號'}：${fresh.length} 檔盤中成立`,body,strong?'strong':'weak');
     }
     // 收盤前提醒：13:20 起把當下成立的整份清單再送一次，方便收盤集合競價下單
     if(pre&&!S.has('pre')){
@@ -451,7 +512,7 @@ async function liveTick(){
       if(list.length){
         S.add('pre');
         const body=`恐慌度 ${fmt(panic,1)}%\n`+list.slice(0,8).map(h=>`${h.c} ${nm(h.c)} ${fmt(h.px,2)} 乖離 ${fmt(h.bias,1)}% 量 ${fmt(h.vr,1)}×`).join('\n')+(list.length>8?`\n…還有 ${list.length-8} 檔`:'');
-        notify(`收盤前成立 ${list.length} 檔（${strong?'強訊號':'弱訊號'}）`,body,true);
+        notify(`收盤前成立 ${list.length} 檔（${strong?'強訊號':'弱訊號'}）`,body,'pre');
       }
     }
     markSent(S);
