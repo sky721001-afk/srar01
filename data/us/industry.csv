@@ -83,7 +83,7 @@ ADGM,Adagio Medical Holdings Inc,EQUITY,Healthcare,Medical Devices,Health Care,M
 ADI,Analog Devices Inc,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
 ADIG,ADI Global Distribution Inc,EQUITY,Technology,Computer Hardware,Industrials,Wholesale Distributors,United States,2026-12-17
 ADM,Archer-Daniels-Midland Company,EQUITY,Consumer Defensive,Farm Products,Consumer Staples,Packaged Foods,United States,2026-12-17
-ADMA,ADMA Biologics Inc,,,,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
+ADMA,ADMA Biologics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 ADNT,Adient plc,EQUITY,Consumer Cyclical,Auto Parts,Consumer Discretionary,Auto Parts:O.E.M.,United States,2026-12-17
 ADP,Automatic Data Processing Inc,EQUITY,Technology,Software - Application,Technology,EDP Services,United States,2026-12-17
 ADPT,Adaptive Biotechnologies Corporation,EQUITY,Healthcare,Diagnostics & Research,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
@@ -148,7 +148,7 @@ AGPU,Axe Compute Inc,EQUITY,Technology,Software - Infrastructure,Health Care,Ind
 AGRO,Adecoagro S.A,EQUITY,Consumer Defensive,Farm Products,Consumer Staples,Farming/Seeds/Milling,Luxembourg,2026-12-17
 AGRZ,Agroz Inc,EQUITY,Consumer Defensive,Farm Products,Consumer Staples,Farming/Seeds/Milling,Malaysia,2026-12-17
 AGX,Argan Inc,EQUITY,Industrials,Engineering & Construction,Consumer Discretionary,Engineering & Construction,United States,2026-12-17
-AGXI,Ace Green Holdings Inc,,,,Industrials,Environmental Services,United States,2026-12-17
+AGXI,Ace Green Holdings Inc,EQUITY,Industrials,Electrical Equipment & Parts,Industrials,Environmental Services,United States,2026-12-17
 AGYS,Agilysys Inc,EQUITY,Technology,Software - Application,Technology,EDP Services,United States,2026-12-17
 AHCO,AdaptHealth Corp,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Nursing Services,United States,2026-12-17
 AHG,Akso Health Group,EQUITY,Healthcare,Medical Distribution,Consumer Discretionary,Business Services,China,2026-12-17
@@ -179,7 +179,7 @@ AIP,Arteris Inc,EQUITY,Technology,Semiconductors,Technology,Semiconductors,Unite
 AIR,AAR Corp,EQUITY,Industrials,Aerospace & Defense,Industrials,Aerospace,United States,2026-12-17
 AIRE,reAlpha Tech Corp,EQUITY,Real Estate,Real Estate Services,Finance,Real Estate,United States,2026-12-17
 AIRG,Airgain Inc,EQUITY,Technology,Communication Equipment,Technology,Radio And Television Broadcasting And Communications Equipment,United States,2026-12-17
-AIRI,Air Industries Group,,,,Industrials,Military/Government/Technical,United States,2026-12-17
+AIRI,Air Industries Group,EQUITY,Industrials,Aerospace & Defense,Industrials,Military/Government/Technical,United States,2026-12-17
 AIRJ,AirJoule Technologies Corporation,EQUITY,Industrials,Building Products & Equipment,Industrials,Industrial Machinery/Components,United States,2026-12-17
 AIRO,AIRO Group Holdings Inc,EQUITY,Industrials,Aerospace & Defense,Industrials,Aerospace,United States,2026-12-17
 AIRS,AirSculpt Technologies Inc,EQUITY,Healthcare,Medical Care Facilities,Health Care,Medical/Nursing Services,United States,2026-12-17
@@ -248,7 +248,7 @@ ALZN,Alzamend Neuro Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnolog
 AM,Antero Midstream Corporation,EQUITY,Energy,Oil & Gas Midstream,Utilities,Natural Gas Distribution,United States,2026-12-17
 AMAL,Amalgamated Financial Corp,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 AMAT,Applied Materials Inc,EQUITY,Technology,Semiconductor Equipment & Materials,Technology,Semiconductors,United States,2026-12-17
-AMBA,Ambarella Inc,,,,Technology,Semiconductors,United States,2026-12-17
+AMBA,Ambarella Inc,EQUITY,Technology,Semiconductor Equipment & Materials,Technology,Semiconductors,United States,2026-12-17
 AMBO,Ambow Education Holding Ltd. American Depository Shares (each representing twenty (20),EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,China,2026-12-17
 AMBP,Ardagh Metal Packaging S.A,EQUITY,Consumer Cyclical,Packaging & Containers,Industrials,Containers/Packaging,,2026-12-17
 AMBQ,Ambiq Micro Inc,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
@@ -268,7 +268,7 @@ AMLX,Amylyx Pharmaceuticals Inc,EQUITY,Healthcare,Drug Manufacturers - Specialty
 AMN,AMN Healthcare Services Inc,EQUITY,Healthcare,Medical Care Facilities,Consumer Discretionary,Professional Services,United States,2026-12-17
 AMOD,Alpha Modus Holdings Inc,EQUITY,Technology,Software - Application,Miscellaneous,Multi-Sector Companies,United States,2026-12-17
 AMP,Ameriprise Financial Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
-AMPG,Amplitech Group Inc,,,,Telecommunications,Telecommunications Equipment,United States,2026-12-17
+AMPG,Amplitech Group Inc,EQUITY,Technology,Communication Equipment,Telecommunications,Telecommunications Equipment,United States,2026-12-17
 AMPH,Amphastar Pharmaceuticals Inc,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 AMPL,Amplitude Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 AMPX,Amprius Technologies Inc,EQUITY,Industrials,Electrical Equipment & Parts,Miscellaneous,Industrial Machinery/Components,United States,2026-12-17
@@ -294,7 +294,7 @@ AMZN,Amazon.com Inc,EQUITY,Consumer Cyclical,Internet Retail,Consumer Discretion
 AN,AutoNation Inc,EQUITY,Consumer Cyclical,Auto & Truck Dealerships,Consumer Discretionary,Retail-Auto Dealers and Gas Stations,United States,2026-12-17
 ANAB,AnaptysBio Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ANDE,Andersons Inc. (The),EQUITY,Consumer Defensive,Food Distribution,Industrials,Farming/Seeds/Milling,United States,2026-12-17
-ANDG,Andersen Group Inc,,,,Consumer Discretionary,Business Services,United States,2026-12-17
+ANDG,Andersen Group Inc,EQUITY,Consumer Cyclical,Personal Services,Consumer Discretionary,Business Services,United States,2026-12-17
 ANET,Arista Networks Inc,EQUITY,Technology,Computer Hardware,Telecommunications,Computer Communications Equipment,United States,2026-12-17
 ANF,Abercrombie & Fitch Company,EQUITY,Consumer Cyclical,Apparel Retail,Consumer Discretionary,Clothing/Shoe/Accessory Stores,United States,2026-12-17
 ANGH,Anghami Inc,EQUITY,Communication Services,Entertainment,Consumer Discretionary,Telecommunications Equipment,United Arab Emirates,2026-12-17
@@ -319,7 +319,7 @@ AOMR,Angel Oak Mortgage REIT Inc,EQUITY,Real Estate,REIT - Mortgage,Finance,Real
 AON,Aon plc,EQUITY,Financial Services,Insurance Brokers,Finance,Specialty Insurers,United States,2026-12-17
 AORT,Artivion Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
 AOS,A.O. Smith Corporation,EQUITY,Industrials,Specialty Industrial Machinery,Consumer Discretionary,Consumer Electronics/Appliances,United States,2026-12-17
-AOSL,Alpha and Omega Semiconductor Limited,,,,Technology,Semiconductors,Bermuda,2026-12-17
+AOSL,Alpha and Omega Semiconductor Limited,EQUITY,Technology,Semiconductors,Technology,Semiconductors,Bermuda,2026-12-17
 AOUT,American Outdoor Brands Inc,EQUITY,Consumer Cyclical,Leisure,Consumer Discretionary,Recreational Games/Products/Toys,United States,2026-12-17
 AP,Ampco-Pittsburgh Corporation,EQUITY,Industrials,Metal Fabrication,Industrials,Fluid Controls,United States,2026-12-17
 APA,APA Corporation,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,United States,2026-12-17
@@ -371,8 +371,8 @@ AREC,American Resources Corporation,EQUITY,Industrials,Waste Management,Energy,C
 ARES,Ares Management Corporation,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 ARGX,argenx SE,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Netherlands,2026-12-17
 ARHS,Arhaus Inc,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Other Specialty Stores,United States,2026-12-17
-ARIS,Aris Mining Corporation,,,,,,,2026-12-17
-ARKO,ARKO Corp,,,,Consumer Staples,Food Chains,United States,2026-12-17
+ARIS,Aris Mining Corporation,EQUITY,Basic Materials,Gold,,,,2026-12-17
+ARKO,ARKO Corp,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Staples,Food Chains,United States,2026-12-17
 ARKR,Ark Restaurants Corp,EQUITY,Consumer Cyclical,Restaurants,Consumer Discretionary,Restaurants,United States,2026-12-17
 ARL,American Realty Investors Inc,EQUITY,Real Estate,Real Estate Services,Finance,Real Estate,United States,2026-12-17
 ARLO,Arlo Technologies Inc,EQUITY,Industrials,Building Products & Equipment,Consumer Discretionary,Diversified Commercial Services,United States,2026-12-17
@@ -399,7 +399,7 @@ AS,Amer Sports Inc,EQUITY,Consumer Cyclical,Leisure,Consumer Discretionary,Appar
 ASA,ASA Gold and Precious Metals Limited,EQUITY,Financial Services,Asset Management,Industrials,Precious Metals,United States,2026-12-17
 ASAN,Asana Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 ASB,Associated Banc-Corp,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
-ASBH,American Savings Bank N.A,,,,,,,2026-12-17
+ASBH,American Savings Bank N.A,EQUITY,Financial Services,Banks - Regional,,,,2026-12-17
 ASBP,Aspire-Lakewood Holdings Inc,EQUITY,Consumer Cyclical,Auto Parts,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ASC,Ardmore Shipping Corporation,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,,2026-12-17
 ASG,Liberty All-Star Growth Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
@@ -465,7 +465,7 @@ AUB,Atlantic Union Bankshares Corporation,EQUITY,Financial Services,Banks - Regi
 AUBN,Auburn National Bancorporation Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 AUC,ATIF Holdings Limited,EQUITY,Financial Services,Capital Markets,Consumer Discretionary,Professional Services,United States,2026-12-17
 AUDC,AudioCodes Ltd,EQUITY,Technology,Communication Equipment,Utilities,Telecommunications Equipment,Israel,2026-12-17
-AUGO,Aura Minerals Inc,,,,Basic Materials,Metal Mining,United States,2026-12-17
+AUGO,Aura Minerals Inc,EQUITY,Basic Materials,Gold,Basic Materials,Metal Mining,United States,2026-12-17
 AUID,authID Inc,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 AUNA,Auna SA,EQUITY,Healthcare,Medical Care Facilities,Health Care,Medical/Nursing Services,Peru,2026-12-17
 AUPH,Aurinia Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Canada,2026-12-17
@@ -501,7 +501,7 @@ AVTX,Avalo Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechn
 AVX,Avax One Technology Ltd,EQUITY,Technology,Software - Infrastructure,Finance,Finance: Consumer Services,Canada,2026-12-17
 AVXL,Anavex Life Sciences Corp,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 AVY,Avery Dennison Corporation,EQUITY,Consumer Cyclical,Packaging & Containers,Consumer Discretionary,Containers/Packaging,United States,2026-12-17
-AVZO,Avenzo Therapeutics Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+AVZO,Avenzo Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 AWF,Alliancebernstein Global High Income Fund,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
 AWI,Armstrong World Industries Inc,EQUITY,Industrials,Building Products & Equipment,Industrials,Plastic Products,United States,2026-12-17
 AWK,American Water Works Company Inc,EQUITY,Utilities,Utilities - Regulated Water,Utilities,Water Supply,United States,2026-12-17
@@ -510,7 +510,7 @@ AWR,American States Water Company,EQUITY,Utilities,Utilities - Regulated Water,U
 AWRE,Aware Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 AWX,Avalon Holdings Corporation,EQUITY,Industrials,Waste Management,Utilities,Environmental Services,United States,2026-12-17
 AX,Axos Financial Inc,EQUITY,Financial Services,Banks - Regional,Finance,Savings Institutions,United States,2026-12-17
-AXG,Solowin Holdings Class A Ordinary Share,,,,Finance,Investment Bankers/Brokers/Service,Hong Kong,2026-12-17
+AXG,Solowin Holdings Class A Ordinary Share,EQUITY,Financial Services,Capital Markets,Finance,Investment Bankers/Brokers/Service,Hong Kong,2026-12-17
 AXGN,Axogen Inc,EQUITY,Healthcare,Medical Devices,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,United States,2026-12-17
 AXIL,AXIL Brands Inc,EQUITY,Technology,Consumer Electronics,Consumer Discretionary,Package Goods/Cosmetics,,2026-12-17
 AXNX,Axonex AI Group Limited,EQUITY,Industrials,Engineering & Construction,Consumer Discretionary,Business Services,Hong Kong,2026-12-17
@@ -649,7 +649,7 @@ BGLC,BioNexus Gene Lab Corp,EQUITY,Basic Materials,Specialty Chemicals,Health Ca
 BGM,BGM Group Ltd,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,China,2026-12-17
 BGMS,Bio Green Med Solution Inc,EQUITY,Industrials,Building Products & Equipment,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 BGR,BlackRock Energy and Resources Trust,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
-BGS,B&G Foods Inc,,,,Consumer Staples,Packaged Foods,United States,2026-12-17
+BGS,B&G Foods Inc,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Packaged Foods,United States,2026-12-17
 BGSF,BGSF Inc,EQUITY,Industrials,Staffing & Employment Services,Consumer Discretionary,Professional Services,United States,2026-12-17
 BGSI,Boyd Group Services Inc,EQUITY,Consumer Cyclical,Auto & Truck Dealerships,,,Canada,2026-12-17
 BGT,BlackRock Floating Rate Income Trust,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
@@ -683,7 +683,7 @@ BIRD,Smartbird Inc,EQUITY,Technology,Software - Infrastructure,Consumer Discreti
 BIRK,Birkenstock Holding plc,EQUITY,Consumer Cyclical,Footwear & Accessories,Consumer Discretionary,Shoe Manufacturing,,2026-12-17
 BIT,BlackRock Multi-Sector Income Trust,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
 BIVI,BioVie Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
-BIYA,Baiya International Group Inc,,,,Consumer Discretionary,Diversified Commercial Services,China,2026-12-17
+BIYA,Baiya International Group Inc,EQUITY,Technology,Software - Application,Consumer Discretionary,Diversified Commercial Services,China,2026-12-17
 BJ,BJ's Wholesale Club Holdings Inc,EQUITY,Consumer Defensive,Discount Stores,Consumer Discretionary,Department/Specialty Retail Stores,United States,2026-12-17
 BJDX,Bluejay Diagnostics Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
 BJRI,BJ's Restaurants Inc,EQUITY,Consumer Cyclical,Restaurants,Consumer Discretionary,Restaurants,United States,2026-12-17
@@ -908,7 +908,7 @@ CAPS,Capstone Holding Corp,EQUITY,Basic Materials,Building Materials,Health Care
 CAR,Avis Budget Group Inc,EQUITY,Industrials,Rental & Leasing Services,Consumer Discretionary,Rental/Leasing Companies,United States,2026-12-17
 CARE,Carter Bankshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 CARG,CarGurus Inc,EQUITY,Communication Services,Internet Content & Information,Technology,EDP Services,United States,2026-12-17
-CARL,Carlsmed Inc,,,,Health Care,Medical/Dental Instruments,United States,2026-12-17
+CARL,Carlsmed Inc,EQUITY,Healthcare,Health Information Services,Health Care,Medical/Dental Instruments,United States,2026-12-17
 CARR,Carrier Global Corporation,EQUITY,Industrials,Building Products & Equipment,Industrials,Industrial Machinery/Components,United States,2026-12-17
 CARS,Cars.com Inc,EQUITY,Communication Services,Internet Content & Information,Technology,EDP Services,United States,2026-12-17
 CART,Maplebear Inc,EQUITY,Consumer Cyclical,Internet Retail,Consumer Discretionary,Business Services,United States,2026-12-17
@@ -1033,7 +1033,7 @@ CHE,Chemed Corp,EQUITY,Healthcare,Medical Care Facilities,Health Care,Medical/Nu
 CHEC,Chenghe Acquisition III Co. Class A Ordinary Share,EQUITY,Financial Services,Shell Companies,,,Singapore,2026-12-17
 CHEF,The Chefs' Warehouse Inc,EQUITY,Consumer Defensive,Food Distribution,Consumer Discretionary,Food Distributors,United States,2026-12-17
 CHGA,Change Agents Corporation,EQUITY,Real Estate,Real Estate Services,Technology,EDP Services,United States,2026-12-17
-CHGG,Chegg Inc,,,,Real Estate,Other Consumer Services,United States,2026-12-17
+CHGG,Chegg Inc,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,United States,2026-12-17
 CHH,Choice Hotels International Inc,EQUITY,Consumer Cyclical,Lodging,Consumer Discretionary,Hotels/Resorts,United States,2026-12-17
 CHI,Calamos Convertible Opportunities and Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 CHKP,Check Point Software Technologies Ltd,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Prepackaged Software,Israel,2026-12-17
@@ -1044,7 +1044,7 @@ CHOW,ChowChow Cloud International Holdings Limited,EQUITY,Technology,Software - 
 CHPT,ChargePoint Holdings Inc,EQUITY,Consumer Cyclical,Specialty Retail,Miscellaneous,Industrial Machinery/Components,United States,2026-12-17
 CHR,Cheer Holding Inc. Class A Ordinary Share,EQUITY,Communication Services,Advertising Agencies,Technology,EDP Services,China,2026-12-17
 CHRD,Chord Energy Corporation,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,United States,2026-12-17
-CHRN,ChronoScale Holdings Corporation,,,,Industrials,Industrial Machinery/Components,United States,2026-12-17
+CHRN,ChronoScale Holdings Corporation,EQUITY,Technology,Information Technology Services,Industrials,Industrial Machinery/Components,United States,2026-12-17
 CHRS,Coherus Oncology Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 CHRW,C.H. Robinson Worldwide Inc,EQUITY,Industrials,Integrated Freight & Logistics,Industrials,Integrated Freight & Logistics,United States,2026-12-17
 CHSN,Chanson International Holding,EQUITY,Consumer Cyclical,Restaurants,Consumer Staples,Packaged Foods,China,2026-12-17
@@ -1059,7 +1059,7 @@ CI,The Cigna Group,EQUITY,Healthcare,Healthcare Plans,Health Care,Medical Specia
 CIA,Citizens Inc,EQUITY,Financial Services,Insurance - Life,Finance,Life Insurance,United States,2026-12-17
 CIEN,Ciena Corporation,EQUITY,Technology,Communication Equipment,Utilities,Telecommunications Equipment,United States,2026-12-17
 CIFR,Cipher Digital Inc,EQUITY,Technology,Information Technology Services,Finance,Finance: Consumer Services,United States,2026-12-17
-CIG,Comp En De Mn Cemig,,,,Utilities,Electric Utilities: Central,Brazil,2026-12-17
+CIG,Comp En De Mn Cemig,EQUITY,Utilities,Utilities - Regulated Electric,Utilities,Electric Utilities: Central,Brazil,2026-12-17
 CIG-C,Comp En De Mn Cemig,EQUITY,Utilities,Utilities - Regulated Electric,Utilities,Electric Utilities: Central,Brazil,2026-12-17
 CIGI,Colliers International Group Inc,EQUITY,Real Estate,Real Estate Services,Finance,Real Estate,Canada,2026-12-17
 CIGL,Concorde International Group Ltd,EQUITY,Industrials,Security & Protection Services,Consumer Discretionary,Diversified Commercial Services,Singapore,2026-12-17
@@ -1116,7 +1116,7 @@ CLYM,Climb Bio Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Ph
 CM,Canadian Imperial Bank of Commerce,EQUITY,Financial Services,Banks - Diversified,Finance,Commercial Banks,Canada,2026-12-17
 CMBT,CMB.TECH NV,EQUITY,Energy,Oil & Gas Midstream,Consumer Discretionary,Marine Transportation,,2026-12-17
 CMC,Commercial Metals Company,EQUITY,Industrials,Metal Fabrication,Industrials,Steel/Iron Ore,United States,2026-12-17
-CMCL,Caledonia Mining Corporation Plc,,,,Basic Materials,Precious Metals,Canada,2026-12-17
+CMCL,Caledonia Mining Corporation Plc,EQUITY,Basic Materials,Gold,Basic Materials,Precious Metals,Canada,2026-12-17
 CMCM,Cheetah Mobile Inc,EQUITY,Communication Services,Internet Content & Information,Technology,Computer Software: Prepackaged Software,China,2026-12-17
 CMCO,Columbus McKinnon Corporation,EQUITY,Industrials,Farm & Heavy Construction Machinery,Industrials,Construction/Ag Equipment/Trucks,United States,2026-12-17
 CMCSA,Comcast Corporation,EQUITY,Communication Services,Telecom Services,Telecommunications,Cable & Other Pay Television Services,United States,2026-12-17
@@ -1162,7 +1162,7 @@ CNSP,CNS Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotech
 CNSY,Cerenome Inc,EQUITY,Healthcare,Biotechnology,Health Care,Medical/Dental Instruments,United States,2026-12-17
 CNTB,Connect Biopharma Holdings Limited,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,China,2026-12-17
 CNTN,Canton Strategic Holdings Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
-CNTX,Context Therapeutics Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+CNTX,Context Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 CNTY,Century Casinos Inc,EQUITY,Consumer Cyclical,Resorts & Casinos,Consumer Discretionary,Hotels/Resorts,United States,2026-12-17
 CNVS,Cineverse Corp,EQUITY,Communication Services,Entertainment,Consumer Discretionary,Consumer Electronics/Video Chains,United States,2026-12-17
 CNX,CNX Resources Corporation,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,United States,2026-12-17
@@ -1195,7 +1195,7 @@ COO,The Cooper Companies Inc,EQUITY,Healthcare,Medical Instruments & Supplies,He
 COOK,Traeger Inc,EQUITY,Consumer Cyclical,"Furnishings, Fixtures & Appliances",Consumer Discretionary,Consumer Electronics/Appliances,United States,2026-12-17
 COOT,Australian Oilseeds Holdings Limited,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Packaged Foods,Australia,2026-12-17
 COP,ConocoPhillips,EQUITY,Energy,Oil & Gas E&P,Energy,Integrated oil Companies,United States,2026-12-17
-COPR,Idaho Copper Corporation,,,,Basic Materials,Metal Mining,,2026-12-17
+COPR,Idaho Copper Corporation,EQUITY,Basic Materials,Copper,Basic Materials,Metal Mining,,2026-12-17
 COR,Cencora Inc,EQUITY,Healthcare,Medical Distribution,Health Care,Other Pharmaceuticals,United States,2026-12-17
 CORT,Corcept Therapeutics Incorporated,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 CORZ,Core Scientific Inc,EQUITY,Technology,Software - Infrastructure,Finance,Finance: Consumer Services,United States,2026-12-17
@@ -1323,7 +1323,7 @@ CURV,Torrid Holdings Inc,EQUITY,Consumer Cyclical,Apparel Retail,Consumer Discre
 CURX,Curanex Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 CUVL,Clinuvel Pharmaceuticals Limited,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Australia,2026-12-17
 CUZ,Cousins Properties Incorporated,EQUITY,Real Estate,REIT - Office,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
-CV,CapsoVision Inc,,,,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,United States,2026-12-17
+CV,CapsoVision Inc,EQUITY,Healthcare,Medical Devices,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,United States,2026-12-17
 CVBF,CVB Financial Corporation,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 CVCO,Cavco Industries Inc,EQUITY,Consumer Cyclical,Residential Construction,Consumer Discretionary,Homebuilding,United States,2026-12-17
 CVE,Cenovus Energy Inc,EQUITY,Energy,Oil & Gas Integrated,Energy,Oil & Gas Production,Canada,2026-12-17
@@ -1336,7 +1336,7 @@ CVLT,Commvault Systems Inc,EQUITY,Technology,Software - Application,Technology,C
 CVM,Cel-Sci Corporation,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 CVNA,Carvana Co,EQUITY,Consumer Cyclical,Auto & Truck Dealerships,Consumer Discretionary,Retail-Auto Dealers and Gas Stations,United States,2026-12-17
 CVR,Chicago Rivet & Machine Co,EQUITY,Industrials,Tools & Accessories,Industrials,Industrial Machinery/Components,United States,2026-12-17
-CVRX,CVRx Inc,,,,Health Care,Medical/Dental Instruments,United States,2026-12-17
+CVRX,CVRx Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
 CVS,CVS Health Corporation,EQUITY,Healthcare,Healthcare Plans,Consumer Staples,Retail-Drug Stores and Proprietary Stores,United States,2026-12-17
 CVSA,Covista Inc,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,United States,2026-12-17
 CVU,CPI Aerostructures Inc,EQUITY,Industrials,Aerospace & Defense,Industrials,Military/Government/Technical,United States,2026-12-17
@@ -1357,7 +1357,7 @@ CXDO,Crexendo Inc,EQUITY,Communication Services,Telecom Services,Telecommunicati
 CXM,Sprinklr Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 CXT,Crane NXT Co,EQUITY,Industrials,Business Equipment & Supplies,Industrials,Metal Fabrications,United States,2026-12-17
 CXW,CoreCivic Inc,EQUITY,Industrials,Security & Protection Services,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
-CYAB,Cyabra Inc,,,,Technology,Computer Software: Prepackaged Software,Israel,2026-12-17
+CYAB,Cyabra Inc,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Prepackaged Software,Israel,2026-12-17
 CYCU,Cycurion Inc,EQUITY,Technology,Information Technology Services,Technology,EDP Services,United States,2026-12-17
 CYD,China Yuchai International Limited,EQUITY,Consumer Cyclical,Auto Manufacturers,Industrials,Industrial Machinery/Components,Singapore,2026-12-17
 CYH,Community Health Systems Inc,EQUITY,Healthcare,Medical Care Facilities,Health Care,Hospital/Nursing Management,United States,2026-12-17
@@ -1374,7 +1374,7 @@ D,Dominion Energy Inc,EQUITY,Utilities,Utilities - Regulated Electric,Utilities,
 DAC,Danaos Corporation,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,Greece,2026-12-17
 DAIC,CID HoldCo Inc,EQUITY,Technology,Information Technology Services,Technology,EDP Services,United States,2026-12-17
 DAIO,Data I/O Corporation,EQUITY,Technology,Electronic Components,Industrials,Electrical Products,United States,2026-12-17
-DAKT,Daktronics Inc,,,,Consumer Discretionary,Miscellaneous manufacturing industries,United States,2026-12-17
+DAKT,Daktronics Inc,EQUITY,Technology,Electronic Components,Consumer Discretionary,Miscellaneous manufacturing industries,United States,2026-12-17
 DAL,Delta Air Lines Inc,EQUITY,Industrials,Airlines,Consumer Discretionary,Air Freight/Delivery Services,United States,2026-12-17
 DAN,Dana Incorporated,EQUITY,Consumer Cyclical,Auto Parts,Consumer Discretionary,Auto Parts:O.E.M.,United States,2026-12-17
 DAO,Youdao Inc,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,China,2026-12-17
@@ -1573,7 +1573,7 @@ ED,Consolidated Edison Inc,EQUITY,Utilities,Utilities - Regulated Electric,Utili
 EDBL,Edible Garden AG Incorporated,EQUITY,Consumer Defensive,Farm Products,Consumer Staples,Farming/Seeds/Milling,United States,2026-12-17
 EDD,Morgan Stanley Emerging Markets Domestic Debt Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Finance Companies,United States,2026-12-17
 EDF,Virtus Stone Harbor Emerging Markets Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
-EDHL,Everbright Digital Holding Limited,,,,Consumer Discretionary,Advertising,Hong Kong,2026-12-17
+EDHL,Everbright Digital Holding Limited,EQUITY,Communication Services,Advertising Agencies,Consumer Discretionary,Advertising,Hong Kong,2026-12-17
 EDIT,Editas Medicine Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 EDN,Empresa Distribuidora Y Comercializadora Norte S.A. (Edenor),EQUITY,Utilities,Utilities - Regulated Electric,Utilities,Electric Utilities: Central,Argentina,2026-12-17
 EDRY,EuroDry Ltd,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,Greece,2026-12-17
@@ -1621,7 +1621,7 @@ ELAB,PMGC Holdings Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology
 ELAN,Elanco Animal Health Incorporated,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ELBM,Electra Battery Materials Corporation,EQUITY,Basic Materials,Other Industrial Metals & Mining,Miscellaneous,Industrial Machinery/Components,Canada,2026-12-17
 ELC,Entergy Louisiana Inc. Collateral Trust Mortgage Bonds 4.875 % Series due September 1 2066,EQUITY,,,Utilities,Electric Utilities: Central,United States,2026-12-17
-ELDN,Eledon Pharmaceuticals Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+ELDN,Eledon Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ELE,Elemental Royalty Corporation,EQUITY,Basic Materials,Gold,Basic Materials,Precious Metals,Canada,2026-12-17
 ELF,e.l.f. Beauty Inc,EQUITY,Consumer Defensive,Household & Personal Products,Consumer Discretionary,Package Goods/Cosmetics,United States,2026-12-17
 ELLO,Ellomay Capital Ltd,EQUITY,Utilities,Utilities - Renewable,Utilities,Electric Utilities: Central,Israel,2026-12-17
@@ -1630,7 +1630,7 @@ ELMT,The Elmet Group Co,EQUITY,Industrials,Aerospace & Defense,Industrials,Metal
 ELOG,Eastern International Ltd,EQUITY,Industrials,Integrated Freight & Logistics,Industrials,Integrated Freight & Logistics,China,2026-12-17
 ELOX,Eloxx Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 ELPC,Companhia Paranaense de Energia (COPEL),EQUITY,Utilities,Utilities - Regulated Electric,Utilities,Electric Utilities: Central,Brazil,2026-12-17
-ELPW,Elong Power Holding Limited,,,,Miscellaneous,Industrial Machinery/Components,China,2026-12-17
+ELPW,Elong Power Holding Limited,EQUITY,Industrials,Electrical Equipment & Parts,Miscellaneous,Industrial Machinery/Components,China,2026-12-17
 ELRY,Elroy Air Inc,EQUITY,Industrials,Aerospace & Defense,Industrials,Aerospace,United States,2026-12-17
 ELS,Equity Lifestyle Properties Inc,EQUITY,Real Estate,REIT - Residential,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
 ELTK,Eltek Ltd,EQUITY,Technology,Electronic Components,Technology,Electrical Products,Israel,2026-12-17
@@ -1651,7 +1651,7 @@ EMF,Templeton Emerging Markets Fund,EQUITY,Financial Services,Asset Management,F
 EML,Eastern Company (The),EQUITY,Industrials,Tools & Accessories,Consumer Discretionary,Industrial Machinery/Components,United States,2026-12-17
 EMN,Eastman Chemical Company,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 EMO,ClearBridge Energy Midstream Opportunity Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
-EMPD,Empery Digital Inc,,,,Industrials,Auto Manufacturing,United States,2026-12-17
+EMPD,Empery Digital Inc,EQUITY,Consumer Cyclical,Recreational Vehicles,Industrials,Auto Manufacturing,United States,2026-12-17
 EMR,Emerson Electric Company,EQUITY,Industrials,Specialty Industrial Machinery,Technology,Consumer Electronics/Appliances,United States,2026-12-17
 ENB,Enbridge Inc,EQUITY,Energy,Oil & Gas Midstream,Energy,Natural Gas Distribution,Canada,2026-12-17
 ENGN,enGene Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Canada,2026-12-17
@@ -1709,7 +1709,7 @@ ERH,Allspring Utilities and High Income Fund,EQUITY,Financial Services,Asset Man
 ERIC,Ericsson,EQUITY,Technology,Communication Equipment,Technology,Radio And Television Broadcasting And Communications Equipment,Sweden,2026-12-17
 ERIE,Erie Indemnity Company,EQUITY,Financial Services,Insurance Brokers,Finance,Specialty Insurers,United States,2026-12-17
 ERII,Energy Recovery Inc,EQUITY,Industrials,Pollution & Treatment Controls,Technology,Industrial Machinery/Components,United States,2026-12-17
-ERNA,Ernexa Therapeutics Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+ERNA,Ernexa Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ERO,Ero Copper Corp,EQUITY,Basic Materials,Copper,Basic Materials,Metal Mining,Canada,2026-12-17
 EROC,ERock Inc,EQUITY,Industrials,Specialty Industrial Machinery,Energy,Industrial Machinery/Components,,2026-12-17
 EROK,EagleRock Land LLC Class A shares representing limited liability company interests,EQUITY,Energy,Oil & Gas Equipment & Services,Energy,Oil & Gas Production,,2026-12-17
@@ -1721,7 +1721,7 @@ ESEA,Euroseas Ltd,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Mari
 ESI,Element Solutions Inc,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 ESLA,Estrella Immunopharma Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 ESLT,Elbit Systems Ltd,EQUITY,Industrials,Aerospace & Defense,Industrials,Military/Government/Technical,Israel,2026-12-17
-ESNT,Essent Group Ltd,,,,Finance,Property-Casualty Insurers,Bermuda,2026-12-17
+ESNT,Essent Group Ltd,EQUITY,Financial Services,Insurance - Specialty,Finance,Property-Casualty Insurers,Bermuda,2026-12-17
 ESOA,Energy Services of America Corporation,EQUITY,Industrials,Engineering & Construction,Industrials,Water Sewer Pipeline Comm & Power Line Construction,United States,2026-12-17
 ESP,Espey Mfg. & Electronics Corp,EQUITY,Industrials,Electrical Equipment & Parts,Technology,Industrial Machinery/Components,United States,2026-12-17
 ESQ,Esquire Financial Holdings Inc,EQUITY,Financial Services,Banks - Regional,Finance,Commercial Banks,United States,2026-12-17
@@ -1760,7 +1760,7 @@ EVGO,EVgo Inc,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,A
 EVH,Evolent Health Inc,EQUITY,Healthcare,Health Information Services,Consumer Discretionary,Other Consumer Services,United States,2026-12-17
 EVI,EVI Industries Inc,EQUITY,Industrials,Industrial Distribution,Consumer Discretionary,Other Consumer Services,United States,2026-12-17
 EVLV,Evolv Technologies Holdings Inc,EQUITY,Industrials,Security & Protection Services,Technology,Computer peripheral equipment,United States,2026-12-17
-EVMN,Evommune Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+EVMN,Evommune Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 EVN,Eaton Vance Municipal Income Trust,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 EVO,Evotec SE,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,Germany,2026-12-17
 EVR,Evercore Inc,EQUITY,Financial Services,Capital Markets,Finance,Investment Managers,United States,2026-12-17
@@ -1862,7 +1862,7 @@ FFIV,F5 Inc,EQUITY,Technology,Software - Infrastructure,Telecommunications,Compu
 FFR,FF EAI Robotics Ecosystem Inc,EQUITY,Technology,Computer Hardware,Finance,Finance: Consumer Services,United States,2026-12-17
 FFTT,Masonglory Limited,EQUITY,Industrials,Engineering & Construction,Consumer Discretionary,Engineering & Construction,Hong Kong,2026-12-17
 FG,F&G Annuities & Life Inc,EQUITY,Financial Services,Insurance - Life,Finance,Life Insurance,United States,2026-12-17
-FGBI,First Guaranty Bancshares Inc,,,,Finance,Savings Institutions,United States,2026-12-17
+FGBI,First Guaranty Bancshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Savings Institutions,United States,2026-12-17
 FGC,FG Communities Holdings Inc,EQUITY,Financial Services,Asset Management,Finance,Property-Casualty Insurers,United States,2026-12-17
 FGI,FGI Industries Ltd,EQUITY,Consumer Cyclical,"Furnishings, Fixtures & Appliances",Industrials,Industrial Specialties,United States,2026-12-17
 FGL,Founder Group Limited,EQUITY,Industrials,Engineering & Construction,Consumer Discretionary,Engineering & Construction,Malaysia,2026-12-17
@@ -2095,7 +2095,7 @@ GERN,Geron Corporation,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology
 GEV,GE Vernova Inc,EQUITY,Industrials,Specialty Industrial Machinery,Technology,Consumer Electronics/Appliances,United States,2026-12-17
 GEVO,Gevo Inc,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 GF,New Germany Fund Inc. (The),EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
-GFAI,Guardforce AI Co. Limited,,,,Consumer Discretionary,Diversified Commercial Services,Singapore,2026-12-17
+GFAI,Guardforce AI Co. Limited,EQUITY,Industrials,Security & Protection Services,Consumer Discretionary,Diversified Commercial Services,Singapore,2026-12-17
 GFF,Griffon Corporation,EQUITY,Industrials,Building Products & Equipment,Industrials,Building Products,United States,2026-12-17
 GFI,Gold Fields Limited,EQUITY,Basic Materials,Gold,Basic Materials,Precious Metals,South Africa,2026-12-17
 GFL,GFL Environmental Inc,EQUITY,Industrials,Waste Management,Utilities,Environmental Services,Canada,2026-12-17
@@ -2137,7 +2137,7 @@ GJT,Synthetic Fixed-Income Securities Inc. Floating Rate Structured Repackaged A
 GKOS,Glaukos Corporation,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
 GL,Globe Life Inc,EQUITY,Financial Services,Insurance - Life,Finance,Life Insurance,United States,2026-12-17
 GLAD,Gladstone Capital Corporation,EQUITY,Financial Services,Asset Management,Consumer Discretionary,Textiles,United States,2026-12-17
-GLAS,Glass House Brands Inc,,,,Health Care, Medicinal Chemicals and Botanical Products ,,2026-12-17
+GLAS,Glass House Brands Inc,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care, Medicinal Chemicals and Botanical Products ,,2026-12-17
 GLBE,Global-E Online Ltd,EQUITY,Consumer Cyclical,Internet Retail,Technology,Computer Software: Prepackaged Software,Israel,2026-12-17
 GLBS,Globus Maritime Limited,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,Greece,2026-12-17
 GLDG,GoldMining Inc,EQUITY,Basic Materials,Gold,Basic Materials,Precious Metals,,2026-12-17
@@ -2401,7 +2401,7 @@ HRB,H&R Block Inc,EQUITY,Consumer Cyclical,Personal Services,Consumer Discretion
 HRI,Herc Holdings Inc,EQUITY,Industrials,Rental & Leasing Services,Industrials,Misc Corporate Leasing Services,United States,2026-12-17
 HRL,Hormel Foods Corporation,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Meat/Poultry/Fish,United States,2026-12-17
 HRMY,Harmony Biosciences Holdings Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
-HROW,Harrow Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+HROW,Harrow Inc,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 HRTG,Heritage Insurance Holdings Inc,EQUITY,Financial Services,Insurance - Property & Casualty,Finance,Property-Casualty Insurers,United States,2026-12-17
 HRTX,Heron Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 HRZN,Horizon Technology Finance Corporation,EQUITY,Financial Services,Asset Management,Finance,Finance: Consumer Services,United States,2026-12-17
@@ -2409,7 +2409,7 @@ HSAI,Hesai Group American Depositary Share,EQUITY,Consumer Cyclical,Auto Parts,I
 HSBC,HSBC Holdings plc,EQUITY,Financial Services,Banks - Diversified,Finance,Savings Institutions,United Kingdom,2026-12-17
 HSCS,HeartSciences Inc,EQUITY,Healthcare,Medical Devices,Health Care,Industrial Specialties,United States,2026-12-17
 HSDT,Solana Company,EQUITY,Financial Services,Asset Management,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,United States,2026-12-17
-HSHP,Himalaya Shipping Ltd,,,,Consumer Discretionary,Marine Transportation,,2026-12-17
+HSHP,Himalaya Shipping Ltd,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,,2026-12-17
 HSIC,Henry Schein Inc,EQUITY,Healthcare,Medical Distribution,Health Care,Medical Specialities,United States,2026-12-17
 HSLV,Highlander Silver Corp,EQUITY,Basic Materials,Silver,,,,2026-12-17
 HST,Host Hotels & Resorts Inc,EQUITY,Real Estate,REIT - Hotel & Motel,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
@@ -2425,7 +2425,7 @@ HTH,Hilltop Holdings Inc,EQUITY,Financial Services,Financial Conglomerates,Finan
 HTHT,H World Group Limited,EQUITY,Consumer Cyclical,Lodging,Consumer Discretionary,Hotels/Resorts,China,2026-12-17
 HTLD,Heartland Express Inc,EQUITY,Industrials,Trucking,Industrials,Trucking Freight/Courier Services,United States,2026-12-17
 HTLM,HomesToLife Ltd,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Other Specialty Stores,Singapore,2026-12-17
-HTO,H2O America,,,,Utilities,Water Supply,United States,2026-12-17
+HTO,H2O America,EQUITY,Utilities,Utilities - Regulated Water,Utilities,Water Supply,United States,2026-12-17
 HTOO,Fusion Fuel Green PLC,EQUITY,Utilities,Utilities - Renewable,Technology,Industrial Machinery/Components,Ireland,2026-12-17
 HTT,High Templar Tech Limited,EQUITY,Financial Services,Credit Services,Finance,Finance: Consumer Services,China,2026-12-17
 HTZ,Hertz Global Holdings Inc,EQUITY,Industrials,Rental & Leasing Services,Consumer Discretionary,Rental/Leasing Companies,United States,2026-12-17
@@ -2535,7 +2535,7 @@ ILAG,Intelligent Living Application Group Inc,EQUITY,Industrials,Building Produc
 ILMN,Illumina Inc,EQUITY,Healthcare,Diagnostics & Research,Health Care,Medical Specialities,United States,2026-12-17
 ILPT,Industrial Logistics Properties Trust,EQUITY,Real Estate,REIT - Industrial,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
 IMA,ImageneBio Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
-IMAX,Imax Corporation,,,,Consumer Discretionary,Industrial Machinery/Components,Canada,2026-12-17
+IMAX,Imax Corporation,EQUITY,Communication Services,Entertainment,Consumer Discretionary,Industrial Machinery/Components,Canada,2026-12-17
 IMC,IMC Rare Earths Ltd,EQUITY,Basic Materials,Other Industrial Metals & Mining,Basic Materials,Metal Mining,,2026-12-17
 IMCC,IM Cannabis Corp,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care, Medicinal Chemicals and Botanical Products ,Canada,2026-12-17
 IMCR,Immunocore Holdings plc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United Kingdom,2026-12-17
@@ -2581,7 +2581,7 @@ INKT,MiNK Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechno
 INLF,INLIF LIMITED,EQUITY,Industrials,Specialty Industrial Machinery,Industrials,Industrial Machinery/Components,China,2026-12-17
 INLX,Intellinetics Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,,2026-12-17
 INMB,INmune Bio Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
-INMD,InMode Ltd,,,,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,Israel,2026-12-17
+INMD,InMode Ltd,EQUITY,Healthcare,Medical Devices,Health Care,Biotechnology: Electromedical & Electrotherapeutic Apparatus,Israel,2026-12-17
 INN,Summit Hotel Properties Inc,EQUITY,Real Estate,REIT - Hotel & Motel,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
 INNV,InnovAge Holding Corp,EQUITY,Healthcare,Medical Care Facilities,Health Care,Medical/Nursing Services,United States,2026-12-17
 INO,Inovio Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -2598,7 +2598,7 @@ INTG,Intergroup Corporation (The),EQUITY,Consumer Cyclical,Lodging,Real Estate,B
 INTJ,Intelligent Group Limited,EQUITY,Industrials,Consulting Services,Consumer Discretionary,Professional Services,Hong Kong,2026-12-17
 INTR,Inter & Co. Inc,EQUITY,Financial Services,Banks - Regional,Finance,Commercial Banks,Brazil,2026-12-17
 INTS,Intensity Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
-INTT,inTest Corporation,,,,Industrials,Electrical Products,United States,2026-12-17
+INTT,inTest Corporation,EQUITY,Technology,Semiconductor Equipment & Materials,Industrials,Electrical Products,United States,2026-12-17
 INTU,Intuit Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 INTZ,Intrusion Inc,EQUITY,Technology,Software - Infrastructure,Telecommunications,Computer Communications Equipment,United States,2026-12-17
 INUV,Inuvo Inc,EQUITY,Technology,Software - Application,Consumer Discretionary,Advertising,United States,2026-12-17
@@ -2746,7 +2746,7 @@ JXN,Jackson Financial Inc,EQUITY,Financial Services,Insurance - Life,Finance,Lif
 JYD,Jayud Global Logistics Limited,EQUITY,Industrials,Integrated Freight & Logistics,Industrials,Integrated Freight & Logistics,China,2026-12-17
 JYNT,The Joint Corp,EQUITY,Healthcare,Medical Care Facilities,Miscellaneous,Multi-Sector Companies,United States,2026-12-17
 JZ,Jianzhi Education Technology Group Company Limited American Depositary Shs,EQUITY,Technology,Information Technology Services,Real Estate,Other Consumer Services,China,2026-12-17
-JZXN,Jiuzi Holdings Inc,,,,Consumer Discretionary,Retail-Auto Dealers and Gas Stations,China,2026-12-17
+JZXN,Jiuzi Holdings Inc,EQUITY,Consumer Cyclical,Auto & Truck Dealerships,Consumer Discretionary,Retail-Auto Dealers and Gas Stations,China,2026-12-17
 KAI,Kadant Inc,EQUITY,Industrials,Specialty Industrial Machinery,Industrials,Industrial Machinery/Components,United States,2026-12-17
 KALA,KALA BIO Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 KALU,Kaiser Aluminum Corporation,EQUITY,Basic Materials,Aluminum,Industrials,Metal Fabrications,United States,2026-12-17
@@ -2848,7 +2848,7 @@ KTTA,Pasithea Therapeutics Corp,EQUITY,Healthcare,Biotechnology,Health Care,Biot
 KULR,KULR Technology Group Inc,EQUITY,Technology,Electronic Components,Technology,Electrical Products,United States,2026-12-17
 KURA,Kura Oncology Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 KUST,Kustom Entertainment Inc,EQUITY,Communication Services,Entertainment,Technology,Radio And Television Broadcasting And Communications Equipment,United States,2026-12-17
-KVHI,KVH Industries Inc,,,,Consumer Discretionary,Telecommunications Equipment,United States,2026-12-17
+KVHI,KVH Industries Inc,EQUITY,Communication Services,Telecom Services,Consumer Discretionary,Telecommunications Equipment,United States,2026-12-17
 KVYO,Klaviyo Inc. Series A,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 KWR,Quaker Houghton,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 KWY,Kingsway Corporation,EQUITY,Financial Services,Asset Management,Finance,Property-Casualty Insurers,Canada,2026-12-17
@@ -2950,6 +2950,7 @@ LINE,Lineage Inc,EQUITY,Real Estate,REIT - Industrial,Real Estate,Real Estate In
 LINK,Interlink Electronics Inc,EQUITY,Technology,Electronic Components,Technology,Computer peripheral equipment,United States,2026-12-17
 LION,Lionsgate Studios Corp,EQUITY,,,Consumer Discretionary,Movies/Entertainment,Canada,2026-12-17
 LIQT,LiqTech International Inc,EQUITY,Industrials,Pollution & Treatment Controls,Technology,Industrial Machinery/Components,Denmark,2026-12-17
+LIS,LIS Technologies Inc,EQUITY,Industrials,Specialty Industrial Machinery,,,United States,2026-12-17
 LITB,LightInTheBox Holding Co. Ltd,EQUITY,Consumer Cyclical,Internet Retail,Consumer Discretionary,Catalog/Specialty Distribution,China,2026-12-17
 LITE,Lumentum Holdings Inc,EQUITY,Technology,Communication Equipment,Telecommunications,Telecommunications Equipment,United States,2026-12-17
 LITS,Lite Strategy Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -2987,7 +2988,7 @@ LOGI,Logitech International S.A,EQUITY,Technology,Computer Hardware,Technology,C
 LOMA,Loma Negra Compania Industrial Argentina Sociedad Anonima,EQUITY,Basic Materials,Building Materials,Industrials,Building Materials,Argentina,2026-12-17
 LONA,LeonaBio Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 LOOP,Loop Industries Inc,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,Canada,2026-12-17
-LOPE,Grand Canyon Education Inc,,,,Real Estate,Other Consumer Services,United States,2026-12-17
+LOPE,Grand Canyon Education Inc,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,United States,2026-12-17
 LOT,Lotus Technology Inc,EQUITY,Consumer Cyclical,Auto Manufacturers,Industrials,Auto Manufacturing,China,2026-12-17
 LOVE,The Lovesac Company,EQUITY,Consumer Cyclical,"Furnishings, Fixtures & Appliances",Consumer Discretionary,Other Specialty Stores,United States,2026-12-17
 LOW,Lowe's Companies Inc,EQUITY,Consumer Cyclical,Home Improvement Retail,Consumer Discretionary,RETAIL: Building Materials,United States,2026-12-17
@@ -3037,7 +3038,7 @@ LVWR,LiveWire Group Inc,EQUITY,Consumer Cyclical,Recreational Vehicles,Consumer 
 LW,Lamb Weston Holdings Inc,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Packaged Foods,United States,2026-12-17
 LWAY,Lifeway Foods Inc,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Packaged Foods,United States,2026-12-17
 LWLG,Lightwave Logic Inc,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Containers/Packaging,United States,2026-12-17
-LX,LexinFintech Holdings Ltd,,,,Finance,Finance: Consumer Services,China,2026-12-17
+LX,LexinFintech Holdings Ltd,EQUITY,Financial Services,Credit Services,Finance,Finance: Consumer Services,China,2026-12-17
 LXEH,Lixiang Education Holding Co. Ltd,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,China,2026-12-17
 LXEO,Lexeo Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 LXRX,Lexicon Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -3079,7 +3080,7 @@ MAT,Mattel Inc,EQUITY,Consumer Cyclical,Leisure,Consumer Discretionary,Recreatio
 MATH,Metalpha Technology Holding Limited,EQUITY,Financial Services,Capital Markets,Finance,Finance: Consumer Services,China,2026-12-17
 MATV,Mativ Holdings Inc,EQUITY,Basic Materials,Specialty Chemicals,Basic Materials,Paper,United States,2026-12-17
 MATW,Matthews International Corporation,EQUITY,Industrials,Conglomerates,Telecommunications,Metal Fabrications,United States,2026-12-17
-MATX,Matson Inc,,,,Consumer Discretionary,Marine Transportation,United States,2026-12-17
+MATX,Matson Inc,EQUITY,Industrials,Marine Shipping,Consumer Discretionary,Marine Transportation,United States,2026-12-17
 MAX,MediaAlpha Inc,EQUITY,Communication Services,Internet Content & Information,Consumer Discretionary,Business Services,United States,2026-12-17
 MAYS,J. W. Mays Inc,EQUITY,Real Estate,Real Estate Services,Real Estate,Building operators,United States,2026-12-17
 MAZE,Maze Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
@@ -3145,7 +3146,7 @@ MEOH,Methanex Corporation,EQUITY,Basic Materials,Chemicals,Industrials,Major Che
 MESO,Mesoblast Limited,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Australia,2026-12-17
 MET,MetLife Inc,EQUITY,Financial Services,Insurance - Life,Finance,Life Insurance,United States,2026-12-17
 META,Meta Platforms Inc,EQUITY,Communication Services,Internet Content & Information,Technology,Computer Software: Programming Data Processing,United States,2026-12-17
-METC,Ramaco Resources Inc,,,,Energy,Coal Mining,United States,2026-12-17
+METC,Ramaco Resources Inc,EQUITY,Basic Materials,Coking Coal,Energy,Coal Mining,United States,2026-12-17
 METCB,Ramaco Resources Inc,EQUITY,Basic Materials,Coking Coal,Energy,Coal Mining,United States,2026-12-17
 MF,MindForge Inc,EQUITY,Communication Services,Advertising Agencies,Technology,Computer Software: Programming Data Processing,China,2026-12-17
 MFA,MFA Financial Inc,EQUITY,Real Estate,REIT - Mortgage,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
@@ -3182,7 +3183,7 @@ MHO,M/I Homes Inc,EQUITY,Consumer Cyclical,Residential Construction,Consumer Dis
 MI,NFT Limited Class A Ordinary Share,EQUITY,Communication Services,Internet Content & Information,Finance,Finance: Consumer Services,,2026-12-17
 MIAX,Miami International Holdings Inc,EQUITY,Financial Services,Capital Markets,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 MICC,The Magnum Ice Cream Company N.V,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Specialty Foods,,2026-12-17
-MIDD,Middleby Corporation (The),,,,Industrials,Industrial Machinery/Components,United States,2026-12-17
+MIDD,Middleby Corporation (The),EQUITY,Industrials,Specialty Industrial Machinery,Industrials,Industrial Machinery/Components,United States,2026-12-17
 MIN,Aberdeen Intermediate Income Fund,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
 MIND,MIND Technology Inc,EQUITY,Technology,Scientific & Technical Instruments,Industrials,Industrial Machinery/Components,United States,2026-12-17
 MINE,Mayfair Gold Corp,EQUITY,Basic Materials,Gold,Energy,Oil & Gas Production,,2026-12-17
@@ -3233,7 +3234,7 @@ MNOV,Medicinova Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: P
 MNPR,Monopar Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 MNRO,Monro Inc,EQUITY,Consumer Cyclical,Auto Parts,Consumer Discretionary,Automotive Aftermarket,United States,2026-12-17
 MNSB,MainStreet Bancshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
-MNSBP,MainStreet Bancshares Inc. Depositary Shares,,,,Finance,Major Banks,United States,2026-12-17
+MNSBP,MainStreet Bancshares Inc. Depositary Shares,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 MNSO,MINISO Group Holding Limited,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Department/Specialty Retail Stores,China,2026-12-17
 MNST,Monster Beverage Corporation,EQUITY,Consumer Defensive,Beverages - Non - Alcoholic,Consumer Staples,Beverages (Production/Distribution),United States,2026-12-17
 MNTK,Montauk Renewables Inc,EQUITY,Basic Materials,Specialty Chemicals,Utilities,Natural Gas Distribution,United States,2026-12-17
@@ -3271,14 +3272,14 @@ MQY,Blackrock MuniYield Quality Fund Inc,EQUITY,Financial Services,Asset Managem
 MRAM,Everspin Technologies Inc,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
 MRBK,Meridian Corporation,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 MRCY,Mercury Systems Inc,EQUITY,Industrials,Aerospace & Defense,Technology,Electrical Products,United States,2026-12-17
-MRDN,Meridian Holdings Inc,,,,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
+MRDN,Meridian Holdings Inc,EQUITY,Consumer Cyclical,Gambling,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 MREO,Mereo BioPharma Group plc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United Kingdom,2026-12-17
 MRK,Merck & Company Inc,EQUITY,Healthcare,Drug Manufacturers - General,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 MRKR,Marker Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 MRLN,Merlin Inc,EQUITY,Industrials,Aerospace & Defense,Technology,EDP Services,United States,2026-12-17
 MRM,MEDIROM Healthcare Technologies Inc. American Depositary Share,EQUITY,Consumer Cyclical,Personal Services,Consumer Discretionary,Other Consumer Services,Japan,2026-12-17
 MRNA,Moderna Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
-MRNO,Murano Global Investments PLC,,,,Consumer Discretionary,Hotels/Resorts,Mexico,2026-12-17
+MRNO,Murano Global Investments PLC,EQUITY,Real Estate,Real Estate - Development,Consumer Discretionary,Hotels/Resorts,Mexico,2026-12-17
 MRP,Millrose Properties Inc,EQUITY,Real Estate,REIT - Residential,Finance,Real Estate,United States,2026-12-17
 MRSH,Marsh,EQUITY,Financial Services,Insurance Brokers,Finance,Specialty Insurers,United States,2026-12-17
 MRT,Marti Technologies Inc,EQUITY,Technology,Software - Application,Consumer Discretionary,Rental/Leasing Companies,,2026-12-17
@@ -3306,7 +3307,7 @@ MSIF,MSC Income Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Fina
 MSLE,Satellos Bioscience Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Canada,2026-12-17
 MSM,MSC Industrial Direct Company Inc,EQUITY,Industrials,Industrial Distribution,Industrials,Industrial Machinery/Components,United States,2026-12-17
 MSN,Emerson Radio Corporation,EQUITY,Technology,Consumer Electronics,Consumer Staples,Consumer Electronics/Appliances,United States,2026-12-17
-MSS,Maison Solutions Inc,,,,Consumer Staples,Food Chains,United States,2026-12-17
+MSS,Maison Solutions Inc,EQUITY,Consumer Defensive,Grocery Stores,Consumer Staples,Food Chains,United States,2026-12-17
 MSTR,Strategy Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 MT,Arcelor Mittal NY Registry Shares NEW,EQUITY,Basic Materials,Steel,Industrials,Steel/Iron Ore,Luxembourg,2026-12-17
 MTA,Metalla Royalty & Streaming Ltd,EQUITY,Basic Materials,Other Precious Metals & Mining,Basic Materials,Precious Metals,Canada,2026-12-17
@@ -3336,7 +3337,7 @@ MTX,Minerals Technologies Inc,EQUITY,Basic Materials,Specialty Chemicals,Basic M
 MTZ,MasTec Inc,EQUITY,Industrials,Engineering & Construction,Industrials,Water Sewer Pipeline Comm & Power Line Construction,United States,2026-12-17
 MU,Micron Technology Inc,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
 MUA,Blackrock MuniAssets Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
-MUC,Blackrock MuniHoldings California Quality Fund Inc,,,,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
+MUC,Blackrock MuniHoldings California Quality Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 MUFG,Mitsubishi UFJ Financial Group Inc,EQUITY,Financial Services,Banks - Diversified,Finance,Commercial Banks,Japan,2026-12-17
 MUJ,Blackrock MuniHoldings New Jersey Quality Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 MUR,Murphy Oil Corporation,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,United States,2026-12-17
@@ -3374,14 +3375,14 @@ NABL,N-able Inc,EQUITY,Technology,Information Technology Services,Technology,Com
 NAC,Nuveen California Quality Municipal Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 NACB,National Capital Bancorp Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 NAD,Nuveen Municipal Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
-NAGE,Niagen Bioscience Inc,,,,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
+NAGE,Niagen Bioscience Inc,EQUITY,Consumer Defensive,Packaged Foods,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
 NAII,Natural Alternatives International Inc,EQUITY,Consumer Defensive,Packaged Foods,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
 NAK,Northern Dynasty Minerals Ltd,EQUITY,Basic Materials,Other Industrial Metals & Mining,Basic Materials,Precious Metals,Canada,2026-12-17
 NAKA,Nakamoto Inc,EQUITY,Financial Services,Capital Markets,Health Care,Medical/Nursing Services,United States,2026-12-17
 NAMI,Jinxin Technology Holding Company,EQUITY,Communication Services,Internet Content & Information,Real Estate,Other Consumer Services,China,2026-12-17
 NAMM,Namib Minerals,EQUITY,Basic Materials,Gold,Basic Materials,Precious Metals,Cayman Islands,2026-12-17
 NAMS,NewAmsterdam Pharma Company N.V,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Netherlands,2026-12-17
-NAN,Nuveen New York Quality Municipal Income Fund,,,,Finance,Investment Managers,United States,2026-12-17
+NAN,Nuveen New York Quality Municipal Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 NANO,Forge Nano Holdings Inc,EQUITY,Technology,Semiconductor Equipment & Materials,Technology,Industrial Machinery/Components,United States,2026-12-17
 NARA,Narragansett Bancorp Inc,EQUITY,Financial Services,Banks - Regional,Finance,Banks,United States,2026-12-17
 NAT,Nordic American Tankers Limited,EQUITY,Energy,Oil & Gas Midstream,Consumer Discretionary,Marine Transportation,Bermuda,2026-12-17
@@ -3535,8 +3536,8 @@ NPB,Northpointe Bancshares Inc,EQUITY,Financial Services,Banks - Regional,Financ
 NPCE,Neuropace Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
 NPCT,Nuveen Credit and Impact Bond Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 NPK,National Presto Industries Inc,EQUITY,Industrials,Aerospace & Defense,Industrials,Ordnance And Accessories,United States,2026-12-17
-NPKI,NPK International Inc,,,,Industrials,Misc Corporate Leasing Services,United States,2026-12-17
-NPO,Enpro Inc,,,,Industrials,Metal Fabrications,United States,2026-12-17
+NPKI,NPK International Inc,EQUITY,Industrials,Building Products & Equipment,Industrials,Misc Corporate Leasing Services,United States,2026-12-17
+NPO,Enpro Inc,EQUITY,Industrials,Specialty Industrial Machinery,Industrials,Metal Fabrications,United States,2026-12-17
 NPT,Texxon Holding Limited,EQUITY,Basic Materials,Chemicals,Consumer Discretionary,Specialty Chemicals,China,2026-12-17
 NPV,Nuveen Virginia Quality Municipal Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 NPWR,NET Power Inc,EQUITY,Industrials,Specialty Industrial Machinery,Energy,Industrial Machinery/Components,United States,2026-12-17
@@ -3652,7 +3653,7 @@ OABI,OmniAb Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Comme
 OBAI,Our Bond Inc,EQUITY,Technology,Software - Infrastructure,Consumer Discretionary,Telecommunications Equipment,United States,2026-12-17
 OBDC,Blue Owl Capital Corporation,EQUITY,Financial Services,Asset Management,Finance,Diversified Financial Services,United States,2026-12-17
 OBE,Obsidian Energy Ltd,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,Canada,2026-12-17
-OBIO,Orchestra BioMed Holdings Inc,,,,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
+OBIO,Orchestra BioMed Holdings Inc,EQUITY,Healthcare,Biotechnology,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
 OBMT,Opportunity Bancorp Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 OBT,Orange County Bancorp Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 OBX,Obsidian Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -3962,7 +3963,7 @@ PLSE,Pulse Biosciences Inc,EQUITY,Healthcare,Medical Instruments & Supplies,Heal
 PLSM,Pulsenmore Ltd,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,Israel,2026-12-17
 PLTK,Playtika Holding Corp,EQUITY,Communication Services,Electronic Gaming & Multimedia,Technology,EDP Services,Israel,2026-12-17
 PLTR,Palantir Technologies Inc,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
-PLUG,Plug Power Inc,,,,Energy,Industrial Machinery/Components,United States,2026-12-17
+PLUG,Plug Power Inc,EQUITY,Industrials,Electrical Equipment & Parts,Energy,Industrial Machinery/Components,United States,2026-12-17
 PLUR,Pluri Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Israel,2026-12-17
 PLUS,ePlus inc,EQUITY,Technology,Software - Application,Technology,Retail: Computer Software & Peripheral Equipment,United States,2026-12-17
 PLUT,Plutus Financial Group Limited,EQUITY,Financial Services,Capital Markets,Finance,Investment Bankers/Brokers/Service,Hong Kong,2026-12-17
@@ -4031,7 +4032,7 @@ PRGS,Progress Software Corporation,EQUITY,Technology,Software - Infrastructure,T
 PRHI,Presurance Holdings Inc,EQUITY,Financial Services,Insurance - Property & Casualty,Finance,Property-Casualty Insurers,United States,2026-12-17
 PRI,Primerica Inc,EQUITY,Financial Services,Insurance - Life,Finance,Life Insurance,United States,2026-12-17
 PRIM,Primoris Services Corporation,EQUITY,Industrials,Engineering & Construction,Industrials,Water Sewer Pipeline Comm & Power Line Construction,United States,2026-12-17
-PRK,Park National Corporation,,,,Finance,Major Banks,United States,2026-12-17
+PRK,Park National Corporation,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 PRKS,United Parks & Resorts Inc,EQUITY,Consumer Cyclical,Leisure,Consumer Discretionary,Services-Misc. Amusement & Recreation,United States,2026-12-17
 PRLB,Proto Labs Inc,EQUITY,Industrials,Metal Fabrication,Industrials,Metal Fabrications,United States,2026-12-17
 PRLD,Prelude Therapeutics Incorporated,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -4096,7 +4097,7 @@ PWR,Quanta Services Inc,EQUITY,Industrials,Engineering & Construction,Industrial
 PWRL,Powerlaw Corp,EQUITY,Financial Services,Asset Management,,,United States,2026-12-17
 PXED,Phoenix Education Partners Inc,EQUITY,Consumer Defensive,Education & Training Services,Real Estate,Other Consumer Services,United States,2026-12-17
 PXLW,Pixelworks Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
-PXS,Pyxis Tankers Inc,,,,Consumer Discretionary,Marine Transportation,Greece,2026-12-17
+PXS,Pyxis Tankers Inc,EQUITY,Energy,Oil & Gas Midstream,Consumer Discretionary,Marine Transportation,Greece,2026-12-17
 PYPD,PolyPid Ltd,EQUITY,Healthcare,Biotechnology,Health Care,Medical/Dental Instruments,Israel,2026-12-17
 PYPL,PayPal Holdings Inc,EQUITY,Financial Services,Credit Services,Industrials,Diversified Commercial Services,United States,2026-12-17
 PYT,PPlus Tr GSC-2 Tr Ctf Fltg Rate,EQUITY,,,Finance,Finance: Consumer Services,United States,2026-12-17
@@ -4107,7 +4108,7 @@ Q,Qnity Electronics Inc,EQUITY,Technology,Semiconductor Equipment & Materials,Te
 QBTS,D-Wave Quantum Inc,EQUITY,Technology,Computer Hardware,Technology,EDP Services,United States,2026-12-17
 QCLS,Q/C Technologies Inc,EQUITY,Technology,Computer Hardware,Health Care,Biotechnology: In Vitro & In Vivo Diagnostic Substances,United States,2026-12-17
 QCOM,QUALCOMM Incorporated,EQUITY,Technology,Semiconductors,Technology,Radio And Television Broadcasting And Communications Equipment,United States,2026-12-17
-QCRH,QCR Holdings Inc,,,,Finance,Major Banks,United States,2026-12-17
+QCRH,QCR Holdings Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 QDEL,QuidelOrtho Corporation,EQUITY,Healthcare,Medical Devices,Health Care,Biotechnology: In Vitro & In Vivo Diagnostic Substances,United States,2026-12-17
 QFIN,Qfin Holdings Inc,EQUITY,Financial Services,Credit Services,Finance,Finance: Consumer Services,China,2026-12-17
 QGEN,Qiagen N.V,EQUITY,Healthcare,Diagnostics & Research,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Netherlands,2026-12-17
@@ -4138,7 +4139,7 @@ QUBT,Quantum Computing Inc,EQUITY,Technology,Computer Hardware,Technology,Comput
 QUCY,Quantum Cyber N.V,EQUITY,Healthcare,Diagnostics & Research,Health Care,Biotechnology: Pharmaceutical Preparations,Germany,2026-12-17
 QUIK,QuickLogic Corporation,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
 QUIT,Achieve Life Sciences Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: In Vitro & In Vivo Diagnostic Substances,United States,2026-12-17
-QURE,uniQure N.V,,,,Health Care,Biotechnology: Pharmaceutical Preparations,Netherlands,2026-12-17
+QURE,uniQure N.V,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Netherlands,2026-12-17
 QVCG,QVC Group Inc,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Catalog/Specialty Distribution,United States,2026-12-17
 QXL,Quantum X Labs Inc,EQUITY,Technology,Information Technology Services,Technology,Computer Software: Prepackaged Software,Israel,2026-12-17
 QXO,QXO Inc,EQUITY,Industrials,Industrial Distribution,Consumer Discretionary,RETAIL: Building Materials,United States,2026-12-17
@@ -4173,7 +4174,7 @@ RCEL,Avita Medical Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Den
 RCG,RENN Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 RCI,Rogers Communication Inc,EQUITY,Communication Services,Telecom Services,Telecommunications,Cable & Other Pay Television Services,Canada,2026-12-17
 RCKT,Rocket Pharmaceuticals Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
-RCKY,Rocky Brands Inc,,,,Consumer Discretionary,Shoe Manufacturing,United States,2026-12-17
+RCKY,Rocky Brands Inc,EQUITY,Consumer Cyclical,Footwear & Accessories,Consumer Discretionary,Shoe Manufacturing,United States,2026-12-17
 RCL,Royal Caribbean Cruises Ltd,EQUITY,Consumer Cyclical,Travel Services,Consumer Discretionary,Marine Transportation,United States,2026-12-17
 RCMT,RCM Technologies Inc,EQUITY,Industrials,Conglomerates,Consumer Discretionary,Professional Services,United States,2026-12-17
 RCON,Recon Technology Ltd,EQUITY,Energy,Oil & Gas Equipment & Services,Energy,Oilfield Services/Equipment,China,2026-12-17
@@ -4216,7 +4217,7 @@ REPX,Riley Exploration Permian Inc,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas 
 RERE,ATRenew Inc,EQUITY,Consumer Cyclical,Internet Retail,Consumer Discretionary,Other Specialty Stores,Cayman Islands,2026-12-17
 RES,RPC Inc,EQUITY,Energy,Oil & Gas Equipment & Services,Energy,Oilfield Services/Equipment,United States,2026-12-17
 RETO,ReTo Eco-Solutions Inc. Class A Shares,EQUITY,Basic Materials,Building Materials,Industrials,Industrial Machinery/Components,China,2026-12-17
-REVB,Revelation Biosciences Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+REVB,Revelation Biosciences Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 REX,REX American Resources Corporation,EQUITY,Basic Materials,Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 REXR,Rexford Industrial Realty Inc,EQUITY,Real Estate,REIT - Industrial,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
 REYN,Reynolds Consumer Products Inc,EQUITY,Consumer Cyclical,Packaging & Containers,Consumer Discretionary,Containers/Packaging,United States,2026-12-17
@@ -4236,7 +4237,7 @@ RGNT,Regentis Biomaterials Ltd,EQUITY,Healthcare,Medical Instruments & Supplies,
 RGNX,REGENXBIO Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 RGP,Resources Connection Inc,EQUITY,Industrials,Consulting Services,Consumer Discretionary,Business Services,United States,2026-12-17
 RGR,Sturm Ruger & Company Inc,EQUITY,Industrials,Aerospace & Defense,Industrials,Ordnance And Accessories,United States,2026-12-17
-RGS,Regis Corporation,,,,Consumer Discretionary,Other Consumer Services,United States,2026-12-17
+RGS,Regis Corporation,EQUITY,Consumer Cyclical,Personal Services,Consumer Discretionary,Other Consumer Services,United States,2026-12-17
 RGT,Royce Global Trust Inc,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,,2026-12-17
 RGTI,Rigetti Computing Inc,EQUITY,Technology,Computer Hardware,Technology,EDP Services,United States,2026-12-17
 RH,RH,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Other Specialty Stores,United States,2026-12-17
@@ -4584,7 +4585,7 @@ SMP,Standard Motor Products Inc,EQUITY,Consumer Cyclical,Auto Parts,Consumer Dis
 SMPL,The Simply Good Foods Company,EQUITY,Consumer Defensive,Packaged Foods,Consumer Staples,Packaged Foods,United States,2026-12-17
 SMR,NuScale Power Corporation,EQUITY,Industrials,Specialty Industrial Machinery,Industrials,Metal Fabrications,United States,2026-12-17
 SMRT,SmartRent Inc,EQUITY,Technology,Software - Application,Technology,EDP Services,United States,2026-12-17
-SMSI,Smith Micro Software Inc,,,,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
+SMSI,Smith Micro Software Inc,EQUITY,Technology,Software - Application,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 SMTC,Semtech Corporation,EQUITY,Technology,Semiconductors,Technology,Semiconductors,United States,2026-12-17
 SMTI,Sanara MedTech Inc,EQUITY,Healthcare,Medical Instruments & Supplies,Health Care,Industrial Specialties,United States,2026-12-17
 SMTK,SmartKem Inc,EQUITY,Technology,Semiconductor Equipment & Materials,Technology,Semiconductors,United States,2026-12-17
@@ -4626,7 +4627,7 @@ SOHU,Sohu.com Limited,EQUITY,Communication Services,Electronic Gaming & Multimed
 SOLS,Solstice Advanced Materials Inc,EQUITY,Basic Materials,Specialty Chemicals,Industrials,Major Chemicals,United States,2026-12-17
 SOLV,Solventum Corporation,EQUITY,Healthcare,Medical Instruments & Supplies,Health Care,Medical/Dental Instruments,United States,2026-12-17
 SON,Sonoco Products Company,EQUITY,Consumer Cyclical,Packaging & Containers,Consumer Discretionary,Containers/Packaging,United States,2026-12-17
-SONM,DNA X Inc,,,,Utilities,Telecommunications Equipment,United States,2026-12-17
+SONM,DNA X Inc,EQUITY,Financial Services,Capital Markets,Utilities,Telecommunications Equipment,United States,2026-12-17
 SONO,Sonos Inc,EQUITY,Technology,Consumer Electronics,Consumer Staples,Consumer Electronics/Appliances,United States,2026-12-17
 SONY,Sony Group Corporation,EQUITY,Technology,Consumer Electronics,Consumer Staples,Consumer Electronics/Appliances,Japan,2026-12-17
 SOPH,SOPHiA GENETICS SA,EQUITY,Healthcare,Health Information Services,Technology,EDP Services,Switzerland,2026-12-17
@@ -4814,7 +4815,7 @@ TBLA,Taboola.com Ltd,EQUITY,Communication Services,Internet Content & Informatio
 TBLD,Thornburg Income Builder Opportunities Trust,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 TBN,Tamboran Resources Corporation,EQUITY,Energy,Oil & Gas E&P,Energy,Oil & Gas Production,,2026-12-17
 TC,Token Cat Limited,EQUITY,Communication Services,Advertising Agencies,Consumer Discretionary,Business Services,China,2026-12-17
-TCBK,TriCo Bancshares,,,,Finance,Major Banks,United States,2026-12-17
+TCBK,TriCo Bancshares,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 TCBS,Texas Community Bancshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Banks,United States,2026-12-17
 TCBX,Third Coast Bancshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Banks,United States,2026-12-17
 TCI,Transcontinental Realty Investors Inc,EQUITY,Real Estate,Real Estate Services,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
@@ -4906,7 +4907,7 @@ TLS,Telos Corporation,EQUITY,Technology,Software - Infrastructure,Technology,EDP
 TLSA,Tiziana Life Sciences Ltd,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United Kingdom,2026-12-17
 TLSI,TriSalus Life Sciences Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical Specialities,United States,2026-12-17
 TLWR,Talawar Tx Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
-TLX,Telix Pharmaceuticals Limited,,,,Health Care,Biotechnology: Pharmaceutical Preparations,Australia,2026-12-17
+TLX,Telix Pharmaceuticals Limited,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Australia,2026-12-17
 TLYS,Tilly's Inc,EQUITY,Consumer Cyclical,Apparel Retail,Consumer Discretionary,Clothing/Shoe/Accessory Stores,United States,2026-12-17
 TM,Toyota Motor Corporation,EQUITY,Consumer Cyclical,Auto Manufacturers,Industrials,Auto Manufacturing,Japan,2026-12-17
 TMC,TMC the metals company Inc,EQUITY,Basic Materials,Other Industrial Metals & Mining,Basic Materials,Metal Mining,Canada,2026-12-17
@@ -4927,7 +4928,7 @@ TNK,Teekay Tankers Ltd,EQUITY,Energy,Oil & Gas Midstream,Consumer Discretionary,
 TNL,Travel Leisure Co,EQUITY,Consumer Cyclical,Travel Services,Consumer Discretionary,Hotels/Resorts,United States,2026-12-17
 TNMG,TNL Mediagene,EQUITY,Communication Services,Publishing,Consumer Discretionary,Advertising,Taiwan,2026-12-17
 TNON,Tenon Medical Inc,EQUITY,Healthcare,Medical Devices,Health Care,Medical/Dental Instruments,United States,2026-12-17
-TNXP,Tonix Pharmaceuticals Holding Corp,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+TNXP,Tonix Pharmaceuticals Holding Corp,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 TNYA,Tenaya Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 TOL,Toll Brothers Inc,EQUITY,Consumer Cyclical,Residential Construction,Consumer Discretionary,Homebuilding,United States,2026-12-17
 TOMZ,TOMI Environmental Solutions Inc,EQUITY,Industrials,Pollution & Treatment Controls,Industrials,Major Chemicals,United States,2026-12-17
@@ -5032,7 +5033,7 @@ TVC,Tennessee Valley Authority,EQUITY,,,Utilities,Electric Utilities: Central,Un
 TVE,Tennessee Valley Authority,EQUITY,,,Utilities,Electric Utilities: Central,United States,2026-12-17
 TVGN,Tevogen Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),United States,2026-12-17
 TVIV,Texas Ventures Acquisition IV Corp,EQUITY,Financial Services,Shell Companies,,,United States,2026-12-17
-TVRD,Tvardi Therapeutics Inc,,,,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
+TVRD,Tvardi Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 TVTX,Travere Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 TW,Tradeweb Markets Inc,EQUITY,Financial Services,Capital Markets,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 TWAV,TaoWeave Inc,EQUITY,Financial Services,Asset Management,Technology,Computer Software: Programming Data Processing,United States,2026-12-17
@@ -5066,7 +5067,7 @@ UAVS,AgEagle Aerial Systems Inc,EQUITY,Technology,Computer Hardware,Industrials,
 UBCP,United Bancorp Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 UBER,Uber Technologies Inc,EQUITY,Technology,Software - Application,Consumer Discretionary,Business Services,United States,2026-12-17
 UBS,UBS Group AG Registered,EQUITY,Financial Services,Banks - Diversified,Finance,Major Banks,Switzerland,2026-12-17
-UBSI,United Bankshares Inc,,,,Finance,Major Banks,United States,2026-12-17
+UBSI,United Bankshares Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 UCAR,U Power Limited,EQUITY,Consumer Cyclical,Auto & Truck Dealerships,Miscellaneous,Industrial Machinery/Components,China,2026-12-17
 UCB,United Community Banks Inc,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 UCL,uCloudlink Group Inc,EQUITY,Communication Services,Telecom Services,Consumer Discretionary,Telecommunications Equipment,Hong Kong,2026-12-17
@@ -5139,7 +5140,7 @@ USGO,U.S. GoldMining Inc,EQUITY,Basic Materials,Other Industrial Metals & Mining
 USIO,Usio Inc,EQUITY,Technology,Software - Infrastructure,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 USLM,United States Lime & Minerals Inc,EQUITY,Basic Materials,Building Materials,Industrials,Mining & Quarrying of Nonmetallic Minerals (No Fuels),United States,2026-12-17
 USNA,USANA Health Sciences Inc,EQUITY,Consumer Defensive,Packaged Foods,Health Care, Medicinal Chemicals and Botanical Products ,United States,2026-12-17
-USPH,U.S. Physical Therapy Inc,,,,Health Care,Medical/Nursing Services,United States,2026-12-17
+USPH,U.S. Physical Therapy Inc,EQUITY,Healthcare,Medical Care Facilities,Health Care,Medical/Nursing Services,United States,2026-12-17
 UTF,Cohen & Steers Infrastructure Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Finance Companies,United States,2026-12-17
 UTG,Reaves Utility Income Fund,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 UTHR,United Therapeutics Corporation,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
@@ -5233,7 +5234,7 @@ VLTO,Veralto Corp,EQUITY,Industrials,Pollution & Treatment Controls,Industrials,
 VLY,Valley National Bancorp,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
 VMAR,Vision Marine Technologies Inc,EQUITY,Consumer Cyclical,Recreational Vehicles,Industrials,Marine Transportation,Canada,2026-12-17
 VMC,Vulcan Materials Company (Holding Company),EQUITY,Basic Materials,Building Materials,Industrials,Mining & Quarrying of Nonmetallic Minerals (No Fuels),United States,2026-12-17
-VMD,Viemed Healthcare Inc,,,,Health Care,Misc Health and Biotechnology Services,United States,2026-12-17
+VMD,Viemed Healthcare Inc,EQUITY,Healthcare,Medical Devices,Health Care,Misc Health and Biotechnology Services,United States,2026-12-17
 VMET,Versamet Royalties Corporation,EQUITY,Basic Materials,Other Precious Metals & Mining,Industrials,Precious Metals,Canada,2026-12-17
 VMI,Valmont Industries Inc,EQUITY,Industrials,Conglomerates,Industrials,Metal Fabrications,United States,2026-12-17
 VMO,Invesco Municipal Opportunity Trust,EQUITY,Financial Services,Asset Management,Finance,Trusts Except Educational Religious and Charitable,United States,2026-12-17
@@ -5346,7 +5347,7 @@ WFC,Wells Fargo & Company,EQUITY,Financial Services,Banks - Diversified,Finance,
 WFCF,Where Food Comes From Inc,EQUITY,Industrials,Specialty Business Services,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 WFF,WF Holding Limited,EQUITY,Industrials,Specialty Industrial Machinery,Consumer Discretionary,Miscellaneous manufacturing industries,Malaysia,2026-12-17
 WFG,West Fraser Timber Co. Ltd,EQUITY,Basic Materials,Lumber & Wood Production,Basic Materials,Forest Products,Canada,2026-12-17
-WFRD,Weatherford International Corp,,,,Consumer Discretionary,Oil and Gas Field Machinery,United States,2026-12-17
+WFRD,Weatherford International Corp,EQUITY,Energy,Oil & Gas Equipment & Services,Consumer Discretionary,Oil and Gas Field Machinery,United States,2026-12-17
 WGO,Winnebago Industries Inc,EQUITY,Consumer Cyclical,Recreational Vehicles,Industrials,Homebuilding,United States,2026-12-17
 WGS,GeneDx Holdings Corp,EQUITY,Healthcare,Diagnostics & Research,Health Care,Medical/Nursing Services,United States,2026-12-17
 WH,Wyndham Hotels & Resorts Inc,EQUITY,Consumer Cyclical,Lodging,Consumer Discretionary,Hotels/Resorts,United States,2026-12-17
@@ -5409,7 +5410,7 @@ WSFS,WSFS Financial Corporation,EQUITY,Financial Services,Banks - Regional,Finan
 WSHP,WeShop Holdings Limited,EQUITY,Communication Services,Internet Content & Information,Consumer Discretionary,Other Specialty Stores,Jersey,2026-12-17
 WSM,Williams-Sonoma Inc,EQUITY,Consumer Cyclical,Specialty Retail,Consumer Discretionary,Home Furnishings,United States,2026-12-17
 WSO,Watsco Inc,EQUITY,Industrials,Industrial Distribution,Consumer Discretionary,Industrial Machinery/Components,United States,2026-12-17
-WSO-B,Watsco Inc,,,,,,United States,2026-12-17
+WSO-B,Watsco Inc,EQUITY,Industrials,Industrial Distribution,,,United States,2026-12-17
 WST,West Pharmaceutical Services Inc,EQUITY,Healthcare,Medical Instruments & Supplies,Health Care,Medical/Dental Instruments,United States,2026-12-17
 WT,WisdomTree Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 WTBA,West Bancorporation,EQUITY,Financial Services,Banks - Regional,Finance,Major Banks,United States,2026-12-17
@@ -5454,7 +5455,7 @@ XGPU,Reliance Global Group Inc,EQUITY,Financial Services,Insurance Brokers,Finan
 XHG,XChange TEC.INC,EQUITY,Financial Services,Insurance Brokers,Finance,Specialty Insurers,China,2026-12-17
 XHLD,TEN Holdings Inc,EQUITY,Communication Services,Broadcasting,Consumer Discretionary,Business Services,United States,2026-12-17
 XHR,Xenia Hotels & Resorts Inc,EQUITY,Real Estate,REIT - Hotel & Motel,Consumer Discretionary,Hotels/Resorts,United States,2026-12-17
-XIII,Churchill Capital Corp XIII,,,,,,United States,2026-12-17
+XIII,Churchill Capital Corp XIII,EQUITY,Financial Services,Shell Companies,,,United States,2026-12-17
 XLAB,Exascale Labs Holdings Inc,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Prepackaged Software,United States,2026-12-17
 XLO,Xilio Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 XMAX,XMAX Inc,EQUITY,Technology,Software - Infrastructure,Technology,Computer Software: Programming Data Processing,United States,2026-12-17
@@ -5475,7 +5476,7 @@ XPON,Expion Energy Inc,EQUITY,Industrials,Electrical Equipment & Parts,Miscellan
 XPRO,Expro Ltd,EQUITY,Energy,Oil & Gas Equipment & Services,Energy,Oilfield Services/Equipment,Cayman Islands,2026-12-17
 XRAY,DENTSPLY SIRONA Inc,EQUITY,Healthcare,Medical Instruments & Supplies,Health Care,Medical/Dental Instruments,United States,2026-12-17
 XRN,Chiron Real Estate Inc,EQUITY,Real Estate,REIT - Healthcare Facilities,Real Estate,Real Estate Investment Trusts,United States,2026-12-17
-XRPN,Evernorth Holdings Inc,,,,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
+XRPN,Evernorth Holdings Inc,EQUITY,Financial Services,Capital Markets,Finance,Investment Bankers/Brokers/Service,United States,2026-12-17
 XRTX,XORTX Therapeutics Inc,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Pharmaceutical Preparations,Canada,2026-12-17
 XRX,Xerox Holdings Corporation,EQUITY,Industrials,Business Equipment & Supplies,Technology,Computer peripheral equipment,United States,2026-12-17
 XTIA,XTI Aerospace Inc,EQUITY,Industrials,Aerospace & Defense,Technology,EDP Services,United States,2026-12-17
@@ -5499,7 +5500,7 @@ YDES,YD Bio Limited,EQUITY,Healthcare,Biotechnology,Health Care,Medical Speciali
 YDKG,Yueda Digital Holding Class A Ordinary Share,EQUITY,Communication Services,Advertising Agencies,Consumer Discretionary,Advertising,China,2026-12-17
 YELP,Yelp Inc,EQUITY,Communication Services,Internet Content & Information,Consumer Discretionary,Other Consumer Services,United States,2026-12-17
 YETI,YETI Holdings Inc,EQUITY,Consumer Cyclical,Leisure,Consumer Discretionary,Recreational Games/Products/Toys,United States,2026-12-17
-YEXT,Yext Inc,,,,Technology,EDP Services,United States,2026-12-17
+YEXT,Yext Inc,EQUITY,Technology,Software - Application,Technology,EDP Services,United States,2026-12-17
 YFOR,YYForce Inc,EQUITY,Industrials,Specialty Business Services,Consumer Discretionary,Professional Services,Singapore,2026-12-17
 YHC,LQR House Inc,EQUITY,Consumer Defensive,Beverages - Wineries & Distilleries,Consumer Staples,Beverages (Production/Distribution),United States,2026-12-17
 YHGJ,Yunhong Green CTI Ltd,EQUITY,Consumer Cyclical,Packaging & Containers,Industrials,Specialty Chemicals,United States,2026-12-17
@@ -5559,7 +5560,7 @@ ZSQR,Z Squared Inc,EQUITY,Technology,Software - Infrastructure,Finance,Finance: 
 ZSTK,ZeroStack Corp,EQUITY,Financial Services,Asset Management,Finance,Finance: Consumer Services,Canada,2026-12-17
 ZTG,Zenta Group Company Limited,EQUITY,Industrials,Consulting Services,Consumer Discretionary,Professional Services,Macau,2026-12-17
 ZTO,ZTO Express (Cayman) Inc,EQUITY,Industrials,Integrated Freight & Logistics,Industrials,Trucking Freight/Courier Services,China,2026-12-17
-ZTR,Virtus Total Return Fund Inc,,,,Finance,Investment Managers,United States,2026-12-17
+ZTR,Virtus Total Return Fund Inc,EQUITY,Financial Services,Asset Management,Finance,Investment Managers,United States,2026-12-17
 ZTS,Zoetis Inc,EQUITY,Healthcare,Drug Manufacturers - Specialty & Generic,Health Care,Biotechnology: Pharmaceutical Preparations,United States,2026-12-17
 ZUMZ,Zumiez Inc,EQUITY,Consumer Cyclical,Apparel Retail,Consumer Discretionary,Clothing/Shoe/Accessory Stores,United States,2026-12-17
 ZURA,Zura Bio Limited,EQUITY,Healthcare,Biotechnology,Health Care,Biotechnology: Biological Products (No Diagnostic Substances),Cayman Islands,2026-12-17
