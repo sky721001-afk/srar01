@@ -155,6 +155,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   </div>
 </div>
 <script src="marks.js"></script>
+<script src="cbtag.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -248,8 +249,11 @@ $('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||'';$('cv').hidden=!!t}
 
 // 股名下的處置／快處置標籤（共用 marks.js，和創新高清單、CB專區同一套）
-function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.DispMarks?DispMarks.html(code):'')}
+// 股名旁的 CB 階段標籤（共用 cbtag.js，和主力排行、創新高、CB專區同一套）；想回舊樣子把 CB_TAG 改成 false
+const CB_TAG=true;
+function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')}
 if(window.DispMarks)DispMarks.load().then(setTitle);
+if(window.CBTag)CBTag.load().then(setTitle);
 
 async function load(c){
   c=c.trim().toUpperCase();if(!c)return;
