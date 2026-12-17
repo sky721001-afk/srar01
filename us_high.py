@@ -7,7 +7,7 @@
   細產業     Yahoo Finance 的 industry（約 145 類，例如「Semiconductor Equipment & Materials」），
              第一次抓到就存進 data/us/industry.csv，之後固定不改，所以分類每天都一樣；
              Yahoo 沒給的才暫時用 Nasdaq 官網的 industry。
-  台灣供應鏈 data/us/tw_supply.csv，手動維護（代號,台灣供應鏈）。
+  台灣相關   data/us/tw_supply.csv，手動維護（代號,台灣相關,類型,理由；類型 = 供應鏈／同題材／同一家）。
 
 排除：SPAC（Nasdaq 產業 Blank Checks、Yahoo 產業 Shell Companies、名稱是 Acquisition Corp…）、特別股、權證、
       Units、Rights、債券、ETF／基金（Yahoo quoteType 不是 EQUITY）。
@@ -396,7 +396,9 @@ def main():
     tw = {}
     if os.path.exists(TW_FILE):
         t = pd.read_csv(TW_FILE, dtype=str, keep_default_na=False)
-        tw = {r["代號"].strip().upper().replace(".", "-"): r["台灣供應鏈"].strip() for _, r in t.iterrows() if r.get("代號")}
+        name_col = "台灣相關" if "台灣相關" in t.columns else "台灣供應鏈"
+        tw = {r["代號"].strip().upper().replace(".", "-"): {"s": r[name_col].strip(), "t": (r.get("類型") or "").strip(), "w": (r.get("理由") or "").strip()}
+              for _, r in t.iterrows() if r.get("代號") and r[name_col].strip()}
 
     def ind_of(s):
         en = ind.at[s, "industry"] if s in ind.index else ""
@@ -441,7 +443,7 @@ def main():
             "brk100": clean((c / max100[s] - 1) * 100, 1) if pd.notna(max100[s]) and max100[s] else None,
             "up52": clean((c / min52[s] - 1) * 100, 1) if pd.notna(min52[s]) and min52[s] else None,
             "r20": clean(ret(20), 1), "r60": clean(ret(60), 1),
-            "tw": tw.get(s, ""),
+            "tw": tw.get(s),
         })
 
     # 產業熱度：每個門檻 × (今天 52週新高家數, 近5日累計, 今天 100日新高家數, 近5日累計, 這個產業總檔數)
@@ -472,8 +474,8 @@ def main():
             "counts": {"52週新高": cd[3], "52週新低": cd[4], "100日新高": cd[1], "100日新低": cd[2], "有成交檔數": cd[5]},
             "top_industries_52w": [{"產業": h[0], "今天": h[1], "近5日": h[2], "產業檔數": h[5]} for h in heat[str(DEFAULT_LEVEL)][:10]],
             "largest_52w_highs": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "漲幅": r["chg"], "市值億美元": round(r["mc"] * 10, 0) if r["mc"] else None,
-                                   "台灣供應鏈": r["tw"]} for r in top[:15]],
-            "repeat_52w_highs": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "近20日創高次數": r["y20"], "台灣供應鏈": r["tw"]}
+                                   "台灣相關": (r["tw"] or {}).get("s", ""), "類型": (r["tw"] or {}).get("t", "")} for r in top[:15]],
+            "repeat_52w_highs": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "近20日創高次數": r["y20"], "台灣相關": (r["tw"] or {}).get("s", ""), "類型": (r["tw"] or {}).get("t", "")}
                                  for r in sorted(top, key=lambda r: -r["y20"]) if r["y20"] >= 5][:20]}
     with open(SUMMARY, "w", encoding="utf-8") as fh:
         json.dump(summ, fh, ensure_ascii=False, indent=1)
