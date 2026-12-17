@@ -129,12 +129,12 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
-      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
+      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="ins">內部人</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
     </div>
     <span id="subinfo"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。「內部人」副圖是董監整體每月淨買賣，畫在當月最後一個交易日，滑過去看是誰。</p>
   </section>
   <section>
     <p class="upd" id="upd">讀取資料中…</p>
@@ -159,6 +159,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=3"></script>
 <script src="cls.js?v=11"></script>
+<script src="insider.js"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -208,7 +209,7 @@ async function loadZL(c){
     for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
   }
 }
-let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信',mg:'融資',cmp:'比對K線'};
+let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信',mg:'融資',ins:'內部人',cmp:'比對K線'};
 const MAC=['#e8ebef','#5ab0ff','#c77dff','#ffb347'];let maP=[5,20,60,0];
 try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.length===4)maP=m.map(v=>v>=2&&v<=240?Math.floor(v):0)}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isArray(v))subs=v.filter(m=>SUBN[m]).slice(0,4);else{const m=localStorage.getItem('chipk_mode');if(SUBN[m])subs=[m]}}catch(e){}
@@ -278,7 +279,7 @@ async function load(c){
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
-  showRecent();brMap=new Map();
+  showRecent();brMap=new Map();loadIns(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
 }
@@ -338,6 +339,19 @@ function drawMg(R,data,x,W,zh,sa,sb2){
   return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
 }
 const nz=v=>v===''||v==null?null:+v;
+// 內部人副圖：每月申報一次，董監整體當月淨買賣張數畫在該月最後一個交易日（資料和內部人頁同一份）
+let insMap=new Map(),insFor='',insNote='';
+async function loadIns(c){
+  if(insFor===c||!window.Insider)return;insFor=c;insMap=new Map();insNote='讀取中…';
+  const doc=await Insider.load(c);if(insFor!==c)return;
+  if(!doc){insNote='這檔股票沒有內部人申報資料';draw();return}
+  const last=new Map();for(const k of all)last.set(k.d.slice(0,7),k.d);
+  const ms=[];for(let m=doc.from;m<=doc.to;m=String(+m.slice(-2)===12?+m.slice(0,-2)+1+'01':+m+1))ms.push(m);
+  const who={};for(const s of Insider.people(doc,ms))for(const m of s.months)if(m.net)(who[m.ym]=who[m.ym]||[]).push([s.name,m.net]);
+  for(const ym of ms){const a=doc.agg[ym],v=a?a[3]:0,ws=(who[ym]||[]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]));if(!v&&!ws.length)continue;const rem=v-ws.reduce((t,x)=>t+x[1],0);if(rem)ws.push(['其他（法人或不算戰績）',rem]);
+    const d=last.get((+ym.slice(0,-2)+1911)+'/'+ym.slice(-2));if(d)insMap.set(d,{ym,v,ws})}
+  insNote=`內部人資料 ${(+doc.from.slice(0,-2)+1911)}/${doc.from.slice(-2)} 到 ${(+doc.to.slice(0,-2)+1911)}/${doc.to.slice(-2)}`;draw();
+}
 function drawCmp(R,data,x,w,W,sa,sb2,hk){
   // 比對K線那一排：自己的價格刻度、紅漲綠跌K棒、上方一行開高低收、最高最低標示；回傳區間漲跌的比較
   const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(k=>cmpMap.get(k.d));
@@ -392,7 +406,7 @@ function draw(){
   const pk=picks(),hasBr=subs.includes('br');
   const dayBr=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
   const kOf=new Map(data.map(k=>[k.d,k]));
-  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zl.get(d)||0);
+  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):m==='ins'?(insMap.get(d)?.v||0):(zl.get(d)||0);
   let off=0;const rows=subs.map(m=>{const zt=vb+12+off,h=rowH(m)-14;off+=rowH(m);return{m,zt,h,z0:zt+h/2,zm:m==='cmp'?1:Math.max(1,...data.map(k=>Math.abs(valOf(m,k.d))))}});
   for(const R of rows){
     ctx.strokeStyle='#22252b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
@@ -407,7 +421,7 @@ function draw(){
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if(brDays.has(k.d)){ctx.fillStyle='#ffb020';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
-    for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';ctx.fillRect(x(i)-w/2,zv>0?R.z0-hz:R.z0,w,hz)}}
+    for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
   if(firstBr){const fi=data.findIndex(k=>k.d>=firstBr);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5,lb=rows.length?rows.at(-1).zt+rows.at(-1).h:vb;
@@ -431,6 +445,8 @@ function draw(){
     if(R.m==='cmp'){infos.push(drawCmp(R,data,x,w,W,sa,sb2,hk));continue}
     if(R.m==='zl')continue;
     if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
+    if(R.m==='ins'){let t=0;for(let j=sa;j<=sb2;j++)t+=insMap.get(all[j].d)?.v||0;const h=insMap.get(hk.d);
+      infos.push(`內部人 區間董監整體 <b class="${t>=0?'up':'dn'}">${sgn(t)} 張</b>`+(h?` · ${esc(h.ym.slice(0,-2))}/${esc(h.ym.slice(-2))}：${h.ws.slice(0,5).map(([n,v])=>`${esc(n)} <b class="${v>=0?'up':'dn'}">${sgn(v)}</b>`).join('、')||sgn(h.v)+' 張'}${h.ws.length>5?' 等':''}`:'')+` <span style="color:#5d6672">· ${esc(insNote)}；每月申報約隔月15日公布，最近一個月可能還沒有</span>`);continue}
     if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
     let cum=0,cnt=0,tb=0,ts=0,pts=[];
     for(let j=sa;j<=sb2;j++){
