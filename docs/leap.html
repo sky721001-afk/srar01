@@ -189,7 +189,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
   <p class="note">
   乖離 = 收盤 ÷ 20MA − 1（20MA 含當天）；量倍 = 當天成交量 ÷ 前 20 個交易日均量（不含當天）。只看一般上市櫃股票，前 20 日均量不到 200 張的不算；近一個月有單日漲跌超過 10.5% 的（除權息、減資等跳空）先排除，免得乖離算錯。<br>
   恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例。回測（2023/11 起）：恐慌度 50% 以上那幾天的訊號，抱 5 天勝率約 9 成；平常日子單檔跌深爆量，勝率不到一半、平均小賠。所以恐慌度是這招的開關。<br>
-  盤中：用 RTD（電腦開著）或鉅亨即時報價算。20MA 用「前 19 天收盤 + 現價」，量用「到這個時間應有的量」估全天量再比 2 倍，開盤 10 分鐘內不判斷；成立的標「盤中」，收盤後以收盤資料為準。觀察名單的觸發價 = 現價跌到這裡乖離就到 −15%。<br>
+  盤中：用 RTD（電腦開著）或鉅亨即時報價算。20MA 用「前 19 天收盤 + 現價」，量用「到這個時間應有的量」估全天量再比 2 倍，開盤 10 分鐘內不判斷；成立的標「盤中」。收盤後到晚上 8 點官方收盤資料出來前，先用即時報價的收盤價算今天的結果；官方資料出來後以它為準。觀察名單的觸發價 = 現價跌到這裡乖離就到 −15%。<br>
   通知要網頁開著、瀏覽器允許通知；每檔每天只通知一次，恐慌度第一次衝上 50% 也會通知。點一列打開那檔股票的籌碼K。
   </p>
 </main>
@@ -199,7 +199,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-3';
+const VER='12/17-4';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -261,12 +261,12 @@ function btCard(){
 function today(){
   const P=D.params.panic;let rows,title,note,pan;
   if(LIVE){
-    pan=LIVE.panic;rows=LIVE.hits;title='盤中訊號';
-    note=`盤中 ${LIVE.t}・量用估計全天量・收盤後以收盤資料為準`;
+    pan=LIVE.panic;rows=LIVE.hits;title=LIVE.after?'今日訊號（即時報價收盤價）':'盤中訊號';
+    note=LIVE.after?`${LIVE.t} 讀・官方收盤資料約晚上 8 點更新後以它為準`:`盤中 ${LIVE.t}・量用估計全天量・收盤後以收盤資料為準`;
   }else{
     const last=D.date;pan=(D.panic[D.panic.length-1]||[])[1];
     rows=D.hist.filter(r=>r[0]===last).map(r=>({c:r[1],px:r[2],bias:r[3],vr:r[4],vol:r[5],chg:null}));
-    title=`今日訊號（${last}）`;note='收盤資料';
+    title=`${last.slice(5)} 收盤訊號`;note=`官方收盤資料 ${last}`;
   }
   const strong=pan!=null&&pan>=P;
   rows.sort((a,b)=>a.bias-b.bias);
@@ -276,7 +276,7 @@ function today(){
   if(!rows.length){$('tb1').innerHTML=`<tbody><tr><td class="empty">${LIVE?'盤中還沒有股票成立':'這天沒有股票符合條件'}</td></tr></tbody>`;return;}
   const mv=Math.max(...rows.map(r=>r.vr||0),2);
   $('tb1').innerHTML=`<thead><tr><th class="l">強弱</th><th class="l">代號</th><th class="l">名稱</th><th class="l">產業</th><th>${LIVE?'現價':'收盤'}</th>${LIVE?'<th>漲跌%</th>':''}<th>乖離%</th><th>量倍</th><th>${LIVE?'目前量':'成交量'}</th><th>20日均量</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}">${strong?'強':'弱'}</span>${LIVE?'<span class="bd lv">盤中</span>':''}</td>
+    rows.map(r=>`<tr data-c="${r.c}" class="${strong?'':'weak'}${r.fresh?' new':''}" tabindex="0"><td class="l"><span class="bd ${strong?'s':'w'}">${strong?'強':'弱'}</span>${LIVE?`<span class="bd lv">${LIVE.after?'即時':'盤中'}</span>`:''}</td>
       <td class="l cd">${r.c}</td><td class="l nm"><b>${esc(nm(r.c))}</b>${tag(r.c)}</td><td class="ind">${esc(ind(r.c))}</td>
       <td>${fmt(r.px,2)}</td>${LIVE?`<td>${sgn(r.chg,2)}</td>`:''}<td class="dn">${fmt(r.bias,1)}</td>
       <td><span class="vb"><i style="width:${Math.min(100,(r.vr||0)/mv*100).toFixed(0)}%"></i><span class="hl">${fmt(r.vr,2)}×</span></span></td>
@@ -349,9 +349,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.cl
 
 function render(){
   const pan=LIVE?LIVE.panic:(D.panic[D.panic.length-1]||[])[1];
-  gauge(pan,LIVE?`盤中 ${LIVE.t}`:D.date);
+  gauge(pan,LIVE?`${LIVE.after?"即時":"盤中"} ${LIVE.t}`:D.date);
   const nH=LIVE?LIVE.hits.length:D.hist.filter(r=>r[0]===D.date).length;
-  $('gsub').innerHTML=`${LIVE?'盤中':'今天'} ${nH} 檔成立${pan!=null&&pan<D.params.panic?`<br>離 50% 還差 ${fmt(D.params.panic-pan,1)} 個百分點`:''}`;
+  $('gsub').innerHTML=`${LIVE?(LIVE.after?'今天（即時）':'盤中'):D.date.slice(5)} ${nH} 檔成立${pan!=null&&pan<D.params.panic?`<br>離 50% 還差 ${fmt(D.params.panic-pan,1)} 個百分點`:''}`;
   today();watch();
 }
 
@@ -399,12 +399,12 @@ const FORCE_LIVE=new URLSearchParams(location.search).has('live');
 function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`};}
 const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
-function liveWindow(){const t=tpeNow();return D&&(FORCE_LIVE||(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&t.m<=13*60+40&&D.date<t.d));}
+function liveWindow(){const t=tpeNow();return D&&(FORCE_LIVE||(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&D.date<t.d));}
 function liveBadge(st){
   const b=$('live');if(!LIVE){b.style.display='none';return;}
   const rtd=st.source==='RTD';
   b.style.cssText=`display:inline-block;font-size:13px;padding:1px 10px;border-radius:20px;border:1px solid ${rtd?'var(--dn)':'var(--gold)'};color:${rtd?'var(--dn)':'var(--gold)'}`;
-  b.textContent=rtd?'盤中・RTD 即時':(st.frozen?'備援・鉅亨資料延遲':'盤中・備援 鉅亨');
+  b.textContent=LIVE.after?(rtd?'收盤後・RTD':'收盤後・鉅亨'):(rtd?'盤中・RTD 即時':(st.frozen?'備援・鉅亨資料延遲':'盤中・備援 鉅亨'));
 }
 let prevHits=new Set(),panicSent=false;
 async function liveTick(){
@@ -428,9 +428,9 @@ async function liveTick(){
   }
   const panic=n?low/n*100:null,hitSet=new Set(hits.map(h=>h.c));
   hits.forEach(h=>h.fresh=prevHits.size>0&&!prevHits.has(h.c));
-  LIVE={t:t.t,panic,hits,hitSet,q:qq};
+  LIVE={t:t.t,panic,hits,hitSet,q:qq,after:m>=270};
   render();
-  $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${n} 檔有報價）　收盤資料 ${D.date}　頁面版本 ${VER}`;
+  $('upd').textContent=`${m>=270?'收盤後':'盤中'} ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${n} 檔有報價）　收盤資料 ${D.date}　頁面版本 ${VER}`;
   liveBadge(st);
   // 通知：每檔每天一次；恐慌度第一次到 50% 也通知
   if(ST.notify){
@@ -452,7 +452,7 @@ function liveLoop(){
   LiveFeed.onChange(()=>{if(LIVE&&LiveFeed.rtdAlive()&&Date.now()-lastRun>3000)runTick();});
   (async function go(){
     let gap=60000;
-    try{if(liveWindow()){await runTick();gap=LiveFeed.rtdAlive()?3000:8000;}
+    try{if(liveWindow()){await runTick();gap=tpeNow().m>13*60+40?60000:(LiveFeed.rtdAlive()?3000:8000);}
         else if(LIVE){LIVE=null;render();liveBadge(LiveFeed.status());}}
     catch(e){console.warn(e);gap=10000;}
     setTimeout(go,gap);
