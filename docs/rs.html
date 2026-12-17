@@ -94,6 +94,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .more{display:block;width:100%;font:inherit;font-size:14px;padding:11px;background:#11151a;border:0;border-top:1px solid var(--line);color:var(--mute);cursor:pointer}
 .more:hover{color:var(--ink);background:#161b21}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
+td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 </style>
 </head>
 <body>
@@ -206,7 +207,17 @@ function spark(a){
     <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${x(a.length-1).toFixed(1)}" cy="${y(a[a.length-1]).toFixed(1)}" r="2.2" fill="${c}"/></svg>`;
 }
 const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px','收盤',''],['chg','漲幅',''],['vol','成交量',''],['a5','5日均量',''],['_s','強弱線','nos l']]
-  .concat(D.win.map((w,i)=>['rs'+i,w+'日','rs'+(ST.sk==null&&ST.p===i?' p':'')]));
+  .concat(D.win.map((w,i)=>['rs'+i,w+'日','rs'+(ST.sk==null&&ST.p===i?' p':'')])).concat([['_d','處置','nos l']]);   // 12/17 晚：處置／注意標籤從股名下面搬到這欄（舊版 rs_dispname.html）
+// 處置欄：紅字 = 處置中（幾分盤＋出關日），「12/18起」= 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
+function dispInfo(c){
+  const m=window.DispMarks&&DispMarks.get(c);if(!m)return null;
+  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
+  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
+  if(m.kind==='warn')return {cls:' w',txt:'快處置'+(m.st?' '+m.st:''),tip};
+  if(m.st==='將處置')return {cls:' nx',txt:md(m.s)+'起 '+mins,tip};
+  return {cls:'',txt:mins+md(m.out)+'出關',tip};
+}
+function dispCell(c){const i=dispInfo(c);return i?`<td class="dp${i.cls}" title="${i.tip}">${i.txt}</td>`:'<td class="dp"></td>';}
 function val(r,k){if(k.startsWith('rs'))return r.rs[+k.slice(2)];if(k==='ind')return r.tag||r.ind;return r[k];}
 function rows(){
   const v=+ST.minv||0;
@@ -228,7 +239,7 @@ function table(){
   const show=R.slice(0,SHOW);
   const body=show.length?show.map((r,j)=>`<tr tabindex="0" data-c="${r.c}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:''}${window.DispMarks?DispMarks.html(r.c):''}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:''}</td>`+
     `<td class="tg">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="l" style="white-space:nowrap">${window.Cls?Cls.pills(r.c,3):''}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.a5,0)}</td>`+
@@ -236,6 +247,7 @@ function table(){
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
       const wd=Math.min(1,Math.abs(v)/mx[i])*88;
       return `<td class="rs${p?' p':''}"><i class="bg ${v>=0?'u':'d'}" style="width:${wd.toFixed(0)}%"></i><span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,1)}</span></td>`}).join('')+
+    dispCell(r.c)+
     '</tr>').join('')
     :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或門檻看看</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';

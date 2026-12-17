@@ -111,6 +111,7 @@ body.wide main,body.wide .wrap{max-width:none}
 .pop .row button{flex:1;font:inherit;font-size:13px;min-height:34px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer}
 .pop .row button.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pop .done{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 </style>
 </head>
 <body>
@@ -162,6 +163,19 @@ const clsOk=r=>!window.Cls||Cls.match(r.code);   // 點細產業／題材小圓�
 if(window.Cls)Cls.onFilter=()=>{if(D){draw('new20');draw('volup');drawAll();}};
 const tags=r=>(window.Cls&&Cls.S&&Cls.S[r.code]?clsTag(r.code):r.tag?`<span class="tg">${r.tag}${r.heat?`<i>${r.heat}</i>`:''}</span>`:'')+(r.conf&&r.conf.includes(TODAY)?'<span class="fs">今日法說</span>':'');
 // 處置／快處置標籤（共用 marks.js）：先看標的股；CB 本身被處置另外標
+// 處置欄：紅字 = 處置中（幾分盤＋出關日），「12/18起」= 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
+function dispInfo(c){
+  const m=window.DispMarks&&DispMarks.get(c);if(!m)return null;
+  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
+  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
+  if(m.kind==='warn')return {cls:' w',txt:'快處置'+(m.st?' '+m.st:''),tip};
+  if(m.st==='將處置')return {cls:' nx',txt:md(m.s)+'起 '+mins,tip};
+  return {cls:'',txt:mins+md(m.out)+'出關',tip};
+}
+// CB 本身被處置另外補一句（12/17 晚：處置標籤從名稱下面搬到「處置」欄）
+const dpOf=r=>{const i=dispInfo(r.code),cb=window.DispMarks&&DispMarks.get(r.id),cbx=cb&&cb.kind==='disp'?`CB本身處置 ${cb.out.slice(5)}出關`:'';
+  return {cls:i?i.cls:'',txt:[i?i.txt.trim():'',cbx].filter(Boolean).join('・'),tip:[i?i.tip:'',cbx?`這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）`:''].filter(Boolean).join('\n')};};
+const dpTd=r=>{const x=dpOf(r);return `<td class="dp${x.cls}"${x.tip?` title="${x.tip}"`:''}>${x.txt}</td>`;};
 const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=DispMarks.get(r.id);
   return h+(cb&&cb.kind==='disp'?`<span class="mkw"><span class="mk dp" title="這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）"><b>CB本身處置</b><em>· ${cb.out.slice(5)}出關</em></span></span>`:'');};
 // CB 階段標籤（共用 cbtag.js，和主力排行、創新高同一套）：用這一列 CB 自己的發行日、到期日、價內外；想回舊樣子把 CB_TAG 改成 false
@@ -169,14 +183,15 @@ const CB_TAG=true;
 const cbt=r=>CB_TAG&&window.CBTag&&CBTag.one&&D?CBTag.one(r,D.date):'';
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
- new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2]],
- volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1]]
+ new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['_dp','處置']],
+ volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1],['_dp','處置']]
 };
 const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},JSON.parse(localStorage.getItem('cb_sort')||'{}'));
 let D=null,byId={};
 function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
-  if(k==='name')return `<td><b>${r.name}</b>${cbt(r)}<small>${tags(r)}</small>${mk(r)}</td>`;
+  if(k==='name')return `<td><b>${r.name}</b>${cbt(r)}<small>${tags(r)}</small></td>`;
+  if(k==='_dp')return dpTd(r);
   if(k==='code')return `<td>${r.code}</td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
   return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
@@ -219,7 +234,7 @@ onTable('new20');onTable('volup');
 const ALL=[['code','股票代號','t'],['stock','股名','t'],['name','CB名稱','t'],['conv','轉換價','n',2],['balpct','轉換餘額','n',2],['lock','閉鎖日','n',0],
  ['pin','價內外','n',1],['close','收盤價','n',2],['prem','溢價率','n',1],['vol','成交量','n',0],['mature','到期日','t'],['days','剩餘天數','n',0],
  ['sm','券資比','n',2],['y1','一年後','f'],['left1','剩一年','f'],['z20','主20','n',1],['off100','離100日高','n',1],['ins3','內部人','n',0],
- ['revhi','營收創高','n',0],['pl12','設質(12)','n',0],['inv','被投資','t']];
+ ['revhi','營收創高','n',0],['pl12','設質(12)','n',0],['_dp','處置','t'],['inv','被投資','t']];
 const colOf=k=>ALL.find(c=>c[0]===k);
 // 標題排兩行，欄位才窄得下，一個畫面看完 21 欄
 const HL={code:'股票<br>代號',name:'CB<br>名稱',conv:'轉換<br>價',balpct:'轉換<br>餘額',lock:'閉鎖<br>日',days:'剩餘<br>天數',y1:'一年<br>後',left1:'剩一<br>年',off100:'離100<br>日高',revhi:'營收<br>創高',pl12:'設質<br>(12)'};
@@ -230,7 +245,8 @@ function allCell(r,c){
   const k=c[0],v=r[k];
   switch(k){
     case 'name':{const t=cbt(r);return `<td>${v??''}${t?`<small class="sub cbs">${t}</small>`:''}</td>`;}
-    case 'stock':return `<td><b>${r.stock||''}</b><small class="sub">${tags(r)}</small>${mk(r)}</td>`;
+    case 'stock':return `<td><b>${r.stock||''}</b><small class="sub">${tags(r)}</small></td>`;
+    case '_dp':return dpTd(r);
     case 'y1':return `<td class="v1">${v?'V':''}</td>`;
     case 'left1':return `<td class="v2">${v?'V':''}</td>`;
     case 'close':return `<td>${fmt(v,2)}</td>`;
@@ -371,7 +387,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
     `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
   draw('new20');draw('volup');drawAll();
-  if(window.DispMarks)DispMarks.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();}});
+  if(window.DispMarks)DispMarks.load().then(m=>{if(m){D.rows.forEach(r=>r._dp=dpOf(r).txt||null);draw('new20');draw('volup');drawAll();}});   // _dp 給總表的處置欄篩選、排序用
   if(window.Cls)Cls.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();document.querySelectorAll(".thd").forEach(n=>n.textContent="（"+Cls.label()+"）");}});
   const ym=v=>v?`${Math.floor(v/100)+1911}/${String(v%100).padStart(2,'0')}`:'';
   $('insm').textContent=d.insider_month?`，資料到 ${ym(d.insider_month)}`:'';
