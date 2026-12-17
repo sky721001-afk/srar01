@@ -70,6 +70,7 @@ main{padding:14px 16px}
 .lim .bn i{font-style:normal;color:#ffd23f;font-weight:800;font-size:11.5px;margin-left:5px}
 .lim .bb{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(240,68,58,.25),var(--up))}
 .lim .r b{color:var(--up);text-align:right;font-variant-numeric:tabular-nums}
+td .lu{display:inline-block;min-width:44px;text-align:center;font-weight:800;color:#fff;padding:2px 8px;border-radius:7px;background:linear-gradient(180deg,#ff5a5f,#e02f36);box-shadow:0 1px 6px rgba(255,60,66,.35)}
 td .zp{display:inline-block;font-weight:700;padding:1px 7px;border-radius:9px;background:rgba(255,77,79,.18);box-shadow:inset 0 0 0 1px rgba(255,77,79,.45)}
 .lim .ss{display:flex;flex-wrap:wrap;gap:5px;padding:3px 6px 8px}
 .lim .ss a{font-size:12px;color:var(--ink);text-decoration:none;background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:1px 9px;white-space:nowrap}
@@ -174,7 +175,7 @@ let D=null,IND=null,Q='';
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-21 盤中版';
+const VER='12/17-22 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -371,6 +372,8 @@ function cell(r,c){
   if(k==='h20'){const lo=ST.list==='L'||ST.list==='W',n=lo?r.l20:v;return `<td class="dots ${lo?'dn':'hl'}" title="${n} 天">${n?'●'.repeat(Math.min(n,10))+(n>10?'+':''):''}</td>`;}
   if(k==='rev')return `<td class="hl">${v??''}</td>`;
   // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
+  // 漲停：漲幅欄紅色圓角底＋白色粗體（盤中用即時價對漲停價判斷；收盤資料用收盤價反推昨收）
+  if(k==='chg'&&isLU(r))return `<td><span class="lu" title="漲停">${fmt(v,d)}</span></td>`;
   if(k[0]==='z'&&v!=null&&v>=2)return `<td><span class="zp">${sgn(v,d)}</span></td>`;
   if(k[0]==='z'&&v!=null&&v>0)return `<td><span class="dim">${fmt(v,d)}</span></td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
@@ -479,6 +482,7 @@ function idxQuotes(){
 // 漲停價：昨收 ×1.1，依漲停價所在價位的升降單位無條件捨去
 function tickOf(p){return p<10?0.01:p<50?0.05:p<100?0.1:p<500?0.5:p<1000?1:5;}
 function limUp(pc){const x=pc*1.1,tk=tickOf(x);return Math.floor(x/tk+1e-6)*tk;}
+function isLU(r){if(r.lu!=null)return r.lu;if(!(r.px>0)||r.chg==null||r.chg<9)return false;const pc=Math.round(r.px/(1+r.chg/100)*100)/100;return r.px>=limUp(pc)-1e-9;}
 function liveIdx(t){
   // 今天這根 K 接在收盤資料後面；報價日期不是今天就不接
   const Q=idxQuotes();
@@ -501,11 +505,12 @@ async function liveTick(){
   for(const c in REF.ref){
     const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
     const px=q.p;
-    if(a[5]>0&&px>=limUp(a[5])-1e-9)LU.push([c,a[0],q.pc!=null?Math.round(q.pc*100)/100:Math.round((px/a[5]-1)*1e4)/100,px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
+    const lu=a[5]>0&&px>=limUp(a[5])-1e-9;
+    if(lu)LU.push([c,a[0],q.pc!=null?Math.round(q.pc*100)/100:Math.round((px/a[5]-1)*1e4)/100,px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
     const f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
     if(f.includes('H'))H++;if(f.includes('L'))L++;if(f.includes('Y'))Y++;if(f.includes('W'))W++;
     if(!f)continue;
-    rows.push({c,n:a[0],m:a[1],ind:a[2],tag:a[3],heat:a[4],f,px,
+    rows.push({c,n:a[0],m:a[1],ind:a[2],tag:a[3],heat:a[4],f,px,lu,
       chg:q.pc!=null?r2(q.pc,2):(a[5]?r2((px/a[5]-1)*100,2):null),vol:Math.floor(q.v),vr:a[10]>0?r2(q.v/a[10],2):null,
       z5:a[11],z10:a[12],z20:a[13],bias:a[14],off1y:a[23]?r2((px/Math.max(a[23],px)-1)*100,1):null,
       h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
