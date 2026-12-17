@@ -127,10 +127,17 @@ def discover():
 # ---------- 持續測試 ----------
 SAMPLE = ["2330", "2317", "2454", "2603", "3231", "6488", "8299", "5274", "3105", "6547"]
 LOCK = threading.Lock()
+LOGN, ERRN, LASTS = {}, {}, {}
 
 
 def log(obj):
     obj["at"] = now()
+    LOGN[obj["src"] + obj["stage"]] = LOGN.get(obj["src"] + obj["stage"], 0) + 1
+    k = LOGN[obj["src"] + obj["stage"]]
+    if k <= 2 or (obj["errors"] and ERRN.setdefault(obj["src"] + obj["stage"], [0])[0] < 4) or k % 50 == 0:
+        if obj["errors"]:
+            ERRN[obj["src"] + obj["stage"]][0] += 1
+        print("  EV", json.dumps(obj, ensure_ascii=False)); sys.stdout.flush()
     with LOCK:
         with open(f"{OUT}/events.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -271,7 +278,7 @@ def sweep(src, items, size, workers, gap):
 def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=True):
     end = time.time() + minutes * 60
     n = 0
-    durs, freshs, errn = [], [], 0
+    durs, freshs, errn, errs1, gotn = [], [], 0, [], []
     while time.time() < end:
         t0 = time.time()
         got, errs, lat, dur, nb = sweep(src, items, size, workers, gap)
@@ -281,7 +288,9 @@ def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=Tru
         # 新鮮度：近 60 秒內有成交的檔，報價時間落後抓取時間幾秒
         lags = [fetched - v[1] for v in got.values() if v[1] and 0 <= fetched - v[1] < 60]
         fresh = statistics.median(lags) if lags else None
-        durs.append(dur); errn += len(errs)
+        durs.append(dur); errn += len(errs); gotn.append(priced)
+        if errs and len(errs1) < 3:
+            errs1.append(errs[0][:100])
         if fresh is not None:
             freshs.append(fresh)
         log({"src": src.name, "stage": label, "sweep": n, "sec": round(dur, 2), "batches": nb,
@@ -290,7 +299,8 @@ def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=Tru
              "req_ms_med": round(statistics.median(lat) * 1000) if lat else None,
              "fresh_lag_med": round(fresh, 1) if fresh is not None else None,
              "active60": len(lags)})
-        if sample:
+        if sample and fetched - LASTS.get(src.name, 0) >= 60:
+            LASTS[src.name] = fetched
             fs = datetime.fromtimestamp(fetched, TW).strftime("%H:%M:%S")
             for c in SAMPLE:
                 if c in got:
@@ -306,6 +316,7 @@ def stage_loop(src, items, label, size, workers, gap, minutes, pause, sample=Tru
            f"最快 {min(durs):.2f}s，錯誤 {errn} 次，新鮮度中位 "
            f"{statistics.median(freshs):.1f}s" if durs and freshs else
            f"[{now()}] {src.name} {label}: {n} 輪，錯誤 {errn} 次（無新鮮度資料）")
+    msg += f"；每輪有價 {min(gotn) if gotn else 0}~{max(gotn) if gotn else 0} 檔；錯誤例 {errs1}"
     print(msg); sys.stdout.flush()
     return msg
 
@@ -349,10 +360,11 @@ def run(minutes, plan):
     def mis_plan():
         m = MIS()
         results.append(stage_loop(m, stocks, "全市場 一次一批 間隔1s", msize, 1, 1.0, seg, 0))
-        results.append(stage_loop(m, stocks, "全市場 一次一批 不間隔", msize, 1, 0, seg, 0))
-        results.append(stage_loop(m, stocks, "全市場 同時4批", msize, 4, 0, seg, 0))
-        results.append(stage_loop(m, cbitems, "CB全部 一次一批", msize, 1, 0, seg / 2, 3, sample=False))
+        results.append(stage_loop(m, cbitems, "CB全部 一次一批 間隔1s", msize, 1, 1.0, seg / 2, 3, sample=False))
         results.append(stage_loop(m, watch, "自選30檔 每秒", 30, 1, 0, seg / 2, 1))
+        results.append(stage_loop(m, stocks, "全市場 一次一批 間隔0.5s", msize, 1, 0.5, seg / 2, 0))
+        results.append(stage_loop(m, stocks, "全市場 一次一批 不間隔", msize, 1, 0, seg / 2, 0))
+        results.append(stage_loop(m, stocks, "全市場 同時4批", msize, 4, 0, seg, 0))
     def cnyes_plan():
         c = Cnyes()
         results.append(stage_loop(c, stocks, "全市場 一次一批", 200, 1, 0, seg, 0))
@@ -369,6 +381,9 @@ def run(minutes, plan):
     ths = [threading.Thread(target=plans[p]) for p in plan.split(",")]
     for t in ths: t.start()
     for t in ths: t.join()
+    if os.path.exists(f"{OUT}/samples.csv"):
+        print("\n===== 抽樣價格 =====")
+        print(open(f"{OUT}/samples.csv", encoding="utf-8").read()[-60000:])
     print("\n===== 總結 =====")
     for r in results:
         print(r)
