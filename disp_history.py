@@ -8,6 +8,7 @@
 寫出：
   data/disp_hist.csv    處置公告歷史（代號, 名稱, 市場, 公告日, 起, 迄, 分鐘, 天數, 次, 原因）
   data/notice_hist.csv  每日注意股歷史（日期, 代號, 名稱, 市場, 款, 原文）
+  data/disp_sector.csv  官方產業別（代號, 市場, 產業別），算第一款「同類股」比較用
 
 用法：python disp_history.py            每天：補最近 40 天
       python disp_history.py --from 2026/01/01   回補到指定日
@@ -189,6 +190,37 @@ def months(a, b):
         s = e + dt.timedelta(days=1)
 
 
+SECT = "data/disp_sector.csv"
+SECT_SRC = (("上市", "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"),
+            ("上櫃", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"))
+
+
+def sectors():
+    """官方公司基本資料的產業別代碼（上市 openapi、上櫃 openapi）。"""
+    out = []
+    for mkt, url in SECT_SRC:
+        try:
+            js = get(url)
+        except Exception as ex:
+            print(f"產業別 {mkt} 抓不到：{type(ex).__name__}: {ex}", flush=True)
+            continue
+        if not js:
+            continue
+        show("產業別" + mkt, js[0])
+        keys = list(js[0].keys())
+        kc = next((k for k in keys if k in ("公司代號", "SecuritiesCompanyCode")), None) or \
+            next((k for k in keys if "代號" in k or "Code" in k), None)
+        ki = next((k for k in keys if "產業" in k or "Industry" in k), None)
+        if not kc or not ki:
+            print(f"產業別 {mkt} 欄位對不上：{keys}", flush=True)
+            continue
+        for r in js:
+            c = str(r.get(kc, "")).strip()
+            if c:
+                out.append([c, mkt, str(r.get(ki, "")).strip()])
+    return out
+
+
 def merge(path, cols, new, keys):
     df = pd.DataFrame(new, columns=cols)
     if os.path.exists(path):
@@ -213,6 +245,8 @@ def main():
                 fail.append(name)
                 print(f"{name} {s}~{e} 抓不到：{type(ex).__name__}: {ex}", flush=True)
             time.sleep(1.5)
+    sec = sectors()
+    print(f"產業別 {len(sec)} 檔", flush=True)
     h = merge(HIST, HCOLS, hist, ["代號", "起"])
     n = merge(NOTE, NCOLS, note, ["日期", "代號"])
     print(f"處置歷史共 {len(h)} 筆（本次 {len(hist)}），注意歷史共 {len(n)} 筆（本次 {len(note)}）", flush=True)
@@ -225,6 +259,9 @@ def main():
         h.to_csv(HIST, index=False, encoding="utf-8-sig")
     if note:
         n.to_csv(NOTE, index=False, encoding="utf-8-sig")
+    if sec:
+        pd.DataFrame(sec, columns=["代號", "市場", "產業別"]).drop_duplicates("代號", keep="last") \
+            .to_csv(SECT, index=False, encoding="utf-8-sig")
     print("已寫入", HIST if hist else "", NOTE if note else "", flush=True)
 
 

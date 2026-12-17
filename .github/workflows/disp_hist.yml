@@ -25,6 +25,7 @@ jobs:
             !/data/
             /data/disp_hist.csv
             /data/notice_hist.csv
+            /data/disp_sector.csv
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -44,7 +45,7 @@ jobs:
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          for f in data/disp_hist.csv data/notice_hist.csv; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data/disp_hist.csv data/notice_hist.csv data/disp_sector.csv; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet && exit 0
           git commit -m "update disposal history"
           for i in 1 2 3 4 5; do
