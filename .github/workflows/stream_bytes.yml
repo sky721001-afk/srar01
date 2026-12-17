@@ -1,0 +1,12 @@
+name: 量即時資料流量
+on:
+  workflow_dispatch:
+    inputs:
+      secs: {default: "90"}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests && python probe/stream_bytes.py ${{ inputs.secs }}
