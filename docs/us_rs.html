@@ -66,7 +66,7 @@ th{position:sticky;top:0;z-index:2;background:#191e25;color:var(--mute);font-wei
 th:hover{color:var(--ink)}
 th.s{color:var(--gold)}th.s::after{content:"▼";font-size:9px;margin-left:3px}th.s.asc::after{content:"▲"}
 th.nos{cursor:default}th.nos:hover{color:var(--mute)}
-th.rs{min-width:6.2em}
+th.rs{min-width:5.4em}
 th.rs.p{color:var(--gold);background:#1f1c14}
 td{text-align:right;padding:6px 8px;border-bottom:1px solid #1d2229}
 td.l,th.l{text-align:left}
@@ -150,7 +150,7 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-5';
+const VER='12/19-6';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
