@@ -87,9 +87,9 @@ canvas.sp{display:block;width:150px;height:40px}
 .st{display:inline-block;min-width:44px;text-align:center;font-size:13px;font-weight:800;padding:2px 8px;border-radius:5px;border:1px solid #3a424d;background:#20262e}
 .mwhy{font-size:11px;color:#f3c35b;margin-top:4px;white-space:nowrap}
 .c6c{color:#5ec8ff}
-.st.now{background:linear-gradient(180deg,#ff9b4a,#f07a2a);color:#2a1200;border-color:#ff9b4a}
-.cons.sure{color:#2a1d00;background:linear-gradient(180deg,#ffd76a,#f3b43b);box-shadow:0 0 12px -4px #f3c35b}
-.cons.now{color:#2a1200;background:linear-gradient(180deg,#ffb06a,#f07a2a)}
+.st.now{background:linear-gradient(180deg,#ff9b4a,#e8661f);color:#fff;border-color:#ffa35c;box-shadow:0 0 8px -2px rgba(255,140,60,.7)}
+.cons.sure{color:#fff;background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
+.cons.now{color:#fff;background:linear-gradient(180deg,#ff9b4a,#e8661f);box-shadow:0 0 8px -2px rgba(255,140,60,.7)}
 .lvb{display:none;margin-top:14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;position:relative;overflow:hidden}
 .lvb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#ffd76a,#f07a2a)}
 .lvh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -99,15 +99,19 @@ canvas.sp{display:block;width:150px;height:40px}
 .lvh .mini{font-size:12px;color:var(--mute)}
 .lvg{display:flex;gap:8px 10px;align-items:flex-start;margin-top:9px;flex-wrap:wrap}
 .lvg>.k{flex:0 0 76px;font-size:13px;font-weight:700;padding-top:6px}
-.lvg>.k.s{color:var(--gold)}.lvg>.k.n{color:#ff9b4a}.lvg>.k.r{color:var(--mute)}
+.lvg>.k.s{color:#ff6a5f}.lvg>.k.n{color:#ff9b4a}.lvg>.k.r{color:var(--mute)}
 .lvg .none{font-size:13px;color:var(--mute);padding-top:6px}
 .lvi{display:inline-flex;gap:8px;align-items:baseline;text-decoration:none;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;white-space:nowrap}
 .lvi:hover{border-color:#3a424d}
 .lvi .nm{font-weight:700;font-size:14px}.lvi .cd{color:var(--mute);font-size:12px}
 .lvi i{font-style:normal;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;background:#2a2f38;color:#cfd5dd}
 .lvi.s{border-color:#5a4a22;background:#1d1910}.lvi.n{border-color:#5a3a22;background:#1d140e}
+.lvi.s i{background:linear-gradient(180deg,#ff5d52,#d9342a);color:#fff;box-shadow:0 0 8px -2px rgba(240,68,58,.75)}.lvi.n i{background:linear-gradient(180deg,#ff9b4a,#e8661f);color:#fff}
+.lvi.s{border-color:rgba(240,68,58,.55)}
+.nxt{display:inline-block;font-size:12px;font-weight:800;color:#fff;padding:1px 9px;border-radius:5px;background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75);margin-right:6px;white-space:nowrap}
+.per .nw{font-style:normal;margin-left:5px;color:var(--gold);font-weight:700}
 .lvi .ds{color:var(--mute);font-variant-numeric:tabular-nums}
-.st.must{background:linear-gradient(180deg,#ffd76a,#f3b43b);color:#2a1d00;border-color:#f3c35b}
+.st.must{background:linear-gradient(180deg,#ff5d52,#d9342a);color:#fff;border-color:#ff6a5f;box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
 .st.c4{color:#ff8f86;border-color:rgba(240,68,58,.5);background:rgba(240,68,58,.12)}
 .st.c2{color:var(--gold);border-color:rgba(243,195,91,.45);background:rgba(243,195,91,.08)}
 .st.nm{color:var(--cyan);border-color:rgba(79,195,217,.45);background:rgba(79,195,217,.08)}
@@ -177,6 +181,17 @@ function sessions(){
   if(i<0)return{today:D.next,tomorrow:null,isToday:false};
   return{today:tr[i],tomorrow:tr[i+1]||null,isToday:tr[i]===t};
 }
+// 跨日：資料是 D.date 收盤做的；到了新交易日，已開始處置的「已公告」股票併進坐牢中，天數往前推
+function roll(){
+  const t=taipeiToday(),k=(D.trading||[]).filter(d=>d>D.date&&d<=t).length;
+  D.soonAll=D.soon||[];
+  if(!k)return;
+  const adv=r=>{const day=Math.min((r.day||0)+k,r.days||99);return Object.assign(r,{day,left:r.days?Math.max(r.days-day+1,0):Math.max((r.left||0)-k+1,0)});}; // 盤中「剩」含今天，和各頁處置標籤一致
+  D.jail.forEach(adv);
+  const started=D.soonAll.filter(r=>r.s<=t);
+  started.forEach(r=>{adv(r);if(!D.jail.some(j=>j.c===r.c))D.jail.push(r);});
+  D.soon=D.soonAll.filter(r=>r.s>t);
+}
 const ALL=()=>[...D.jail,...D.out];
 const JAIL=()=>D.jail.filter(r=>r.e>=sessions().today||r.e>=D.date&&!sessions().isToday);
 
@@ -210,7 +225,8 @@ function tiles(){
 
 function perTag(r){
   const cls=r.min&&r.min!==2?'oth':r.rep?'rep':'first';
-  return `<span class="per ${cls}">${md(r.s)}~${md(r.e)}</span>`;
+  const s=sessions();
+  return `<span class="per ${cls}">${md(r.s)}~${md(r.e)}${r.s===s.today&&s.isToday?'<i class="nw">今天起</i>':''}</span>`;
 }
 // 12/17 起：股名下面 = 細產業＋FinLab 題材小圓標（cls.js），點一下只看那個；讀不到才用舊產業
 const indDiv=r=>window.Cls&&Cls.S&&Cls.S[r.c]?`<div class="ind">${Cls.indHtml(r.c,false)} ${Cls.pills(r.c,2)}</div>`:(r.ind?`<div class="ind">${esc(r.ind)}</div>`:'');
@@ -502,7 +518,7 @@ function render(){
   if(!rows.length){$('tw').innerHTML=`<div class="empty">${TAB==='warn'?'今天沒有快處置名單':TAB==='f1'?'明天沒有股票到得了第一款門檻':TAB==='f3'?'明天沒有股票到得了第三款門檻':TAB==='f6'?'明天沒有股票到得了第六款門檻':'這一天沒有出關的股票'}</div>`;return;}
   let h='';
   if(TAB==='jail'&&D.soon.length){
-    h+=`<div class="grp" style="--c:var(--gold)"><b>已公告、下個交易日開始處置</b><span>${D.soon.map(r=>`${esc(r.n)} ${md(r.s)}~${md(r.e)}`).join('　')}</span></div>`;
+    h+=`<div class="grp" style="--c:var(--gold)"><b>已公告、下個交易日開始處置</b><span>${D.soon.map(r=>`<span class="nxt">${r.s===sessions().tomorrow?'明天關':md(r.s)+' 關'}</span>${esc(r.n)} ${md(r.s)}~${md(r.e)}`).join('　')}</span></div>`;
   }
   $('tw').innerHTML=h+table(rows,kind);
   $('tw').querySelectorAll('th[data-k]').forEach(th=>{const k=th.dataset.k;if(!k)return;th.onclick=()=>{SORT=SORT.k===k?{k,asc:!SORT.asc}:{k,asc:false};render();};});
@@ -513,7 +529,7 @@ function render(){
 $('helpb').onclick=()=>$('note').classList.toggle('on');
 
 fetch(BASE+'disp_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
-  D=d;
+  D=d;roll();
   $('upd').textContent=`${d.date} 收盤資料 · 名單 ${d.marks_updated||d.built} 更新`;
   $('foot').innerHTML=`資料：證交所、櫃買中心公告的處置股、注意累計名單與每日價量（${esc(d.built)} 整理）。處置名單每天收盤後與早上 8 點各更新一次。<br>位階、月斜、累幅、主力等數字為盤後計算，僅供觀察，不是買賣建議。`;
   const s=sessions();if(TAB0&&TABS[TAB0])TAB=TAB0;else if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';

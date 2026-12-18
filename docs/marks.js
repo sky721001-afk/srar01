@@ -30,8 +30,8 @@
 .dpt.dp>i.s{color:#e9a29b}
 .dpt.dp.last{border-color:rgba(240,68,58,.35);color:#e9a29b}
 .dpt.dp.last>i.s{color:#b9a3a0}
-.dpt.nx{border-color:rgba(255,106,95,.9);color:#ff6a5f}
-.dpt.nx>i.s{color:#ff9d94}
+.dpt.nx{border-color:#ff6a5f;color:#fff;background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
+.dpt.nx>i.s{color:#ffe1de}
 .dpt.wn{border-color:rgba(243,195,91,.55);color:#f3c35b}
 .dpt.wn>i.s{color:#d9c08a}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
