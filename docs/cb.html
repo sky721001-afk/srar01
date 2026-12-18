@@ -51,7 +51,9 @@ th.s.asc::after{content:"▲"}
 td{text-align:right;padding:6px 6px;border-bottom:1px solid #1d2229}
 th:first-child,td:first-child{text-align:left}
 td:first-child b{display:block;font-size:15px}
-td:first-child small{display:block;font-size:11px;color:var(--mute);max-width:10em;overflow:hidden;text-overflow:ellipsis}
+/* 名稱下面的產業＋題材：寬度跟著名稱和 CB 標籤走（width:0 不撐開欄位），放不下就換到下一行，不再切成「⋯」 */
+td:first-child small{display:block;font-size:11px;color:var(--mute);width:0;min-width:100%;white-space:normal;line-height:1.5}
+td:first-child small .cfit{margin-top:1px}
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:#1b2027}
 tbody tr:focus-visible td{background:#1f2630;outline:none}
