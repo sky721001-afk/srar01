@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>主力排行</title>
-<meta name="claude:search" content="台股主力排行：每天收盤後算每檔股票 5、10、20、60 日主力買賣超（富邦主力進出 買超前15分點 − 賣超前15分點）的張數和股本比，選週期排前 30 名，標出相對強勢也在前 30 名的雙強股，附 60 日籌碼線、連買天數。深色畫面，紅買綠賣，點一列跳到籌碼K。">
+<meta name="claude:search" content="台股主力排行：每天收盤後算每檔股票 5、10、20、60 日主力買賣超（富邦主力進出 買超前15分點 − 賣超前15分點）的張數和股本比，選週期排前 30 名，標出相對強勢也在前 30 名的雙強股，附 60 日籌碼線、連買天數。深色畫面，紅買綠賣，點一列跳到潛龍鏡。">
 <style>
 :root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
 *{box-sizing:border-box;min-width:0}
@@ -141,7 +141,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <body>
 <header><div class="wrap">
   <div class="top"><h1>主力排行</h1><span class="upd" id="upd">讀取資料中…</span>
-    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html" class="on">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">內部人</a></nav></div>
+    <nav class="nav"><a href="./"><svg class="ni" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="6.6" cy="6.6" r="4.9"/><path d="M6.6 3.6Q8.1 6.6 6.6 9.6Q5.1 6.6 6.6 3.6Z" fill="currentColor" stroke="none"/><path d="M10.2 10.2L14.3 14.3" stroke-width="2"/></svg>潛龍鏡</a><a href="cb.html">CB專區</a><a href="high.html"><svg class="ni" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" fill-rule="evenodd" d="M3 16.5C3 11 6 7.4 10 7.2L11.4 3.4L12.6 7.1L15.4 4.6L15.2 8C17.6 8.2 19.6 9.2 21.6 10.4L21.6 12.4C19.8 12.8 18.3 12.8 16.8 12.6L19.4 14.8C16.4 15.6 13.6 15.4 11.6 16.4L10.4 20.4L5.4 20.4C3.8 19.4 3 18 3 16.5ZM12.6 9.2A1 1 0 1 0 12.61 9.2Z"/><path d="M21.4 11.6C22.6 12.6 22.8 14.2 22 15.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html" class="on">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">大人蹤</a></nav></div>
 </div></header>
 <main>
   <div class="pers" id="pers"></div>
@@ -160,11 +160,11 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
     <div class="tw"><table id="tb"></table></div>
     <button class="more" id="more" hidden></button>
   </section>
-  <p class="note">主力 = 富邦主力進出「買超前 15 分點 − 賣超前 15 分點」的張數，N 日是最近 N 個交易日加總；股本比 = N 日主力 ÷ 發行張數，一般數字 1.2 就是 1.2%（和創新高清單、CB專區的主5、主10 同一套）。每格大字是排序用的那個（股本比或張數），小字是另一個。<br>
+  <p class="note">主力 = 富邦主力進出「買超前 15 分點 − 賣超前 15 分點」的張數，N 日是最近 N 個交易日加總；股本比 = N 日主力 ÷ 發行張數，一般數字 1.2 就是 1.2%（和飛龍策、CB專區的主5、主10 同一套）。每格大字是排序用的那個（股本比或張數），小字是另一個。<br>
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
-  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
-  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
+  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和飛龍策同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
+  CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的潛龍鏡。</p>
 </main>
 <script src="marks.js?v=3"></script>
 <script src="cls.js?v=11"></script>
@@ -286,7 +286,7 @@ function table(){
   const head='<thead><tr>'+C.map(c=>`<th data-k="${c[0]}" class="${c[2]}${sk===c[0]?' s'+(ST.asc?' asc':''):''}">${c[1]}</th>`).join('')+'</tr></thead>';
   const show=R.slice(0,SHOW),w0=D.win[P];
   const body=show.length?show.map((r,j)=>{const duo=r.top[RSP[P]]&&r[ST.k][P]>0;
-    return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的籌碼K">`+
+    return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的潛龍鏡">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
     `<td class="l nm"><b>${r.n}</b>${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
     `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
@@ -379,7 +379,7 @@ if(THEME){const tip=document.createElement('div');tip.id='mixtip';document.body.
     show();if(!MIX)loadMix().then(()=>{if(cur===td&&tip.style.display==='block')show();});});
   tip.addEventListener('click',e=>{if(!e.target.closest('[data-cf]'))e.stopPropagation();});
   addEventListener('scroll',hideTip,{passive:true});}
-// ---------- 盤中即時（RTD 優先，鉅亨備援；和創新高清單同一套） ----------
+// ---------- 盤中即時（RTD 優先，鉅亨備援；和飛龍策同一套） ----------
 // 盤中只有股價類欄位即時：現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外。主力張數／股本比還是前一天盤後的。
 // zl_web.json 每檔多存 pc（昨收）、s19（最近 19 天收盤加總）、h99（最近 99 天最高收盤）：
 //   盤中 20MA = (s19 + 現價) ÷ 20，乖離 = 現價 ÷ 20MA − 1；近 100 日最高 = max(h99, 現價)

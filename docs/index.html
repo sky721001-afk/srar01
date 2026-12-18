@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>籌碼K 分點查詢</title>
+<title>潛龍鏡 分點查詢</title>
 <meta name="robots" content="noindex"><meta name="claude:search" content="台股籌碼查詢工具：輸入股票代號看日K線，在K線上拖曳選一段期間，右邊列出這段期間買超前15與賣超前15的券商分點。深色看盤畫面，紅漲綠跌，含區間成交量、籌碼集中和周轉率。資料每天自動更新。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -116,10 +116,10 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </head>
 <body>
 <header><div class="hd">
-  <div class="brand"><i>籌</i>籌碼K</div>
+  <div class="brand"><i>潛</i>潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
   <div class="recent" id="recent"></div>
-  <nav class="nav"><a href="./" class="on">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">內部人</a></nav>
+  <nav class="nav"><a href="./" class="on"><svg class="ni" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="6.6" cy="6.6" r="4.9"/><path d="M6.6 3.6Q8.1 6.6 6.6 9.6Q5.1 6.6 6.6 3.6Z" fill="currentColor" stroke="none"/><path d="M10.2 10.2L14.3 14.3" stroke-width="2"/></svg>潛龍鏡</a><a href="cb.html">CB專區</a><a href="high.html"><svg class="ni" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" fill-rule="evenodd" d="M3 16.5C3 11 6 7.4 10 7.2L11.4 3.4L12.6 7.1L15.4 4.6L15.2 8C17.6 8.2 19.6 9.2 21.6 10.4L21.6 12.4C19.8 12.8 18.3 12.8 16.8 12.6L19.4 14.8C16.4 15.6 13.6 15.4 11.6 16.4L10.4 20.4L5.4 20.4C3.8 19.4 3 18 3 16.5ZM12.6 9.2A1 1 0 1 0 12.61 9.2Z"/><path d="M21.4 11.6C22.6 12.6 22.8 14.2 22 15.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">大人蹤</a></nav>
 </div></header>
 <main>
   <section>
@@ -143,7 +143,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <p class="hkl" id="hkl"></p>
       <canvas id="icv"></canvas>
       <p class="hki" id="hki"></p>
-      <p class="hint">分數 50 分以上的內部人預設挑前兩名一起畫；近 6 個月單月買進 100 張以上的人不管分數也列進來，標「大額買進」。點名字可以取消或疊加其他人。點圖上的點，上面K線會選取那個申報月，右邊重算那個月的前15大分點。分數和內部人頁的戰績表同一套算法（近3年），法人、疑非市場買進不算。疑似下單分點要等分點資料回補滿3年再加。</p>
+      <p class="hint">分數 50 分以上的內部人預設挑前兩名一起畫；近 6 個月單月買進 100 張以上的人不管分數也列進來，標「大額買進」。點名字可以取消或疊加其他人。點圖上的點，上面K線會選取那個申報月，右邊重算那個月的前15大分點。分數和大人蹤的戰績表同一套算法（近3年），法人、疑非市場買進不算。疑似下單分點要等分點資料回補滿3年再加。</p>
     </div>
   </section>
   <section>
@@ -255,8 +255,8 @@ $('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||'';$('cv').hidden=!!t}
 
-// 股名下的處置／快處置標籤（共用 marks.js，和創新高清單、CB專區同一套）
-// 股名旁的 CB 階段標籤（共用 cbtag.js，和主力排行、創新高、CB專區同一套）；想回舊樣子把 CB_TAG 改成 false
+// 股名下的處置／快處置標籤（共用 marks.js，和飛龍策、CB專區同一套）
+// 股名旁的 CB 階段標籤（共用 cbtag.js，和主力排行、飛龍策、CB專區同一套）；想回舊樣子把 CB_TAG 改成 false
 const CB_TAG=true;
 // 股名旁的細產業＋題材（共用 cls.js）；點下去跳到題材表，只看那個
 function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
@@ -342,7 +342,7 @@ function drawMg(R,data,x,W,zh,sa,sb2){
   return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
 }
 const nz=v=>v===''||v==null?null:+v;
-// 高手經理人買賣點：分數 ≥50 + 近6個月單月買進 ≥100 張，預設前兩名；每月淨買賣畫在該月最後一個交易日（資料和內部人頁同一份）
+// 高手經理人買賣點：分數 ≥50 + 近6個月單月買進 ≥100 張，預設前兩名；每月淨買賣畫在該月最後一個交易日（資料和大人蹤同一份）
 let insDoc=null,insFor='',insCand=[],insSel=new Set(),insPts=[];
 const ymT=ym=>(+ym.slice(0,-2)+1911)+'/'+ym.slice(-2);
 async function loadIns(c){
@@ -350,7 +350,7 @@ async function loadIns(c){
   const doc=await Insider.load(c);if(insFor!==c)return;
   if(!doc){$('hk').hidden=false;$('hkw').textContent='這檔股票沒有內部人申報資料。';$('hkp').innerHTML='';$('hkl').textContent='';$('hki').textContent='';$('icv').hidden=true;return}
   insDoc=doc;$('icv').hidden=false;
-  const ms=Insider.months(doc,36);   // 分數用近3年，和內部人頁預設、MUSE 同口徑
+  const ms=Insider.months(doc,36);   // 分數用近3年，和大人蹤預設、MUSE 同口徑
   const r6=Insider.ymAdd(doc.to,-5),ppl=Insider.people(doc,ms).filter(s=>!s.company);
   for(const s of ppl){let big=null,b6=0;for(const m of s.months)if(m.ym>=r6&&m.net>0){b6+=m.net;if(m.net>=100&&(!big||m.net>big.net))big=m}s.big=big;s.b6=b6}
   const hi=ppl.filter(s=>s.score!=null&&s.score>=50),bg=ppl.filter(s=>s.big&&!hi.includes(s));

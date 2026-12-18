@@ -147,7 +147,7 @@ canvas.sp{display:block;width:150px;height:40px}
 <header><div class="wrap">
   <div class="top">
     <h1>處置專區</h1><span class="upd" id="upd">讀取中…</span>
-    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html" class="on">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">內部人</a></nav>
+    <nav class="nav"><a href="./"><svg class="ni" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="6.6" cy="6.6" r="4.9"/><path d="M6.6 3.6Q8.1 6.6 6.6 9.6Q5.1 6.6 6.6 3.6Z" fill="currentColor" stroke="none"/><path d="M10.2 10.2L14.3 14.3" stroke-width="2"/></svg>潛龍鏡</a><a href="cb.html">CB專區</a><a href="high.html"><svg class="ni" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" fill-rule="evenodd" d="M3 16.5C3 11 6 7.4 10 7.2L11.4 3.4L12.6 7.1L15.4 4.6L15.2 8C17.6 8.2 19.6 9.2 21.6 10.4L21.6 12.4C19.8 12.8 18.3 12.8 16.8 12.6L19.4 14.8C16.4 15.6 13.6 15.4 11.6 16.4L10.4 20.4L5.4 20.4C3.8 19.4 3 18 3 16.5ZM12.6 9.2A1 1 0 1 0 12.61 9.2Z"/><path d="M21.4 11.6C22.6 12.6 22.8 14.2 22 15.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html" class="on">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html">大人蹤</a></nav>
   </div>
 </div></header>
 <main>
@@ -232,7 +232,7 @@ function perTag(r){
 // 12/17 起：股名下面 = 細產業＋FinLab 題材小圓標（cls.js），點一下只看那個；讀不到才用舊產業
 const indDiv=r=>window.Cls&&Cls.S&&Cls.S[r.c]?`<div class="ind">${Cls.indHtml(r.c,false)} ${Cls.pills(r.c,2)}</div>`:(r.ind?`<div class="ind">${esc(r.ind)}</div>`:'');
 if(window.Cls)Cls.onFilter=()=>{if(D)render();};
-// CB 標籤：股名下面，和主力排行、創新高、相對強勢同一套
+// CB 標籤：股名下面，和主力排行、飛龍策、相對強勢同一套
 const cbDiv=r=>window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:'';
 function stockCell(r,extra=''){
   return `<td class="l stk"><div><span class="nm">${esc(r.n)}</span><span class="cd">${r.c}</span></div>${cbDiv(r)}${indDiv(r)}${extra}</td>`;
@@ -390,7 +390,7 @@ function spark(cv,r){
   const l=sp.length-1;g.fillStyle=sp[l]>=base?'#ff6a5c':'#2fd67f';g.beginPath();g.arc(x(l),y(sp[l]),2.4,0,7);g.fill();
 }
 
-// ---------- 盤中必關（RTD 優先，鉅亨備援；和創新高頁同一條報價） ----------
+// ---------- 盤中必關（RTD 優先，鉅亨備援；和飛龍策同一條報價） ----------
 // 門檻是前一天收盤後算好的（明天收盤到多少會被列），盤中拿現價、累計量去對：
 // 確定＝今天收跌停（往下的收漲停）也過價，而且量已經到（量只會增加）→ 一定被列；列了就處置的就是確定必關。
 // 照現價＝現在就收盤的話會被列；最後 5 分鐘集合競價還會變。
@@ -492,7 +492,7 @@ const NOTES={
   jail:`<b>分盤</b>：處置期間大約每幾分鐘撮合一次（2026/8/10 新制一般處置 2 分鐘，變更交易方法的較長，紫色）。<b>犯次</b>：公告寫第幾次處置；沒寫就看處置起日往前 30 個交易日內有沒有被處置過，有＝累犯（金色），沒有＝初犯（藍色）。
   <br><b>量比</b>：今天成交量 ÷ 前 5 日均量，2 倍以上金色。<b>位階</b>：(收盤 − 20MA) ÷ 近 20 日收盤標準差 × 5，四捨五入；0 ＝貼月線，越大離月線越遠。<b>月斜</b>：20MA 今天比昨天漲跌幾 %。
   <br><b>累幅</b>：處置起日前一個交易日收盤到今天收盤的漲跌 %。<b>剩天</b>：今天之後還要關幾個交易日；格子是處置天數，亮的那格是今天。<b>主5／主10</b>：主力 5／10 日買賣超 ÷ 同期成交量 × 100。
-  <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開籌碼K。`,
+  <br><b>走勢</b>：每天收盤，紅底是處置期間，虛線是處置前收盤（基準價），在虛線上面紅、下面綠。<b>今年次數</b>：今年開始的處置次數（含這次），3 次以上金色。點任一列開潛龍鏡。`,
   out:`<b>處置期間%</b>：處置前收盤到處置最後一天收盤。<b>出關後</b>：處置最後一天收盤到最新收盤；出關日還沒收盤前寫「出關後尚未交易」。其餘欄位同坐牢中。<br>出關日＝處置迄日的下一個交易日（依證交所休市日）。`,
   warn:`官方公布的「注意累計次數可能達處置標準」名單：下一個交易日再被列為注意股就會公告處置。<b>必關股</b>＝明天就算收跌停（或漲停）也一定會再被列，所以一定會處置。<b>量到必關</b>＝明天收跌停也過第六款的價門檻（本益比、淨值比），只差成交量到門檻就會被列、就會處置。<b>連N</b>＝已連續 N 天注意，<b>N中M</b>＝最近 N 個交易日已有 M 天。<b>再處置犯次</b>：若真的被處置，近 30 個交易日內被處置過就是累犯。<br><b>第一款門檻</b>：明天收盤漲／跌到這個價，依條文會被列第一款注意（算法見「第一款門檻」分頁）。`,
   f1:`<b>明天門檻</b>：照證交所、櫃買第一款條文反推，明天收盤 ≥（漲方向）或 ≤（跌方向）這個價就會被列注意；<b>平盤就列</b>＝不用漲跌也會被列（假設其他股票明天不動）。

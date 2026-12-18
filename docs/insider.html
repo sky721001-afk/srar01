@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>內部人</title>
+<title>大人蹤</title>
 <meta name="robots" content="noindex">
 <style>
 :root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
@@ -124,8 +124,8 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><h1>內部人</h1><span class="upd" id="upd">讀取資料中…</span>
-    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">創新高</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html" class="on">內部人</a></nav></div>
+  <div class="top"><h1>大人蹤</h1><span class="upd" id="upd">讀取資料中…</span>
+    <nav class="nav"><a href="./"><svg class="ni" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="6.6" cy="6.6" r="4.9"/><path d="M6.6 3.6Q8.1 6.6 6.6 9.6Q5.1 6.6 6.6 3.6Z" fill="currentColor" stroke="none"/><path d="M10.2 10.2L14.3 14.3" stroke-width="2"/></svg>潛龍鏡</a><a href="cb.html">CB專區</a><a href="high.html"><svg class="ni" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" fill-rule="evenodd" d="M3 16.5C3 11 6 7.4 10 7.2L11.4 3.4L12.6 7.1L15.4 4.6L15.2 8C17.6 8.2 19.6 9.2 21.6 10.4L21.6 12.4C19.8 12.8 18.3 12.8 16.8 12.6L19.4 14.8C16.4 15.6 13.6 15.4 11.6 16.4L10.4 20.4L5.4 20.4C3.8 19.4 3 18 3 16.5ZM12.6 9.2A1 1 0 1 0 12.61 9.2Z"/><path d="M21.4 11.6C22.6 12.6 22.8 14.2 22 15.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html" class="on">大人蹤</a></nav></div>
 </div></header>
 <main>
   <div class="qbar">
@@ -208,7 +208,7 @@ function render(){
   $('body').innerHTML=`
   <div class="hd"><h2></h2>
     <div class="k"><span>期間董監整體${lots2(tot(3))}</span><span>董事長${lots2(tot(0))}</span><span>總經理${lots2(tot(1))}</span><span>財務主管${lots2(tot(2))}</span>${short}</div>
-    <a class="go" href="./#${esc(code)}">看籌碼K ›</a></div>
+    <a class="go" href="./#${esc(code)}">看潛龍鏡 ›</a></div>
   <div class="g6">${AGG.map((t,i)=>`<div class="card"><div class="lb"><b>${t}</b><span class="sum">${per/12}年合計<em class="${sgn(tot(i))}">${fmt(tot(i))||0}</em> 張</span></div><canvas data-i="${i}"></canvas></div>`).join('')}</div>
   <section class="list">
     <div class="bar"><h3>內部人戰績表</h3><span class="n">${ppl.length} 位有買賣｜點一列看這個人的買賣點</span>
