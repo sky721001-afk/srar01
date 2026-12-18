@@ -266,7 +266,7 @@ if(window.Cls)Cls.load().then(setTitle);
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
 
-async function load(c){
+async function load(c){resetSteady();
   c=c.trim().toUpperCase();if(!c)return;
   const my=++seq;code=c;msg('讀取中…');$('title').textContent=c;
   try{history.replaceState(null,'','#'+c)}catch(e){}
@@ -368,6 +368,11 @@ function pills(){
   $('hkl').innerHTML=sl.length?`<b>${sl.map(s=>esc(s.name)).join('、')} 買賣點</b><small>紅點買進、綠點賣出，點越大張數越多</small>`:'<small>點上面的名字選人</small>';
 }
 $('hkp').addEventListener('click',e=>{const bt=e.target.closest('button[data-i]');if(!bt)return;const s=insCand[+bt.dataset.i];insSel.has(s.name)?insSel.delete(s.name):insSel.add(s.name);pills();draw()});
+// 移動日期時，上面那幾行字會變長變短、換行，整個畫面就上下晃。記住看過最高的高度，之後只會變高不會變矮；換股票或改視窗寬度才重算
+const steadyH={};
+function steady(id){const el=$(id);if(!el)return;const h=el.offsetHeight;if(h>(steadyH[id]||0)){steadyH[id]=h;el.style.minHeight=h+'px'}}
+function resetSteady(){for(const id in steadyH){delete steadyH[id];const el=$(id);if(el)el.style.minHeight=''}}
+addEventListener('resize',resetSteady);
 function drawIns(data,n,bw,hk){
   const icv=$('icv');if(!insDoc||icv.hidden)return;const W=icv.clientWidth,H=icv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
   icv.width=W*dpr;icv.height=H*dpr;const g=icv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -513,13 +518,14 @@ function draw(){
       :`${SUBN[R.m]} 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`);
   }
   $('subinfo').innerHTML=infos.join('<br>');
+  steady('subinfo');
   ctx.fillStyle='#7d828c';
   for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,rows.length?rows.at(-1).zt+rows.at(-1).h:vb);ctx.stroke()}
   const hi2=all.indexOf(hk),k=hk,pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
