@@ -72,7 +72,7 @@ tr.grp td b{color:var(--ink);margin-right:6px}
 .near{color:var(--gold)}
 .lv{font-size:11.5px;color:var(--cyan);margin-left:4px}
 .empty{padding:22px 10px;text-align:center;color:var(--mute)}
-.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+.two{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px}
 @media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
 .two .list{margin-top:14px}
 .cond td:first-child,.cond th:first-child{text-align:left}
@@ -146,8 +146,9 @@ tr.grp td b{color:var(--ink);margin-right:6px}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/18-1';
+const VER='12/18-2';
 const $=id=>document.getElementById(id);
+const pz=v=>v==null||isNaN(v)?'':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d=1)=>v==null||isNaN(v)?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${v>0?'+':''}${fmt(v,d)}</span>`;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -213,7 +214,7 @@ function history(){
   for(const r of H.slice(0,SHOW)){
     if(r.日期!==last){last=r.日期;h+=`<tr class="grp"><td colspan="17"><b>${r.日期}</b>${r.來源==='每日'?'':'<span class="dim">回測</span>'}</td></tr>`;}
     h+=`<tr data-c="${r.代號}"><td class="l">${tagOf(r.訊號)}</td><td class="l cd">${r.代號}</td><td class="l nm"><b>${esc(r.名稱)}</b></td>
-      <td class="l dim">${r.處置起.slice(5)}～${r.處置迄.slice(5)}${r.累犯?'・累':''}</td><td>${fmt(r.觸發價,2)}</td>
+      <td class="l dim">${r.處置起.slice(5)}～${r.處置迄.slice(5)}${r.累犯?'・累':''}</td><td>${pz(r.觸發價)}</td>
       <td>${sgn(r.當天)}</td><td>${sgn(r['1日'])}</td><td>${sgn(r['5日'])}</td><td>${sgn(r['10日'])}</td>
       <td>${r.碰10==null?'':r.碰10?'<span class="hl">到</span>':'<span class="dim">沒</span>'}</td>
       <td>${r.第幾天}</td><td>${r.位階}</td><td>${sgn(r.月線距離)}</td><td>${sgn(r.處置跌幅)}</td><td>${sgn(r.主5)}</td><td>${sgn(r.主10)}</td>
@@ -247,7 +248,7 @@ function today(){
   rows.sort((a,b)=>ord(a.sig)-ord(b.sig)||a.c.localeCompare(b.c));
   $('tb1').innerHTML=`<thead><tr><th class="l">訊號</th><th class="l">代號</th><th class="l">名稱</th><th>觸發價</th><th>${LIVE?'現價':''}</th><th>${LIVE?'對觸發價':''}</th><th>第幾天</th><th>位階</th><th>主5</th><th>主10</th><th class="l">主力</th><th class="l">處置</th></tr></thead><tbody>`+
     rows.map(r=>`<tr data-c="${r.c}" class="${r.fresh?'new':''}"><td class="l">${tagOf(r.sig)}${r.live?'<span class="lv">盤中</span>':''}</td><td class="l cd">${r.c}</td><td class="l nm"><b>${esc(r.n)}</b></td>
-      <td>${fmt(r.px,2)}</td><td>${r.now!=null?fmt(r.now,2):''}</td><td>${r.now!=null?sgn((r.now/r.px-1)*100):''}</td>
+      <td>${pz(r.px)}</td><td>${r.now!=null?pz(r.now):''}</td><td>${r.now!=null?sgn((r.now/r.px-1)*100):''}</td>
       <td>${r.day??''}</td><td>${r.pos??''}</td><td>${sgn(r.m5)}</td><td>${sgn(r.m10)}</td>
       <td class="l ${r.zl==='未跑'?'up':r.zl==='出逃'?'dn':'dim'}">${r.zl||''}</td><td class="l">${disp(r.c)}</td></tr>`).join('')+'</tbody>';
 }
@@ -256,16 +257,18 @@ function watch(){
   $('wn').textContent=`${W.length} 檔`;
   const cell=(t,p,cls,done)=>{if(done)return `<td class="dim">已出</td>`;if(t==null)return '<td></td>';
     const d=p?(t/p-1)*100:null,near=d!=null&&Math.abs(d)<=3;
-    return `<td><span class="${cls}">${fmt(t,2)}</span> <span class="${near?'near':'dim'}">${d==null?'':(d>0?'+':'')+fmt(d,1)}</span></td>`;};
+    return `<td><span class="${cls}">${pz(t)}</span> <span class="${near?'near':'dim'}">${d==null?'':(d>0?'+':'')+fmt(d,1)}</span></td>`;};
+  const today=tpeNow().d;
   const rows=W.map(w=>{const p=Q[w.c]?.p??w.px,dn=new Set(w.done||[]);
     const j=w.j??(w.lo!=null&&w.base&&w.lo<=w.base*0.9?w.lo*1.1:null);
     const near=[w.q&&!dn.has('潛龍在淵')?Math.abs(w.q/p-1):9,w.k10&&!dn.has('龍困淺灘')?Math.abs(w.k10/p-1):9,j&&!dn.has('見龍在田')?Math.abs(j/p-1):9,w.f?Math.abs(w.f/p-1):9];
     return {w,p,j,dn,near:Math.min(...near)};}).sort((a,b)=>a.near-b.near);
-  $('tb2').innerHTML=`<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>${LIVE?'現價':'收盤'}</th><th>位階</th><th>比處置前</th><th class="Q">潛龍價</th><th class="J">見龍價</th><th class="F">飛龍價</th><th class="K">龍困 −10%</th><th class="l">主力</th><th class="l">處置</th></tr></thead><tbody>`+
-    rows.map(({w,p,j,dn})=>`<tr data-c="${w.c}"><td class="l cd">${w.c}</td><td class="l nm"><b>${esc(w.n)}</b></td><td>${fmt(p,2)}</td><td>${w.pos??''}</td><td>${w.cum!=null?sgn(w.cum):'<span class="dim">未開始</span>'}</td>
+  $('tb2').innerHTML=`<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>${LIVE?'現價':'收盤'}</th><th>位階</th><th>比處置前</th><th class="Q">潛龍價</th><th class="J">見龍價</th><th class="F">飛龍價</th><th class="K">龍困 −10%</th><th class="l">主力</th></tr></thead><tbody>`+
+    rows.map(({w,p,j,dn})=>{const on=!w.out&&w.s<=(LIVE?today:D.D),cum=w.out?null:on&&w.base?(p/w.base-1)*100:null,day=LIVE&&on?(w.day||0)+1:w.day;
+      return `<tr data-c="${w.c}" title="處置 ${w.s}～${w.e}"><td class="l cd">${w.c}</td><td class="l nm"><b>${esc(w.n)}</b> <span class="dim" style="font-size:12px">${w.out?'已出關':on?`第${day}天`:w.s.slice(5)+' 起'}</span></td><td>${pz(p)}</td><td>${w.pos??''}</td><td>${cum!=null?sgn(cum):''}</td>
       ${w.out?'<td class="dim" colspan="2">已出關</td>':cell(w.q,p,'Q',dn.has('潛龍在淵'))+cell(j,p,'J',dn.has('見龍在田'))}
       ${cell(w.f,p,'F',dn.has('飛龍在天'))}${w.out?'<td></td>':cell(w.k10,p,'K',dn.has('龍困淺灘'))}
-      <td class="l ${w.zl==='未跑'?'up':w.zl==='出逃'?'dn':'dim'}">${w.zl||''}</td><td class="l dim">${w.s.slice(5)}～${w.e.slice(5)}${w.day?`・第${w.day}天`:''}</td></tr>`).join('')+'</tbody>';
+      <td class="l ${w.zl==='未跑'?'up':w.zl==='出逃'?'dn':'dim'}">${w.zl||''}</td></tr>`;}).join('')+'</tbody>';
 }
 function render(){today();watch();}
 
