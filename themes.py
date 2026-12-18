@@ -94,6 +94,28 @@ def load_old():
     return old
 
 
+# 自動題材：FinLab 沒有的題材，用公司自己公告的營收比重（data/revenue_mix.csv，每週更新）判斷，不用手動分類。
+# (題材, 關鍵字, 合計營收比重門檻 %)：營收比重裡含關鍵字的項目加起來 ≥ 門檻就列入。
+AUTO = [('UPS', ('不斷電', 'UPS'), 20)]
+MIX = os.path.join(DATA, 'revenue_mix.csv')
+
+
+def auto_rows():
+    if not os.path.exists(MIX):
+        return []
+    out = []
+    for r in csv.DictReader(open(MIX, encoding='utf-8-sig')):
+        c, mix = (r.get('代號') or '').strip(), r.get('營收比重') or ''
+        segs = re.findall(r'([^、%]+?)(\d+(?:\.\d+)?)%', mix)
+        for t, keys, lim in AUTO:
+            hit = [(n.split('─')[-1].strip(' ,-'), float(v)) for n, v in segs if any(k.lower() in n.lower() for k in keys)]
+            tot = sum(v for _, v in hit)
+            if tot >= lim:
+                out.append(dict(題材=t, 代號=c, 業務角色=f"{'、'.join(n for n, _ in hit)} 佔營收 {tot:.0f}%",
+                                來源日期=(r.get('年度') or ''), 來源='營收'))
+    return out
+
+
 def main():
     old = load_old()
     slugs = index_slugs()
@@ -121,6 +143,7 @@ def main():
             t, c = (r.get('題材') or '').strip(), (r.get('代號') or '').strip()
             if t and c:
                 rows.append(dict(題材=t, 代號=c, 業務角色=(r.get('說明') or '').strip(), 來源日期='', 來源='補'))
+    rows += auto_rows()
     seen, out = set(), []
     for r in split(rows):
         k = (r['題材'], r['代號'])
