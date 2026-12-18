@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>龍訊號・處置股訊號監控</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--gold:#f3c35b;--cyan:#4fc3d9;
+  --q:#3fcf8e;--j:#f39a3b;--f:#ff5a4e;--k:#9aa3b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.sig{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--gold);border:1px solid #5a4a22;border-radius:20px;padding:1px 12px}
+.upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+main{padding:14px 16px}
+.pre{font-size:12.5px;color:var(--cyan);border:1px dashed #2b5560;border-radius:8px;padding:6px 12px;margin-bottom:12px}
+#live{font-size:13px;color:var(--mute)}
+#live.on{color:var(--dn)}
+
+/* 四張訊號卡 */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1200px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-top:2px solid var(--c);border-radius:12px;padding:12px 15px;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:#3a424d;border-top-color:var(--c)}
+.card.on{box-shadow:0 0 0 1px var(--c) inset}
+.card h3{margin:0;font-size:18px;font-weight:800;letter-spacing:.08em;color:var(--c)}
+.card .df{font-size:12.5px;color:var(--mute);margin:3px 0 8px;min-height:38px}
+.card .bigs{display:flex;gap:18px;font-variant-numeric:tabular-nums}
+.card .bigs div{font-size:12px;color:var(--mute)}
+.card .bigs b{display:block;font-size:24px;font-weight:800;line-height:1.15}
+.card .sub{font-size:12px;color:#6b7480;margin-top:6px;font-variant-numeric:tabular-nums}
+.card .sub b{color:var(--mute);font-weight:600}
+.card .k2{font-size:12px;color:var(--mute);margin-top:4px}
+.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 2px 0;font-size:13px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;background:transparent;border:0;color:var(--mute);padding:3px 11px;cursor:pointer}
+.seg button.on{background:#2a313b;color:var(--ink)}
+.btn{font:inherit;font-size:13px;background:#11151a;border:1px solid #333b45;border-radius:18px;color:var(--ink);padding:3px 13px;cursor:pointer}
+.btn.on{color:var(--gold);border-color:#5a4a22}
+
+.list{margin-top:14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:17px;margin:0;color:var(--gold)}
+.bar .n{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar .r{margin-left:auto}
+.tw{overflow:auto}
+.tw.tall{max-height:calc(100vh - 120px)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{position:sticky;top:0;z-index:2;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 8px;font-size:13px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid #1d2229}
+td.l,th.l{text-align:left}
+td.cd{color:var(--mute)}
+td.nm b{font-weight:700}
+tbody tr[data-c]{cursor:pointer}
+tbody tr[data-c]:hover td{background:#1b2027}
+tr.new td{animation:flash 2.4s ease-out}
+@keyframes flash{0%{background:rgba(243,195,91,.22)}100%{background:transparent}}
+tr.grp td{background:#171b21;color:var(--mute);font-size:12.5px;padding:5px 8px;text-align:left}
+tr.grp td b{color:var(--ink);margin-right:6px}
+.st{font-weight:700;letter-spacing:.04em}
+.st i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.Q{color:var(--q)}.J{color:var(--j)}.F{color:var(--f)}.K{color:var(--k)}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.hl{color:var(--gold)}
+.near{color:var(--gold)}
+.lv{font-size:11.5px;color:var(--cyan);margin-left:4px}
+.empty{padding:22px 10px;text-align:center;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+.two .list{margin-top:14px}
+.cond td:first-child,.cond th:first-child{text-align:left}
+.cond td.g{color:var(--mute);font-size:12.5px;text-align:left}
+.cond tr.top td{border-top:1px solid var(--line)}
+.wbar{position:relative;display:inline-block;width:54px;height:5px;border-radius:3px;background:#232a33;margin-left:6px;vertical-align:2px;overflow:hidden}
+.wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.wbar s{position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#5d6672}
+.more{display:block;width:100%;font:inherit;font-size:14px;padding:11px;background:#11151a;border:0;border-top:1px solid var(--line);color:var(--mute);cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
+.note b{color:var(--ink);font-weight:600}
+.toast{position:fixed;right:18px;bottom:18px;z-index:9;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast div{background:#15191f;border:1px solid #333b45;border-left:4px solid var(--c,#f3c35b);border-radius:8px;padding:9px 13px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast b{display:block;font-size:14.5px;margin-bottom:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>處置股訊號</h1><span class="sig">龍訊號</span><span class="upd" id="upd">讀取資料中…</span><span id="live"></span>
+    <nav class="nav"><a href="./">籌碼K</a><a href="cb.html">CB專區</a><a href="high.html">飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html">主力排行</a><a href="themes.html">題材表</a><a href="us.html">美股創高</a><a href="disp.html">處置</a><a href="dragon.html" class="on">龍訊號</a><a href="leap.html">或躍在淵</a><a href="insider.html">內部人</a></nav></div>
+</div></header>
+<main>
+  <div class="pre">預覽版：還沒放進其他頁的選單。2015 年起的處置股都回測過；主力條件只有 2025/08 起的資料。</div>
+
+  <div class="cards" id="cards"></div>
+  <div class="mode">
+    <span>成績算法</span>
+    <div class="seg" id="segM"><button data-k="" class="on">碰到就買（觸發價）</button><button data-k="c">收盤站回才買（收盤價）</button></div>
+    <span id="base"></span>
+    <span style="margin-left:auto"></span>
+    <button class="btn" id="bn">開啟盤中通知</button>
+  </div>
+
+  <div class="two">
+    <section class="list">
+      <div class="bar"><h2 id="tt">今天的訊號</h2><span class="n" id="tn"></span><span class="n r" id="tnote"></span></div>
+      <div class="tw" style="max-height:460px"><table id="tb1"></table></div>
+    </section>
+    <section class="list">
+      <div class="bar"><h2>盯盤名單</h2><span class="n" id="wn"></span><span class="n r">處置中的股票，價格到哪會出哪個訊號</span></div>
+      <div class="tw" style="max-height:460px"><table id="tb2"></table></div>
+    </section>
+  </div>
+
+  <section class="list">
+    <div class="bar"><h2 id="ct">條件比較</h2><span class="n" id="cn"></span><span class="n r">5 日勝率 / 平均報酬；灰字是筆數太少（不到 30 筆）</span></div>
+    <div class="tw"><table id="tb3" class="cond"></table></div>
+  </section>
+
+  <section class="list">
+    <div class="bar"><h2>訊號流水</h2><span class="n" id="hn"></span>
+      <div class="seg" id="segH"></div>
+      <span class="n r">報酬對觸發價；還沒到的空白</span></div>
+    <div class="tw tall"><table id="tb4"></table></div>
+    <button class="more" id="more" hidden></button>
+  </section>
+
+  <p class="note">
+  <b>潛龍在淵</b>：處置中拉回月線附近。盤中價跌到「昨天為止的 20 日月線 + 位階 3」那個價（位階 = 5 ×（價 − 月線）÷ 20 日標準差，月線 0、布林上軌 10、下軌 −10）。<br>
+  <b>見龍在田</b>：處置中先從處置前收盤跌 10% 以上，之後從低點彈回 10%。<br>
+  <b>飛龍在天</b>：潛龍在淵之後 20 個交易日內，價格比潛龍觸發價再漲 10%。它是潛龍的停利點，不是買點（回測追進去 5 日勝率不到一半）。<br>
+  <b>龍困淺灘</b>：處置中價格比處置前收盤跌 10%；跌到 20% 另記「龍困淺灘 -20%」。<br>
+  每段處置每種訊號只算一次。觸發價：盤中碰到門檻就用門檻價，開盤就跳過門檻用開盤價。報酬 = 觸發價買，當天／1／5／10 個交易日後收盤賣；碰10 = 10 天內最高價有沒有到觸發價 +10%。「收盤站回才買」= 當天收盤比觸發價高才算，用收盤價買。<br>
+  條件都用訊號前一天收盤以前就知道的資料：主5／主10 = 主力 5／10 日買賣超 ÷ 同期成交量 ×100，兩個都是買超叫<b>未跑</b>，主5 賣超叫<b>出逃</b>，其他叫<b>分歧</b>；前漲幅 = 處置前 20 天漲幅；新制 = 2026/08/10 起的處置（5 天、約 2 分鐘撮合）。<br>
+  盤中：用 RTD（電腦開著）或鉅亨即時報價比對盯盤名單的觸發價，碰到就出現在「今天的訊號」並通知；見龍在田用這頁看到的當天最低價算，頁面晚開可能漏。晚上官方收盤資料進來後以收盤資料為準。報酬沒扣手續費和稅（來回約 0.6%）。點一列打開那檔的籌碼K。
+  </p>
+</main>
+<div class="toast" id="toast"></div>
+<script src="marks.js"></script>
+<script src="live/feed.js"></script>
+<script>
+{
+const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const VER='12/18-1';
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
+const sgn=(v,d=1)=>v==null||isNaN(v)?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${v>0?'+':''}${fmt(v,d)}</span>`;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ST=Object.assign({sel:'潛龍在淵',mode:'',h:'',notify:false},JSON.parse(localStorage.getItem('dragon_state')||'{}'));
+const save=()=>localStorage.setItem('dragon_state',JSON.stringify(ST));
+const SIG={'潛龍在淵':{k:'Q',c:'var(--q)',df:'處置中拉回月線，位階跌到 3'},
+           '見龍在田':{k:'J',c:'var(--j)',df:'處置中先跌 10%，再從低點彈回 10%'},
+           '飛龍在天':{k:'F',c:'var(--f)',df:'潛龍之後 20 天內再漲 10%（潛龍的停利點）'},
+           '龍困淺灘':{k:'K',c:'var(--k)',df:'處置中比處置前收盤跌 10%'},
+           '龍困淺灘 -20%':{k:'K',c:'var(--k)',df:'處置中比處置前收盤跌 20%'}};
+const NAMES=Object.keys(SIG);
+const tagOf=n=>`<span class="st ${SIG[n]?.k||''}"><i></i>${esc(n)}</span>`;
+const disp=c=>window.DispMarks&&DispMarks.html?DispMarks.html(c):'';
+let D=null,LIVE=null,SHOW=200;
+
+function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`};}
+
+// ---------- 四張卡 ----------
+const pick=(o,h)=>o?o[(ST.mode||'')+h]:null;
+function cards(){
+  $('cards').innerHTML=NAMES.filter(n=>n!=='龍困淺灘 -20%').map(n=>{
+    const a=D.stats[n].all,s5=pick(a,'5日'),s10=pick(a,'10日'),k20=n==='龍困淺灘'?D.stats['龍困淺灘 -20%'].all:null,k5=k20?pick(k20,'5日'):null;
+    return `<section class="card ${ST.sel===n||(n==='龍困淺灘'&&ST.sel==='龍困淺灘 -20%')?'on':''}" data-n="${n}" style="--c:${SIG[n].c}">
+      <h3>${n}</h3><div class="df">${SIG[n].df}</div>
+      <div class="bigs"><div>5 日勝率<b class="${s5&&s5.win>=50?'up':'dn'}">${s5?fmt(s5.win,0):'–'}</b></div>
+        <div>5 日平均<b class="${s5&&s5.avg>0?'up':'dn'}">${s5?(s5.avg>0?'+':'')+fmt(s5.avg,1):'–'}</b></div>
+        <div>碰10<b class="hl">${a.碰10!=null?fmt(a.碰10,0):'–'}</b></div></div>
+      <div class="sub">${s5?s5.n:0} 筆・10 日 勝 <b>${s10?fmt(s10.win,0):'–'}</b> 均 <b>${s10?(s10.avg>0?'+':'')+fmt(s10.avg,1):''}</b>・勝率不到一半的年 <b>${a.bad[0]}/${a.bad[1]}</b></div>
+      ${k5?`<div class="k2" data-n="龍困淺灘 -20%">跌 20%：勝 <b class="${k5.win>=50?'up':'dn'}">${fmt(k5.win,0)}</b>・均 <b class="${k5.avg>0?'up':'dn'}">${k5.avg>0?'+':''}${fmt(k5.avg,1)}</b>・${k5.n} 筆</div>`:''}
+    </section>`;}).join('');
+  document.querySelectorAll('.card').forEach(el=>el.addEventListener('click',e=>{
+    const k=e.target.closest('[data-n]');ST.sel=k.dataset.n;save();cards();cond();}));
+  const b=D.base;$('base').innerHTML=b?`對照：處置期間任一天收盤買抱 5 天，勝率 <b class="hl">${fmt(b.win,0)}</b>、平均 <b class="hl">${b.avg>0?'+':''}${fmt(b.avg,1)}</b>（${fmt(b.n,0)} 次）`:'';
+}
+
+// ---------- 條件比較 ----------
+const GROUPS=[['主力','主力（2025/08 起）'],['位階','位階'],['第幾天','處置第幾天'],['處置跌幅','比處置前收盤'],['前漲幅','處置前 20 天漲幅'],['初累','初犯／累犯'],['制度','制度'],['市場','市場']];
+function cond(){
+  const S=D.stats[ST.sel];if(!S)return;
+  $('ct').innerHTML=`條件比較・${tagOf(ST.sel)}`;$('cn').textContent=`${S.all.n} 筆，${S.from} 起`;
+  const cell=o=>{const s=pick(o,'5日');if(!s||!s.n)return '<td class="dim">–</td><td></td><td></td><td></td>';
+    const thin=s.n<30,w=Math.max(0,Math.min(100,s.win||0));
+    return `<td class="${thin?'dim':''}">${s.n}</td><td><span class="${thin?'dim':s.win>=60?'up':s.win<50?'dn':''}">${fmt(s.win,0)}</span><span class="wbar"><i style="width:${w}%;background:${s.win>=50?'var(--up)':'var(--dn)'};opacity:.55"></i><s></s></span></td>
+      <td>${thin?`<span class="dim">${fmt(s.avg,1)}</span>`:sgn(s.avg)}</td><td>${o.碰10!=null?fmt(o.碰10,0):''}</td>`;};
+  let h=`<thead><tr><th>條件</th><th class="l"></th><th>筆數</th><th>5 日勝率</th><th>5 日平均</th><th>碰10</th></tr></thead><tbody>
+    <tr><td><b>全部</b></td><td class="g"></td>${cell(S.all)}</tr>`;
+  for(const [k,lab] of GROUPS){
+    const g=S.by[k];if(!g)continue;let first=true;
+    for(const kk in g){h+=`<tr class="${first?'top':''}"><td class="g">${first?lab:''}</td><td class="l">${esc(kk)}</td>${cell(g[kk])}</tr>`;first=false;}
+  }
+  $('tb3').innerHTML=h+'</tbody>';
+}
+
+// ---------- 訊號流水 ----------
+function history(){
+  const segs=['',...NAMES];
+  $('segH').innerHTML=segs.map(k=>`<button data-k="${k}" class="${ST.h===k?'on':''}">${k?k.replace('龍困淺灘 -20%','-20%'):'全部'}</button>`).join('');
+  $('segH').querySelectorAll('button').forEach(b=>b.onclick=()=>{ST.h=b.dataset.k;save();SHOW=200;history();});
+  const H=D.recent.filter(r=>!ST.h||r.訊號===ST.h).slice().reverse();
+  $('hn').textContent=`最近 60 個交易日 ${H.length} 筆`;
+  let last='',h=`<thead><tr><th class="l">訊號</th><th class="l">代號</th><th class="l">名稱</th><th class="l">處置</th><th>觸發價</th><th>當天</th><th>1日</th><th>5日</th><th>10日</th><th>碰10</th><th>第幾天</th><th>位階</th><th>月線距離</th><th>比處置前</th><th>主5</th><th>主10</th><th class="l">主力</th></tr></thead><tbody>`;
+  for(const r of H.slice(0,SHOW)){
+    if(r.日期!==last){last=r.日期;h+=`<tr class="grp"><td colspan="17"><b>${r.日期}</b>${r.來源==='每日'?'':'<span class="dim">回測</span>'}</td></tr>`;}
+    h+=`<tr data-c="${r.代號}"><td class="l">${tagOf(r.訊號)}</td><td class="l cd">${r.代號}</td><td class="l nm"><b>${esc(r.名稱)}</b></td>
+      <td class="l dim">${r.處置起.slice(5)}～${r.處置迄.slice(5)}${r.累犯?'・累':''}</td><td>${fmt(r.觸發價,2)}</td>
+      <td>${sgn(r.當天)}</td><td>${sgn(r['1日'])}</td><td>${sgn(r['5日'])}</td><td>${sgn(r['10日'])}</td>
+      <td>${r.碰10==null?'':r.碰10?'<span class="hl">到</span>':'<span class="dim">沒</span>'}</td>
+      <td>${r.第幾天}</td><td>${r.位階}</td><td>${sgn(r.月線距離)}</td><td>${sgn(r.處置跌幅)}</td><td>${sgn(r.主5)}</td><td>${sgn(r.主10)}</td>
+      <td class="l ${r.主力==='未跑'?'up':r.主力==='出逃'?'dn':'dim'}">${r.主力||''}</td></tr>`;
+  }
+  $('tb4').innerHTML=h+'</tbody>';
+  $('more').hidden=H.length<=SHOW;$('more').textContent=`再顯示 ${Math.min(200,H.length-SHOW)} 筆`;
+  $('more').onclick=()=>{SHOW+=200;history();};
+}
+
+// ---------- 今天的訊號、盯盤名單 ----------
+function hitsOf(w,q,lo,hi,today){
+  // w = 盯盤一檔；q = 現價；lo/hi = 這頁看到的當天最低／最高
+  const out=[],act=w.s<=today&&today<=w.e&&!w.out,done=new Set(w.done||[]);
+  if(act&&!done.has('潛龍在淵')&&w.q!=null&&lo<=w.q)out.push(['潛龍在淵',w.q]);
+  if(act&&!done.has('龍困淺灘')&&w.k10!=null&&lo<=w.k10)out.push(['龍困淺灘',w.k10]);
+  if(act&&!done.has('龍困淺灘 -20%')&&w.k20!=null&&lo<=w.k20)out.push(['龍困淺灘 -20%',w.k20]);
+  if(act&&!done.has('見龍在田')&&w.base){const L=Math.min(w.lo??Infinity,lo);if(L<=w.base*0.9&&hi>=L*1.1)out.push(['見龍在田',L*1.1]);}
+  let f=w.f;if(f==null&&out.some(x=>x[0]==='潛龍在淵'))f=out.find(x=>x[0]==='潛龍在淵')[1]*1.1;
+  if(!done.has('飛龍在天')&&f!=null&&hi>=f)out.push(['飛龍在天',f]);
+  return out;
+}
+function today(){
+  let rows;
+  if(LIVE){rows=LIVE.hits;$('tt').textContent=LIVE.after?'今天的訊號（收盤後，即時報價）':'今天的訊號（盤中）';$('tnote').textContent=`更新 ${LIVE.t}`;}
+  else{rows=D.recent.filter(r=>r.日期===D.D).map(r=>({c:r.代號,n:r.名稱,sig:r.訊號,px:r.觸發價,now:null,day:r.第幾天,pos:r.位階,m5:r.主5,m10:r.主10,zl:r.主力}));
+    $('tt').textContent=`最近收盤日 ${D.D} 的訊號`;$('tnote').textContent='盤中會自動換成即時';}
+  $('tn').textContent=`${rows.length} 筆`;
+  if(!rows.length){$('tb1').innerHTML=`<tbody><tr><td class="empty">${LIVE?'還沒有股票碰到訊號價':'這天沒有訊號'}</td></tr></tbody>`;return;}
+  const ord=n=>NAMES.indexOf(n);
+  rows.sort((a,b)=>ord(a.sig)-ord(b.sig)||a.c.localeCompare(b.c));
+  $('tb1').innerHTML=`<thead><tr><th class="l">訊號</th><th class="l">代號</th><th class="l">名稱</th><th>觸發價</th><th>${LIVE?'現價':''}</th><th>${LIVE?'對觸發價':''}</th><th>第幾天</th><th>位階</th><th>主5</th><th>主10</th><th class="l">主力</th><th class="l">處置</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr data-c="${r.c}" class="${r.fresh?'new':''}"><td class="l">${tagOf(r.sig)}${r.live?'<span class="lv">盤中</span>':''}</td><td class="l cd">${r.c}</td><td class="l nm"><b>${esc(r.n)}</b></td>
+      <td>${fmt(r.px,2)}</td><td>${r.now!=null?fmt(r.now,2):''}</td><td>${r.now!=null?sgn((r.now/r.px-1)*100):''}</td>
+      <td>${r.day??''}</td><td>${r.pos??''}</td><td>${sgn(r.m5)}</td><td>${sgn(r.m10)}</td>
+      <td class="l ${r.zl==='未跑'?'up':r.zl==='出逃'?'dn':'dim'}">${r.zl||''}</td><td class="l">${disp(r.c)}</td></tr>`).join('')+'</tbody>';
+}
+function watch(){
+  const W=D.watch,Q=LIVE?LIVE.q:{};
+  $('wn').textContent=`${W.length} 檔`;
+  const cell=(t,p,cls,done)=>{if(done)return `<td class="dim">已出</td>`;if(t==null)return '<td></td>';
+    const d=p?(t/p-1)*100:null,near=d!=null&&Math.abs(d)<=3;
+    return `<td><span class="${cls}">${fmt(t,2)}</span> <span class="${near?'near':'dim'}">${d==null?'':(d>0?'+':'')+fmt(d,1)}</span></td>`;};
+  const rows=W.map(w=>{const p=Q[w.c]?.p??w.px,dn=new Set(w.done||[]);
+    const j=w.j??(w.lo!=null&&w.base&&w.lo<=w.base*0.9?w.lo*1.1:null);
+    const near=[w.q&&!dn.has('潛龍在淵')?Math.abs(w.q/p-1):9,w.k10&&!dn.has('龍困淺灘')?Math.abs(w.k10/p-1):9,j&&!dn.has('見龍在田')?Math.abs(j/p-1):9,w.f?Math.abs(w.f/p-1):9];
+    return {w,p,j,dn,near:Math.min(...near)};}).sort((a,b)=>a.near-b.near);
+  $('tb2').innerHTML=`<thead><tr><th class="l">代號</th><th class="l">名稱</th><th>${LIVE?'現價':'收盤'}</th><th>位階</th><th>比處置前</th><th class="Q">潛龍價</th><th class="J">見龍價</th><th class="F">飛龍價</th><th class="K">龍困 −10%</th><th class="l">主力</th><th class="l">處置</th></tr></thead><tbody>`+
+    rows.map(({w,p,j,dn})=>`<tr data-c="${w.c}"><td class="l cd">${w.c}</td><td class="l nm"><b>${esc(w.n)}</b></td><td>${fmt(p,2)}</td><td>${w.pos??''}</td><td>${w.cum!=null?sgn(w.cum):'<span class="dim">未開始</span>'}</td>
+      ${w.out?'<td class="dim" colspan="2">已出關</td>':cell(w.q,p,'Q',dn.has('潛龍在淵'))+cell(j,p,'J',dn.has('見龍在田'))}
+      ${cell(w.f,p,'F',dn.has('飛龍在天'))}${w.out?'<td></td>':cell(w.k10,p,'K',dn.has('龍困淺灘'))}
+      <td class="l ${w.zl==='未跑'?'up':w.zl==='出逃'?'dn':'dim'}">${w.zl||''}</td><td class="l dim">${w.s.slice(5)}～${w.e.slice(5)}${w.day?`・第${w.day}天`:''}</td></tr>`).join('')+'</tbody>';
+}
+function render(){today();watch();}
+
+// ---------- 通知 ----------
+let AC=null;
+function beep(k){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,f={Q:[660,880],J:[587,784],F:[784,1047],K:[440,392]}[k]||[660,880];
+  f.forEach((hz,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t+i*.16);g.gain.linearRampToValueAtTime(.18,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.3);o.connect(g).connect(AC.destination);o.start(t+i*.16);o.stop(t+i*.16+.32);});}catch{}}
+function toast(title,body,k){const d=document.createElement('div');d.style.setProperty('--c',`var(--${k.toLowerCase()})`);d.innerHTML=`<b>${esc(title)}</b>${esc(body).replace(/\n/g,'<br>')}`;$('toast').appendChild(d);setTimeout(()=>d.remove(),9000);}
+function notify(title,body,k){beep(k);toast(title,body,k);if(ST.notify&&'Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body,tag:'dragon'+Date.now()});}catch{}}}
+function btns(){$('bn').classList.toggle('on',!!ST.notify);$('bn').textContent=ST.notify?'盤中通知：開':'開啟盤中通知';}
+$('bn').onclick=async()=>{if(!ST.notify&&'Notification' in window&&Notification.permission!=='granted'){try{await Notification.requestPermission();}catch{}}
+  ST.notify=!ST.notify;save();btns();if(ST.notify)notify('龍訊號通知已開啟','盤中有股票碰到訊號價會像這樣跳出來','Q');};
+const dayKey=()=>'dragon_day_'+tpeNow().d.replace(/\//g,'');
+function dayState(){try{return JSON.parse(localStorage.getItem(dayKey())||'{}');}catch{return {};}}
+function saveDay(s){localStorage.setItem(dayKey(),JSON.stringify(s));
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('dragon_day_')&&k!==dayKey())localStorage.removeItem(k);}}
+
+// ---------- 盤中 ----------
+const FORCE=new URLSearchParams(location.search).has('live');
+const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
+function liveWindow(){const t=tpeNow();return D&&(FORCE||(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&D.D<t.d));}
+async function liveTick(){
+  const codes=D.watch.map(w=>w.c),Q={};
+  if(!codes.length)return;
+  for(let i=0;i<codes.length;i+=200){try{const r=await LiveFeed.quotes(codes.slice(i,i+200));for(const d of r.data)if(d&&d.p>0)Q[d.c]=d;}catch{}}
+  const st=LiveFeed.check(),t=tpeNow();
+  let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;
+  if(!Object.keys(Q).length||(!FORCE&&!(newest&&dayOf(newest)===t.d))){LIVE=null;render();$('live').textContent='';return;}
+  const S=dayState();S.lo=S.lo||{};S.hi=S.hi||{};S.sent=S.sent||[];S.hit=S.hit||{};
+  const today=t.d,hits=[],fresh=[];
+  for(const w of D.watch){
+    const q=Q[w.c];if(!q)continue;
+    S.lo[w.c]=Math.min(S.lo[w.c]??q.p,q.p);S.hi[w.c]=Math.max(S.hi[w.c]??q.p,q.p);
+    for(const [sig,px0] of hitsOf(w,q.p,S.lo[w.c],S.hi[w.c],FORCE?w.s:today)){
+      const key=w.c+'|'+sig;if(!S.hit[key])S.hit[key]=+px0.toFixed(2);
+      const r={c:w.c,n:w.n,sig,px:S.hit[key],now:q.p,day:w.day!=null?w.day+1:null,pos:w.pos,m5:w.m5,m10:w.m10,zl:w.zl,live:true};
+      if(!S.sent.includes(key)){S.sent.push(key);r.fresh=true;fresh.push(r);}
+      hits.push(r);
+    }
+  }
+  saveDay(S);
+  LIVE={t:t.t,hits,q:Q,after:t.m>=13*60+30};
+  render();
+  $('upd').textContent=`${LIVE.after?'收盤後':'盤中'} ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}）　收盤資料 ${D.D}　頁面版本 ${VER}`;
+  $('live').className='on';$('live').textContent=st.source==='RTD'?'● 盤中・RTD':'● 盤中・鉅亨';
+  if(fresh.length&&ST.notify){
+    const by={};for(const r of fresh)(by[r.sig]=by[r.sig]||[]).push(r);
+    for(const sig in by)notify(`${sig}：${by[sig].length} 檔`,by[sig].slice(0,6).map(r=>`${r.c} ${r.n} ${fmt(r.px,2)}${r.zl?'・主力'+r.zl:''}`).join('\n'),SIG[sig].k);
+  }
+}
+let busy=false;
+async function runTick(){if(busy)return;busy=true;try{await liveTick();}catch(e){console.warn(e);}busy=false;}
+function liveLoop(){
+  (async function go(){
+    let gap=60000;
+    try{if(liveWindow()){await runTick();gap=tpeNow().m>13*60+35?120000:(LiveFeed.rtdAlive()?3000:8000);}
+        else if(LIVE){LIVE=null;render();}}catch(e){gap=10000;}
+    setTimeout(go,gap);
+  })();
+}
+
+document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;});
+$('segM').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k===ST.mode);b.onclick=()=>{ST.mode=b.dataset.k;save();
+  $('segM').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cards();cond();};});
+fetch(BASE+'dragon_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  D=d;$('upd').textContent=`收盤資料 ${d.D}　頁面版本 ${VER}`;
+  btns();cards();cond();history();render();
+  if(window.DispMarks&&DispMarks.load)DispMarks.load().then(()=>render());
+  if(typeof LiveFeed!=='undefined')liveLoop();
+}).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
+}
+</script>
+</body>
+</html>

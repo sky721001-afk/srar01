@@ -86,6 +86,9 @@ jobs:
       - name: 處置專區網頁資料
         run: python -u disp_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: 龍訊號（處置股訊號歷史、勝率、盯盤價）
+        run: python -u dragon.py
+        continue-on-error: true
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
