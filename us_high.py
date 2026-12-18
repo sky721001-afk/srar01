@@ -141,19 +141,47 @@ def clean(v, d=None):
 
 
 # ---------- 1. 股票清單 ----------
-def universe():
-    for i in range(4):
+UNI_CACHE = "data/us/universe.csv"
+NASDAQ_HDR = dict(UA, Origin="https://www.nasdaq.com", Referer="https://www.nasdaq.com/market-activity/stocks/screener")
+
+
+def nasdaq_rows():
+    """Nasdaq 篩選器全清單。這個網址偶爾整個卡住不回應，所以每次成功都存一份備份。"""
+    for i in range(3):
         try:
-            r = requests.get("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true", headers=UA, timeout=90)
+            r = requests.get("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true", headers=NASDAQ_HDR, timeout=(15, 45))
             r.raise_for_status()
             rows = r.json()["data"]["rows"]
             if len(rows) > 3000:
-                break
+                pd.DataFrame(rows)[["symbol", "name", "marketCap", "sector", "industry", "country"]].to_csv(UNI_CACHE, index=False)
+                return rows, "Nasdaq"
         except Exception as e:
             print("Nasdaq 清單重試", i, e, flush=True)
-            time.sleep(20)
-    else:
-        raise SystemExit("抓不到 Nasdaq 股票清單")
+            time.sleep(10)
+    if os.path.exists(UNI_CACHE):  # 退一步：上一次成功抓到的清單
+        c = pd.read_csv(UNI_CACHE, dtype=str, keep_default_na=False)
+        if len(c) > 3000:
+            print(f"Nasdaq 抓不到，改用上次存的清單 {len(c)} 檔", flush=True)
+            return c.to_dict("records"), "備份清單"
+    if os.path.exists(IND_FILE):   # 再退一步：已分類過的股票（市值從上一份結果補）
+        t = pd.read_csv(IND_FILE, dtype=str, keep_default_na=False)
+        mc = {}
+        try:
+            for r in json.load(open(OUT, encoding="utf-8"))["rows"]:
+                if r.get("mc"):
+                    mc[r["c"]] = str(round(r["mc"] * 1e9))
+        except Exception:
+            pass
+        rows = [{"symbol": r["symbol"].replace("-", "/"), "name": r["name"], "marketCap": mc.get(r["symbol"], ""),
+                 "sector": r["nasdaq_sector"], "industry": r["nasdaq_industry"], "country": r["country"]} for _, r in t.iterrows()]
+        if len(rows) > 3000:
+            print(f"Nasdaq 抓不到，改用已分類的股票 {len(rows)} 檔（今天沒有新上市）", flush=True)
+            return rows, "已分類清單"
+    raise SystemExit("抓不到 Nasdaq 股票清單，也沒有備份")
+
+
+def universe():
+    rows, src = nasdaq_rows()
     df = pd.DataFrame(rows)
     df["symbol"] = df["symbol"].str.strip()
     ex = {}
