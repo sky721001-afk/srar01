@@ -1,10 +1,14 @@
 """處置專區：第一款（六日累積漲跌）明天的價格門檻。
 
 官方條文（注意交易資訊第一款）：
-  最近六個營業日（含當日）累積收盤價漲跌百分比
+  2026/12/18 起新制（證交所、櫃買同步）：
+    最近六個營業日（含當日）累積收盤價漲跌百分比 上市、上櫃都超過 35%，
+    且與全體、同類股同期間累積漲跌的差距都在 30 個百分點以上；價差條款刪除。
+  2026/12/17 以前舊制：
     上市 超過 32%，或超過 25% 且起迄兩日收盤價差達 50 元
     上櫃 超過 30%，或超過 23% 且起迄兩日收盤價差達 40 元
-  且與全體、同類股同期間累積漲跌的差距都在 20 個百分點以上。
+    且與全體、同類股同期間累積漲跌的差距都在 20 個百分點以上。
+  12/18 第一款公告最低：上市 美時 37.02%、上櫃 欣大健康 38.43%，和新制相符。
 
 用 2025/11 以來的官方注意公告回測過（disp_history.py 的 notice_hist.csv）：
   ・累積漲跌 = 六天每日漲跌幅相加（公告上的百分比和這個算法 97.5% 到小數第二位一樣）
@@ -25,6 +29,25 @@ LO = {"上市": 25.0, "上櫃": 23.0}
 GAP = {"上市": 50.0, "上櫃": 40.0}
 DIFF = 20.0
 EPS = 0.01
+NEW_RULE = "2026/12/18"            # 第一款新制實施日
+NEW1 = dict(HI={"上市": 35.0, "上櫃": 35.0}, LO=None, GAP=None, DIFF=30.0)
+OLD1 = dict(HI=HI, LO=LO, GAP=GAP, DIFF=DIFF)
+
+
+def target_day(D, k=1):
+    """D（YYYY/MM/DD）往後第 k 個平日（假日不算進去，只用來判斷新舊制）。"""
+    import datetime as dt
+    d = dt.datetime.strptime(D, "%Y/%m/%d")
+    while k > 0:
+        d += dt.timedelta(days=1)
+        if d.weekday() < 5:
+            k -= 1
+    return d.strftime("%Y/%m/%d")
+
+
+def rule1(day):
+    """那一天收盤後判斷第一款用的條文。"""
+    return NEW1 if day >= NEW_RULE else OLD1
 
 
 def tick(p):
@@ -57,6 +80,8 @@ def first_clause(px, D, k=1):
 
     k > 1（2～4 日門檻）：中間幾天的漲跌不知道，只看第 k 天收盤比今天收盤的漲跌，
     六日裡已經知道的那幾天照實算；量和其他股票一樣假設不動。"""
+    R = rule1(target_day(D, k))
+    HI, DIFF = R["HI"], R["DIFF"]
     x = px[px["代號"].str.fullmatch(r"\d{4}", na=False)]
     dates = sorted(x["日期"].unique())
     dates = dates[dates.index(D) - 12: dates.index(D) + 1]
@@ -98,8 +123,10 @@ def first_clause(px, D, k=1):
         if fg:
             dmin = max(dmin, (DIFF + gg - s5) / fg)
         a = max(HI[m] - s5 + EPS, dmin)
-        bb = max(LO[m] - s5 + EPS, ((b + GAP[m]) / c0 - 1) * 100, dmin)
-        for need, why in sorted(((a, "pct"), (bb, "gap"))):
+        ways = [(a, "pct")]
+        if R["GAP"]:
+            ways.append((max(R["LO"][m] - s5 + EPS, ((b + R["GAP"][m]) / c0 - 1) * 100, dmin), "gap"))
+        for need, why in sorted(ways):
             pr = max(up_tick(c0 * (1 + need / 100)), lim_dn)
             if pr <= lim_up:
                 out.append(dict(c=c, m=m, dir="up", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_up),
@@ -110,15 +137,18 @@ def first_clause(px, D, k=1):
         if fg:
             dmax = min(dmax, (-DIFF + gg - s5) / fg)
         a = min(-HI[m] - s5 - EPS, dmax)
-        bb = min(-LO[m] - s5 - EPS, ((b - GAP[m]) / c0 - 1) * 100, dmax)
-        for need, why in sorted(((a, "pct"), (bb, "gap")), reverse=True):
+        ways = [(a, "pct")]
+        if R["GAP"]:
+            ways.append((min(-R["LO"][m] - s5 - EPS, ((b - R["GAP"][m]) / c0 - 1) * 100, dmax), "gap"))
+        for need, why in sorted(ways, reverse=True):
             pr = min(dn_tick(c0 * (1 + need / 100)), lim_up)
             if pr >= lim_dn and pr > 0:
                 out.append(dict(c=c, m=m, dir="dn", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_dn),
                                 why=why, s5=round(float(s5), 2), s6=round(float(S6[c]), 2), base=round(float(b), 2)))
                 break
     out.sort(key=lambda r: abs(r["need"]))
-    return out, {"mkt": {k: round(float(v), 2) for k, v in mS5.items()}}
+    return out, {"mkt": {k: round(float(v), 2) for k, v in mS5.items()}, "rule": "new" if R is NEW1 else "old",
+                 "hi": HI, "diff": DIFF}
 
 
 # 第三款：六日累積漲跌 + 爆量
