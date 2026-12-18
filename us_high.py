@@ -25,6 +25,7 @@ import requests
 
 OUT = "data/us/us_high.json"
 SUMMARY = "data/us/us_summary.json"
+RS_OUT = "data/us/us_rs.json"
 IND_FILE = "data/us/industry.csv"
 TW_FILE = "data/us/tw_supply.csv"
 LEVELS = [1, 5, 20]          # 百萬美元
@@ -587,6 +588,53 @@ def main():
             "y20": int(win20["hi52"][s]), "tw": tw.get(s),
         })
     mom = {"caps": MOM_CAP, "top": mtop, "rows": mrows}
+
+    # 相對強勢：個股近 3/10/20/60 日漲幅 − 大盤（標普500／那斯達克，網頁切換），另寫一個檔給 us_rs.html
+    try:
+        RS_WIN = [3, 10, 20, 60]
+        RL_DAYS = 40
+        ixs = {}
+        for key, nm in (("spx", "S&P 500"), ("ixic", "Nasdaq")):
+            k = next((x["k"] for x in ix if x["name"] == nm), [])
+            ser = pd.Series({pd.Timestamp(r[0]): r[4] for r in k}, dtype=float)
+            ser = ser.reindex(ser.index.union(F.index)).ffill().reindex(F.index)
+            ixs[key] = ser
+        heat_rk = {h[0]: i + 1 for i, h in enumerate(heat[str(DEFAULT_LEVEL)][:10]) if h[1] > 0}
+        DVT = F.loc[last] * V.loc[last].fillna(0) / 1e6
+        sel = has & (DV.loc[last] >= LEVELS[0])
+        spx = ixs["spx"]
+        rsrows = []
+        for s in sel[sel].index:
+            c = float(C.at[last, s])
+            zh, en, src = ind_of(s)
+            sec = ind.at[s, "sector"] if s in ind.index else ""
+            m = meta.loc[s] if s in meta.index else {}
+            b = [clean(float(F[s].iloc[-1 - n]), 4) if len(F) > n and pd.notna(F[s].iloc[-1 - n]) and F[s].iloc[-1 - n] else None for n in RS_WIN]
+            tail = F[s].iloc[-RL_DAYS - 1:]
+            rat = (tail / spx.iloc[-RL_DAYS - 1:]).dropna()
+            rl = [round(float(v / rat.iloc[0] * 100), 1) for v in rat] if len(rat) >= 2 and len(rat) == len(tail) else None
+            rsrows.append({
+                "c": s.replace("-", "."), "n": clean_name(m.get("name", "")) if len(m) else (ind.at[s, "name"] if s in ind.index else s),
+                "ind": zh, "sec": SECTOR_ZH.get(sec, sec), "x": (m.get("exch") if len(m) and isinstance(m.get("exch"), str) else None),
+                "px": clean(c, 4), "pc": clean(float(pc[s]), 4) if pd.notna(pc[s]) else None, "b": b,
+                "dv": clean(float(DV.at[last, s]), 1), "dvt": clean(float(DVT[s]), 1),
+                "mc": clean(float(mcx[s]), 2) if pd.notna(mcx[s]) else None, "rl": rl,
+                "f": "".join(ch for kk, ch in (("hi100", "H"), ("hi52", "Y")) if bool(t[kk][s])),
+                "heat": heat_rk.get(zh), "tw": tw.get(s),
+            })
+        def ixo(key, name):
+            x = ixs[key]
+            return {"name": name, "now": clean(float(x.iloc[-1]), 2), "prev": clean(float(x.iloc[-2]), 2),
+                    "base": [clean(float(x.iloc[-1 - n]), 2) if pd.notna(x.iloc[-1 - n]) else None for n in RS_WIN],
+                    "rl": [clean(float(v), 2) for v in x.iloc[-RL_DAYS - 1:]]}
+        rs_out = {"date": D, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "win": RS_WIN, "rl_days": RL_DAYS,
+                  "levels": LEVELS, "default_level": DEFAULT_LEVEL,
+                  "index": {"spx": ixo("spx", "標普500"), "ixic": ixo("ixic", "那斯達克")}, "rows": rsrows}
+        with open(RS_OUT, "w", encoding="utf-8") as fh:
+            json.dump(rs_out, fh, ensure_ascii=False, separators=(",", ":"))
+        print(f"相對強勢 {len(rsrows)} 檔寫入 {RS_OUT}", flush=True)
+    except Exception as e:
+        print("相對強勢算不出來（創高清單照常）：", repr(e), flush=True)
 
     out = {"date": D, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "levels": LEVELS, "default_level": DEFAULT_LEVEL,
            "universe": int(C.loc[last].notna().sum()), "counts": counts, "heat": heat, "index": ix,
