@@ -54,6 +54,9 @@ td:first-child b{display:block;font-size:15px}
 /* 名稱下面的產業＋題材：寬度跟著名稱和 CB 標籤走（width:0 不撐開欄位），放不下就換到下一行，不再切成「⋯」 */
 td:first-child small{display:block;font-size:11px;color:var(--mute);width:0;min-width:100%;white-space:normal;line-height:1.5}
 td:first-child small .cfit{margin-top:1px}
+/* 策略清單：題材小圓標放不下就再換一行，不縮成「低…」 */
+#t-new20 small .cfit,#t-volup small .cfit{flex-wrap:wrap;row-gap:3px}
+#t-new20 small .cfit>.cpl,#t-volup small .cfit>.cpl{flex-shrink:0!important;min-width:0!important;overflow:visible!important}
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:#1b2027}
 tbody tr:focus-visible td{background:#1f2630;outline:none}
