@@ -289,7 +289,7 @@ function needCell(r){
   return `<td><div class="two"><span class="a need ${now?'now':sgn(r.need)}">${sure?(r.pb!=null?'跌停也過價':r.dir==='up'?'跌停也會列':'漲停也會列'):now?'平盤就列':pm(r.need,2)+'%'}</span><span class="b">${lim?(r.dir==='up'?'要漲停':'要跌停'):(r.dir==='up'?'漲停 ':'跌停 ')+r.lim}</span></div></td>`;
 }
 function condCell(r){
-  const hi=r.m==='上市'?32:30,lo=r.m==='上市'?25:23,gap=r.m==='上市'?50:40;
+  const fm=D.f1meta||{},hi=(fm.hi&&fm.hi[r.m])||(r.m==='上市'?32:30),lo=r.m==='上市'?25:23,gap=r.m==='上市'?50:40;
   const t=r.why==='pct'?`六日累積${r.dir==='up'?'漲':'跌'}超過 <b>${hi}%</b>`:`累積超過 <b>${lo}%</b>，且比 ${r.base} ${r.dir==='up'?'多':'少'} <b>${gap} 元</b>`;
   return `<td class="l"><div class="cond">${t}<span class="mini">前五日 ${pm(r.s5)}% · 今天六日 ${pm(r.s6)}%${r.k?` · 今天已列第${esc(r.k)}款`:''}</span></div></td>`;
 }
