@@ -142,6 +142,7 @@ def clean(v, d=None):
 
 # ---------- 1. 股票清單 ----------
 UNI_CACHE = "data/us/universe.csv"
+UNI_SRC = ""
 NASDAQ_HDR = dict(UA, Origin="https://www.nasdaq.com", Referer="https://www.nasdaq.com/market-activity/stocks/screener")
 
 
@@ -153,7 +154,7 @@ def nasdaq_rows():
             r.raise_for_status()
             rows = r.json()["data"]["rows"]
             if len(rows) > 3000:
-                pd.DataFrame(rows)[["symbol", "name", "marketCap", "sector", "industry", "country"]].to_csv(UNI_CACHE, index=False)
+                pd.DataFrame(rows)[["symbol", "name", "lastsale", "marketCap", "sector", "industry", "country"]].to_csv(UNI_CACHE, index=False)
                 return rows, "Nasdaq"
         except Exception as e:
             print("Nasdaq 清單重試", i, e, flush=True)
@@ -205,6 +206,9 @@ def universe():
     df["yf"] = df["symbol"].str.replace("/", "-", regex=False).str.replace(".", "-", regex=False)
     df["exch"] = df["dot"].map(ex)
     df["mcap"] = df["marketCap"].map(num)
+    df["px0"] = df["lastsale"].map(num) if "lastsale" in df.columns else None
+    global UNI_SRC
+    UNI_SRC = src
     return df.drop_duplicates("yf")
 
 
@@ -380,6 +384,46 @@ def streak(s):
     return n
 
 
+
+# ---------- 3b. 股數（算市值用：市值 = 股數 × 收盤；Nasdaq 清單卡住的日子也有市值） ----------
+SHARES_FILE = "data/us/shares.csv"
+SHARES_MINUTES = float(os.environ.get("SHARES_MINUTES", "6"))
+
+
+def update_shares(uni, today):
+    sh = {}
+    if os.path.exists(SHARES_FILE):
+        t = pd.read_csv(SHARES_FILE, dtype=str, keep_default_na=False)
+        sh = {r["symbol"]: (float(r["shares"]), r["asof"], r["src"]) for _, r in t.iterrows() if num(r["shares"])}
+    if UNI_SRC == "Nasdaq":   # Nasdaq 有市值和現價 → 直接換算股數，不用另外抓
+        for _, r in uni.iterrows():
+            if pd.notna(r.get("mcap")) and pd.notna(r.get("px0")) and r["mcap"] > 0 and r["px0"] > 0:
+                sh[r["yf"]] = (r["mcap"] / r["px0"], today, "nasdaq")
+    todo = [x for x in uni["yf"] if x not in sh]
+    if todo:
+        import yfinance as yf
+        from concurrent.futures import ThreadPoolExecutor
+        t0 = time.time()
+
+        def one(x):
+            if time.time() - t0 > SHARES_MINUTES * 60:
+                return x, None
+            try:
+                v = yf.Ticker(x).fast_info["shares"]
+                return x, float(v) if v else None
+            except Exception:
+                return x, None
+        got = 0
+        with ThreadPoolExecutor(12) as ex:
+            for x, v in ex.map(one, todo):
+                if v:
+                    sh[x] = (v, today, "yahoo")
+                    got += 1
+        print(f"股數：缺 {len(todo)} 檔，這次從 Yahoo 補到 {got} 檔，花 {time.time() - t0:.0f} 秒", flush=True)
+    pd.DataFrame([{"symbol": k, "shares": round(v[0]), "asof": v[1], "src": v[2]} for k, v in sorted(sh.items())]).to_csv(SHARES_FILE, index=False)
+    return {k: v[0] for k, v in sh.items()}
+
+
 def main():
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     uni = universe()
@@ -394,6 +438,7 @@ def main():
     uni = uni[((qt.values == "") | (qt.values == "EQUITY")) & (yind.values != "Shell Companies")]
     syms = uni["yf"].tolist()
     print(f"要算的股票 {len(syms)} 檔", flush=True)
+    SH = update_shares(uni, today_str)
 
     ix = index_k()
     C, V = prices(syms)
@@ -428,6 +473,11 @@ def main():
         counts[str(L)] = rows
 
     meta = uni.set_index("yf")
+    # 市值（十億美元）：股數 × 收盤；沒有股數的用 Nasdaq 的市值
+    MC = pd.Series({x: SH[x] * float(F.at[last, x]) / 1e9 for x in C.columns if x in SH and pd.notna(F.at[last, x])}, dtype=float)
+    for x, v in meta["mcap"].items():
+        if x in C.columns and x not in MC.index and v and not pd.isna(v):
+            MC[x] = v / 1e9
     tw = {}
     if os.path.exists(TW_FILE):
         t = pd.read_csv(TW_FILE, dtype=str, keep_default_na=False)
@@ -469,7 +519,7 @@ def main():
             "x": (m.get("exch") if len(m) and isinstance(m.get("exch"), str) else None),
             "px": clean(c, 2), "chg": clean((c / pc[s] - 1) * 100, 2) if pd.notna(pc[s]) and pc[s] else None,
             "dv": clean(float(DV.at[last, s]), 1), "vr": clean(float(V.at[last, s]) / AV.at[last, s], 2) if pd.notna(AV.at[last, s]) and AV.at[last, s] else None,
-            "mc": clean((m.get("mcap") or 0) / 1e9, 2) if len(m) and m.get("mcap") else None,
+            "mc": clean(float(MC[s]), 2) if s in MC.index else None,
             "h20": int(win20["hi100"][s]), "y20": int(win20["hi52"][s]), "l20": int(win20["lo100"][s]), "w20": int(win20["lo52"][s]),
             "s100": streak(fl["hi100"][s].iloc[-30:]), "s52": streak(fl["hi52"][s].iloc[-30:]),
             "new52": bool(t["hi52"][s]) and int(prev60_52[s]) == 0, "new100": bool(t["hi100"][s]) and int(prev60_100[s]) == 0,
@@ -494,9 +544,43 @@ def main():
         tab = tab[(tab["n52_5"] > 0) | (tab["n100_5"] > 0)].sort_values(["n52", "n52_5", "n100"], ascending=False)
         heat[str(L)] = [[k, int(r.n52), int(r.n52_5), int(r.n100), int(r.n100_5), int(r.tot)] for k, r in tab.iterrows()]
 
+    # 飆股排行：近 1/3/6/12 個月（21/63/126/252 個交易日）漲幅，每個期間 × 市值門檻各取前 60（20日均成交額 ≥ 最低門檻）
+    MOM_P = {"1": 21, "3": 63, "6": 126, "12": 252}
+    MOM_CAP = [2, 10, 50]   # 十億美元 → 20億／100億／500億
+    lastF, has = F.loc[last], C.loc[last].notna()
+    dv_ok = DV.loc[last] >= LEVELS[0]
+    mcx = MC.reindex(C.columns)
+    Rn = {k: (lastF / F.iloc[-1 - n] - 1) * 100 if len(F) > n else pd.Series(dtype=float) for k, n in MOM_P.items()}
+    hi252 = F.iloc[-252:].max()
+    mtop, mset = {}, set()
+    for k in MOM_P:
+        mtop[k] = {}
+        for cap in MOM_CAP:
+            el = Rn[k][(mcx >= cap) & dv_ok & has & Rn[k].notna()]
+            ids = el.nlargest(60).index.tolist()
+            mtop[k][str(cap)] = [x.replace("-", ".") for x in ids]
+            mset.update(ids)
+    mrows = []
+    for s in sorted(mset):
+        c = float(C.at[last, s])
+        zh, en, src = ind_of(s)
+        sec = ind.at[s, "sector"] if s in ind.index else ""
+        m = meta.loc[s] if s in meta.index else {}
+        mrows.append({
+            "c": s.replace("-", "."), "n": clean_name(m.get("name", "")) if len(m) else (ind.at[s, "name"] if s in ind.index else s),
+            "ind": zh, "sec": SECTOR_ZH.get(sec, sec), "x": (m.get("exch") if len(m) and isinstance(m.get("exch"), str) else None),
+            "px": clean(c, 2), "chg": clean((c / pc[s] - 1) * 100, 2) if pd.notna(pc[s]) and pc[s] else None,
+            "dv": clean(float(DV.at[last, s]), 1), "mc": clean(float(mcx[s]), 2) if pd.notna(mcx[s]) else None,
+            "r1": clean(Rn["1"].get(s), 1), "r3": clean(Rn["3"].get(s), 1), "r6": clean(Rn["6"].get(s), 1), "r12": clean(Rn["12"].get(s), 1),
+            "off": clean((lastF[s] / hi252[s] - 1) * 100, 1) if pd.notna(hi252[s]) and hi252[s] else None,
+            "f": "".join(ch for kk, ch in (("hi100", "H"), ("hi52", "Y")) if bool(t[kk][s])),
+            "y20": int(win20["hi52"][s]), "tw": tw.get(s),
+        })
+    mom = {"caps": MOM_CAP, "top": mtop, "rows": mrows}
+
     out = {"date": D, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "levels": LEVELS, "default_level": DEFAULT_LEVEL,
            "universe": int(C.loc[last].notna().sum()), "counts": counts, "heat": heat, "index": ix,
-           "ind_done": int((ind["quote_type"] != "").sum()), "ind_all": int(len(ind)), "rows": rows}
+           "ind_done": int((ind["quote_type"] != "").sum()), "ind_all": int(len(ind)), "rows": rows, "mom": mom}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
 
@@ -511,7 +595,9 @@ def main():
             "largest_52w_highs": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "漲幅": r["chg"], "市值億美元": round(r["mc"] * 10, 0) if r["mc"] else None,
                                    "台灣相關": (r["tw"] or {}).get("s", ""), "類型": (r["tw"] or {}).get("t", "")} for r in top[:15]],
             "repeat_52w_highs": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "近20日創高次數": r["y20"], "台灣相關": (r["tw"] or {}).get("s", ""), "類型": (r["tw"] or {}).get("t", "")}
-                                 for r in sorted(top, key=lambda r: -r["y20"]) if r["y20"] >= 5][:20]}
+                                 for r in sorted(top, key=lambda r: -r["y20"]) if r["y20"] >= 5][:20],
+            "momentum_6m_cap10B": [{"代號": r["c"], "名稱": r["n"], "產業": r["ind"], "近6月漲幅": r["r6"], "市值億美元": round(r["mc"] * 10, 0) if r["mc"] else None}
+                                   for r in sorted([r for r in mrows if r["c"] in set(mtop["6"]["10"][:15])], key=lambda r: -(r["r6"] or 0))]}
     with open(SUMMARY, "w", encoding="utf-8") as fh:
         json.dump(summ, fh, ensure_ascii=False, indent=1)
     unk = sorted({r["ien"] for r in rows if r["ien"] and r["ien"] not in IND_ZH})
