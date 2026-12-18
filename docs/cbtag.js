@@ -5,7 +5,7 @@
    所以標籤分三個階段 + 一個加強：
      新 N月   發行未滿一年（N = 已發行幾個月）            外框青色，淡
      滿1年    發行滿一年、離到期還超過一年（第一個窗口）   實心青色
-     剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色
+     剩N月    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色；N = 離到期幾個月，不到一個月寫剩N天
      （12/18 試過只用外框，使用者覺得原本的好看，改回實心；框改成真的 border，價內外那段不再有缺口）
      近轉換   股價離轉換價不遠：價內外 −20%～+15%（12/17 起標籤上不顯示，只在滑鼠提示裡）
      價內/價外 最後一段：股價比轉換價高 = 價內 x%（紅字），低 = 價外 x%（綠字）；用標籤描述的那一檔 CB
@@ -51,6 +51,14 @@
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const RANK={left1:3,y1:2,new:1};
   function stageOf(b){return b.left1?'left1':b.y1?'y1':'new';}
+  // 12/18 使用者：剩1年改成標「剩N月」，才知道哪時候到期（N = 離到期還有幾個整月；不到一個月顯示剩N天）
+  function leftText(d){
+    if(d==null||isNaN(d))return '剩1年';
+    return d<30?`剩${Math.max(0,d)}天`:`剩${Math.floor(d/30.44)}月`;
+  }
+  function stageText(g){
+    return g.stage==='left1'?leftText(g.list&&g.list[0]?g.list[0].days:null):g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
+  }
   function months(issue,ref){
     const a=new Date(issue.replace(/\//g,'-')),t=new Date((ref||'').replace(/\//g,'-'));
     if(isNaN(a)||isNaN(t))return null;
@@ -103,13 +111,13 @@
   function mini(c){
     const g=get(c);if(!g)return '';
     const p=g.pin,cls=p==null||Math.abs(p)<0.05?'eq':p>0?'in':'out';
-    const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
+    const s=stageText(g);
     const pm=p==null?'':Math.abs(p)<0.05?'　價平':`　${p>0?'價內':'價外'} ${Math.abs(p).toFixed(1)}%`;
     return `<span class="cbm ${cls}" title="${esc('CB '+s+(g.near?'　近轉換':'')+pm+'\n\n'+title(g))}">CB</span>`;
   }
   function render(g){
     if(!g)return '';
-    const s=g.stage==='left1'?'剩1年':g.stage==='y1'?'滿1年':`新${g.months!=null?g.months+'月':''}`;
+    const s=stageText(g);
     // 12/17 使用者：「近轉換」那段太長拿掉（價內外 % 已經看得出離轉換價多近）；舊版 cbtag_near.js
     return `<span class="cbt ${g.stage}" title="${esc(title(g))}"><i class="k">CB</i><i class="s">${s}</i>${money(g.pin)}</span>`;
   }
