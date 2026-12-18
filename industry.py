@@ -33,8 +33,8 @@ def get_codes():
     if paths:
         df = pd.read_csv(paths[-1], dtype={"代號": str}, usecols=["日期", "代號"], encoding="utf-8-sig")
         codes = set(df[df["日期"] == df["日期"].max()]["代號"])
-    if not codes and os.path.exists("data/netbuy_summary.csv"):
-        codes = set(pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig")["代號"])
+    if os.path.exists("data/netbuy_summary.csv"):     # 最後一天沒成交（停牌、處置）的也要補產業
+        codes |= set(pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig")["代號"])
     return sorted(c for c in codes if re.fullmatch(r"\d{4}", c) and c >= "1101")
 
 
