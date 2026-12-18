@@ -133,7 +133,7 @@ td.e{color:#3a424d;text-align:center}
     <button class="more" id="more" hidden></button>
   </section>
   <p class="note">相對強度 = 個股近 N 日漲幅 − 大盤同期漲幅（上面可切標普500或那斯達克綜合指數），單位是百分點，6.1 就是比大盤多漲 6.1%。N 日前還沒上市的新股那一格空白。<br>
-  股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元），市值單位是億美元。<br>
+  股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元），市值單位是億美元，預設只看市值 20 億美元以上。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；比較指數、成交額、市值、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合成交額、市值條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強。<br>
   產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
@@ -141,13 +141,13 @@ td.e{color:#3a424d;text-align:center}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-1 預覽';
+const VER='12/19-2 預覽';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const PAGE=200;
-const ST=Object.assign({p:2,asc:false,sk:null,ix:'spx',lv:5,cap:0,th:[null,null,null,null],ind:''},JSON.parse(localStorage.getItem('us_rs_state')||'{}'));
+const ST=Object.assign({p:2,asc:false,sk:null,ix:'spx',lv:5,cap:2,th:[null,null,null,null],ind:''},JSON.parse(localStorage.getItem('us_rs_state')||'{}'));
 const save=()=>localStorage.setItem('us_rs_state',JSON.stringify(ST));
 let D=null,Q='',SHOW=PAGE;
 const openChart=c=>window.open('https://www.tradingview.com/chart/?symbol='+encodeURIComponent(c.replace('.','-')),'_blank','noopener');
@@ -242,7 +242,7 @@ function table(){
     `<td class="rk">${j+1}</td><td class="l cd">${esc(r.c)}</td>`+
     `<td class="l nm"><b title="${esc(r.n)}">${esc(r.n)}</b></td>`+
     `<td class="tg" data-ind="${esc(r.ind)}" title="只看 ${esc(r.ind)}">${esc(r.ind)}${r.heat?`<i>${r.heat}</i>`:''}<small>${esc(r.sec||'')}${r.x?' · '+esc(r.x):''}</small></td>`+
-    `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.dvt,1)}</td><td class="dim">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,0):''}</td>`+
+    `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.dvt,1)}</td><td class="dim">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,r.mc<1?1:0):''}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${ixn}">${spark(r.rlx)}</td>`+
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
       const wd=Math.min(1,Math.abs(v)/mx[i])*88;
