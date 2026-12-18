@@ -390,7 +390,8 @@ SHARES_FILE = "data/us/shares.csv"
 SHARES_MINUTES = float(os.environ.get("SHARES_MINUTES", "6"))
 
 
-def update_shares(uni, today):
+def update_shares(uni, today, order):
+    """order = 成交額大到小，先補大的（Yahoo 一次大概只讓抓一千多檔，其他留到下次）。"""
     sh = {}
     if os.path.exists(SHARES_FILE):
         t = pd.read_csv(SHARES_FILE, dtype=str, keep_default_na=False)
@@ -399,27 +400,36 @@ def update_shares(uni, today):
         for _, r in uni.iterrows():
             if pd.notna(r.get("mcap")) and pd.notna(r.get("px0")) and r["mcap"] > 0 and r["px0"] > 0:
                 sh[r["yf"]] = (r["mcap"] / r["px0"], today, "nasdaq")
-    todo = [x for x in uni["yf"] if x not in sh]
+    want = set(uni["yf"])
+    todo = [x for x in order if x in want and x not in sh]
     if todo:
+        import warnings
         import yfinance as yf
-        from concurrent.futures import ThreadPoolExecutor
-        t0 = time.time()
-
-        def one(x):
+        warnings.filterwarnings("ignore", category=DeprecationWarning)
+        t0, got, miss = time.time(), 0, 0
+        for i in range(0, len(todo), 6):
             if time.time() - t0 > SHARES_MINUTES * 60:
-                return x, None
-            try:
-                v = yf.Ticker(x).fast_info["shares"]
-                return x, float(v) if v else None
-            except Exception:
-                return x, None
-        got = 0
-        with ThreadPoolExecutor(12) as ex:
-            for x, v in ex.map(one, todo):
-                if v:
-                    sh[x] = (v, today, "yahoo")
-                    got += 1
-        print(f"股數：缺 {len(todo)} 檔，這次從 Yahoo 補到 {got} 檔，花 {time.time() - t0:.0f} 秒", flush=True)
+                break
+            if miss >= 30:   # 連續抓不到 → 多半被限速，停一下再試
+                time.sleep(45)
+                miss = 0
+            from concurrent.futures import ThreadPoolExecutor
+
+            def one(x):
+                try:
+                    v = yf.Ticker(x).fast_info["shares"]
+                    return x, float(v) if v else None
+                except Exception:
+                    return x, None
+            with ThreadPoolExecutor(6) as ex:
+                for x, v in ex.map(one, todo[i:i + 6]):
+                    if v:
+                        sh[x] = (v, today, "yahoo")
+                        got += 1
+                        miss = 0
+                    else:
+                        miss += 1
+        print(f"股數：缺 {len(todo)} 檔（成交額大的先補），這次從 Yahoo 補到 {got} 檔，花 {time.time() - t0:.0f} 秒", flush=True)
     pd.DataFrame([{"symbol": k, "shares": round(v[0]), "asof": v[1], "src": v[2]} for k, v in sorted(sh.items())]).to_csv(SHARES_FILE, index=False)
     return {k: v[0] for k, v in sh.items()}
 
@@ -438,7 +448,6 @@ def main():
     uni = uni[((qt.values == "") | (qt.values == "EQUITY")) & (yind.values != "Shell Companies")]
     syms = uni["yf"].tolist()
     print(f"要算的股票 {len(syms)} 檔", flush=True)
-    SH = update_shares(uni, today_str)
 
     ix = index_k()
     C, V = prices(syms)
@@ -453,6 +462,7 @@ def main():
     fl, F = flags(C)
     DV = (F * V.fillna(0)).rolling(20, min_periods=10).mean() / 1e6       # 20日平均成交金額（百萬美元）
     AV = V.shift(1).rolling(20, min_periods=10).mean()
+    SH = update_shares(uni, today_str, DV.loc[last].sort_values(ascending=False).index.tolist())
 
     # 家數走勢：每個流動性門檻各一份
     days = C.index[-KEEP_DAYS:]
