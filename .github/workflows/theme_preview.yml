@@ -1,0 +1,18 @@
+name: theme sources preview (temporary, read-only)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests pandas openpyxl lxml
+      - run: python -u preview_jobs/us_theme_etf.py
+      - run: python -u preview_jobs/tw_news_theme.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: theme-preview
+          path: out/
+          retention-days: 3
