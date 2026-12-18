@@ -3,9 +3,10 @@
    想法（使用者的可轉債筆記）：CB 上市滿一年後、到期前一年，平均有異常報酬；
    上市 3～6 個月內沒動通常就不會動；賣回日（常常就是到期前一年）後還沒轉換、股價離轉換價不遠，公司可能有做多表態。
    所以標籤分三個階段 + 一個加強：
-     新 N月   發行未滿一年（N = 已發行幾個月）            外框青色，淡
-     滿1年    發行滿一年、離到期還超過一年（第一個窗口）   實心青色
-     剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 實心紫色
+     新 N月   發行未滿一年（N = 已發行幾個月）            淡青色外框、灰字
+     滿1年    發行滿一年、離到期還超過一年（第一個窗口）   亮青色外框和字
+     剩1年    到期剩不到一年（第二個窗口，常常也是賣回日後） 紫色外框和字
+     （12/18 起全部只用外框和字的顏色，沒有實心色塊、沒有發光）
      近轉換   股價離轉換價不遠：價內外 −20%～+15%（12/17 起標籤上不顯示，只在滑鼠提示裡）
      價內/價外 最後一段：股價比轉換價高 = 價內 x%（紅字），低 = 價外 x%（綠字）；用標籤描述的那一檔 CB
    一檔股票有好幾檔 CB 時，取階段最「熟」的那檔（剩1年 > 滿1年 > 新）；近轉換看任何一檔。
@@ -22,28 +23,25 @@
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/cb_web.json';
   const NEAR_LO=-20,NEAR_HI=15;
   let M=null,P=null,REF='';
+  // 12/18 使用者：全部標籤都改成外框＋有顏色的字（不要實心色塊、不要發光），框要完整不能有缺口
   const css=`
-.cbt{display:inline-flex;align-items:stretch;margin-left:6px;vertical-align:1px;border-radius:4px;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;letter-spacing:.02em;overflow:hidden;font-variant-numeric:tabular-nums}
+.cbt{display:inline-flex;align-items:center;margin-left:6px;vertical-align:1px;border:1px solid;border-radius:4px;background:transparent;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .cbt>i{font-style:normal;padding:0 4px}
 .cbt>i.k{font-weight:800}
 .cbt>i.s{font-weight:600}
-.cbt>i.n{color:#fff;background:linear-gradient(180deg,#ff6a5f,#d8322a);font-weight:700}
-.cbt.new{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45);color:#7fcfdf}
+.cbt>i.n{color:#ff6a5f}
+.cbt.new{border-color:rgba(79,195,217,.45);color:#7fcfdf}
 .cbt.new>i.s{color:#8a93a0;font-weight:500}
-.cbt.y1{background:linear-gradient(180deg,#86e0ee,#3fb3c9);color:#06191d}
-.cbt.y1>i.k{background:rgba(6,25,29,.16)}
-.cbt.left1{background:linear-gradient(180deg,#c9a6ff,#8b63e6);color:#150a2b}
-.cbt.left1>i.k{background:rgba(21,10,43,.16)}
-.cbt.near{box-shadow:0 0 9px rgba(240,68,58,.45)}
-.cbt>i.m{background:#161b22;font-weight:700;padding:0 5px}
+.cbt.y1{border-color:rgba(79,195,217,.8);color:#86e0ee}
+.cbt.left1{border-color:rgba(176,140,255,.75);color:#c9a6ff}
+.cbt>i.m{font-weight:700;padding:0 5px 0 2px}
 .cbt>i.m.in{color:#ff6a5f}
 .cbt>i.m.out{color:#3ecf8e}
 .cbt>i.m.eq{color:#c5ccd6}
 .cbm{display:inline-block;margin-left:6px;vertical-align:1px;padding:0 4px;border-radius:4px;font-size:10px;line-height:14px;font-weight:800;letter-spacing:.03em;cursor:help}
 .cbm.in{color:#ff6a5f;background:rgba(255,90,95,.14);box-shadow:inset 0 0 0 1px rgba(255,90,95,.5)}
 .cbm.out{color:#3ecf8e;background:rgba(62,207,142,.12);box-shadow:inset 0 0 0 1px rgba(62,207,142,.45)}
-.cbm.eq{color:#c5ccd6;background:rgba(197,204,214,.1);box-shadow:inset 0 0 0 1px rgba(197,204,214,.35)}
-.cbt.new.near{box-shadow:inset 0 0 0 1px rgba(79,195,217,.45),0 0 9px rgba(240,68,58,.45)}`;
+.cbm.eq{color:#c5ccd6;background:rgba(197,204,214,.1);box-shadow:inset 0 0 0 1px rgba(197,204,214,.35)}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const RANK={left1:3,y1:2,new:1};
