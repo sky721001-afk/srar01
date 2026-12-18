@@ -1,0 +1,49 @@
+name: 龍訊號 舊處置公告回補（手動）
+# 只寫 data/dragon/disp_old.csv（龍訊號回測用），不動處置專區的檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "起日 YYYY/MM/DD"
+        required: false
+        default: "2015/01/01"
+      to:
+        description: "迄日 YYYY/MM/DD"
+        required: false
+        default: "2025/10/31"
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/dragon/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 舊處置公告
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: python -u dragon_hist.py --from "$FROM" --to "$TO"
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/dragon/disp_old.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "dragon: old disposal history"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
