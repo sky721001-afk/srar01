@@ -18,7 +18,7 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
 .nav a:hover{color:var(--ink);border-color:#3a424d}
 .nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
-.nav a .ni{color:#f3c35b;width:20px;height:20px}
+.nav a .ni{width:20px;height:20px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}.nav a:hover .ni,.nav a.on .ni{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}
 main{padding:14px 16px}
 .dash{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
 @media(max-width:1100px){.dash{grid-template-columns:minmax(0,1fr)}}
@@ -160,7 +160,7 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
 <body>
 <header><div class="wrap">
   <div class="top"><h1 class="ust"><a href="us.html" class="on">美股創高</a><a href="us_rs.html">美股相對強勢</a></h1><span class="upd" id="upd">讀取資料中…</span>
-    <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">潛龍鏡</a><a href="cb.html">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">飛龍策</a><a href="rs.html">相對強勢</a><a href="zl.html"><svg class="ni" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M8 0L8.95 2.25L11.2 3.2L8.95 4.15L8 6.4L7.05 4.15L4.8 3.2L7.05 2.25Z"/><rect x="5.4" y="7.4" width="5.2" height="8.2" rx=".7"/><rect x=".4" y="10.2" width="4.5" height="5.4" rx=".7" fill-opacity=".6"/><rect x="11.1" y="11.6" width="4.5" height="4" rx=".7" fill-opacity=".4"/></svg>金翠榜</a><a href="themes.html">題材表</a><a href="us.html" class="on">美股創高</a><a href="disp.html">處置</a><a href="leap.html">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">大人蹤</a></nav></div>
+    <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">金翠榜</a><a href="themes.html">題材表</a><a href="us.html" class="on"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">美股創高</a><a href="disp.html">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:5px">大人蹤</a></nav></div>
 </div></header>
 <main>
   <div class="dash">
