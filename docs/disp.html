@@ -106,7 +106,8 @@ canvas.sp{display:block;width:150px;height:40px}
 .lvi .nm{font-weight:700;font-size:14px}.lvi .cd{color:var(--mute);font-size:12px}
 .lvi i{font-style:normal;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;background:#2a2f38;color:#cfd5dd}
 .lvi.s{border-color:#5a4a22;background:#1d1910}.lvi.n{border-color:#5a3a22;background:#1d140e}
-.lvi.s i{background:linear-gradient(180deg,#ff5d52,#d9342a);color:#fff;box-shadow:0 0 8px -2px rgba(240,68,58,.75)}.lvi.n i{background:linear-gradient(180deg,#ff9b4a,#e8661f);color:#fff}
+.lvi b.tg{font-size:13px;font-weight:800;color:#fff;padding:1px 9px;border-radius:5px;margin-left:-6px;align-self:center;line-height:18px}
+.lvi.s b.tg{background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}.lvi.n b.tg{background:linear-gradient(180deg,#ff9b4a,#e8661f);box-shadow:0 0 8px -2px rgba(255,140,60,.7)}
 .lvi.s{border-color:rgba(240,68,58,.55)}
 .nxt{display:inline-block;font-size:12px;font-weight:800;color:#fff;padding:1px 9px;border-radius:5px;background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75);margin-right:6px;white-space:nowrap}
 .per .nw{font-style:normal;margin-left:5px;color:var(--gold);font-weight:700}
@@ -453,7 +454,8 @@ function lvItem(x,cls){
   else if(L.pass)d=`現價 ${L.p} ${U?'≥':'≤'} ${r.price}（多 ${Math.abs(L.dist).toFixed(1)}%）${r.vneed!=null?' · 量已到':''}`;
   else d=`現價 ${L.p} · 還差 ${pm(L.dist,1)}%${r.vneed!=null?` · 量 ${Math.round(L.v/r.vneed*100)}%`:''}`;
   const ks=x.hits?x.hits.map(y=>y.k).join('・'):x.k;
-  return `<a class="lvi ${cls}" href="./#${x.c}"><span class="nm">${esc(x.n||x.c)}</span><span class="cd">${x.c}</span><i>${ks}</i><span class="ds">${d}</span></a>`;
+  const tg=cls==='s'?'<b class="tg">明天關</b>':cls==='n'?'<b class="tg">照現價關</b>':'';
+  return `<a class="lvi ${cls}" href="./#${x.c}">${tg}<span class="nm">${esc(x.n||x.c)}</span><span class="cd">${x.c}</span><i>${ks}</i><span class="ds">${d}</span></a>`;
 }
 function liveBox(){
   const el=$('livebox');if(!LV){el.style.display='none';return;}
