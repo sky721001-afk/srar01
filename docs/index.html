@@ -350,7 +350,7 @@ async function loadIns(c){
   const doc=await Insider.load(c);if(insFor!==c)return;
   if(!doc){$('hk').hidden=false;$('hkw').textContent='這檔股票沒有內部人申報資料。';$('hkp').innerHTML='';$('hkl').textContent='';$('hki').textContent='';$('icv').hidden=true;return}
   insDoc=doc;$('icv').hidden=false;
-  const ms=[];for(let m=doc.from;m<=doc.to;m=Insider.ymAdd(m,1))ms.push(m);
+  const ms=Insider.months(doc,36);   // 分數用近3年，和內部人頁預設、MUSE 同口徑
   const r6=Insider.ymAdd(doc.to,-5),ppl=Insider.people(doc,ms).filter(s=>!s.company);
   for(const s of ppl){let big=null,b6=0;for(const m of s.months)if(m.ym>=r6&&m.net>0){b6+=m.net;if(m.net>=100&&(!big||m.net>big.net))big=m}s.big=big;s.b6=b6}
   const hi=ppl.filter(s=>s.score!=null&&s.score>=50),bg=ppl.filter(s=>s.big&&!hi.includes(s));

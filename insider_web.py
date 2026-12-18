@@ -156,6 +156,8 @@ def load_names():
 
 def main():
     months = sorted(os.path.basename(p)[:5] for p in glob.glob(f"{SRC}/[0-9][0-9][0-9][0-9][0-9].csv"))
+    if os.environ.get("INSIDER_FROM"):          # 回補途中先只用已抓完的月份（例 10909）
+        months = [m for m in months if m >= os.environ["INSIDER_FROM"]]
     if not months:
         raise SystemExit("data/insider_p 還沒有資料")
     vba, closes, names = load_vba(), load_close(), load_names()
