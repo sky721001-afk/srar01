@@ -4,6 +4,7 @@
      <script src="marks.js"></script>
      DispMarks.load().then(()=>重畫);      // 讀一次就好
      DispMarks.html('3529')                  // 股名下面那顆標籤的 HTML，沒有就是 ''
+     DispMarks.tag('3529')                   // 處置欄的細框標籤 HTML
      DispMarks.short('3529')                 // 給欄位用的短字：「12/21出關」「12/18起」「快處置 連2」
      DispMarks.get('3529')                   // {kind:'disp'|'warn', ...原始欄位}
 */
@@ -19,7 +20,20 @@
 .mk.dp.last{background:rgba(240,68,58,.08);color:#f2b0aa;box-shadow:inset 0 0 0 1px rgba(240,68,58,.22)}
 .mk.nx{background:transparent;color:#ff8f86;box-shadow:inset 0 0 0 1px rgba(240,68,58,.55);border-radius:4px}
 .mk.wn{background:rgba(243,195,91,.10);color:#f3c35b;box-shadow:inset 0 0 0 1px rgba(243,195,91,.38)}
-.mkw{display:block;line-height:1}`;
+.mkw{display:block;line-height:1}
+.dpt{display:inline-flex;align-items:center;border:1px solid;border-radius:4px;background:transparent;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;letter-spacing:.02em;font-variant-numeric:tabular-nums;vertical-align:1px}
+.dpt+.dpt{margin-left:5px}
+.dpt>i{font-style:normal;padding:0 5px}
+.dpt>i.k{font-weight:800}
+.dpt>i.s{font-weight:600;padding-left:0}
+.dpt.dp{border-color:rgba(240,68,58,.6);color:#ff8f86}
+.dpt.dp>i.s{color:#e9a29b}
+.dpt.dp.last{border-color:rgba(240,68,58,.35);color:#e9a29b}
+.dpt.dp.last>i.s{color:#b9a3a0}
+.dpt.nx{border-color:rgba(255,106,95,.9);color:#ff6a5f}
+.dpt.nx>i.s{color:#ff9d94}
+.dpt.wn{border-color:rgba(243,195,91,.55);color:#f3c35b}
+.dpt.wn>i.s{color:#d9c08a}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const md=s=>s?s.slice(5):'';
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -44,6 +58,16 @@
     else{cls='dp';body=`<b>處置</b>${mins}<em>· 第${m.day}/${m.days}天 · ${md(m.out)}出關</em>`;}
     return `<span class="mkw"><span class="mk ${cls}" title="${esc(title(m))}">${body}</span></span>`;
   }
+  // 處置欄用的細框標籤（和 CB、1年/5年 同一種樣子：深底、細框、彩色字，不填亮色）
+  function tag(c){
+    const m=get(c);if(!m)return '';
+    const mins=m.min?`<i class="s">${m.min}分盤</i>`:'';
+    let cls,body;
+    if(m.kind==='warn'){cls='wn';body=`<i class="k">快處置</i>${m.st?`<i class="s">${esc(m.st)}</i>`:''}`;}
+    else if(m.st==='將處置'){cls='nx';body=`<i class="k">${md(m.s)}起處置</i>${mins}`;}
+    else{cls='dp'+(m.left<=1?' last':'');body=`<i class="k">處置</i>${mins}<i class="s">${md(m.out)}出關</i>`;}
+    return `<span class="dpt ${cls}" title="${esc(title(m))}">${body}</span>`;
+  }
   function short(c){
     const m=get(c);if(!m)return '';
     if(m.kind==='warn')return '快處置'+(m.st?' '+m.st:'');
@@ -55,5 +79,5 @@
       .then(d=>{M=d;return d}).catch(()=>{M=null;return null});
     return P;
   }
-  window.DispMarks={load,get,html,short,data:()=>M};
+  window.DispMarks={load,get,html,tag,short,data:()=>M};
 })();

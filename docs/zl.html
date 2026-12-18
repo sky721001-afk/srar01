@@ -166,7 +166,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和創新高清單同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
   CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩1年 = 到期剩不到一年，最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的籌碼K。</p>
 </main>
-<script src="marks.js"></script>
+<script src="marks.js?v=2"></script>
 <script src="cls.js?v=11"></script>
 <script src="cbtag.js?v=6"></script>
 <script src="live/feed.js?v=7"></script>
@@ -266,16 +266,7 @@ function hiCell(r){   // 新高 = 今天創 100 日新高；5% 以內紅字；�
   return `<span class="${r.h>=-5?'nr':'far'}" title="離近 100 日最高收盤 ${r.h.toFixed(1)}">${r.h.toFixed(1)}</span>`;
 }
 // 處置欄：紅字 = 處置中（幾分盤＋出關日），「12/18起」= 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
-function dispCell(c){
-  const m=window.DispMarks&&DispMarks.get(c);if(!m)return '<td class="dp"></td>';
-  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
-  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
-  let cls='',txt;
-  if(m.kind==='warn'){cls=' w';txt='快處置'+(m.st?' '+m.st:'');}
-  else if(m.st==='將處置'){cls=' nx';txt=md(m.s)+'起 '+mins;}
-  else txt=mins+md(m.out)+'出關';
-  return `<td class="dp${cls}" title="${tip}">${txt}</td>`;
-}
+function dispCell(c){const t=window.DispMarks?DispMarks.tag(c):'';return `<td class="dp">${t}</td>`;}   // 12/18：處置欄改成細框標籤（marks.js tag）
 function cbLine(c){const h=window.CBTag?CBTag.html(c):'';return h?`<div class="cbl">${h}</div>`:'';}   // CB 標籤放股名下一行，表格不會變太寬
 function rows(){
   let R=base();const i=ST.p;

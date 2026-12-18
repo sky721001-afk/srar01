@@ -146,7 +146,7 @@ td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{co
     <div class="pop" id="pop" hidden></div>
   </div>
 </main>
-<script src="marks.js"></script>
+<script src="marks.js?v=2"></script>
 <script src="cls.js?v=11"></script>
 <script src="cbtag.js?v=6"></script>
 <script>
@@ -175,7 +175,9 @@ function dispInfo(c){
 // CB 本身被處置另外補一句（12/17 晚：處置標籤從名稱下面搬到「處置」欄）
 const dpOf=r=>{const i=dispInfo(r.code),cb=window.DispMarks&&DispMarks.get(r.id),cbx=cb&&cb.kind==='disp'?`CB本身處置 ${cb.out.slice(5)}出關`:'';
   return {cls:i?i.cls:'',txt:[i?i.txt.trim():'',cbx].filter(Boolean).join('・'),tip:[i?i.tip:'',cbx?`這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）`:''].filter(Boolean).join('\n')};};
-const dpTd=r=>{const x=dpOf(r);return `<td class="dp${x.cls}"${x.tip?` title="${x.tip}"`:''}>${x.txt}</td>`;};
+const dpTd=r=>{if(!window.DispMarks)return '<td class="dp"></td>';const cb=DispMarks.get(r.id);   // 12/18：處置欄改成細框標籤（marks.js tag）
+  const cbx=cb&&cb.kind==='disp'?`<span class="dpt dp" title="這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）"><i class="k">CB本身處置</i><i class="s">${cb.out.slice(5)}出關</i></span>`:'';
+  return `<td class="dp">${DispMarks.tag(r.code)}${cbx}</td>`;};
 const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=DispMarks.get(r.id);
   return h+(cb&&cb.kind==='disp'?`<span class="mkw"><span class="mk dp" title="這檔 CB 本身也在處置名單（${cb.s} ~ ${cb.e}）"><b>CB本身處置</b><em>· ${cb.out.slice(5)}出關</em></span></span>`:'');};
 // CB 階段標籤（共用 cbtag.js，和主力排行、創新高同一套）：用這一列 CB 自己的發行日、到期日、價內外；想回舊樣子把 CB_TAG 改成 false

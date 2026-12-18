@@ -182,7 +182,7 @@ td.b{font-weight:700}
   產業欄是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄的小圓標是 FinLab 公開概念股清單的題材（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：灰色「1年」「2年」「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
-<script src="marks.js"></script>
+<script src="marks.js?v=2"></script>
 <script src="cls.js?v=11"></script>
 <script src="cbtag.js?v=6"></script>
 <script>
@@ -413,16 +413,7 @@ function hiBadge(f){
   return `<span class="bd ${lv[2]}" title="${lv[3]}">${lv[1]}</span>`;
 }
 // 處置欄：紅字 = 處置中（幾分盤＋出關日），框線紅 = 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
-function dispCell(c){
-  const m=window.DispMarks&&DispMarks.get(c);if(!m)return '<td class="dp"></td>';
-  const md=s=>s?s.slice(5):'',mins=m.min?m.min+'分盤 ':'';
-  const tip=(DispMarks.html(c).match(/title="([^"]*)"/)||['',''])[1];
-  let cls='',txt;
-  if(m.kind==='warn'){cls=' w';txt='快處置'+(m.st?' '+m.st:'');}
-  else if(m.st==='將處置'){cls=' nx';txt=md(m.s)+'起 '+mins;}
-  else txt=mins+md(m.out)+'出關';
-  return `<td class="dp${cls}" title="${tip}">${txt}</td>`;
-}
+function dispCell(c){const t=window.DispMarks?DispMarks.tag(c):'';return `<td class="dp">${t}</td>`;}   // 12/18：處置欄改成細框標籤（marks.js tag）
 function cell(r,c){
   const [k,,d,signed]=c,v=r[k];
   if(k==='c')return `<td class="l cd">${r.c}</td>`;
