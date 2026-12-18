@@ -18,7 +18,8 @@
 .mk .dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
 .mk.dp{background:rgba(240,68,58,.14);color:#ff8f86;box-shadow:inset 0 0 0 1px rgba(240,68,58,.35)}
 .mk.dp.last{background:rgba(240,68,58,.08);color:#f2b0aa;box-shadow:inset 0 0 0 1px rgba(240,68,58,.22)}
-.mk.nx{background:transparent;color:#ff8f86;box-shadow:inset 0 0 0 1px rgba(240,68,58,.55);border-radius:4px}
+.mk.nx{background:linear-gradient(180deg,#ff5d52,#d9342a);color:#fff;box-shadow:0 0 8px -2px rgba(240,68,58,.75);border-radius:4px}
+.mk.nx em{opacity:.9}
 .mk.wn{background:rgba(243,195,91,.10);color:#f3c35b;box-shadow:inset 0 0 0 1px rgba(243,195,91,.38)}
 .mkw{display:block;line-height:1}
 .dpt{display:inline-flex;align-items:center;border:1px solid;border-radius:4px;background:transparent;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;letter-spacing:.02em;font-variant-numeric:tabular-nums;vertical-align:1px}
