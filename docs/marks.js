@@ -34,7 +34,15 @@
 .dpt.nx{border-color:#ff6a5f;color:#fff;background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
 .dpt.nx>i.s{color:#ffe1de}
 .dpt.wn{border-color:rgba(243,195,91,.55);color:#f3c35b}
-.dpt.wn>i.s{color:#d9c08a}`;
+.dpt.wn>i.s{color:#d9c08a}
+.dpt.lvs,.dpt.lvn{color:#fff;border-color:transparent;font-size:11px;line-height:16px}
+.dpt.lvs{background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
+.dpt.lvn{background:linear-gradient(180deg,#ff9b4a,#e8661f);box-shadow:0 0 8px -2px rgba(255,140,60,.7)}
+.dpt.lvs>i.s,.dpt.lvn>i.s{color:#ffe6e2;font-weight:600}
+.mk.lvs,.mk.lvn{color:#fff}
+.mk.lvs{background:linear-gradient(180deg,#ff5d52,#d9342a);box-shadow:0 0 8px -2px rgba(240,68,58,.75)}
+.mk.lvn{background:linear-gradient(180deg,#ff9b4a,#e8661f);box-shadow:0 0 8px -2px rgba(255,140,60,.7)}
+.mk.lvs em,.mk.lvn em{opacity:.92}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const md=s=>s?s.slice(5):'';
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -50,6 +58,8 @@
       (m.nth?`，第 ${m.nth} 次處置`:'')+`\n${md(m.out)} 出關（恢復正常交易）`+`\n資料：證交所／櫃買中心公告，${M.ref} 為準`;
   }
   function html(c){
+    const L=liveOf(c);
+    if(L)return `<span class="mkw" data-dmh="${esc(L.c)}"><span class="mk ${L.st==='sure'?'lvs':'lvn'}" title="${esc(ltitle(L))}"><b>${L.st==='sure'?'明天關':'照現價關'}</b><em>· 盤中 ${esc(L.k)}</em></span></span>`;
     const m=get(c);if(!m)return '';
     const mins=m.min?` ${m.min}分盤`:'';
     let cls,body;
@@ -57,17 +67,19 @@
     else if(m.st==='將處置'){cls='nx';body=`<b>${md(m.s)}起處置</b>${mins}<em>· ${md(m.out)}出關</em>`;}
     else if(m.left<=1){cls='dp last';body=`<b>處置</b>${mins}<em>· 最後一天，${md(m.out)}出關</em>`;}
     else{cls='dp';body=`<b>處置</b>${mins}<em>· 第${m.day}/${m.days}天 · ${md(m.out)}出關</em>`;}
-    return `<span class="mkw"><span class="mk ${cls}" title="${esc(title(m))}">${body}</span></span>`;
+    return `<span class="mkw" data-dmh="${esc(String(c).toUpperCase())}"><span class="mk ${cls}" title="${esc(title(m))}">${body}</span></span>`;
   }
   // 處置欄用的細框標籤（和 CB、1年/5年 同一種樣子：深底、細框、彩色字，不填亮色）
   function tag(c){
+    const L=liveOf(c);
+    if(L)return `<span class="dpt ${L.st==='sure'?'lvs':'lvn'}" data-dmt="${esc(L.c)}" title="${esc(ltitle(L))}"><i class="k">${L.st==='sure'?'明天關':'照現價關'}</i><i class="s">${esc(L.k)}</i></span>`;
     const m=get(c);if(!m)return '';
     const mins=m.min?`<i class="s">${m.min}分盤</i>`:'';
     let cls,body;
     if(m.kind==='warn'){cls='wn';body=`<i class="k">快處置</i>${m.st?`<i class="s">${esc(m.st)}</i>`:''}`;}
     else if(m.st==='將處置'){cls='nx';body=`<i class="k">${md(m.s)}起處置</i>${mins}`;}
     else{cls='dp'+(m.left<=1?' last':'');body=`<i class="k">處置</i>${mins}<i class="s">${md(m.out)}出關</i>`;}
-    return `<span class="dpt ${cls}" title="${esc(title(m))}">${body}</span>`;
+    return `<span class="dpt ${cls}" data-dmt="${esc(String(c).toUpperCase())}" title="${esc(title(m))}">${body}</span>`;
   }
   function short(c){
     const m=get(c);if(!m)return '';
@@ -80,5 +92,67 @@
       .then(d=>{M=d;return d}).catch(()=>{M=null;return null});
     return P;
   }
-  window.DispMarks={load,get,html,tag,short,data:()=>M};
+  // ---------- 盤中必關（和處置專區同一套算法）----------
+  // 只盯「列了就處置」的幾檔：用 disp_web.json 的第一／三／六款門檻 × 盤中報價，
+  // 確定＝今天收跌停（漲停）也會被列；照現價＝現在收盤就會被列。頁面有 LiveFeed（RTD）就用它，沒有就直接抓鉅亨那幾檔。
+  const WEB='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/disp_web.json';
+  const CNY='https://ws.api.cnyes.com/ws/api/v1/quote/quotes/';
+  const KN={f1:'第一款',f3:'第三款',f6:'第六款'};
+  let W=null,LIVE={},lvTimer=null,lvBusy=false;const lsubs=[];
+  const r2=v=>Math.round(v*100)/100;
+  const tickOf=p=>p<10?0.01:p<50?0.05:p<100?0.1:p<500?0.5:p<1000?1:5;
+  const limUp=pc=>{const x=pc*1.1,t=tickOf(x);return r2(Math.floor(x/t+1e-6)*t);};
+  const limDn=pc=>{const x=pc*0.9,t=tickOf(x);return r2(Math.ceil(x/t-1e-6)*t);};
+  function tpe(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+    return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday};}
+  const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
+  function liveOf(c){return c?LIVE[String(c).toUpperCase()]||null:null;}
+  function ltitle(L){return (L.st==='sure'?'盤中確定必關：今天收跌停／漲停也會被列注意，明天開始處置。':'照現價會關：現在收盤就會被列注意，明天開始處置；收盤前還會變。')+
+    '\n'+L.why+`\n門檻用 ${W?W.date:''} 收盤算，報價 ${L.src}`;}
+  function cands(){const o=[];if(!W)return o;for(const k of ['f1','f3','f6'])for(const r of (W[k]||[]))if(r.disp&&r.disp.length&&!r.conc)o.push([k,r]);return o;}
+  async function quotes(codes){
+    if(typeof LiveFeed!=='undefined'){try{const r=await LiveFeed.quotes(codes);const st=LiveFeed.check();return {q:r.data,src:st.source==='RTD'?'RTD':'鉅亨'};}catch(e){}}
+    const r=await fetch(CNY+codes.map(c=>`TWS:${c}:STOCK`).join(',')+'?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
+    const j=await r.json();if(j.statusCode!==200||!Array.isArray(j.data))throw 0;
+    return {q:j.data.map(d=>({c:String(d['200010']),p:d['6'],pc:d['56'],v:d['200013']??d['800001'],t:d['200007'],up:d['75'],dn:d['76']})),src:'鉅亨'};
+  }
+  function patchDom(changed){
+    for(const c of changed){
+      document.querySelectorAll(`[data-dmt="${c}"]`).forEach(e=>{const h=tag(c);if(h)e.outerHTML=h;});
+      document.querySelectorAll(`[data-dmh="${c}"]`).forEach(e=>{const h=html(c);if(h)e.outerHTML=h;});
+    }
+  }
+  async function liveTick(){
+    if(lvBusy||!W)return;const t=tpe();
+    if(['Sat','Sun'].includes(t.wd)||t.m<9*60||!(W.date<t.d)){if(Object.keys(LIVE).length){const ch=Object.keys(LIVE);LIVE={};patchDom(ch);lsubs.forEach(f=>f());}return;}
+    const C=cands();if(!C.length)return;
+    lvBusy=true;
+    try{
+      const {q,src}=await quotes([...new Set(C.map(x=>x[1].c))]);const Q={};let newest=0;
+      for(const d of q)if(d&&d.p>0){Q[d.c]=d;if(d.t>newest)newest=d.t;}
+      if(!newest||dayOf(newest)!==t.d)return;           // 報價不是今天的（還沒開盤或資料舊）就不標
+      const N={};
+      for(const [k,r] of C){
+        const d=Q[r.c];if(!d||!(r.px>0)||r.price==null)continue;
+        const U=r.dir==='up',up=d.up>0?d.up:limUp(r.px),dn=d.dn>0?d.dn:limDn(r.px);
+        const pass=U?d.p>=r.price:d.p<=r.price,sure=U?r.price<=dn+1e-9:r.price>=up-1e-9,vok=r.vneed==null||(d.v||0)>=r.vneed;
+        const st=vok&&sure?'sure':vok&&pass?'now':null;if(!st)continue;
+        const o=N[r.c]||(N[r.c]={c:r.c,st:'now',ks:[],ws:[],src});
+        o.ks.push(KN[k]);o.ws.push(KN[k]+(sure?(U?' 跌停也會列':' 漲停也會列'):` 現價 ${d.p} 過門檻 ${r.price}`));if(st==='sure')o.st='sure';
+      }
+      for(const c in N){N[c].k=N[c].ks.join('・');N[c].why=N[c].ws.join('；');}
+      const sig=o=>Object.keys(o).sort().map(c=>c+o[c].st+o[c].k).join('|');
+      if(sig(N)!==sig(LIVE)){const ch=[...new Set([...Object.keys(N),...Object.keys(LIVE)])];LIVE=N;patchDom(ch);lsubs.forEach(f=>{try{f()}catch(e){}});}
+    }catch(e){}finally{lvBusy=false;}
+  }
+  function startLive(){
+    if(lvTimer)return;
+    fetch(WEB+'?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+      if(!d)return;W={date:d.date,f1:d.f1,f3:d.f3,f6:d.f6};liveTick();
+      lvTimer=setInterval(liveTick,typeof LiveFeed!=='undefined'?5000:15000);
+    }).catch(()=>{});
+  }
+  function onLive(fn){lsubs.push(fn);}
+  window.DispMarks={load,get,html,tag,short,data:()=>M,live:liveOf,onLive};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startLive);else startLive();
 })();
