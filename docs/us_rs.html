@@ -96,7 +96,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
 td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 
-td.nm b{display:inline-block;max-width:15em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+td.nm b{display:inline-block;max-width:11em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 td.tg{cursor:pointer}td.tg:hover{color:var(--ink);text-decoration:underline dotted #5d6672}
 td.tg small{display:block}
 td.x{color:var(--mute);font-size:12px;text-align:left}
@@ -142,15 +142,15 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
     <button class="more" id="more" hidden></button>
   </section>
   <p class="note">相對強度 = 個股近 N 日漲幅 − 大盤同期漲幅（上面可切標普500或那斯達克綜合指數），單位是百分點，6.1 就是比大盤多漲 6.1%。N 日前還沒上市的新股那一格空白。<br>
-  股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元），市值單位是億美元，預設只看市值 20 億美元以上。<br>
+  股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元，滑鼠停上去看今天的），市值單位是億美元，預設只看市值 20 億美元以上。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；比較指數、成交額、市值、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合成交額、市值條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強。<br>
-  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 3 個，點題材只看那個題材；🔥 = 這個題材今天有股票創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
+  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 2 個，點題材只看那個題材；🔥 = 這個題材今天有股票創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
 </main>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-4';
+const VER='12/19-5';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -223,7 +223,7 @@ function spark(a){
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="3" x2="${w-3}" y1="${by}" y2="${by}" stroke="#3a424d" stroke-dasharray="2 3"/>
     <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${x(a.length-1).toFixed(1)}" cy="${y(a[a.length-1]).toFixed(1)}" r="2.2" fill="${c}"/></svg>`;
 }
-const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['tg','題材','l'],['px','收盤',''],['chg','漲幅',''],['dvt','成交額',''],['dv','20日均額',''],['mc','市值',''],['_s','強弱線','nos l']]
+const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['tg','題材','l'],['px','收盤',''],['chg','漲幅',''],['dv','成交額',''],['mc','市值',''],['_s','強弱線','nos l']]
   .concat(D.win.map((w,i)=>['rs'+i,w+'日','rs'+(ST.sk==null&&ST.p===i?' p':'')])).concat([['f','今天創高','l'],['tw','台灣相關','l']]);
 const twKey=r=>r.tw&&r.tw.s?(r.tw.t+r.tw.s):null;
 function val(r,k){if(k.startsWith('rs'))return r.rs[+k.slice(2)];if(k==='f')return r.f?(r.f.includes('Y')?2:1):null;if(k==='tw')return twKey(r);if(k==='tg')return r.tg&&r.tg.length?r.tg[0]:null;return r[k];}
@@ -240,7 +240,7 @@ function rows(){
 function twCell(v){if(!v||!v.s)return '<td class="e">·</td>';const cl={'供應鏈':'t1','同題材':'t2','同一家':'t3'}[v.t]||'t3';
   return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
 function tgCell(a){if(!a||!a.length)return '<td class="e">·</td>';const H=D.hot_themes||{};
-  return '<td class="tgs">'+a.slice(0,3).map(t=>`<a data-tg="${esc(t)}" class="${t===ST.tg?'on':''}" title="只看 ${esc(t)}${H[t]?'（今天有 '+H[t]+' 檔創新高）':''}">${esc(t)}${H[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
+  return '<td class="tgs">'+a.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===ST.tg?'on':''}" title="只看 ${esc(t)}${H[t]?'（今天有 '+H[t]+' 檔創新高）':''}">${esc(t)}${H[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
 function hiCell(f){if(!f)return '<td class="e">·</td>';return `<td class="hi">${f.includes('Y')?'<span class="y">52週</span>':'<span class="h">100日</span>'}</td>`;}
 function table(){
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;
@@ -254,7 +254,7 @@ function table(){
     `<td class="rk">${j+1}</td><td class="l cd">${esc(r.c)}</td>`+
     `<td class="l nm"><b title="${esc(r.n)}">${esc(r.n)}</b></td>`+
     `<td class="tg" data-ind="${esc(r.ind)}" title="只看 ${esc(r.ind)}">${esc(r.ind)}${r.heat?`<i>${r.heat}</i>`:''}<small>${esc(r.sec||'')}${r.x?' · '+esc(r.x):''}</small></td>`+tgCell(r.tg)+
-    `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.dvt,1)}</td><td class="dim">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,r.mc<1?1:0):''}</td>`+
+    `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td title="今天 ${fmt(r.dvt,1)}">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,r.mc<1?1:0):''}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${ixn}">${spark(r.rlx)}</td>`+
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
       const wd=Math.min(1,Math.abs(v)/mx[i])*88;
