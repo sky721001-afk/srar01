@@ -365,15 +365,17 @@ def index_k():
 # ---------- 3c. 公司簡介 → 題材（Yahoo 英文簡介關鍵字，加手動修正表） ----------
 DESC_FILE = "data/us/desc.csv.gz"
 DESC_MINUTES = float(os.environ.get("DESC_MINUTES", "3"))
+THEME_HEAD = 350
 THEME_MANUAL = "data/us/theme_manual.csv"   # 代號,題材,動作(加/拿掉)
 NOT_HC = ("Healthcare",)
 # (題材, 關鍵字, 只算這些大類 None=不限, 排除這些大類)
 THEME_RULES = [
-    ("量子電腦", r"quantum comput|quantum processor|qubit|quantum network|quantum-safe|post-quantum|quantum technolog|quantum sens", None, ()),
+    ("量子電腦", r"quantum comput|quantum processor|qubit|quantum network|quantum-safe|post-quantum|quantum technolog|quantum sens|quantum-resistant", None, ()),
     ("資安", r"cybersecurity|cyber security|cyber-security|endpoint (security|protection)|network security|zero trust|identity security|identity and access|threat (detection|intelligence|protection)|security operations|firewall|data security|security service edge|\bsase\b|\bxdr\b|\bsiem\b", ("Technology", "Industrials", "Communication Services"), ()),
     ("資料中心", r"data cent(er|re)", None, ()),
+    ("AI算力", r"ai infrastructure|infrastructure for ai|service the global ai|gpu cluster|gpu cloud|ai cloud|accelerated computing|ai compute|\(ai\) infrastructure|ai factor(y|ies)|ai data cent", None, NOT_HC),
     ("核能", r"nuclear (power|energy|reactor|fuel|plant|generation)|uranium|small modular reactor|\bsmrs?\b|microreactor|fusion (energy|power)", None, NOT_HC),
-    ("太空", r"spacecraft|launch vehicle|launch service|space-based|space station|lunar|in-orbit|satellite constellation|low earth orbit|space systems|space exploration|space infrastructure|space economy|satellite-to-|direct-to-device", None, ()),
+    ("太空", r"spacecraft|launch vehicle|launch service|space-based|space station|lunar|in-orbit|satellite constellation|low earth orbit|space systems|space exploration|space infrastructure|space economy|satellite-to-|direct-to-device|constellation of|constellations of", None, ()),
     ("機器人", r"robot|humanoid", None, ()),
     ("無人機", r"\bdrones?\b|unmanned aerial|unmanned aircraft|\bc?-?uas\b|counter-uas|loitering munition|unmanned systems", None, ()),
     ("加密貨幣", r"bitcoin|digital asset|cryptocurrenc|crypto asset|blockchain|stablecoin|ethereum", None, ()),
@@ -388,7 +390,7 @@ THEME_RULES = [
     ("電網", r"power grid|electric grid|grid (infrastructure|modernization|equipment)|transmission and distribution|switchgear|\btransformers?\b", ("Industrials", "Utilities"), ()),
     ("減重藥", r"obesity|glp-1|weight (loss|management)", ("Healthcare",), ()),
     ("基因細胞療法", r"gene therap|gene editing|crispr|cell therap|car-t|base editing|rna editing", ("Healthcare",), ()),
-    ("飛行車", r"evtol|air taxi|advanced air mobility", None, ()),
+    ("飛行車", r"evtol|air taxi|advanced air mobility|vertical take-?off", None, ()),
     ("3D列印", r"3d print|additive manufacturing", None, ()),
     ("大麻", r"cannabis|marijuana", None, ()),
 ]
@@ -443,7 +445,13 @@ def themes_of(desc, ind):
         if not txt:
             continue
         sec = ind.at[s, "sector"] if s in ind.index else ""
-        tg = [n for n, rx, only, excl in rules if (only is None or sec in only) and sec not in excl and rx.search(txt)]
+        yind = ind.at[s, "industry"] if s in ind.index else ""
+        # 主業才算：關鍵字出現在簡介開頭（前 THEME_HEAD 字，通常是公司在做什麼），或整篇出現 3 次以上
+        tg = [n for n, rx, only, excl in rules if (only is None or sec in only) and sec not in excl
+              and (rx.search(txt[:THEME_HEAD]) or len(rx.findall(txt)) >= 3)]
+        for n, iname in (("太陽能", "Solar"), ("核能", "Uranium")):
+            if yind == iname and n not in tg:
+                tg.insert(0, n)
         if tg:
             out[s] = tg
     if os.path.exists(THEME_MANUAL):
