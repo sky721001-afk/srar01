@@ -362,6 +362,106 @@ def index_k():
     return out
 
 
+# ---------- 3c. 公司簡介 → 題材（Yahoo 英文簡介關鍵字，加手動修正表） ----------
+DESC_FILE = "data/us/desc.csv.gz"
+DESC_MINUTES = float(os.environ.get("DESC_MINUTES", "3"))
+THEME_MANUAL = "data/us/theme_manual.csv"   # 代號,題材,動作(加/拿掉)
+NOT_HC = ("Healthcare",)
+# (題材, 關鍵字, 只算這些大類 None=不限, 排除這些大類)
+THEME_RULES = [
+    ("量子電腦", r"quantum comput|quantum processor|qubit|quantum network|quantum-safe|post-quantum|quantum technolog|quantum sens", None, ()),
+    ("資安", r"cybersecurity|cyber security|cyber-security|endpoint (security|protection)|network security|zero trust|identity security|identity and access|threat (detection|intelligence|protection)|security operations|firewall|data security|security service edge|\bsase\b|\bxdr\b|\bsiem\b", ("Technology", "Industrials", "Communication Services"), ()),
+    ("資料中心", r"data cent(er|re)", None, ()),
+    ("核能", r"nuclear (power|energy|reactor|fuel|plant|generation)|uranium|small modular reactor|\bsmrs?\b|microreactor|fusion (energy|power)", None, NOT_HC),
+    ("太空", r"spacecraft|launch vehicle|launch service|space-based|space station|lunar|in-orbit|satellite constellation|low earth orbit|space systems|space exploration|space infrastructure|space economy|satellite-to-|direct-to-device", None, ()),
+    ("機器人", r"robot|humanoid", None, ()),
+    ("無人機", r"\bdrones?\b|unmanned aerial|unmanned aircraft|\bc?-?uas\b|counter-uas|loitering munition|unmanned systems", None, ()),
+    ("加密貨幣", r"bitcoin|digital asset|cryptocurrenc|crypto asset|blockchain|stablecoin|ethereum", None, ()),
+    ("稀土礦產", r"rare earth|critical mineral|antimony|tungsten|gallium|germanium|graphite", ("Basic Materials", "Industrials", "Energy"), ()),
+    ("儲能電池", r"lithium-ion|battery storage|energy storage system|battery energy storage|solid-state batter|battery cell|battery materials|lithium (mining|production|brine|hydroxide|carbonate)", None, NOT_HC),
+    ("太陽能", r"\bsolar\b", ("Technology", "Utilities", "Industrials", "Energy"), ()),
+    ("氫能", r"hydrogen|fuel cell", None, NOT_HC),
+    ("電動車", r"electric vehicle|\bevs?\b|ev charging", ("Consumer Cyclical", "Industrials", "Technology"), ()),
+    ("自駕車", r"autonomous (driving|vehicle|trucking)|self-driving|lidar|robotaxi", None, ()),
+    ("光通訊", r"optical (network|communication|interconnect|transceiver|component|module)|photonic|transceiver|co-packaged optic", ("Technology",), ()),
+    ("記憶體", r"\bdram\b|\bnand\b|memory (chip|product|solution|semiconductor)|high bandwidth memory|\bhbm\b|flash memory", ("Technology",), ()),
+    ("電網", r"power grid|electric grid|grid (infrastructure|modernization|equipment)|transmission and distribution|switchgear|\btransformers?\b", ("Industrials", "Utilities"), ()),
+    ("減重藥", r"obesity|glp-1|weight (loss|management)", ("Healthcare",), ()),
+    ("基因細胞療法", r"gene therap|gene editing|crispr|cell therap|car-t|base editing|rna editing", ("Healthcare",), ()),
+    ("飛行車", r"evtol|air taxi|advanced air mobility", None, ()),
+    ("3D列印", r"3d print|additive manufacturing", None, ()),
+    ("大麻", r"cannabis|marijuana", None, ()),
+]
+
+
+def update_desc(order):
+    import gzip
+    d = {}
+    if os.path.exists(DESC_FILE):
+        t = pd.read_csv(DESC_FILE, dtype=str, keep_default_na=False)
+        d = dict(zip(t["symbol"], t["summary"]))
+    todo = [x for x in order if x not in d]
+    if todo and DESC_MINUTES > 0:
+        import warnings
+        import yfinance as yf
+        from concurrent.futures import ThreadPoolExecutor
+        warnings.filterwarnings("ignore", category=DeprecationWarning)
+        t0, got, miss = time.time(), 0, 0
+
+        def one(x):
+            try:
+                inf = yf.Ticker(x).info or {}
+                if not inf.get("quoteType"):
+                    return x, None
+                return x, (inf.get("longBusinessSummary") or "").replace("\n", " ").strip()[:2000]
+            except Exception:
+                return x, None
+        for i in range(0, len(todo), 4):
+            if time.time() - t0 > DESC_MINUTES * 60:
+                break
+            if miss >= 20:   # 多半被限速 → 停一下
+                time.sleep(45)
+                miss = 0
+            with ThreadPoolExecutor(4) as ex:
+                for x, v in ex.map(one, todo[i:i + 4]):
+                    if v is None:
+                        miss += 1
+                    else:
+                        d[x] = v      # 空字串也存，代表 Yahoo 沒簡介，不再重抓
+                        got += 1
+                        miss = 0
+        print(f"公司簡介：缺 {len(todo)} 檔（成交額大的先補），這次補到 {got} 檔，花 {time.time() - t0:.0f} 秒", flush=True)
+        pd.DataFrame({"symbol": list(d), "summary": list(d.values())}).sort_values("symbol").to_csv(DESC_FILE, index=False, compression="gzip")
+    return d
+
+
+def themes_of(desc, ind):
+    """每檔股票的題材清單（依 THEME_RULES 順序），再套手動修正表。"""
+    rules = [(n, re.compile(rx, re.I), only, excl) for n, rx, only, excl in THEME_RULES]
+    out = {}
+    for s, txt in desc.items():
+        if not txt:
+            continue
+        sec = ind.at[s, "sector"] if s in ind.index else ""
+        tg = [n for n, rx, only, excl in rules if (only is None or sec in only) and sec not in excl and rx.search(txt)]
+        if tg:
+            out[s] = tg
+    if os.path.exists(THEME_MANUAL):
+        t = pd.read_csv(THEME_MANUAL, dtype=str, keep_default_na=False)
+        for _, r in t.iterrows():
+            s = r["代號"].strip().upper().replace(".", "-")
+            th = r["題材"].strip()
+            if not s or not th:
+                continue
+            cur = out.setdefault(s, [])
+            if r.get("動作", "").strip() == "拿掉":
+                if th in cur:
+                    cur.remove(th)
+            elif th not in cur:
+                cur.insert(0, th)
+    return {k: v for k, v in out.items() if v}
+
+
 # ---------- 4. 計算 ----------
 def flags(C):
     F = C.ffill()
@@ -464,6 +564,8 @@ def main():
     DV = (F * V.fillna(0)).rolling(20, min_periods=10).mean() / 1e6       # 20日平均成交金額（百萬美元）
     AV = V.shift(1).rolling(20, min_periods=10).mean()
     SH = update_shares(uni, today_str, DV.loc[last].sort_values(ascending=False).index.tolist())
+    DESC = update_desc(DV.loc[last].sort_values(ascending=False).index.tolist())
+    TH = themes_of(DESC, ind)
 
     # 家數走勢：每個流動性門檻各一份
     days = C.index[-KEEP_DAYS:]
@@ -620,16 +722,21 @@ def main():
                 "dv": clean(float(DV.at[last, s]), 1), "dvt": clean(float(DVT[s]), 1),
                 "mc": clean(float(mcx[s]), 2) if pd.notna(mcx[s]) else None, "rl": rl,
                 "f": "".join(ch for kk, ch in (("hi100", "H"), ("hi52", "Y")) if bool(t[kk][s])),
-                "heat": heat_rk.get(zh), "tw": tw.get(s),
+                "heat": heat_rk.get(zh), "tw": tw.get(s), "tg": TH.get(s),
             })
         def ixo(key, name):
             x = ixs[key]
             return {"name": name, "now": clean(float(x.iloc[-1]), 2), "prev": clean(float(x.iloc[-2]), 2),
                     "base": [clean(float(x.iloc[-1 - n]), 2) if pd.notna(x.iloc[-1 - n]) else None for n in RS_WIN],
                     "rl": [clean(float(v), 2) for v in x.iloc[-RL_DAYS - 1:]]}
+        hot_th = {}
+        for s in C.columns:
+            if s in TH and (bool(t["hi52"][s]) or bool(t["hi100"][s])) and DV.at[last, s] >= DEFAULT_LEVEL:
+                for th in TH[s]:
+                    hot_th[th] = hot_th.get(th, 0) + 1
         rs_out = {"date": D, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "win": RS_WIN, "rl_days": RL_DAYS,
                   "levels": LEVELS, "default_level": DEFAULT_LEVEL,
-                  "index": {"spx": ixo("spx", "標普500"), "ixic": ixo("ixic", "那斯達克")}, "rows": rsrows}
+                  "index": {"spx": ixo("spx", "標普500"), "ixic": ixo("ixic", "那斯達克")}, "themes": [r[0] for r in THEME_RULES], "hot_themes": hot_th, "rows": rsrows}
         with open(RS_OUT, "w", encoding="utf-8") as fh:
             json.dump(rs_out, fh, ensure_ascii=False, separators=(",", ":"))
         print(f"相對強勢 {len(rsrows)} 檔寫入 {RS_OUT}", flush=True)

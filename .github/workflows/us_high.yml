@@ -10,6 +10,10 @@ on:
         description: "這次最多花幾分鐘補細產業分類（第一次建議 45）"
         required: false
         default: "8"
+      desc_minutes:
+        description: "這次最多花幾分鐘補公司簡介（題材用；第一次建議 40）"
+        required: false
+        default: "3"
 permissions:
   contents: write
 concurrency:
@@ -34,6 +38,7 @@ jobs:
       - run: python -u us_high.py
         env:
           INFO_MINUTES: ${{ inputs.info_minutes || '8' }}
+          DESC_MINUTES: ${{ inputs.desc_minutes || '3' }}
       - name: 存回 GitHub
         run: |
           git config user.name "bot"

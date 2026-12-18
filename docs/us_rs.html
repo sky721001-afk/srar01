@@ -100,6 +100,7 @@ td.nm b{display:inline-block;max-width:15em;overflow:hidden;text-overflow:ellips
 td.tg{cursor:pointer}td.tg:hover{color:var(--ink);text-decoration:underline dotted #5d6672}
 td.tg small{display:block}
 td.x{color:var(--mute);font-size:12px;text-align:left}
+td.tgs{text-align:left;font-size:13px;white-space:nowrap}td.tgs a{color:var(--cyan);cursor:pointer;text-decoration:none}td.tgs a+a{margin-left:9px}td.tgs a:hover{text-decoration:underline dotted}td.tgs a.on{color:var(--gold)}td.tgs a i{font-style:normal;font-size:11px;margin-left:1px}
 td.hi{text-align:left;font-size:13px;font-weight:600}td.hi .y{color:var(--gold)}td.hi .h{color:var(--up)}
 td.tw{text-align:left;color:var(--ink);font-size:13px;white-space:nowrap}
 td.tw .tt{display:inline-block;font-size:10.5px;line-height:15px;border-radius:8px;padding:0 6px;margin-right:6px;font-weight:700;vertical-align:1px}
@@ -134,7 +135,7 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
       <span class="grp" id="ths"></span>
       <button class="lnk" id="allup" title="四個週期都強於大盤（門檻都設 0）">四週期都強</button>
       <button class="lnk" id="reset">清除門檻</button>
-      <button class="fchip" id="fi" hidden></button>
+      <button class="fchip" id="fi" hidden></button><button class="fchip" id="ft" hidden></button>
       <input id="q" type="search" placeholder="代號、名稱、產業、台股" aria-label="搜尋">
     </div>
     <div class="tw"><table id="tb"></table></div>
@@ -144,18 +145,18 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
   股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元），市值單位是億美元，預設只看市值 20 億美元以上。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；比較指數、成交額、市值、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合成交額、市值條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強。<br>
-  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
+  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 3 個，點題材只看那個題材；🔥 = 這個題材今天有股票創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
 </main>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-3';
+const VER='12/19-4';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const PAGE=200;
-const ST=Object.assign({p:2,asc:false,sk:null,ix:'spx',lv:5,cap:2,th:[null,null,null,null],ind:''},JSON.parse(localStorage.getItem('us_rs_state')||'{}'));
+const ST=Object.assign({p:2,asc:false,sk:null,ix:'spx',lv:5,cap:2,th:[null,null,null,null],ind:'',tg:''},JSON.parse(localStorage.getItem('us_rs_state')||'{}'));
 const save=()=>localStorage.setItem('us_rs_state',JSON.stringify(ST));
 let D=null,Q='',SHOW=PAGE;
 const openChart=c=>window.open('https://www.tradingview.com/chart/?symbol='+encodeURIComponent(c.replace('.','-')),'_blank','noopener');
@@ -222,34 +223,37 @@ function spark(a){
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="3" x2="${w-3}" y1="${by}" y2="${by}" stroke="#3a424d" stroke-dasharray="2 3"/>
     <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${x(a.length-1).toFixed(1)}" cy="${y(a[a.length-1]).toFixed(1)}" r="2.2" fill="${c}"/></svg>`;
 }
-const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['px','收盤',''],['chg','漲幅',''],['dvt','成交額',''],['dv','20日均額',''],['mc','市值',''],['_s','強弱線','nos l']]
+const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['tg','題材','l'],['px','收盤',''],['chg','漲幅',''],['dvt','成交額',''],['dv','20日均額',''],['mc','市值',''],['_s','強弱線','nos l']]
   .concat(D.win.map((w,i)=>['rs'+i,w+'日','rs'+(ST.sk==null&&ST.p===i?' p':'')])).concat([['f','今天創高','l'],['tw','台灣相關','l']]);
 const twKey=r=>r.tw&&r.tw.s?(r.tw.t+r.tw.s):null;
-function val(r,k){if(k.startsWith('rs'))return r.rs[+k.slice(2)];if(k==='f')return r.f?(r.f.includes('Y')?2:1):null;if(k==='tw')return twKey(r);return r[k];}
+function val(r,k){if(k.startsWith('rs'))return r.rs[+k.slice(2)];if(k==='f')return r.f?(r.f.includes('Y')?2:1):null;if(k==='tw')return twKey(r);if(k==='tg')return r.tg&&r.tg.length?r.tg[0]:null;return r[k];}
 function rows(){
   let R=base();
   ST.th.forEach((t,i)=>{if(t!=null)R=R.filter(r=>r.rs[i]!=null&&r.rs[i]>=t);});
   if(ST.ind)R=R.filter(r=>r.ind===ST.ind);
-  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')).toLowerCase().includes(q));}
+  if(ST.tg)R=R.filter(r=>r.tg&&r.tg.includes(ST.tg));
+  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
   const k=ST.sk||'rs'+ST.p,asc=ST.asc;
   return R.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(asc?1:-1);});
 }
 function twCell(v){if(!v||!v.s)return '<td class="e">·</td>';const cl={'供應鏈':'t1','同題材':'t2','同一家':'t3'}[v.t]||'t3';
   return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
+function tgCell(a){if(!a||!a.length)return '<td class="e">·</td>';const H=D.hot_themes||{};
+  return '<td class="tgs">'+a.slice(0,3).map(t=>`<a data-tg="${esc(t)}" class="${t===ST.tg?'on':''}" title="只看 ${esc(t)}${H[t]?'（今天有 '+H[t]+' 檔創新高）':''}">${esc(t)}${H[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
 function hiCell(f){if(!f)return '<td class="e">·</td>';return `<td class="hi">${f.includes('Y')?'<span class="y">52週</span>':'<span class="h">100日</span>'}</td>`;}
 function table(){
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;
   const mx=D.win.map((w,i)=>{const a=R.map(r=>Math.abs(r.rs[i]??0)).sort((x,y)=>x-y);return Math.max(2,a[Math.floor(a.length*.9)]||2);});
   $('ln').textContent=`共 ${R.length} 檔`;
   $('lt').textContent=(ST.sk?'':D.win[ST.p]+'日')+'相對強勢排行';
-  $('fi').hidden=!ST.ind;$('fi').textContent=ST.ind?ST.ind+' ✕':'';
+  $('fi').hidden=!ST.ind;$('fi').textContent=ST.ind?ST.ind+' ✕':'';$('ft').hidden=!ST.tg;$('ft').textContent=ST.tg?ST.tg+' ✕':'';
   const head='<thead><tr>'+C.map(c=>`<th data-k="${c[0]}" class="${c[2]}${sk===c[0]?' s'+(ST.asc?' asc':''):''}">${c[1]}</th>`).join('')+'</tr></thead>';
   const show=R.slice(0,SHOW),ixn=D.index[ST.ix].name;
   const body=show.length?show.map((r,j)=>`<tr tabindex="0" data-c="${esc(r.c)}" title="打開 ${esc(r.c)} 的 TradingView 線圖">`+
     `<td class="rk">${j+1}</td><td class="l cd">${esc(r.c)}</td>`+
     `<td class="l nm"><b title="${esc(r.n)}">${esc(r.n)}</b></td>`+
-    `<td class="tg" data-ind="${esc(r.ind)}" title="只看 ${esc(r.ind)}">${esc(r.ind)}${r.heat?`<i>${r.heat}</i>`:''}<small>${esc(r.sec||'')}${r.x?' · '+esc(r.x):''}</small></td>`+
+    `<td class="tg" data-ind="${esc(r.ind)}" title="只看 ${esc(r.ind)}">${esc(r.ind)}${r.heat?`<i>${r.heat}</i>`:''}<small>${esc(r.sec||'')}${r.x?' · '+esc(r.x):''}</small></td>`+tgCell(r.tg)+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.dvt,1)}</td><td class="dim">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,r.mc<1?1:0):''}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${ixn}">${spark(r.rlx)}</td>`+
     r.rs.map((v,i)=>{const p=ST.sk==null&&ST.p===i;if(v==null)return `<td class="rs${p?' p':''}"></td>`;
@@ -268,10 +272,12 @@ $('tb').addEventListener('click',e=>{
     if(k.startsWith('rs')){const i=+k.slice(2);if(ST.sk==null&&ST.p===i)ST.asc=!ST.asc;else{ST.p=i;ST.asc=false;}ST.sk=null;pers();}
     else{if(ST.sk===k)ST.asc=!ST.asc;else{ST.sk=k;ST.asc=k==='c'||k==='n'||k==='ind'||k==='tw';}pers();}
     SHOW=PAGE;save();table();return;}
+  const ta=e.target.closest('td.tgs a');if(ta){ST.tg=ST.tg===ta.dataset.tg?'':ta.dataset.tg;SHOW=PAGE;save();table();return;}
   const tg=e.target.closest('td.tg');if(tg){ST.ind=ST.ind===tg.dataset.ind?'':tg.dataset.ind;SHOW=PAGE;save();table();return;}
   const tr=e.target.closest('tr[data-c]');if(tr)openChart(tr.dataset.c);});
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)openChart(tr.dataset.c);}});
 $('fi').addEventListener('click',()=>{ST.ind='';SHOW=PAGE;save();table();});
+$('ft').addEventListener('click',()=>{ST.tg='';SHOW=PAGE;save();table();});
 $('segI').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.ix=b.dataset.i;save();render();});
 $('segL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.lv=+b.dataset.l;SHOW=PAGE;save();segs();pers();table();});
 $('segC').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.cap=+b.dataset.c;SHOW=PAGE;save();segs();pers();table();});
