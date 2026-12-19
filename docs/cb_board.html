@@ -257,7 +257,7 @@ function drawBoard(d){
   d.rows.forEach(r=>{
     if(r.call){const n=dd(r.call,d.date);if(n>=-3)it.push({n,r,h:`<span class="k call">${n<0?'已收回':'將下市'}</span><span class="nm">${r.name}</span><span class="dd">${md(r.call)} 收回（${dl(n)}）</span><span>餘額 ${r.balpct??'-'}%</span>`,t:'公司行使贖回權，提前收回；收回後終止櫃檯買賣'});}
     if(r.put&&r.putdays!=null&&r.putdays>=0&&r.putdays<=30&&!(r.call&&dd(r.call,d.date)>=-3)){
-      const mat=r.put===r.mature,hi=r.putpx!=null&&r.close!=null&&r.putpx>r.close;
+      const mat=r.put===r.mature,hi=!mat&&r.putpx!=null&&r.close!=null&&r.putpx>r.close;
       it.push({n:r.putdays,r,h:`<span class="k ${mat?'mat':'put'}">${mat?'到期':'賣回'}</span><span class="nm">${r.name}</span><span class="dd">${md(r.put)}（${dl(r.putdays)}）</span><span class="${hi?'w':''}">${mat?'還本':'賣回價'} ${fmt(r.putpx,2)}・CB 收 ${fmt(r.close,2)}</span>`,
         t:mat?'到期還本，之後終止櫃檯買賣':(hi?'賣回價高於 CB 市價，賣回的人可能多；餘額低於 1 成時公司可以收回剩下的（提前下市）':'賣回價低於 CB 市價，賣回的人通常少')});}
   });
