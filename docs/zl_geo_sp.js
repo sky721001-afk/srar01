@@ -78,6 +78,7 @@ function render(){
 const SPK={rec:r=>r.w/r.t+r.t/1000,avg:r=>r.avg,d:r=>+r.d.replace(/\D/g,''),now:r=>r.now,n20:r=>r.n20,km:r=>r.km};
 const SPK0={km:1};
 function th2(k,label,sub){const on=S.spk===k;return `<th class="nos srt${on?' on':''}" data-sk="${k}">${label}${on?(S.spd<0?' ▼':' ▲'):''}${sub?`<small>${sub}</small>`:''}</th>`}
+function spFrom(d){const t=new Date(d.replace(/\//g,'-')+'T00:00:00');t.setDate(t.getDate()-58);return `${t.getFullYear()}/${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')}`}
 function spRows(){let a=(SP&&SP.rows||[]).slice();
   if(Q){const q=Q.toLowerCase();a=a.filter(r=>(r.c+r.n+r.b).toLowerCase().includes(q))}
   if(S.spk&&SPK[S.spk]){const f=SPK[S.spk];a.sort((x,y)=>{const u=f(x),v=f(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*S.spd})}
@@ -86,7 +87,7 @@ function renderSp(){
   if(!SP){$('gn').textContent='專在買：雲端計算中，等一下再看';$('gtb').innerHTML='';$('gNote').innerHTML='';return}
   const a=spRows();$('gn').textContent=`${SP.date} · ${a.length} 組`;
   const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos">分點<small>這檔的低買高賣老手</small></th>${th2('rec','這檔紀錄','高賣/次數')}${th2('avg','平均報酬')}${th2('d','這次偷吃','成立日')}<th class="nos">張<small>成本</small></th>${th2('now','現價比成本')}${th2('n20','近20日','買賣超 張')}${th2('km','離公司','km')}</tr></thead>`;
-  $('gtb').innerHTML=head+'<tbody>'+(a.length?a.map((r,i)=>`<tr data-sp="${i}" tabindex="0" title="在潛龍鏡打開，選取偷吃成立的 ${esc(r.d)}、勾選 ${esc(r.b)}">
+  $('gtb').innerHTML=head+'<tbody>'+(a.length?a.map((r,i)=>`<tr data-sp="${i}" tabindex="0" title="在潛龍鏡打開，選取這次偷吃的 40 天到今天，分點表裡 ${esc(r.b)} 會標「專」">
     <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b></td>
     <td class="l" style="color:#6fc7c0;font-weight:600">${esc(r.b)}</td>
     <td><span style="color:${r.w===r.t?'#ff5d52':'#f3c35b'};font-weight:600">${r.w}/${r.t}</span></td>
@@ -94,7 +95,7 @@ function renderSp(){
     <td>${r.lot.toLocaleString()}<small class="dim" style="display:block;font-size:11px">${r.cost}</small></td>
     <td>${sg(r.now,1)}</td><td>${r.n20==null?'<span class="dim">—</span>':sg(r.n20)}</td>
     <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}">${f1(r.km)}</span>`}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的</td></tr>')+'</tbody>';
-  $('gNote').innerHTML=`專在買 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」），而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。預設照成立日新到舊排，點欄位標題可以排序。點一列到潛龍鏡，選取成立那天、勾選這家分點（副圖看它的庫存）。`;
+  $('gNote').innerHTML=`專在買 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」），而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。預設照成立日新到舊排，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「專」。。`;
 }
 function detail(r){
   return `<tr class="gx"><td colspan="13"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 群組分點（大小＝買超張數，虛線連到公司）</div></div>
@@ -108,7 +109,7 @@ function drawDetail(r){
   GeoBr.drawMap(mp,{code:r.c,buy,sell:[],groups:[{mem:buy}],near:10});
   GeoBr.drawCurve(cv,r.cum,r.px,null,'#f3c35b');
 }
-$('gtb').addEventListener('click',e=>{if(S.sp){const h2=e.target.closest('th[data-sk]');if(h2){const k=h2.dataset.sk,d0=SPK0[k]?1:-1;if(S.spk!==k){S.spk=k;S.spd=d0}else if(S.spd===d0)S.spd=-d0;else S.spk=null;save();render();return}const tr=e.target.closest('tr[data-sp]');if(tr){const r=spRows()[+tr.dataset.sp];location.href=`./#${r.c}&d=${r.d}&br=${encodeURIComponent(r.b)}`}return}const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k,d0=SK0[k]?1:-1;if(S.sk!==k){S.sk=k;S.sd=d0}else if(S.sd===d0)S.sd=-d0;else S.sk=null;open=null;save();render();return}const tr=e.target.closest('tr[data-i]');if(!tr||e.target.closest('a'))return;const r=rows()[+tr.dataset.i];const k=r.c+S.w;open=open===k?null:k;render()});
+$('gtb').addEventListener('click',e=>{if(S.sp){const h2=e.target.closest('th[data-sk]');if(h2){const k=h2.dataset.sk,d0=SPK0[k]?1:-1;if(S.spk!==k){S.spk=k;S.spd=d0}else if(S.spd===d0)S.spd=-d0;else S.spk=null;save();render();return}const tr=e.target.closest('tr[data-sp]');if(tr){const r=spRows()[+tr.dataset.sp];location.href=`./#${r.c}@${spFrom(r.d)}-${SP.date}`}return}const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k,d0=SK0[k]?1:-1;if(S.sk!==k){S.sk=k;S.sd=d0}else if(S.sd===d0)S.sd=-d0;else S.sk=null;open=null;save();render();return}const tr=e.target.closest('tr[data-i]');if(!tr||e.target.closest('a'))return;const r=rows()[+tr.dataset.i];const k=r.c+S.w;open=open===k?null:k;render()});
 $('gtb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-i],tr[data-sp]');if(tr)tr.click()}});
 document.querySelectorAll('#gW button').forEach(b=>b.addEventListener('click',()=>{S.w=b.dataset.w;save();open=null;render()}));
 $('gQuiet').addEventListener('click',()=>{S.quiet=!S.quiet;save();render()});
