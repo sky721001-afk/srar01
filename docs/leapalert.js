@@ -271,3 +271,10 @@ const LeapAlert = (() => {
   else setTimeout(start, 1500);
   return {play, evaluate, own, test, unlock};
 })();
+
+// 選單圖示小動畫（只有目前這頁的圖示會動；打開先動一次，之後每 20 秒）
+(function () {
+  if (window.__navMotionLoad) return; window.__navMotionLoad = 1;
+  var s = document.createElement("script"); s.src = "navmotion.js?v=3"; s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
