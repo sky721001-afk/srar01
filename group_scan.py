@@ -35,7 +35,7 @@ import pandas as pd
 WS = [20, 40, 60]
 MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 RADIUS, MIN_SIZE = 70.0, 3
-MIN_CONC = 3.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 3%（大券商總部型分點買什麼都很分散，自然排掉）
+MIN_CONC = 1.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 1%（大券商總部型分點買什麼都很分散，自然排掉）
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
 EP_W, EP_GAP, EP_H = 40, 40, 120
 OUT = "data/geo"
@@ -478,6 +478,7 @@ def main():
     # ---------- 最新一天排行 ----------
     rank = {}
     latest = bdays[-1]
+    conc_log = []
     for W in WS:
         rows = []
         for code, d in stock_data.items():
@@ -497,6 +498,8 @@ def main():
                     if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
                         dk = km1(bc[bnm], cpos)
                         cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
+                        if dk <= near_r[code] and W == 40:
+                            conc_log.append(cn_)
                         if dk <= near_r[code] and cn_ >= MIN_CONC:
                             sk_ = skill[bnm]
                             dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
@@ -558,6 +561,9 @@ def main():
         rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
         rank[str(W)] = rows
         log(f"排行 {W} 日：{len(rows)} 組")
+        if W == 40 and conc_log:
+            q_ = np.percentile(conc_log, [25, 50, 75, 90])
+            log(f"  地緣＋高手候選 {len(conc_log)} 個，買超佔該分點總買進 %：25/50/75/90 分位 {q_.round(2).tolist()}")
 
     os.makedirs(OUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}

@@ -401,7 +401,7 @@ function gName(n,net){
     if(d!=null){const near=d<=nearKm();
       km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
-      const sk=near&&n.includes('-')&&cn>=3?GeoBr.skillOf(n):null;
+      const sk=near&&n.includes('-')&&cn>=1?GeoBr.skillOf(n):null;
       if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
   return dot+esc(n)+km+tag;
 }
