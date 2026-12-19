@@ -34,6 +34,9 @@ SYN = {"UPS": ["UPS", "不斷電"], "資安": ["資安", "網安", "PQC", "後�
        "輝達": ["輝達", "NVIDIA"], "蘋果": ["蘋果", "Apple"], "工業電腦": ["工業電腦", "IPC", "邊緣運算"], "氫能": ["氫能", "氫氣"],
        "碳化矽": ["碳化矽", "SiC"], "氮化鎵": ["氮化鎵", "GaN"], "車用電子": ["車用電子"], "先進封裝": ["先進封裝", "CoWoS"],
        "量子電腦": ["量子電腦", "量子運算"], "太陽能": ["太陽能"]}
+# 留言區／網友貼文不算新聞（使用者 12/19：股市爆料同學會是理財寶的留言區，垃圾資訊）
+BAD_SRC = {"CMoney", "鉅亨號", "聚財網"}          # CMoney = 理財寶 股市爆料同學會 社團；鉅亨號、聚財網 = 網友貼文
+BAD_T = ("爆料同學會", "討論牆", "的貼文", "熱門話題｜")
 SPLIT = re.compile(r"[，,。！!？?；;｜|：:]")
 
 
@@ -78,6 +81,8 @@ def judge(code, name, arts, have, KW, phr):
     seen, hits = set(), collections.defaultdict(list)
     for a in arts:
         ti = a["t"].strip()
+        if a["s"] in BAD_SRC or any(b in ti for b in BAD_T):
+            continue
         core = re.sub(r"^討論牆\s*[|｜]\s*", "", ti)
         if not core.startswith(code):
             core = re.split(r" - |｜|\| ", core)[0]
