@@ -127,40 +127,64 @@ def main():
         if out:
             pd.concat([done, pd.DataFrame(out)], ignore_index=True).drop_duplicates("代號", keep="last").sort_values("代號").to_csv(OUT, index=False, encoding="utf-8-sig")
 
-    for c, r in todo.iterrows():
-        if time.time() - t0 > a.minutes * 60:
-            print("時間到，先停，下次接著查", flush=True)
-            break
+    import threading
+    lock = threading.Lock()
+    queue = list(todo.iterrows())
+    state = {"fails": 0, "stop": False}
+
+    def one(c, r):
         F = datetime.strptime(r["首日"], "%Y/%m/%d").date()
-        try:
-            best, when, earliest, full = None, None, None, 1
-            if r["首市場"] == "上市" and k[r["首日"]] <= s_tw + 20:
-                best, when, y0 = twse_years(c, F)
-                earliest = f"{y0}" if y0 else None
-                if y0 is None or y0 <= 1991:
-                    full = 0                        # 民國 80 年以前就上市，更早的價錢查不到
-                if y0 and y0 >= 1994:               # 上市前可能在櫃買
-                    b2, w2, e2 = tpex_back(c, y0, 12, 13, date(y0, 12, 31) if F.year > y0 else F)
-                    if b2 is not None and (best is None or b2 > best):
-                        best, when = b2, w2
-                    if e2:
-                        earliest = e2.strftime("%Y/%m/%d")
-            else:
-                allow = 2 if r["首市場"] == "上市" else 13
-                best, when, e2 = tpex_back(c, F.year, F.month, allow, F)
-                earliest = e2.strftime("%Y/%m/%d") if e2 else None
-                if e2 is not None and (e2.year, e2.month) <= TPEX_FIRST:
-                    full = 0                        # 查到民國 83 年 1 月還有資料，更早的查不到
-            out.append({"代號": c, "舊最高": best, "舊最高日": when, "查到最早": earliest, "完整": full, "查詢日": today})
-            print(f"{c} 首日 {r['首日']}（{r['首市場']}）舊最高 {best}（{when}）查到最早 {earliest} 完整 {full}；資料內最高 {r['最高']}、最新 {r['最新']}", flush=True)
-        except Exception as e:
-            fails += 1
-            print(f"{c} 失敗：{e}", flush=True)
-            if fails >= 15:
-                print("失敗太多次，先停", flush=True)
-                break
-        if len(out) % 10 == 0:
-            save()
+        best, when, earliest, full = None, None, None, 1
+        if r["首市場"] == "上市" and k[r["首日"]] <= s_tw + 20:
+            best, when, y0 = twse_years(c, F)
+            earliest = f"{y0}" if y0 else None
+            if y0 is None or y0 <= 1991:
+                full = 0                        # 民國 80 年以前就上市，更早的價錢查不到
+            if y0 and y0 >= 1994:               # 上市前可能在櫃買
+                b2, w2, e2 = tpex_back(c, y0, 12, 13, date(y0, 12, 31) if F.year > y0 else F)
+                if b2 is not None and (best is None or b2 > best):
+                    best, when = b2, w2
+                if e2:
+                    earliest = e2.strftime("%Y/%m/%d")
+        else:
+            allow = 2 if r["首市場"] == "上市" else 13
+            best, when, e2 = tpex_back(c, F.year, F.month, allow, F)
+            earliest = e2.strftime("%Y/%m/%d") if e2 else None
+            if e2 is not None and (e2.year, e2.month) <= TPEX_FIRST:
+                full = 0                        # 查到民國 83 年 1 月還有資料，更早的查不到
+        return {"代號": c, "舊最高": best, "舊最高日": when, "查到最早": earliest, "完整": full, "查詢日": today}
+
+    def worker():
+        while True:
+            with lock:
+                if state["stop"] or not queue:
+                    return
+                if time.time() - t0 > a.minutes * 60:
+                    state["stop"] = True
+                    print("時間到，先停，下次接著查", flush=True)
+                    return
+                c, r = queue.pop(0)
+            try:
+                row = one(c, r)
+                with lock:
+                    out.append(row)
+                    print(f"{c} 首日 {r['首日']}（{r['首市場']}）舊最高 {row['舊最高']}（{row['舊最高日']}）查到最早 {row['查到最早']} 完整 {row['完整']}；資料內最高 {r['最高']}、最新 {r['最新']}", flush=True)
+                    if len(out) % 10 == 0:
+                        save()
+            except Exception as e:
+                with lock:
+                    state["fails"] += 1
+                    print(f"{c} 失敗：{e}", flush=True)
+                    if state["fails"] >= 15:
+                        state["stop"] = True
+                        print("失敗太多次，先停", flush=True)
+
+    ths = [threading.Thread(target=worker) for _ in range(2)]   # 兩檔同時查，速度約兩倍
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join()
+    fails = state["fails"]
     save()
     left = len(todo) - len(out)
     print(f"這次查了 {len(out)} 檔，失敗 {fails}，還剩 {left} 檔", flush=True)
