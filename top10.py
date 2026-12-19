@@ -270,6 +270,11 @@ def ocr_page(page):
                 lines.append(cur); cur, cy = [b], b[0]
         lines.append(cur)
         t = "\n".join(" ".join(x[3] for x in sorted(l, key=lambda z: z[2])) for l in lines)
+        try:                                   # OCR 模型常吐簡體字，轉回繁體
+            from opencc import OpenCC
+            t = OpenCC("s2t").convert(t)
+        except Exception:
+            pass
         if DEBUG:
             print("   --- OCR(rapid) ---"); print(t[:2500])
         return t

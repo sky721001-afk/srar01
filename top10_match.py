@@ -208,6 +208,15 @@ def main():
                         "第二名": second[1] if second else "", "第二名比例": round(r2, 2),
                         "涵蓋率": round(cov, 2), "信心": conf, "OCR": ch["OCR"]})
 
+    # 2b. 同一檔、同一段期間、同一個分點只歸給最像的那位股東（其他人的增加量只是剛好接近）
+    best = {}
+    for m in matches:
+        k = (m["代號"], m["起"], m["迄"], m["分點"])
+        sc = ({"高": 0, "中": 1, "低": 2}[m["信心"]], abs(1 - m["比例"]), -abs(m["增加張數"]))
+        if k not in best or sc < best[k][0]:
+            best[k] = (sc, m)
+    matches = [v[1] for v in best.values()]
+
     # 3. 同一股東、同一分點在多檔出現 → 確認
     seen = defaultdict(set)
     for m in matches:
