@@ -70,7 +70,7 @@ function detail(r){
   return `<tr class="gx"><td colspan="13"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 群組分點（大小＝買超張數，虛線連到公司）</div></div>
     <div><canvas class="cv2" id="gxc"></canvas><div class="lg"><span style="color:#f3c35b">━</span> 這組每天加起來的累計買超　<span style="color:#c5ccd6">━</span> 股價（${S.w} 個交易日）</div>
     <p class="ml">${r.m.map(m=>`<b>${esc(m[0])}</b> ${sg(m[1])} 張（買 ${m[2].toLocaleString()} 賣 ${m[3].toLocaleString()}）${m[4]!=null?` · 離公司 ${f1(m[4])} km`:''}${m[7]?` · 過去偷吃 ${m[8]}/${m[7]} 次高賣`:''}`).join('<br>')}</p>
-    <a href="index_geo.html#${esc(r.c)}${r.d0?"@"+r.d0+"-"+r.d1:""}">在潛龍鏡（預覽）打開 ${esc(r.c)} ${esc(r.n)} →</a></div></div></td></tr>`}
+    <a href="./#${esc(r.c)}${r.d0?"@"+r.d0+"-"+r.d1:""}">在潛龍鏡打開 ${esc(r.c)} ${esc(r.n)} →</a></div></div></td></tr>`}
 function drawDetail(r){
   const mp=$('gxm'),cv=$('gxc');if(!mp||!window.GeoBr)return;
   const buy=r.m.map(m=>({n:m[0],net:m[1]}));
@@ -92,7 +92,7 @@ function cards(){
   // 已命名組合出現在哪些股票
   const kh=FP&&FP.known||{};
   $('gKnownCard').innerHTML=Object.keys(kh).length?Object.entries(kh).map(([nm,list])=>`<h3>${esc(nm)}<small>這組分點有 3 家以上一起偷吃過的股票（${FP.range[0]}～${FP.range[1]}）</small></h3>
-    <table><thead><tr><th class="l nos">股票</th><th class="nos">期間</th><th class="l nos">出現的分點</th><th class="nos">之後60日最高</th></tr></thead><tbody>${list.slice(0,12).map(x=>`<tr onclick="location.href='index_geo.html#${esc(x[0])}'"><td class="l"><b>${esc(x[0])} ${esc(x[1])}</b>${x[6]?'<small style="display:block;color:#c792ea;font-weight:700">同集團＋同組分點</small>':''}</td><td>${esc(x[2].slice(2))}～${esc(x[3].slice(5))}</td><td class="l" style="font-size:12px;color:#aeb4bd;white-space:normal">${x[4].map(esc).join('、')}</td><td>${x[5]==null?'<span class="dim">還沒到</span>':sg(x[5],1)}</td></tr>`).join('')}</tbody></table>`).join('')
+    <table><thead><tr><th class="l nos">股票</th><th class="nos">期間</th><th class="l nos">出現的分點</th><th class="nos">之後60日最高</th></tr></thead><tbody>${list.slice(0,12).map(x=>`<tr onclick="location.href='./#${esc(x[0])}'"><td class="l"><b>${esc(x[0])} ${esc(x[1])}</b>${x[6]?'<small style="display:block;color:#c792ea;font-weight:700">同集團＋同組分點</small>':''}</td><td>${esc(x[2].slice(2))}～${esc(x[3].slice(5))}</td><td class="l" style="font-size:12px;color:#aeb4bd;white-space:normal">${x[4].map(esc).join('、')}</td><td>${x[5]==null?'<span class="dim">還沒到</span>':sg(x[5],1)}</td></tr>`).join('')}</tbody></table>`).join('')
     :'<h3>已命名組合</h3><p>還沒有命名的分點組合。</p>';
   // 回測
   if(BT&&BT.cases){const c=BT.cases;
@@ -104,7 +104,7 @@ function cards(){
   // 重複出現的分點組合
   const fam=FP&&FP.families||[];
   $('gFpCard').innerHTML=`<h3>重複出現的分點組合<small>同一組分點（3 家以上）在不同股票都一起偷吃過，像是同一批人換股操作；共 ${fam.length} 組</small></h3>`+(fam.length?
-    `<table><thead><tr><th class="nos">#</th><th class="l nos">核心分點</th><th class="nos">地區</th><th class="nos">股票數</th><th class="l nos">出現過的股票（新到舊）</th></tr></thead><tbody>${fam.slice(0,20).map((f,i)=>`<tr style="cursor:default"><td class="rk">${i+1}</td><td class="l" style="white-space:normal;font-size:12.5px;color:#f3c35b">${f.core.slice(0,7).map(esc).join('、')}${f.core.length>7?` 等 ${f.core.length} 家`:''}</td><td>${esc(f.area)}</td><td>${f.n}</td><td class="l" style="white-space:normal;font-size:12.5px">${f.eps.slice(0,8).map(e=>`<a href="index_geo.html#${esc(e[0])}" style="color:#c5ccd6;text-decoration:none">${esc(e[0])} ${esc(e[1])}</a> <small class="dim">${esc(e[2].slice(2,7))}</small>`).join('、')}</td></tr>`).join('')}</tbody></table>`:'<p>還沒有找到。</p>');
+    `<table><thead><tr><th class="nos">#</th><th class="l nos">核心分點</th><th class="nos">地區</th><th class="nos">股票數</th><th class="l nos">出現過的股票（新到舊）</th></tr></thead><tbody>${fam.slice(0,20).map((f,i)=>`<tr style="cursor:default"><td class="rk">${i+1}</td><td class="l" style="white-space:normal;font-size:12.5px;color:#f3c35b">${f.core.slice(0,7).map(esc).join('、')}${f.core.length>7?` 等 ${f.core.length} 家`:''}</td><td>${esc(f.area)}</td><td>${f.n}</td><td class="l" style="white-space:normal;font-size:12.5px">${f.eps.slice(0,8).map(e=>`<a href="./#${esc(e[0])}" style="color:#c5ccd6;text-decoration:none">${esc(e[0])} ${esc(e[1])}</a> <small class="dim">${esc(e[2].slice(2,7))}</small>`).join('、')}</td></tr>`).join('')}</tbody></table>`:'<p>還沒有找到。</p>');
   $('gNote').innerHTML=R?`同一組人 = 3 家以上分點，彼此 ${R.rule.radius} 公里內，同一段期間各自買超 ≥ ${R.rule.min_lot} 張且 ≥ 成交量 ${R.rule.min_share}%、賣出 ≤ 買進的 ${R.rule.max_sell}%、買超 ≥ ${R.rule.min_days} 天。同步 = 群組裡 2 家以上同一天都買超的天數。離公司 = 群組分點到公司登記地址最近的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap，大多準到同一條路。<br>
     低買高賣 = 群組分點過去每次「偷吃」（只算它還抱著的期間，賣到一半就用它的賣出均價，之後的漲跌不算）（40 日、同樣條件）之後 ${R.rule.ep_h} 個交易日內，賣超累計到一半時賣出均價比偷吃成本高 = 高賣；和高勝率分點同一套「賣一半、比價格」的規則，起點換成偷吃，因為地方分點單日很少到 1,000 萬大買門檻。紅字 = 信心下限 ≥ 50、金字 = 高賣過半。<br>
     集團：手動清單（data/geo/conglomerates.csv，每檔寫出處）優先，其他用公司互動的直接投資關係。紫字「同集團＋同組分點」= 你命名過的分點組合，出現在同集團的另一檔。點一列打開地圖和累計買超圖。<br>地緣高手 = 公司附近（最近 10 家分點那個距離，3～15 公里）的分點，期間買超、幾乎不賣，又是高勝率（大買後 20 日多半賺，只算它抱著的期間）或飆股手（布局後大噴 30% 以上）；在高勝率、飆股手排行上的直接算，不在排行上的筆數少也列出來、標「少」。排序：群組裡有地緣高手的（最強）→ 有地緣高手 → 其他群組。`:'';

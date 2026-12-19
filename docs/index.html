@@ -119,6 +119,39 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 #cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
 .sub button.q{border:1px solid var(--line2);min-height:30px}
 .cbl{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:6px 12px}.cbl:hover{color:var(--ink)}
+/* 地緣分點 */
+.km{font:11px var(--mono);color:#5d636d;margin-left:6px;letter-spacing:0}
+.km.near{color:var(--amb);font-weight:600}
+.dhk{font:700 11px "Noto Sans TC",sans-serif;color:#ff5d52;margin-left:6px;letter-spacing:.04em;cursor:help}.dhk small{font-weight:400;color:#c78a85;margin-left:3px;font-size:10px}
+.gd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.geo h2{color:#e8d7a8}
+.geoh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:12px;color:var(--mute);margin:0 0 6px}
+.geoh input{width:46px;font:600 12px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:var(--amb);padding:4px;text-align:center}
+.geoh button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
+.geoh button.on{color:var(--amb);border-color:#5a4a22;background:var(--amb2)}
+#gmap{height:300px;cursor:default;border:1px solid var(--line);border-radius:10px;background:#0c0e11;touch-action:auto}
+#gtip{font-size:12px;color:var(--mute);min-height:18px;margin:4px 2px 0;font-family:var(--mono)}
+.gcard{border:1px solid var(--line2);border-radius:10px;padding:10px 12px 8px;margin-top:10px;background:linear-gradient(180deg,#14151a,#101113)}
+.gcard .t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:13px;color:var(--mute)}
+.gcard .t b{font-size:15px;letter-spacing:.04em}
+.gcard .t .v{font-family:var(--mono);color:var(--ink)}
+.gcard .m{font-size:12.5px;color:#aeb4bd;margin:4px 0 2px;line-height:1.6}
+.gcard .kn{color:#c792ea;font-weight:700}
+.gcard canvas{height:86px;cursor:default;margin-top:6px;touch-action:auto}
+.gcard .ft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#5d636d;margin-top:2px}
+.gcard .ft button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
+.gcard .ft button:hover{color:var(--ink)}
+.gnone{font-size:12.5px;color:var(--mute);margin:8px 2px}
+#newsl{display:block;font-size:12.5px;color:var(--mute);min-height:20px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#newsl b{color:#f3c35b;font-weight:600;font-family:var(--mono);margin-right:6px}
+#newsl a{color:#c5ccd6;text-decoration:none}#newsl a:hover{color:var(--ink);text-decoration:underline}
+#newsl i{font-style:normal;color:#5d636d;margin:0 8px}
+.nlist{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
+.nlist li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.nlist li b{font:500 11.5px var(--mono);color:#f3c35b;flex:none;padding-top:1px}
+.nlist li.after b{color:#ff8a3d}
+.nlist a{color:#c5ccd6;text-decoration:none}.nlist a:hover{color:var(--ink);text-decoration:underline}
+.nlist small{color:#5d636d;margin-left:6px}
 </style>
 </head>
 <body>
@@ -140,6 +173,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
     </div>
     <span id="subinfo"></span>
+    <span id="newsl"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
     <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
@@ -161,6 +195,12 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="pk" id="pkbar" hidden></div>
     <div class="buy"><h2>買超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>買超</th><th>佔量比</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="geo" id="geo"><h2>地緣分點 <small id="gsum"></small></h2>
+      <div class="geoh">地緣 ≤ <input id="gnear" inputmode="decimal" aria-label="地緣距離公里"> km<button type="button" id="gfull">全台</button><span id="gco"></span></div>
+      <canvas id="gmap"></canvas><p id="gtip">點地圖上的點看分點名稱和距離</p>
+      <div id="gcards"></div>
+      <div id="gnews"></div>
+    </div>
     <div class="sell"><h2>賣超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>賣超</th><th>佔量比</th></tr></thead><tbody id="ts"></tbody></table></div>
     <p class="note">資料來源是富邦每天公布的前15大買超和賣超分點（富邦抓不到時改用康和）。單日數字和富邦一樣；多日區間是把每天的前15大加總後重新排名。<br>佔量比 = 分點買賣超 ÷ 區間成交量 × 100。籌碼集中 = (買超前15合計 + 賣超前15合計) ÷ 區間成交量 × 100，大於 5 偏多、小於 −5 偏空。周轉率 = 區間成交量 ÷ 發行張數 × 100。外資、投信來自證交所和櫃買中心。</p>
@@ -173,6 +213,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
+<script src="geomap.js?v=5"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -299,8 +340,10 @@ async function load(c){resetSteady();
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
-  showRecent();brMap=new Map();loadIns(c);
+  showRecent();brMap=new Map();loadIns(c);loadNews(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
+  if(PEND&&PEND.c===c){const i0=all.findIndex(k=>k.d>=PEND.a);let i1=-1;all.forEach((k,j)=>{if(k.d<=PEND.b)i1=j});PEND=null;
+    if(i0>=0&&i1>=i0){sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return}}
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
   if(jump&&jump.c===c){const j=jump;jump=null;applyJump(j)}
 }
@@ -334,13 +377,83 @@ async function calc(){
   const st=[['區間漲跌',d1(chg),chg>=0?'up':'dn'],['區間成交量',fmt(r.vol)+' 張',''],['周轉率',sh?d1(r.vol/sh*100):'—',''],
     ['買超前15合計',sgn(r.sb)+' 張','up'],['賣超前15合計',sgn(r.ss)+' 張','dn'],['籌碼集中',d1(r.conc)+`<em class="${dir[1]}">${dir[0]}</em>`,r.conc>=0?'up':'dn']];
   $('stats').innerHTML=st.map(([k,v,c])=>`<div class="stat"><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
+  GEO.groups=window.GeoBr&&GeoBr.ready?GeoBr.groups(ks.map((k,i)=>({d:k.d,v:k.v,br:brs[i]}))):[];
+  GEO.ks=ks;GEO.r=r;
   const pk=picks();
   const mxB=Math.max(1,...r.buy.map(x=>Math.abs(x.net))),mxS=Math.max(1,...r.sell.map(x=>Math.abs(x.net)));
-  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${esc(x.n)}${window.HiWin?HiWin.brHtml(x.n):''}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
+  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${gName(x.n,x.net)}${window.HiWin?HiWin.brHtml(x.n):''}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;
   renderPicks();
+  geoPanel();
+}
+
+// ---------- 地緣分點 ----------
+const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')||0),full:false,news:{}};
+// 地緣距離：自己設過就用自己的，沒設用這家公司「最近 10 家分點」的距離（3～15 公里，台北密集區自然變小）
+const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
+const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
+function gName(n,net){
+  const gi=GEO.groups.findIndex(g=>g.mem.some(t=>t.n===n));
+  const dot=gi>=0?`<i class="gd" style="background:${GeoBr.colors[gi%4]}" title="同一組人"></i>`:'';
+  let km='',tag='';
+  if(window.GeoBr&&code){const d=GeoBr.dist(code,n),b=GeoBr.br[n];
+    if(d!=null){const near=d<=nearKm();
+      km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
+      const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
+      const sk=near&&n.includes('-')&&cn>=1?GeoBr.skillOf(n):null;
+      if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
+  return dot+esc(n)+km+tag;
+}
+function knownOf(g){
+  const names=new Set(g.mem.map(t=>t.n));let best=null;
+  for(const k of KNOWN){const hit=k.br.filter(b=>names.has(b)).length;if(hit>=3&&hit>=k.br.length*.5&&(!best||hit>best.hit))best={...k,hit}}
+  return best;
+}
+function geoPanel(){
+  if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;
+  const r=GEO.r,co=GeoBr.co[code];
+  $('gco').innerHTML=co?`公司 <span style="color:#f3c35b">${esc(co.a||'')}</span>`:'這家公司還沒有座標（外國公司或地址查不到）';
+  const NK=nearKm();$('gnear').value=GEO.nearU||'';$('gnear').placeholder=String(NK);
+  const near=[...r.buy,...r.sell].filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK});
+  const dhs=r.buy.filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK&&x.n.includes('-')&&GeoBr.skillOf(x.n)});
+  $('gsum').innerHTML=co?`${d1(NK)} km 內 ${near.length} 家${dhs.length?` · <span style="color:#ff5d52;font-weight:700">地緣高手 ${dhs.map(x=>esc(x.n)).join('、')}</span>`:''}${GEO.nearU?'':'（這家公司附近最近 10 家分點的距離，可以自己改）'}`:'';
+  GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:NK,full:GEO.full});
+  const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;
+  if(!GEO.groups.length){$('gcards').innerHTML=`<p class="gnone">這段期間沒有找到「同一組人」：要 3 家以上、彼此 ${GeoBr.rule.radius} 公里內、只買不賣（賣出 ≤ 買進的 ${GeoBr.rule.maxSell}%）、各自買超 ≥ ${GeoBr.rule.minLot} 張且 ≥ 成交量 ${GeoBr.rule.minShare}%、買超 ≥ ${GeoBr.rule.minDays} 天。</p>`}
+  else{
+    $('gcards').innerHTML=GEO.groups.map((g,gi)=>{const col=GeoBr.colors[gi%4],kn=knownOf(g);
+      const dists=g.mem.map(t=>GeoBr.dist(code,t.n)).filter(d=>d!=null);
+      const tr=g.tn?`低買高賣 <span class="v">${g.tw}/${g.tn}</span>（${d1(g.tw/g.tn*100)}）`:'低買高賣 還沒有紀錄';
+      return `<div class="gcard" data-g="${gi}"><div class="t"><b style="color:${col}">● ${g.area} ${g.mem.length} 家</b>${kn?`<span class="kn">${esc(kn.name)}</span>`:''}
+        <span>合計 <span class="v up">${sgn(g.net)}</span> 張</span><span>佔量 <span class="v">${d1(g.share)}</span></span><span>同步 <span class="v">${g.sync}</span> 天</span>
+        ${dists.length?`<span>離公司 <span class="v">${GeoBr.kmTxt(Math.min(...dists))}～${GeoBr.kmTxt(Math.max(...dists))}</span></span>`:''}<span>${tr}</span></div>
+        <div class="m">${g.mem.map(t=>`${esc(t.n)} <span class="up">${sgn(t.b-t.s)}</span>`).join('、')}</div>
+        <canvas data-c="${gi}"></canvas>
+        <div class="ft"><span><span style="color:${col}">━</span> 這組累計買超　<span style="color:#c5ccd6">━</span> 股價</span><button type="button" data-pick="${gi}">勾選這組看副圖</button></div></div>`}).join('');
+    document.querySelectorAll('#gcards canvas').forEach(cv2=>{const g=GEO.groups[+cv2.dataset.c];GeoBr.drawCurve(cv2,g.cum,ks.map(k=>k.c),lab,GeoBr.colors[+cv2.dataset.c%4])});
+  }
+  newsList();
+}
+async function loadNews(c){
+  GEO.news={};
+  const t=await get(`news/${c.slice(0,2)}.json`);
+  if(c!==code||!t)return;
+  try{const j=JSON.parse(t)[c]||[];for(const a of j)(GEO.news[a[0]]||(GEO.news[a[0]]=[])).push(a)}catch(e){}
+  draw();newsList();
+}
+function newsList(){
+  const ks=GEO.ks;if(!ks.length){$('gnews').innerHTML='';return}
+  const a=ks[0].d,b=ks.at(-1).d,bi=all.findIndex(k=>k.d===b),after=all[Math.min(all.length-1,bi+20)].d;
+  const items=Object.keys(GEO.news).filter(d=>d>=a&&d<=after).sort().reverse().flatMap(d=>GEO.news[d].map(x=>[d,x]));
+  if(!items.length){$('gnews').innerHTML='';return}
+  $('gnews').innerHTML=`<h2 style="color:#f3c35b">這段期間和之後 20 天的新聞 <small>${items.length>6?'最新 6 則，共 ':''}${items.length} 則</small></h2><ul class="nlist">`+
+    items.slice(0,6).map(([d,x])=>`<li class="${d>b?'after':''}"><b>${esc(d.slice(5))}</b><span>${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])}<small>${esc(x[1])}${d>b?' · 選取區間之後':''}</small></span></li>`).join('')+'</ul>';
+}
+function newsLine(d){
+  const a=GEO.news[d];
+  $('newsl').innerHTML=a&&a.length?`<b>${esc(d.slice(5))} 新聞</b>`+a.slice(0,3).map(x=>`${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])}（${esc(x[1])}）`).join('<i>｜</i>'):'';
 }
 
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -515,6 +628,7 @@ function draw(){
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if(brDays.has(k.d)){ctx.fillStyle='#ffb020';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),3)}
+    if(GEO.news[k.d]){const ny=PAD.t+kh+4;ctx.fillStyle='#f3c35b';ctx.beginPath();ctx.moveTo(x(i),ny-3.5);ctx.lineTo(x(i)+3.5,ny);ctx.lineTo(x(i),ny+3.5);ctx.lineTo(x(i)-3.5,ny);ctx.closePath();ctx.fill();ctx.fillStyle=ctx.strokeStyle=col}
     for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
@@ -564,6 +678,7 @@ function draw(){
   const hi2=all.indexOf(hk),k=hk,pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
+  newsLine(hk.d);
   $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
@@ -597,6 +712,14 @@ for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
 $('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
 // 打中文名稱也能查：共用候選清單（stockpick.js）
 if(window.StockPick)StockPick.attach($('code'),c=>load(c));
+{const gn=$('gnear');gn.addEventListener('change',()=>{const v=+gn.value;GEO.nearU=v>0&&v<=300?v:0;gn.value=GEO.nearU||'';try{GEO.nearU?localStorage.setItem('chipk_geo_near',GEO.nearU):localStorage.removeItem('chipk_geo_near')}catch(e){}calc()});
+$('gfull').addEventListener('click',e=>{GEO.full=!GEO.full;e.target.classList.toggle('on',GEO.full);geoPanel()});
+$('gmap').addEventListener('pointermove',e=>{const h=GeoBr.hitTest($('gmap'),e);if(!h){return}const d=GeoBr.dist(code,h.r.n),b=GeoBr.br[h.r.n];
+  $('gtip').innerHTML=`<span class="${h.r.net>0?'up':'dn'}">${esc(h.r.n)} ${sgn(h.r.net)} 張</span>${d!=null?' · 離公司 '+GeoBr.kmTxt(d,b.p>=3):''} · ${esc(b.a||'')}`});
+$('gcards').addEventListener('click',e=>{const b=e.target.closest('button[data-pick]');if(!b)return;const g=GEO.groups[+b.dataset.pick];
+  savePicks(new Set(g.mem.map(t=>t.n)));if(!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}calc()});
+GeoBr.load().then(()=>fetch(BASE+'geo/known_groups.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])).then(k=>{(k||[]).forEach(x=>KNOWN.push(x));if(code&&all.length)calc()});
+addEventListener('resize',()=>{if(GEO.r)geoPanel()});}
 const ro=new ResizeObserver(()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
 document.querySelector('.chip[data-n="20"]').classList.add('on');
 const spUI=()=>document.querySelectorAll('#spn button').forEach(b=>b.classList.toggle('on',+b.dataset.s===span));
@@ -607,7 +730,11 @@ spUI();
 subUI();if(subs.includes('cmp'))loadCmp();
 // 網址可以帶日期和分點：#4971&d=2025-11-17&br=元大-萬華 → 打開這檔、選取那天、勾選那個分點（副圖分點進出看得到庫存線）
 // 舊網址 #4971 照常可用。高勝率、飆股手的布局明細點日期就是用這個。
-function parseHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return null;const [c,...kv]=h.split('&'),o={c:c.trim().toUpperCase()};
+// 也可以帶區間：#6241@2026/10/07-2026/12/10 → 選取那段（金翠榜地緣偷吃的連結用這個）
+let PEND=null;
+function parseHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return null;
+  {const m=h.match(/^([0-9A-Za-z]+)@(\d{4}\/\d\d\/\d\d)-(\d{4}\/\d\d\/\d\d)$/);if(m){PEND={c:m[1].toUpperCase(),a:m[2],b:m[3]};return {c:PEND.c}}}
+  const [c,...kv]=h.split('&'),o={c:c.trim().toUpperCase()};
   for(const x of kv){const i=x.indexOf('=');if(i>0)o[x.slice(0,i)]=x.slice(i+1)}
   if(o.d){const m=o.d.match(/(\d{4})\D?(\d{2})\D?(\d{2})/);o.d=m?`${m[1]}/${m[2]}/${m[3]}`:null}return o}
 function applyJump(j){
@@ -620,7 +747,7 @@ function applyJump(j){
   else draw();
 }
 let jump=parseHash();
-window.addEventListener('hashchange',()=>{const j=parseHash();if(j&&j.c&&(j.d||j.br||j.c!==code)){jump=j;$('code').value=j.c;load(j.c)}});
+window.addEventListener('hashchange',()=>{const j=parseHash();if(j&&j.c&&(j.d||j.br||PEND||j.c!==code)){jump=j;$('code').value=j.c;load(j.c)}});
 const start=(jump&&jump.c)||recent[0];
 $('code').value=start;showRecent();load(start);
 meta.then(showRecent);

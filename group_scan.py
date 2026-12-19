@@ -423,8 +423,17 @@ def main():
             off_fly |= {x[0] for x in lst}
     except Exception:
         pass
+    # 隔日衝分點（高勝率那邊算的：大多數大買 6 天內就賣掉一半）不算高手
+    try:
+        dt_ = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("dt", []))
+    except Exception:
+        dt_ = set()
+    off_hw -= dt_
+    off_fly -= dt_
     skill = {}
     for b, s_ in sk.groupby("分點"):
+        if b in dt_:
+            continue
         h = s_["hr"].dropna()
         f_ = s_["fx"].dropna()
         hw_n, hw_w = len(h), int((h > 0).sum())
