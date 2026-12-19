@@ -125,7 +125,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .cbl{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:6px 12px}.cbl:hover{color:var(--ink)}
 /* 地緣分點 */
 .km{font:11px var(--mono);color:#5d636d;margin-left:6px;letter-spacing:0}
-.stk{display:inline-block;margin-left:5px;color:#6fc7c0;opacity:.85;line-height:0;vertical-align:-2px;cursor:help}.stk:hover{opacity:1}
+.stk{display:inline-block;margin-left:5px;color:#d9a63a;opacity:.9;line-height:0;vertical-align:-3px;cursor:help;filter:drop-shadow(0 0 2px rgba(245,176,65,.35))}.stk:hover{opacity:1}
 #stl .sr{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #1d2128;font-size:13px;flex-wrap:wrap}
 #stl .sr b{color:#90949b;font-weight:700;cursor:pointer}#stl .sr b:hover{color:#f3c35b}
 #stl .sr .hs{color:#d9b25c;font-family:var(--mono)}#stl .sr .dm{color:#7d838d;font-size:12px}
@@ -177,7 +177,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </style>
 </head>
 <body>
-<div class="pv">預覽：分點旁的「專」改成盾牌，正式頁還沒換 · <a href="./">回正式頁</a></div>
+<div class="pv">預覽：分點旁的「專」改成金色盾牌，正式頁還沒換 · <a href="./">回正式頁</a></div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -433,7 +433,7 @@ async function loadSt(c){
 }
 const stGood=x=>x&&x[0]>=2&&x[1]*2>x[0];
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
-  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="盾牌"><path d="M5.2 5.2 20.5 20.5M18.8 5.2 3.5 20.5M3.6 7.6 7.6 3.6M16.4 3.6l4 4"/><path d="M12 5.6 17.6 7.6v4.6c0 3.4-2.3 5.8-5.6 7.2-3.3-1.4-5.6-3.8-5.6-7.2V7.6z" fill="#14181d"/><path d="M12 9.2l.95 1.95 2.15.3-1.55 1.5.37 2.13L12 14.07l-1.92 1.01.37-2.13-1.55-1.5 2.15-.3z" stroke-width="1.3"/></svg></span>`}
+  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="盾牌"><path d="M5.2 5.2 20.5 20.5M18.8 5.2 3.5 20.5M3.6 7.6 7.6 3.6M16.4 3.6l4 4"/><path d="M12 5.6 17.6 7.6v4.6c0 3.4-2.3 5.8-5.6 7.2-3.3-1.4-5.6-3.8-5.6-7.2V7.6z" fill="#14181d"/><path d="M12 9.2l.95 1.95 2.15.3-1.55 1.5.37 2.13L12 14.07l-1.92 1.01.37-2.13-1.55-1.5 2.15-.3z" stroke-width="1.3"/></svg></span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
