@@ -7,6 +7,9 @@ on:
       codes:
         description: 股票代號（空白分隔）
         default: "4939 8039 3617 2330"
+      script:
+        description: 試抓程式
+        default: top10_probe.py
 
 permissions:
   contents: read
@@ -24,5 +27,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests pdfplumber
-      - run: python -u probe/top10_probe.py ${{ github.event.inputs.codes }}
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-chi-tra >/dev/null
+      - run: pip install -q requests pdfplumber pytesseract
+      - run: python -u probe/${{ github.event.inputs.script }} ${{ github.event.inputs.codes }}
