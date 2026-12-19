@@ -74,11 +74,19 @@
     document.addEventListener('click', function () { menu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
     sync();
-    // 選單列剛好塞滿的頁（例如潛龍鏡）：加了小喇叭會擠到下一行，就把每個選單鈕左右各縮 1px 讓它留在同一行
+    // 選單列剛好塞滿的頁（例如潛龍鏡）：加了小喇叭會擠歪，就先把每個選單鈕左右各縮 1px；還是擠不下，就把小喇叭移到選單列前面那格（潛龍鏡是最上面那排的最右邊）
+    function off() {
+      var a = nav.querySelectorAll('a'), last = a[a.length - 1]; if (!last) return false;
+      var r = spk.getBoundingClientRect(), l = last.getBoundingClientRect();
+      return Math.abs((r.top + r.bottom) / 2 - (l.top + l.bottom) / 2) > 6 || r.right > document.documentElement.clientWidth;
+    }
     function fit() {
+      if (w.parentNode !== nav) return;
       nav.classList.remove('nsTight');
-      var a = nav.querySelectorAll('a'), last = a[a.length - 1];
-      if (last && spk.getBoundingClientRect().top > last.getBoundingClientRect().top + 8) nav.classList.add('nsTight');
+      if (!off()) return;
+      nav.classList.add('nsTight');
+      if (!off()) return;
+      nav.classList.remove('nsTight'); nav.parentNode.insertBefore(w, nav);
     }
     fit(); var ft; addEventListener('resize', function () { clearTimeout(ft); ft = setTimeout(fit, 150); });
   }
