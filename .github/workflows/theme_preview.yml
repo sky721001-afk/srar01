@@ -11,8 +11,5 @@ jobs:
       - run: pip install requests pandas openpyxl lxml
       - run: python -u preview_jobs/us_theme_etf.py
       - run: python -u preview_jobs/tw_news_theme.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: theme-preview
-          path: out/
-          retention-days: 3
+      - run: |
+          for f in us_etf tw_news; do echo "@@BEGIN $f"; gzip -c out/$f.json | base64 -w 200; echo "@@END $f"; done
