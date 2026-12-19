@@ -2,14 +2,15 @@
    資料：data/geo/branch.csv、company.csv、branch_track.json、tw_county.json（雲端每月更新座標，每晚更新紀錄） */
 (function(){
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/geo/';
-const G={br:{},co:{},track:{},outline:null,ready:null,
+const G={br:{},co:{},track:{},skill:{},nearR:{},outline:null,ready:null,
   rule:{minLot:10,minShare:1,maxSell:10,minDays:3,radius:70,minSize:3}};
 function csv(t){const L=t.replace(/^\ufeff/,'').trim().split(/\r?\n/);const h=L.shift().split(',');
   return L.map(l=>{const v=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===','&&!q){v.push(cur);cur='';continue}cur+=ch}v.push(cur);const o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
 function get(p,json){return fetch(BASE+p,{cache:'no-cache'}).then(r=>r.ok?(json?r.json():r.text()):null).catch(()=>null)}
 G.load=function(){
   if(G.ready)return G.ready;
-  G.ready=Promise.all([get('branch.csv'),get('company.csv'),get('branch_track.json',1),get('tw_county.json',1)]).then(([b,c,t,o])=>{
+  G.ready=Promise.all([get('branch.csv'),get('company.csv'),get('branch_track.json',1),get('tw_county.json',1),get('branch_skill.json',1),get('near_r.json',1)]).then(([b,c,t,o,sk,nr])=>{
+    if(sk&&sk.br)G.skill=sk.br;if(nr)G.nearR=nr;
     if(b)for(const r of csv(b))if(r.lat)G.br[r['分點']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址']};
     if(c)for(const r of csv(c))if(r.lat)G.co[r['代號']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址'],n:r['名稱']};
     if(t&&t.br)G.track=t.br;
@@ -22,6 +23,10 @@ G.km=function(a,b){if(!a||!b)return null;const dl=(b.lat-a.lat)*R,dn=(b.lng-a.ln
   const h=Math.sin(dl/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin(dn/2)**2;return 6371*2*Math.asin(Math.sqrt(h))};
 G.dist=function(code,name){return G.km(G.co[code],G.br[name])};
 G.kmTxt=function(d,approx){if(d==null)return '';const s=d<10?d.toFixed(1):Math.round(d)+'';return (approx?'~':'')+s+'km'};
+/* 分點本事：[大買次數, 20日賺, 20日平均, 布局次數, 大噴, 高勝率排行上, 飆股手排行上] → {hw,fly,few,txt} */
+G.skillOf=function(n){const k=G.skill[n];if(!k)return null;const hw=!!(k[5]||(k[0]>=3&&k[1]/k[0]>=2/3)),fly=!!(k[6]||(k[3]>=2&&k[4]>=1&&k[4]/k[3]>=.5));if(!hw&&!fly)return null;
+  const few=!(k[5]||k[6]);const t=[];if(hw)t.push(k[5]?'高勝率排行':'大買後 20 日 '+k[1]+'/'+k[0]+' 次賺');if(fly)t.push(k[6]?'飆股手排行':'布局後大噴 '+k[4]+'/'+k[3]+' 次');
+  return {hw,fly,few,txt:t.join('、')+(few?'（筆數少）':'')}};
 G.area=function(lat,lng){if(lng>121.35&&lat<24.9)return '東部';if(lat>=24.6)return '北部';if(lat>=23.5)return '中部';return '南部'};
 G.wilson=function(w,n){if(!n)return 0;const z=1.96,p=w/n,d=1+z*z/n,c=p+z*z/(2*n),r=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return (c-r)/d*100};
 

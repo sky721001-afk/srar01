@@ -122,6 +122,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 /* 地緣分點（預覽） */
 .km{font:11px var(--mono);color:#5d636d;margin-left:6px;letter-spacing:0}
 .km.near{color:var(--amb);font-weight:600}
+.dhk{font:700 11px "Noto Sans TC",sans-serif;color:#ff5d52;margin-left:6px;letter-spacing:.04em;cursor:help}.dhk small{font-weight:400;color:#c78a85;margin-left:3px;font-size:10px}
 .gd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .geo h2{color:#e8d7a8}
 .geoh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:12px;color:var(--mute);margin:0 0 6px}
@@ -212,7 +213,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="hiwin.js?v=2"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
-<script src="geomap.js?v=2"></script>
+<script src="geomap.js?v=3"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -388,14 +389,20 @@ async function calc(){
 }
 
 // ---------- 地緣分點（預覽） ----------
-const GEO={groups:[],ks:[],r:null,near:+(localStorage.getItem('chipk_geo_near')||10),full:false,news:{}};
+const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')||0),full:false,news:{}};
+// 地緣距離：自己設過就用自己的，沒設用這家公司「最近 10 家分點」的距離（3～15 公里，台北密集區自然變小）
+const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
 function gName(n){
   const gi=GEO.groups.findIndex(g=>g.mem.some(t=>t.n===n));
   const dot=gi>=0?`<i class="gd" style="background:${GeoBr.colors[gi%4]}" title="同一組人"></i>`:'';
-  let km='';
-  if(window.GeoBr&&code){const d=GeoBr.dist(code,n),b=GeoBr.br[n];if(d!=null){const near=d<=GEO.near;km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`}}
-  return dot+esc(n)+km;
+  let km='',tag='';
+  if(window.GeoBr&&code){const d=GeoBr.dist(code,n),b=GeoBr.br[n];
+    if(d!=null){const near=d<=nearKm();
+      km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
+      const sk=near&&n.includes('-')?GeoBr.skillOf(n):null;
+      if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
+  return dot+esc(n)+km+tag;
 }
 function knownOf(g){
   const names=new Set(g.mem.map(t=>t.n));let best=null;
@@ -406,9 +413,11 @@ function geoPanel(){
   if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;
   const r=GEO.r,co=GeoBr.co[code];
   $('gco').innerHTML=co?`公司 <span style="color:#f3c35b">${esc(co.a||'')}</span>`:'這家公司還沒有座標（外國公司或地址查不到）';
-  const near=[...r.buy,...r.sell].filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=GEO.near});
-  $('gsum').textContent=co?`${GEO.near} km 內 ${near.length} 家`:'';
-  GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:GEO.near,full:GEO.full});
+  const NK=nearKm();$('gnear').value=GEO.nearU||'';$('gnear').placeholder=String(NK);
+  const near=[...r.buy,...r.sell].filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK});
+  const dhs=r.buy.filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK&&x.n.includes('-')&&GeoBr.skillOf(x.n)});
+  $('gsum').innerHTML=co?`${d1(NK)} km 內 ${near.length} 家${dhs.length?` · <span style="color:#ff5d52;font-weight:700">地緣高手 ${dhs.map(x=>esc(x.n)).join('、')}</span>`:''}${GEO.nearU?'':'（這家公司附近最近 10 家分點的距離，可以自己改）'}`:'';
+  GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:NK,full:GEO.full});
   const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;
   if(!GEO.groups.length){$('gcards').innerHTML=`<p class="gnone">這段期間沒有找到「同一組人」：要 3 家以上、彼此 ${GeoBr.rule.radius} 公里內、只買不賣（賣出 ≤ 買進的 ${GeoBr.rule.maxSell}%）、各自買超 ≥ ${GeoBr.rule.minLot} 張且 ≥ 成交量 ${GeoBr.rule.minShare}%、買超 ≥ ${GeoBr.rule.minDays} 天。</p>`}
   else{
@@ -701,7 +710,7 @@ for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
 $('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
 // 打中文名稱也能查：共用候選清單（stockpick.js）
 if(window.StockPick)StockPick.attach($('code'),c=>load(c));
-{const gn=$('gnear');gn.value=GEO.near;gn.addEventListener('change',()=>{const v=+gn.value;GEO.near=v>0&&v<=300?v:10;gn.value=GEO.near;try{localStorage.setItem('chipk_geo_near',GEO.near)}catch(e){}calc()});
+{const gn=$('gnear');gn.addEventListener('change',()=>{const v=+gn.value;GEO.nearU=v>0&&v<=300?v:0;gn.value=GEO.nearU||'';try{GEO.nearU?localStorage.setItem('chipk_geo_near',GEO.nearU):localStorage.removeItem('chipk_geo_near')}catch(e){}calc()});
 $('gfull').addEventListener('click',e=>{GEO.full=!GEO.full;e.target.classList.toggle('on',GEO.full);geoPanel()});
 $('gmap').addEventListener('pointermove',e=>{const h=GeoBr.hitTest($('gmap'),e);if(!h){return}const d=GeoBr.dist(code,h.r.n),b=GeoBr.br[h.r.n];
   $('gtip').innerHTML=`<span class="${h.r.net>0?'up':'dn'}">${esc(h.r.n)} ${sgn(h.r.net)} 張</span>${d!=null?' · 離公司 '+GeoBr.kmTxt(d,b.p>=3):''} · ${esc(b.a||'')}`});

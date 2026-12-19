@@ -50,7 +50,7 @@ jobs:
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           mkdir -p data/geo data/news
-          for f in data/geo/group_rank.json data/geo/branch_track.json data/geo/group_bt.json data/geo/fingerprints.json data/geo/conglom.json data/news; do [ -e "$f" ] && git add "$f"; done; true
+          for f in data/geo/group_rank.json data/geo/branch_track.json data/geo/group_bt.json data/geo/fingerprints.json data/geo/conglom.json data/geo/branch_skill.json data/geo/near_r.json data/news; do [ -e "$f" ] && git add "$f"; done; true
           git diff --cached --quiet && exit 0
           git commit -m "update geo groups / stock news"
           for i in 1 2 3 4 5; do

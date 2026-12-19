@@ -35,6 +35,7 @@ import pandas as pd
 WS = [20, 40, 60]
 MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 RADIUS, MIN_SIZE = 70.0, 3
+NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
 EP_W, EP_GAP, EP_H = 40, 40, 120
 OUT = "data/geo"
 
@@ -193,7 +194,8 @@ def main():
 
     bdset = set(bdays)
     kg = {c: s for c, s in k.groupby("代號", sort=False)}     # 每檔日K（名稱 kg 不要在下面重複用）
-    episodes = []          # (分點, 代號, 偷吃日, 結果日, 結果, 張, 成本, r20, r60)
+    episodes = []          # (分點, 代號, 偷吃日, 結果日, 結果, 張, 成本, r20, r60, 報酬)
+    skill_ev = []          # 大買：(分點, 代號, 日期, 20日報酬（只算抱著期間）, 布局後最大漲幅)
     # 每檔的陣列用到才算、只留最近一檔（全部留著會用掉幾十 GB 記憶體）
     br = br.sort_values(["代號", "日期"]).reset_index(drop=True)
     codes_arr = br["代號"].values
@@ -263,6 +265,46 @@ def main():
         days, NET, cB, cS, cBD, cBV, close, vol = (d["days"], d["NET"], d["cB"], d["cS"], d["cBD"], d["cBV"], d["close"], d["vol"])
         bn = d["bn"]
         nd = len(days)
+        # ---- 大買（和高勝率、飆股手同一個門檻：買超 ≥ 前20日均量 5% 且 ≥ 1,000 萬），給「地緣＋高手」用 ----
+        dv = np.diff(vol)
+        avg20 = np.array([dv[max(0, i - 20):i].mean() if i >= 10 else np.nan for i in range(nd)])
+        net_d = NET[1:]                                   # nd × nb
+        big = (net_d >= 0.05 * avg20[:, None]) & (net_d * close[:, None] * 1000 >= 1e7)
+        tt, bb = np.nonzero(big)
+        lastb = {}
+        for t_, b_ in sorted(zip(tt, bb), key=lambda x: (x[1], x[0])):
+            if b_ in lastb and t_ - lastb[b_] <= 10:
+                continue
+            lastb[b_] = t_
+            # 高勝率：20 日後漲沒漲，期間內賣到一半就用它的賣出均價（賣掉後的漲跌不算）
+            q = float(net_d[t_, b_])
+            need, got, amt, hr = 0.5 * q, 0.0, 0.0, None
+            for j in range(t_ + 1, min(nd, t_ + 21)):
+                x = net_d[j, b_]
+                if x < 0:
+                    take = min(-x, need - got)
+                    got += take
+                    amt += take * close[j]
+                    if got >= need - 1e-9:
+                        hr = (amt / got / close[t_] - 1) * 100
+                        break
+            if hr is None and t_ + 20 < nd:
+                hr = (close[t_ + 20] / close[t_] - 1) * 100
+            # 飆股手：10 天布局均價 → 60 天內、庫存沒掉到最高一半以前的最高收盤
+            lay = net_d[t_:t_ + 10, b_]
+            lq = float(lay[lay > 0].sum())
+            fx = None
+            if lq > 0 and t_ + 60 < nd:
+                cost = float((lay.clip(min=0) * close[t_:t_ + 10]).sum() / lq)
+                inv, peak, mx = 0.0, 0.0, 0.0
+                for j in range(t_, t_ + 61):
+                    inv += net_d[j, b_]
+                    peak = max(peak, inv)
+                    if j >= t_ + 1 and inv < peak * 0.5:
+                        break
+                    mx = max(mx, close[j])
+                fx = (mx / cost - 1) * 100
+            skill_ev.append((bn[b_], code, days[t_], hr, fx))
         # ---- 偷吃紀錄（EP_W 日期間） ----
         W = EP_W
         if nd > W:
@@ -364,6 +406,47 @@ def main():
                     + "、".join(d["bn"][i] for i in g["g"]))
         return
 
+    # ---------- 分點本事（給「地緣＋高手」） ----------
+    sk = pd.DataFrame(skill_ev, columns=["分點", "代號", "日期", "hr", "fx"])
+    off_hw, off_fly = set(), set()
+    try:
+        off_hw = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("br", {}).keys())
+    except Exception:
+        pass
+    try:
+        ft = json.load(open("data/hiwin/fly_tags.json", encoding="utf-8")).get("top", {})
+        for lst in ft.values():
+            off_fly |= {x[0] for x in lst}
+    except Exception:
+        pass
+    skill = {}
+    for b, s_ in sk.groupby("分點"):
+        h = s_["hr"].dropna()
+        f_ = s_["fx"].dropna()
+        hw_n, hw_w = len(h), int((h > 0).sum())
+        fl_n, fl_h = len(f_), int((f_ >= 30).sum())
+        hw = b in off_hw or (hw_n >= 3 and hw_w / hw_n >= 2 / 3)
+        fl = b in off_fly or (fl_n >= 2 and fl_h >= 1 and fl_h / fl_n >= 0.5)
+        if hw or fl:
+            skill[b] = [hw_n, hw_w, round(float(h.mean()), 1) if hw_n else None, fl_n, fl_h,
+                        int(b in off_hw), int(b in off_fly)]
+    for b in off_hw | off_fly:
+        skill.setdefault(b, [0, 0, None, 0, 0, int(b in off_hw), int(b in off_fly)])
+    with open(f"{OUT}/branch_skill.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"),
+                   "cols": ["大買次數", "20日賺（只算抱著期間）", "20日平均", "布局次數", "大噴（≥30%）", "高勝率排行上", "飆股手排行上"],
+                   "br": skill}, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"分點本事：大買 {len(sk):,} 筆，高勝率或飆股手 {len(skill)} 個（排行上的 {len(off_hw | off_fly)}）")
+
+    # 每家公司的地緣半徑
+    bxy = np.array(list(bc.values()))
+    near_r = {}
+    for c_, (la, lo) in cc.items():
+        dd = km(la, lo, bxy[:, 0], bxy[:, 1])
+        near_r[c_] = float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
+    with open(f"{OUT}/near_r.json", "w", encoding="utf-8") as f:
+        json.dump({c_: round(v, 1) for c_, v in near_r.items()}, f, separators=(",", ":"))
+
     # ---------- 最新一天排行 ----------
     rank = {}
     latest = bdays[-1]
@@ -374,13 +457,45 @@ def main():
                 continue
             T = len(d["days"]) - 1
             gs, info = groups_at(code, T, W)
-            if not gs:
+            cpos = cc.get(code)
+            # 整檔的地緣高手（不限群組）：期間買超、離公司 ≤ NEAR_HI 公里、又是高勝率或飆股手（筆數少也算）
+            dh = []
+            if cpos and code in near_r:
+                wB_ = d["cB"][T + 1] - d["cB"][T + 1 - W]
+                wS_ = d["cS"][T + 1] - d["cS"][T + 1 - W]
+                vv = info["vol"] if info else 0
+                for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
+                    bnm = d["bn"][i]
+                    if bnm in skill and bnm in bc and "-" in bnm:
+                        dk = km1(bc[bnm], cpos)
+                        if dk <= near_r[code]:
+                            sk_ = skill[bnm]
+                            dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6]])
+                dh.sort(key=lambda x: -x[2])
+            if not gs and not dh:
                 continue
             cl = d["close"]
             chg = (cl[T] / cl[T - W] - 1) * 100 if T - W >= 0 else None
             ma = d["ma20"][T]
             hi = float(np.nanmax(d["high"][T + 1 - W:T + 1]))
-            cpos = cc.get(code)
+            base = {
+                "dh": dh[:5], "c": code, "n": names.get(code, ""),
+                "chg": round(chg, 1) if chg is not None else None,
+                "ma": round((cl[T] / ma - 1) * 100, 1) if ma == ma and ma else None,
+                "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
+                "d0": d["days"][T + 1 - W], "d1": d["days"][T],
+                "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
+                "px": [round(float(x), 2) for x in cl[T + 1 - W:T + 1]],
+            }
+            if not gs:
+                # 只有地緣高手、沒有群組：也列出來（最強一級看的是地緣高手）
+                i_ = [d["bn"].index(x[0]) for x in dh[:5]]
+                daily = d["NET"][T + 2 - W:T + 2, i_].sum(1)
+                rows.append({**base, "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
+                             "share": round(sum(x[2] for x in dh[:5]) / info["vol"] * 100, 1) if info and info["vol"] else 0,
+                             "sync": 0, "dmin": dh[0][1], "davg": None, "tn": 0, "tw": 0, "lo": 0, "tr": None,
+                             "kn": None, "same": False, "cum": [int(x) for x in np.cumsum(daily)]})
+                continue
             for g in gs:
                 mem = []
                 for i in sorted(g["g"], key=lambda i: -(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i] - d["cS"][T + 1, i] + d["cS"][T + 1 - W, i])):
@@ -388,31 +503,30 @@ def main():
                     bb = float(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i])
                     ss = float(d["cS"][T + 1, i] - d["cS"][T + 1 - W, i])
                     la, lo = bc[bnm]
-                    dk = round(float(km(la, lo, *cpos)), 1) if cpos else None
+                    dk = round(km1(bc[bnm], cpos), 1) if cpos else None
                     tn, tw, _ = track(bnm)
-                    mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw])
+                    sk_ = skill.get(bnm)
+                    mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw,
+                                (1 if sk_ and (sk_[5] or (sk_[0] and sk_[1] / sk_[0] >= .6)) else 0) + (2 if sk_ and (sk_[6] or sk_[4]) else 0)])
                 lats = [m[5] for m in mem]
                 lngs = [m[6] for m in mem]
                 dists = [m[4] for m in mem if m[4] is not None]
-                # 群組每天合計買超（期間內），畫小圖用
-                daily = d["NET"][T + 2 - W:T + 2, g["g"]].sum(1)
-                rows.append({
-                    "c": code, "n": names.get(code, ""), "area": area(float(np.mean(lats)), float(np.mean(lngs))),
+                daily = d["NET"][T + 2 - W:T + 2, g["g"]].sum(1)      # 群組每天合計買超（畫小圖用）
+                kg_ = known_of([m[0] for m in mem])
+                rows.append({**base,
+                    "area": area(float(np.mean(lats)), float(np.mean(lngs))),
                     "m": mem, "net": int(g["net"]), "share": round(g["share"], 1), "sync": g["sync"],
-                    "chg": round(chg, 1) if chg is not None else None,
-                    "ma": round((cl[T] / ma - 1) * 100, 1) if ma == ma and ma else None,
-                    "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
-                    "d0": d["days"][T + 1 - W], "d1": d["days"][T],
                     "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
                     "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
                     "tr": None if g["tr"] is None else round(g["tr"], 1),
-                    "kn": (lambda kg: kg["name"] if kg else None)(known_of([m[0] for m in mem])),
-                    "same": (lambda kg: bool(kg and kg.get("c") and kg["c"] != code and same_cg(code, kg["c"])))(known_of([m[0] for m in mem])),
-                    "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
+                    "kn": kg_["name"] if kg_ else None,
+                    "same": bool(kg_ and kg_.get("c") and kg_["c"] != code and same_cg(code, kg_["c"])),
                     "cum": [int(x) for x in np.cumsum(daily)],
-                    "px": [round(float(x), 2) for x in cl[T + 1 - W:T + 1]],
                 })
-        rows.sort(key=lambda r: (-(r["share"] * (0.5 + r["lo"] / 100))))
+        for r in rows:
+            dset = {x[0] for x in r["dh"]}
+            r["tier"] = 3 if any(m[0] in dset for m in r["m"]) else 2 if r["dh"] else 1
+        rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
         rank[str(W)] = rows
         log(f"排行 {W} 日：{len(rows)} 組")
 
@@ -435,6 +549,7 @@ def main():
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "cols": ["次數", "高賣", "信心下限", "平均報酬（只算抱著期間）", "全部含未定"],
                    "br": bt}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點紀錄 {len(bt)} 個，{time.time()-t0:.0f}s")
+
 
     # ---------- 回測 ----------
     res, hist_groups, known_hits = [], [], {}
