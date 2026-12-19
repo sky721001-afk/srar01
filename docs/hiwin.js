@@ -1,0 +1,29 @@
+/* 「高」標籤：最近 20 個交易日有高勝率分點大買的股票，在股名旁加一個小小的「高」。全部網頁共用。
+   資料：data/hiwin/tags.json（hiwin.py 每晚算好）。週期跟著高勝率分點頁選的（localStorage hiwin_h，沒選過＝1月）。
+   用法：
+     <script src="hiwin.js"></script>
+     HiWin.load().then(()=>重畫);   // 讀一次就好
+     HiWin.html('3617')              // 股名旁那顆「高」的 HTML，沒有就是 ''
+     HiWin.get('3617')               // [[日期, 分點, 買超張, 分點勝率, 筆數], ...]
+*/
+(function(){
+  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/tags.json';
+  let T=null,P=null;
+  const css=`.hwt{text-decoration:none;display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(243,195,91,.5);border-radius:4px;color:#f3c35b;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help;white-space:nowrap}
+.hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}`;
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function h(){const v=localStorage.getItem('hiwin_h');return T&&T.tags[v]?v:'20';}
+  function get(c){if(!T||!c)return null;const t=T.tags[h()];return t&&t[String(c)]||null;}
+  function html(c){
+    const a=get(c);if(!a)return '';
+    const L=(T.HN||{})[h()]||h()+'日';
+    const tip=`高勝率分點最近 ${T.recent} 天有大買（${L}週期）\n`+a.slice(0,6).map(x=>`${x[0].slice(5)} ${x[1]} 買超 ${x[2].toLocaleString()} 張（${L}勝率 ${x[3]}，${x[4]} 筆）`).join('\n')+(a.length>6?`\n…共 ${a.length} 筆`:'')+`\n點開高勝率分點頁看排行`;
+    return `<a class="hwt" href="hiwin_preview.html" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;
+  }
+  function load(){
+    if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);
+    return P;
+  }
+  window.HiWin={load,html,get,data:()=>T};
+})();

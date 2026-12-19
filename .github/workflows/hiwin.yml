@@ -1,6 +1,6 @@
 name: 高勝率分點回測
 
-# 每個分點大買後 5、20 日的勝率排名（hiwin.py），寫 data/hiwin/hiwin.json 給網頁讀。
+# 每個分點大買後 5日、10日、1月、3月、半年的勝率排名（hiwin.py），寫 data/hiwin/hiwin.json（高勝率分點頁）和 tags.json（各頁股名旁「高」標籤）。
 # 每天晚上分點資料抓完後重算一次；3 年分點回補還在補的期間，每天會多算到更早的日子。
 on:
   schedule:
@@ -29,7 +29,7 @@ jobs:
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/hiwin/hiwin.json
+          git add data/hiwin/hiwin.json data/hiwin/tags.json
           git diff --cached --quiet && exit 0
           git commit -m "update high-win-rate branch ranking"
           for i in 1 2 3; do
