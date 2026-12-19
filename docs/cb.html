@@ -158,6 +158,22 @@ body .cbt.near{box-shadow:none}
 section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}section.rose{border-top-color:#8a4f5a}
 #t-new20 td:first-child b,#t-volup td:first-child b{color:#c3c8cf}
 #t-all td b,#t-all td:nth-child(3){color:#c3c8cf}
+/* 12/19 CB公告欄：提前收回（將下市）、一個月內賣回／到期。不跑動、暗色，點一行開潛龍鏡 */
+.board{margin-top:10px;border:1px solid #222a33;border-radius:8px;background:#0f1318;padding:6px 10px 6px;font-size:12.5px;color:#8a93a0}
+.board .bh{display:flex;align-items:center;gap:10px;margin-bottom:3px;color:#7c8592;font-size:12px}
+.board .bh b{color:#a8adb5;font-weight:700;letter-spacing:.06em}
+.board .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1px 18px}
+.board .bi{display:flex;align-items:baseline;gap:7px;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board .bi:hover{background:#161c23;color:#b9bfc7}
+.board .k{flex:none;font-size:11px;font-weight:700;padding:0 4px;border:1px solid;border-radius:3px;line-height:15px}
+.board .k.call{color:#c06a62;border-color:rgba(192,106,98,.45)}
+.board .k.put{color:#b8963f;border-color:rgba(184,150,63,.4)}
+.board .k.mat{color:#7c8592;border-color:#39414c}
+.board .nm{color:#b3b9c1;font-weight:600}
+.board .dd{color:#9aa1aa}
+.board .w{color:#c06a62}
+.board .more{margin-top:2px;background:none;border:0;color:#6f7782;font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
+.board .more:hover{color:#a8adb5}
 </style>
 </head>
 <body>
@@ -169,6 +185,7 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
     <button role="tab" data-t="all"><img class="ti" src="img/ic_cball.png?v=2" alt="" width="20" height="20">CB選股總表<span id="c-all">–</span></button>
   </div>
   <div class="badges" id="badges"></div>
+  <div class="board" id="board" hidden></div>
 </div></header>
 <main>
   <div id="p-st">
@@ -231,6 +248,28 @@ const mk=r=>{if(!window.DispMarks)return '';const h=DispMarks.html(r.code),cb=Di
 // CB 階段標籤（共用 cbtag.js，和金翠榜、飛龍策同一套）：用這一列 CB 自己的發行日、到期日、價內外；想回舊樣子把 CB_TAG 改成 false
 const CB_TAG=true;
 const cbt0=r=>CB_TAG&&window.CBTag&&CBTag.one&&D?CBTag.one(r,D.date):'';
+// 12/19 CB公告欄：提前收回（強制贖回日，收回日前後 3 天內）＋ 30 天內賣回或到期；日子近的排前面
+let boardAll=false;
+function drawBoard(d){
+  const el=$('board');if(!el)return;
+  const md=x=>x.slice(5).replace(/^0/,''),dl=n=>n===0?'今天':n<0?`${-n}天前`:`${n}天`;
+  const it=[];
+  d.rows.forEach(r=>{
+    if(r.call){const n=dd(r.call,d.date);if(n>=-3)it.push({n,r,h:`<span class="k call">${n<0?'已收回':'將下市'}</span><span class="nm">${r.name}</span><span class="dd">${md(r.call)} 收回（${dl(n)}）</span><span>餘額 ${r.balpct??'-'}%</span>`,t:'公司行使贖回權，提前收回；收回後終止櫃檯買賣'});}
+    if(r.put&&r.putdays!=null&&r.putdays>=0&&r.putdays<=30&&!(r.call&&dd(r.call,d.date)>=-3)){
+      const mat=r.put===r.mature,hi=!mat&&r.putpx!=null&&r.close!=null&&r.putpx>r.close;
+      it.push({n:r.putdays,r,h:`<span class="k ${mat?'mat':'put'}">${mat?'到期':'賣回'}</span><span class="nm">${r.name}</span><span class="dd">${md(r.put)}（${dl(r.putdays)}）</span><span class="${hi?'w':''}">${mat?'還本':'賣回價'} ${fmt(r.putpx,2)}・CB 收 ${fmt(r.close,2)}</span>`,
+        t:mat?'到期還本，之後終止櫃檯買賣':(hi?'賣回價高於 CB 市價，賣回的人可能多；餘額低於 1 成時公司可以收回剩下的（提前下市）':'賣回價低於 CB 市價，賣回的人通常少')});}
+  });
+  it.sort((a,b)=>a.n-b.n);
+  if(!it.length){el.hidden=true;return;}
+  const N=6,show=boardAll?it:it.slice(0,N);
+  el.innerHTML=`<div class="bh"><b>CB公告欄</b><span>提前收回、30 天內賣回或到期，共 ${it.length} 則・點一行開潛龍鏡</span></div><div class="bl">`+
+    show.map(x=>`<div class="bi" data-c="${x.r.code}" title="${x.t}">${x.h}</div>`).join('')+'</div>'+
+    (it.length>N?`<button class="more">${boardAll?'收起':`顯示全部 ${it.length} 則`}</button>`:'');
+  el.hidden=false;
+  el.onclick=e=>{const m=e.target.closest('.more');if(m){boardAll=!boardAll;drawBoard(d);return;}const b=e.target.closest('.bi');if(b)location.href='./#'+b.dataset.c;};
+}
 // 12/19 將下市標籤：r.call = 強制贖回日（公司行使贖回權，收回後終止櫃買交易）
 const dd=(a,b)=>Math.round((new Date(a.replace(/\//g,'-'))-new Date(b.replace(/\//g,'-')))/864e5);
 function callTag(r){if(!r.call||!D)return '';const d=dd(r.call,D.date);
@@ -445,6 +484,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
   $('badges').innerHTML=`<span class="badge b-gold">創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan">量增 ${d.volup.length} 檔</span>`+
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
     `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
+  drawBoard(d);
   draw('new20');draw('volup');drawAll();
   if(window.DispMarks)DispMarks.load().then(m=>{if(m){D.rows.forEach(r=>r._dp=dpOf(r).txt||null);draw('new20');draw('volup');drawAll();}});
   if(window.HiWin)HiWin.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();}});   // 股名旁「高」標籤（hiwin.js，高勝率分點）   // _dp 給總表的處置欄篩選、排序用
