@@ -68,7 +68,7 @@
   }
   function start() {
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
-    setTimeout(wave, demo ? 800 : 4000);
+    setTimeout(wave, 700);   // 一打開頁面先動一輪
     setInterval(wave, EVERY);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
