@@ -1,0 +1,222 @@
+"""大股東分點對照：用年報前十大股東「今年－去年」的張數差，對同一段期間每個分點的累計買超，
+找出最像是那位股東在用的分點（例如元太買台虹、亞電沒申報，但十大股東看得到）。
+
+資料：data/top10/top10.csv（top10.py）、data/branch（每天每檔買超前15＋賣超前15）、data/branch/index.csv（有哪些日子）。
+期間：兩份年報的基準日之間。股東名冊是基準日（停止過戶）前一天的持股，成交是 T+2 交割，
+      所以分點用「上一個基準日前 2 個交易日之後」到「這個基準日前 2 個交易日」的成交。
+算法：
+  1. 每位股東：增加張數 = 今年股數 − 去年股數（新進前十大的，去年不在名單上，用去年第十名的股數當上限，
+     增加張數記成「至少」）。只看增加 ≥ 300 張 的。
+  2. 每個分點：同期間累計買超（只算進入前15那幾天）、買進天數、買進比（買 /(買+賣)）。
+  3. 比例 = 分點買超 / 增加張數。0.7～1.3 而且一路買（買進比 ≥ 0.8、買進天數 ≥ 5）＝候選。
+  4. 信心：高＝比例 0.8～1.2、第二名差很多（第二名比例 < 0.5）、分點資料涵蓋期間 ≥ 90%；
+          中＝比例 0.7～1.3；其他低。資料只有每天前 15 名，所以分點買超是估計，小量買的日子會漏掉。
+  5. 同一位股東在兩檔以上都對到同一個分點 → 「確認」。
+輸出：data/top10/changes.csv（每位股東每段期間的張數變化）
+      data/top10/match.csv（候選分點）、data/top10/holder_branch.json（給潛龍鏡標籤用：分點 → 股東＋證據）
+用法：python top10_match.py [--codes 8039 4939]
+"""
+import argparse, csv, glob, json, os, re
+from collections import defaultdict
+from datetime import datetime
+
+OUT = "data/top10"
+MIN_LOTS = 300        # 增加至少幾張才找分點
+LAG = 2               # T+2 交割
+
+
+def load_top10():
+    rows = list(csv.DictReader(open(f"{OUT}/top10.csv", encoding="utf-8")))
+    rep = defaultdict(dict)                  # (代號, 基準日) → {key: row}
+    for r in rows:
+        if not r["基準日"]:
+            continue
+        rep[(r["代號"], r["基準日"])][r["股東key"]] = r
+    by_code = defaultdict(list)
+    for (c, d), m in rep.items():
+        by_code[c].append((d, m))
+    for c in by_code:
+        by_code[c].sort()
+    return by_code
+
+
+def trade_days():
+    ds = []
+    for r in csv.DictReader(open("data/branch/index.csv", encoding="utf-8-sig")):
+        ds.append(r["日期"].replace("/", "-"))
+    return sorted(ds)
+
+
+def all_trade_days():
+    """全部交易日（含分點還沒補到的日子），用 data/index.csv 或價量檔；找不到就用分點日子。"""
+    out = set()
+    if os.path.exists("data/index_k.csv"):
+        for r in csv.DictReader(open("data/index_k.csv", encoding="utf-8-sig")):
+            out.add(r["日期"][:10].replace("/", "-"))
+    if os.path.exists("data/index.csv"):
+        for r in csv.reader(open("data/index.csv", encoding="utf-8-sig")):
+            if r and re.match(r"\d{4}[/-]\d{2}[/-]\d{2}", r[0]):
+                out.add(r[0][:10].replace("/", "-"))
+    return sorted(out) or None
+
+
+def weekdays(s, e):
+    from datetime import date, timedelta
+    a, b = date.fromisoformat(s), date.fromisoformat(e)
+    n, d = 0, a + timedelta(days=1)
+    while d <= b:
+        n += d.weekday() < 5
+        d += timedelta(days=1)
+    return n
+
+
+def shift(days, d, n):
+    """d 之前第 n 個交易日（d 本身不算）。"""
+    i = 0
+    import bisect
+    i = bisect.bisect_left(days, d)
+    return days[max(0, i - n)] if days else d
+
+
+def load_branch(codes, days):
+    """回傳 {代號: {日期: {分點: 買賣超張數(買,賣)}}}，只讀需要的股票。"""
+    pre = defaultdict(set)
+    for c in codes:
+        pre[c[:2]].add(c)
+    data = defaultdict(lambda: defaultdict(dict))
+    for d in days:
+        y, md = d[:4], d[5:7] + d[8:10]
+        for p, cs in pre.items():
+            f = f"data/branch/{y}/{md}/{p}.csv"
+            if not os.path.exists(f):
+                continue
+            for r in csv.DictReader(open(f, encoding="utf-8-sig")):
+                c = r["代號"].strip()
+                if c in cs:
+                    try:
+                        b, s = int(float(r["買進"] or 0)), int(float(r["賣出"] or 0))
+                    except ValueError:
+                        continue
+                    data[c][d][r["分點"]] = (b, s)
+    return data
+
+
+def lots(r):
+    return int(r["股數"]) / 1000
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--codes", nargs="*")
+    a = ap.parse_args()
+    reps = load_top10()
+    bdays = trade_days()
+    tdays = all_trade_days() or bdays
+    if a.codes:
+        reps = {c: v for c, v in reps.items() if c in a.codes}
+
+    # 1. 張數變化
+    changes = []
+    for c, lst in reps.items():
+        for (d0, m0), (d1, m1) in zip(lst, lst[1:]):
+            if not ("2000" < d0 < d1):
+                continue
+            tenth0 = min(lots(r) for r in m0.values()) if m0 else 0
+            for k, r1 in m1.items():
+                ocr = r1["來源"] == "ocr" or (k in m0 and m0[k]["來源"] == "ocr")
+                if k in m0:
+                    delta, kind = lots(r1) - lots(m0[k]), "增減"
+                else:
+                    delta, kind = lots(r1) - tenth0, "新進（至少）"
+                changes.append({"代號": c, "股東": r1["股東"], "股東key": k, "起": d0, "迄": d1,
+                                "去年張數": round(lots(m0[k])) if k in m0 else "", "今年張數": round(lots(r1)),
+                                "增加張數": round(delta), "類型": kind, "持股比率": r1["比率"], "OCR": "是" if ocr else ""})
+    changes.sort(key=lambda r: (r["代號"], r["迄"], -r["增加張數"]))
+    with open(f"{OUT}/changes.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(changes[0].keys()) if changes else ["代號"])
+        w.writeheader(); w.writerows(changes)
+
+    # 2. 對分點
+    want = [ch for ch in changes if ch["增加張數"] >= MIN_LOTS and not re.search(r"受託|專戶|基金|勞工退休|保險|郵政|ETF|信託", ch["股東"])]
+    need_days = set()
+    wins = []
+    for ch in want:
+        s = shift(tdays, ch["起"], LAG)
+        e = shift(tdays, ch["迄"], LAG)
+        win = [d for d in tdays if s < d <= e]
+        have = [d for d in win if d in set(bdays)]
+        wins.append((ch, win, have))
+        need_days.update(have)
+    bset = set(bdays)
+    data = load_branch({ch["代號"] for ch in want}, sorted(need_days))
+    matches = []
+    for ch, win, have in wins:
+        denom = max(len(win), int(weekdays(shift(tdays, ch["起"], LAG), shift(tdays, ch["迄"], LAG)) * 0.95))
+        cov = len(have) / denom if denom else 0
+        if cov < 0.3:
+            continue
+        agg = defaultdict(lambda: [0, 0, 0])          # 分點 → [買, 賣, 買超天數]
+        for d in have:
+            for br, (b, s) in data[ch["代號"]].get(d, {}).items():
+                g = agg[br]; g[0] += b; g[1] += s; g[2] += 1 if b > s else 0
+        target = ch["增加張數"]
+        cands = []
+        for br, (b, s, nd) in agg.items():
+            net = b - s
+            if net <= 0:
+                continue
+            ratio = net / target
+            buy_share = b / (b + s) if b + s else 0
+            cands.append((abs(1 - ratio), br, net, ratio, nd, buy_share))
+        cands.sort()
+        good = [x for x in cands if 0.5 <= x[3] <= 1.6 and x[5] >= 0.75 and x[4] >= 3]
+        if not good:
+            continue
+        best = good[0]
+        second = next((x for x in cands if x[1] != best[1]), None)
+        r2 = second[3] if second else 0
+        if 0.8 <= best[3] <= 1.2 and r2 < 0.5 and cov >= 0.9 and not ch["OCR"]:
+            conf = "高"
+        elif 0.7 <= best[3] <= 1.3 and cov >= 0.6:
+            conf = "中"
+        else:
+            conf = "低"
+        matches.append({"代號": ch["代號"], "股東": ch["股東"], "股東key": ch["股東key"], "起": ch["起"], "迄": ch["迄"],
+                        "增加張數": target, "類型": ch["類型"], "分點": best[1], "分點買超": best[2],
+                        "比例": round(best[3], 2), "買超天數": best[4], "買進比": round(best[5], 2),
+                        "第二名": second[1] if second else "", "第二名比例": round(r2, 2),
+                        "涵蓋率": round(cov, 2), "信心": conf, "OCR": ch["OCR"]})
+
+    # 3. 同一股東、同一分點在多檔出現 → 確認
+    seen = defaultdict(set)
+    for m in matches:
+        seen[(m["股東key"], m["分點"])].add(m["代號"])
+    for m in matches:
+        n = len(seen[(m["股東key"], m["分點"])])
+        m["同分點檔數"] = n
+        if n >= 2 and m["信心"] != "低":
+            m["信心"] = "確認"
+    matches.sort(key=lambda m: ({"確認": 0, "高": 1, "中": 2, "低": 3}[m["信心"]], m["代號"]))
+    cols = ["代號", "股東", "股東key", "起", "迄", "增加張數", "類型", "分點", "分點買超", "比例", "買超天數", "買進比",
+            "第二名", "第二名比例", "涵蓋率", "信心", "OCR", "同分點檔數"]
+    with open(f"{OUT}/match.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(matches)
+
+    # 4. 給網頁：分點 → 股東（只放確認／高／中）
+    hb = defaultdict(list)
+    for m in matches:
+        if m["信心"] in ("確認", "高", "中"):
+            hb[m["分點"]].append({"holder": m["股東"], "code": m["代號"], "from": m["起"], "to": m["迄"],
+                                 "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
+                                 "conf": m["信心"], "cov": m["涵蓋率"]})
+    json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "branches": hb},
+              open(f"{OUT}/holder_branch.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"張數變化 {len(changes)} 筆；要找分點的 {len(want)} 筆；對到 {len(matches)} 筆"
+          f"（確認 {sum(m['信心']=='確認' for m in matches)}、高 {sum(m['信心']=='高' for m in matches)}、中 {sum(m['信心']=='中' for m in matches)}）")
+    for m in matches[:40]:
+        print(f"  {m['信心']} {m['代號']} {m['股東']} {m['起']}→{m['迄']} +{m['增加張數']}張 ≈ {m['分點']} +{m['分點買超']}"
+              f"（{m['比例']}倍，{m['買超天數']}天，買進比{m['買進比']}，第二名 {m['第二名']} {m['第二名比例']}，涵蓋{m['涵蓋率']}）")
+
+
+if __name__ == "__main__":
+    main()

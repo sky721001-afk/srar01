@@ -373,6 +373,26 @@ def parse_pdf(b, annual=False):
         return odate, orows, "ocr"
 
 
+def clean_rows(rows):
+    """檢查：同一份名冊裡 股數÷持股比率 應該差不多（＝總股數÷100）；差太多的列是別的表混進來的，丟掉。
+    名稱裡混進的前一欄文字（例如「---」前面）去掉。依股數由大到小排。"""
+    out = []
+    for nm, sh, pct in rows:
+        if not sh:
+            continue
+        nm = nm.split("---")[-1].strip("-")
+        nm = re.sub(r"^[\d,.%]+", "", nm)
+        if not nm or re.search(r"\d{1,3},\d{3}", nm):
+            continue
+        out.append((nm, sh, pct))
+    ratios = sorted(sh / pct for nm, sh, pct in out if pct)
+    if len(ratios) >= 3:
+        med = ratios[len(ratios) // 2]
+        out = [r for r in out if r[2] and abs(r[1] / r[2] / med - 1) <= 0.08]
+    out.sort(key=lambda r: -r[1])
+    return out[:10]
+
+
 # ---------- 存檔 ----------
 def load_csv(path, cols):
     if not os.path.exists(path):
@@ -455,7 +475,7 @@ def main():
                 except Exception as e:
                     print(f"   {tfn} 解析錯誤 {type(e).__name__} {e}")
                     d2, r2, s2 = "", [], "text"
-                r2 = [r for r in r2 if r[1]]
+                r2 = clean_rows(r2)
                 if s2 == "text" and len(r2) >= 5:
                     date, rows, src, fn = d2, r2, "text", tfn
                     break
