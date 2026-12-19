@@ -10,6 +10,7 @@
     '.nfb{display:inline-flex;align-items:center;gap:5px;margin:18px 2px 0;padding:2px 11px 2px 10px;font:inherit;font-size:12px;' +
     'letter-spacing:.08em;color:#6b727c;background:transparent;border:1px solid #23282f;border-radius:12px;cursor:pointer;' +
     'transition:color .15s,border-color .15s,background .15s}' +
+    '.nfb:focus{outline:none}.nfb:focus-visible{outline:1px solid #4a3f22;outline-offset:2px}' +
     '.nfb:hover{color:#c9a54e;border-color:#4a3f22}' +
     '.nfb i{display:inline-block;width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;' +
     'border-top:4.5px solid currentColor;transition:transform .18s;opacity:.85}' +
