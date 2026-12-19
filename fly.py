@@ -2,7 +2,8 @@
 布局：某分點在某檔第一次「大買」（買超 ≥ 前20日均量 5% 且 ≥ 1,000 萬）起算 10 個交易日，
   這 10 天裡它在前15大裡的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。
   同分點同檔布局結束前不再開新的一筆。
-波段漲幅：布局均價 → 第一次大買後 20／60／120 個交易日內的最高收盤價。
+波段漲幅：布局均價 → 第一次大買後 20／60／120 個交易日內、這個分點還抱著的期間的最高收盤價
+  （賣掉布局張數一半那天為止；賣掉之後的漲幅不算它的）。
 大噴率：漲幅 ≥ 30（也看 50、100）的比例；排名用大噴率的 95% 信心下限（筆數少的往下拉），至少 10 筆、5 檔。
 高點附近賣：期間內這個分點賣出到布局張數的一半，賣出收盤均價 ≥ 布局均價 × 1.2。
 驗證：前半段選分點，後半段看大噴率，和同期間全部布局的大噴率比。
@@ -65,21 +66,23 @@ def main():
                 if net[jj] > 0: q += net[jj]; amt += net[jj]*cl[jj]; bd += 1
                 jj += 1
             cost = amt / q
-            rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
-            for h in HS:
-                if x0 + h < len(cs):
-                    seg = cs[x0+1:x0+h+1]; p = int(np.argmax(seg))
-                    rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
-                else:
-                    rec += [np.nan, np.nan]
-            # 賣到一半的時間和均價
+            # 先找這個分點賣掉布局張數一半的那天（第一次大買後任何一天的賣超都算，布局期間內的也算）
             need, got, sa, at, sp = q/2, 0.0, 0.0, np.nan, np.nan
-            t = jj
+            t = j + 1
             while t < n and ix[t] <= x0 + max(HS):
                 if net[t] < 0:
                     tk = min(-net[t], need - got); got += tk; sa += tk*cl[t]
                     if got >= need - 1e-9: at, sp = ix[t]-x0, sa/got; break
                 t += 1
+            rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
+            for h in HS:
+                # 只算分點還抱著的期間：賣掉一半那天之後的漲幅不算它的
+                end = h if (np.isnan(at) or at > h) else int(at)
+                if x0 + end < len(cs) and (x0 + h < len(cs) or end < h):
+                    seg = cs[x0+1:x0+end+1]; p = int(np.argmax(seg))
+                    rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
+                else:
+                    rec += [np.nan, np.nan]
             rec += [at, sp]
             rows.append(rec)
             j = jj

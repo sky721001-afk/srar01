@@ -157,7 +157,7 @@ function setH(){
   HI=D.H.indexOf(H);
   document.querySelectorAll('#segP button').forEach(x=>x.classList.toggle('on',+x.dataset.h===H));
   const b=D.base[H],v=D.valid[H],ru=D.rule,L=HL(H);BR=b.r30;
-  document.getElementById('hn').textContent=`${L}＝第一次大買後 ${H} 個交易日內的最高收盤；有完整${L}結果的布局到 ${b.end||'—'}`;
+  document.getElementById('hn').textContent=`${L}＝第一次大買後 ${H} 個交易日內、分點還抱著時的最高收盤；有完整${L}結果的布局到 ${b.end||'—'}`;
   rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],fx:a[1],n:p[0],k:p[1],r30:p[2],r50:p[3],r100:p[4],med:p[5],tp:p[6],hs:p[7],lo:p[8]}:null}).filter(Boolean);
   rows.sort((a,b)=>b.lo-a.lo||b.r50-a.r50).forEach((x,i)=>x.rk=i+1);
   const mult=ru.mult;
@@ -168,7 +168,7 @@ function setH(){
    card('驗證：前半選、後半看',!v||v.r==null?'—':f1(v.r),'漲30%',!v||v.r==null?'前半段挑不出達標的分點':`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_r)}</b>`);
   document.getElementById('how').innerHTML=[
    `<b>布局</b>：某分點在某檔第一次「大買」（買超 ≥ 前 20 日均量 ${ru.ratio*100}% 而且 ≥ ${ru.value/1e4} 萬）起算 ${ru.w} 個交易日，這段裡它在前 15 大的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。同一分點同一檔，布局結束前不再算新的一筆。`,
-   `<b>最高漲幅</b>：布局均價到第一次大買後 ${H} 個交易日（${L}）內的最高收盤價。<b>大噴率</b>＝最高漲幅 ≥ 30 的比例，也列出 ≥ 50、≥ 100（漲一倍）的比例。<b>幾天到頂</b>＝第幾天出現那個最高收盤。`,
+   `<b>最高漲幅</b>：布局均價到第一次大買後 ${H} 個交易日（${L}）內的最高收盤價，而且只算到這個分點賣掉布局張數一半那天為止，賣掉之後的漲幅不算它的。<b>大噴率</b>＝最高漲幅 ≥ 30 的比例，也列出 ≥ 50、≥ 100（漲一倍）的比例。<b>幾天到頂</b>＝第幾天出現那個最高收盤。`,
    `<b>高檔賣</b>：${L}內，這個分點賣掉布局張數的一半，賣出那幾天的收盤均價 ≥ 布局均價 × 1.2 的比例。`,
    `<b>排名</b>：用漲30% 比例的 95% 信心下限排，筆數少的會被往下拉。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ 全部布局平均（${f1(b.r30)}）× ${mult} 算<b>飆股手</b>。`,
    !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
@@ -208,7 +208,7 @@ function toggle(tr){
   row.innerHTML=`<td colspan="11">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th><th>買幾天</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th></tr></thead><tbody>${
     ex.map(e=>{const sd=e[6+nh],sp=e[7+nh];const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
       return `<tr><td class="e l">${e[0]}</td><td class="e l"><a href="./#${e[1]}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e cd">${e[5]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
-  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">這個分點漲最多的 8 筆布局：布局均價到各波段內最高收盤的漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
   tr.after(row);tr.classList.add('open');
 }
 function drawRecent(){
