@@ -8,6 +8,10 @@ const LeapAlert = (() => {
   const LEAP = "leap.html";
   const ID = Math.random().toString(36).slice(2);
   const FORCE = new URLSearchParams(location.search).has("live");
+  const DBG = new URLSearchParams(location.search).has("alertdebug");
+  function dbg(t) { if (!DBG) return; let e = document.getElementById("la-dbg");
+    if (!e) { e = document.createElement("div"); e.id = "la-dbg"; e.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;background:#111;color:#9f9;font:12px monospace;padding:6px 9px;border-radius:8px;max-width:60vw;white-space:pre-wrap"; document.body.appendChild(e); }
+    e.textContent = new Date().toISOString().slice(11, 19) + " " + t; }
   const CURVE = [[0,0],[5,.07],[15,.15],[30,.24],[60,.37],[90,.47],[120,.56],[150,.64],[180,.72],[210,.80],[240,.87],[265,.91],[270,1]];
   const PRE_FROM = 13 * 60 + 20, PRE_TO = 13 * 60 + 30;
   const ch = "BroadcastChannel" in window ? new BroadcastChannel("leap_alert") : null;
@@ -205,17 +209,19 @@ const LeapAlert = (() => {
     return (D = await r.json());
   }
   async function tick() {
+    dbg(`tick ext=${external} busy=${busy} notify=${!!st().notify} win=${inWindow()} vis=${document.visibilityState} lock=${bgLock}`);
     if (external || busy || !st().notify || !inWindow()) return;
     if (document.visibilityState !== "visible" && !bgLock) return;   // 背景分頁只留一個在算
     busy = true;
     try {
       const d = await data(), t = tpe();
       if (!FORCE && d.date >= t.d) return;          // 今天收盤資料已經出來了
-      await loadFeed();
+      dbg("data " + d.date); await loadFeed(); dbg("feed ok");
       const codes = Object.keys(d.live), all = [...new Set(codes.concat(Object.keys(d.lo || {})))], Q = {}, bs = [];
       for (let i = 0; i < all.length; i += 200) bs.push(all.slice(i, i + 200));
       await Promise.all(bs.map(b => LiveFeed.quotes(b).then(r => { for (const q of r.data) if (q && q.p != null) Q[q.c] = q; }).catch(() => {})));
       let newest = 0; for (const c in Q) if (Q[c].t > newest) newest = Q[c].t;
+      dbg(`quotes ${Object.keys(Q).length} newest ${newest ? dayOf(newest) : "-"}`);
       if (!(Object.keys(Q).length > 100 && (FORCE || (newest && dayOf(newest) === t.d)))) return;
       let m = Math.max(0, Math.min(270, t.m - 9 * 60)); if (FORCE && (t.m < 9 * 60 || t.m > 13 * 60 + 30)) m = 270;   // ?live 測試：盤外當收盤算
       const f = frac(m), P = d.params;
@@ -229,9 +235,10 @@ const LeapAlert = (() => {
         if (bias <= P.bias && evr != null && evr >= P.vr && (m >= 10 || FORCE)) hits.push({c, px: q.p, bias, vr: evr});
       }
       for (const c in d.lo) { const q = Q[c]; if (q && q.v > 0 && q.p > 0 && q.p <= d.lo[c] + 1e-9) nl++; }
+      dbg(`n=${n} panic=${f1(n ? low / n * 100 : null)} nl=${nl} hits=${hits.length} sent=${[...sent()].length}`);
       if (!n) return;
       await evaluate({params: P, panic: low / n * 100, nl, hits, pre: t.m >= PRE_FROM && t.m < PRE_TO, nm: c => d.names[c] || c});
-    } catch (e) { console.warn("LeapAlert", e); }
+    } catch (e) { console.warn("LeapAlert", e); dbg("error " + (e && e.message || e)); }
     finally { busy = false; lastRun = Date.now(); }
   }
   function kick() { if (Date.now() - lastRun > 4000) tick(); }
