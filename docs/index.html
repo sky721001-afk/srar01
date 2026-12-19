@@ -187,7 +187,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <canvas id="cv"></canvas>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p class="hint">滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -530,8 +530,15 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
     const yy=v=>R.zt+2+(hi-v)/(hi-lo)*(zh-4);
     ctx.save();ctx.strokeStyle='rgba(232,235,239,.28)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(x(pts[0][0]),Math.round(yy(0))+.5);ctx.lineTo(W-PAD.r,Math.round(yy(0))+.5);ctx.stroke();ctx.restore();
     ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>q?ctx.lineTo(x(i),yy(v)):ctx.moveTo(x(i),yy(v)));ctx.stroke();ctx.lineWidth=1;
-    const [li,lv]=pts.at(-1),ly=yy(lv),t='庫存 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?14:-6),R.zt+10),R.zt+zh-2);
-    ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#e8ebef';ctx.fillText(t,tx,ty)}
+    // 標字不壓在線上：看字橫跨的那段線，線的上方放得下就放上面，不然放下面
+    const lab=(t,i,v,col,used)=>{const tw=ctx.measureText(t).width,cx=x(i),tx=Math.min(Math.max(PAD.l+2,cx-tw/2),W-PAD.r-tw-2);
+      let top=Infinity,bot=-Infinity;for(const[j,u]of pts){const px=x(j);if(px>=tx-4&&px<=tx+tw+4){const py=yy(u);top=Math.min(top,py);bot=Math.max(bot,py)}}
+      let ty=top-5;if(ty-11<R.zt)ty=bot+15;ty=Math.min(Math.max(ty,R.zt+10),R.zt+zh-2);
+      if(used&&tx<used.x+used.w+6&&tx+tw>used.x-6&&Math.abs(ty-used.y)<14)return null;
+      ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,tx,ty);return{x:tx,w:tw,y:ty}};
+    const [li,lv]=pts.at(-1),end=lab('庫存 '+sgn(lv),li,lv,'#e8ebef');
+    let mi=0;pts.forEach((p,q)=>{if(p[1]>pts[mi][1])mi=q});
+    if(pts[mi][1]>0&&pts[mi][1]>lv&&mi<pts.length-1)lab('最高 '+sgn(pts[mi][1]),pts[mi][0],pts[mi][1],'#ffb020',end)}
   const last=pts.length?pts.at(-1)[1]:0;
   return `分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
     +(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'');
