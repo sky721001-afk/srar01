@@ -132,7 +132,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <div class="bar"><b id="title"></b>
       <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button></span>
+      <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
@@ -142,7 +142,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <span id="subinfo"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -169,7 +169,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js?v=4"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=8"></script>
-<script src="hiwin.js?v=2"></script>
+<script src="hiwin.js?v=3"></script>
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
@@ -615,7 +615,7 @@ function applyJump(j){
   if(j.d){let i=all.findIndex(k=>k.d>=j.d);if(i<0)i=all.length-1;
     const need=all.length-i+20;   // 那天要在畫面裡：不夠長就暫時拉長顯示期間（不改你存的設定）
     const W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));
-    if((span||auto)<need){span=need<=125?125:need<=250?250:760;spUI()}
+    if((span||auto)<need){span=need<=125?125:need<=250?250:need<=500?500:760;spUI()}
     sel=[i,i];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc()}
   else draw();
 }

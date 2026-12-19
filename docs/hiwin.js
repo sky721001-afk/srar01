@@ -5,13 +5,14 @@
      HiWin.load().then(()=>重畫);   // 讀一次就好
      HiWin.html('3617')              // 股名旁那顆「高」的 HTML，沒有就是 ''
      HiWin.get('3617')               // [[日期, 分點, 買超張, 分點勝率, 筆數], ...]
-     HiWin.brHtml('康和-嘉義')       // 潛龍鏡分點表：高勝率分點名稱旁的「高」，不是就是 ''
+     HiWin.brHtml('康和-嘉義')       // 潛龍鏡分點表：高勝率分點名稱旁的「高」，不是就是 ''（window.HiWinDT 時隔日衝分點標灰色「隔」）
 */
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/tags.json';
   let T=null,P=null;
   const css=`.hwt{text-decoration:none;display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(243,195,91,.5);border-radius:4px;color:#f3c35b;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help;white-space:nowrap}
-.hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}`;
+.hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}
+.hwt.hwg{border-color:#3a414b;color:#7d8794;font-weight:600}.hwt.hwg:hover{border-color:#5d6672;box-shadow:none}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function h(){const v=localStorage.getItem('hiwin_h');return T&&T.tags[v]?v:'20';}
@@ -23,7 +24,10 @@
     return `<a class="hwt" href="zl.html#hw" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;
   }
   function brHtml(b){   // 潛龍鏡分點表：高勝率分點名稱旁的「高」（跟著選的週期）
-    const x=T&&T.br&&T.br[b];if(!x||!x[h()])return '';
+    const x=T&&T.br&&T.br[b];
+    if((!x||!x[h()])&&window.HiWinDT&&T&&(T.dt||[]).includes(b))   // 隔日衝／短沖分點：灰色小「隔」，不標「高」
+      return `<a class="hwt hwg" href="zl.html#hw" target="_blank" rel="noopener" title="隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出，不算高勝率" onclick="event.stopPropagation()">隔</a>`;
+    if(!x||!x[h()])return '';
     const N=T.HN||{},p=x[h()],L=N[h()]||h()+'日';
     const tip=`高勝率分點（${L}）：大買後${L}勝率 ${p[0]}，${p[1]} 筆，信心下限 ${p[2]}`+`\n達標的週期：`+Object.keys(x).sort((a,b)=>a-b).map(k=>`${N[k]||k+'日'} ${x[k][0]}`).join('、')+`\n點開看高勝率分點排行`;
     return `<a class="hwt" href="zl.html#hw" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;

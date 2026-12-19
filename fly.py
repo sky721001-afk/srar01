@@ -18,6 +18,7 @@ HS = [20, 60, 120]
 HN = {"20": "1月", "60": "3月", "120": "半年"}
 TH = [30, 50, 100]
 MIN_N, MIN_STOCKS = 10, 5
+DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5   # 隔日衝／短沖：一半以上的布局 6 個交易日內就賣掉一半 → 不算飆股手、不標「飆」
 OUT = "data/hiwin"
 
 def wl(w, n, z=1.96):
@@ -101,6 +102,8 @@ def report(ev, k, days):
     names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig").values)
     r1 = lambda v: None if v is None or pd.isna(v) else round(float(v), 1)
     base, valid, ranks, fly = {}, {}, {}, {}
+    dt = set(b for b, q in ev.groupby("分點")["賣天"] if len(q) >= DT_MIN and (q <= DT_DAYS).mean() >= DT_SHARE)
+    print(f"隔日衝分點 {len(dt)} 個")
     for h in HS:
         d = ev[ev[f"g{h}"].notna()].copy()
         d["hit"] = d[f"g{h}"] >= TH[0]
@@ -115,13 +118,13 @@ def report(ev, k, days):
         a["lo"] = [wl(w, n) * 100 for w, n in zip(a[f"w{TH[0]}"], a["n"])]
         a = a.sort_values("lo", ascending=False)
         ranks[h] = a
-        fly[h] = set(a[a["lo"] >= base[h][f"r{TH[0]}"] * 1.5].index)
+        fly[h] = set(a[a["lo"] >= base[h][f"r{TH[0]}"] * 1.5].index) - dt
         # 驗證：前半段選（信心下限 ≥ 前半段大噴率 × 1.5），後半段看
         dd = sorted(d["日期"].unique()); mid = dd[len(dd) // 2]
         A, B = d[d["日期"] < mid], d[d["日期"] >= mid]
         ga = A.groupby("分點").agg(n=("hit", "size"), w=("hit", "sum"), k=("代號", "nunique"))
         ga = ga[(ga["n"] >= MIN_N) & (ga["k"] >= MIN_STOCKS)]
-        pick = [b for b, w, n in zip(ga.index, ga["w"], ga["n"]) if wl(w, n) >= A["hit"].mean() * 1.5]
+        pick = [b for b, w, n in zip(ga.index, ga["w"], ga["n"]) if wl(w, n) >= A["hit"].mean() * 1.5 and b not in dt]
         tb = B[B["分點"].isin(pick)]
         valid[h] = {"split": mid, "picked": len(pick), "n": int(len(tb)),
                     "r": r1(tb["hit"].mean() * 100) if len(tb) else None, "base_r": r1(B["hit"].mean() * 100),
@@ -159,17 +162,18 @@ def report(ev, k, days):
               for r in ev[(ev["日期"] >= cut) & ev["分點"].isin(anyf)].sort_values("日期", ascending=False).itertuples()]
     out = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [days[0], days[-1]], "days": len(days),
            "H": HS, "HN": HN, "TH": TH, "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "w": W, "min_n": MIN_N,
-           "min_stocks": MIN_STOCKS, "mult": 1.5, "events": int(len(ev))},
+           "min_stocks": MIN_STOCKS, "mult": 1.5, "events": int(len(ev)),
+           "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep)}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     # 「飆」標籤用的小檔：每個週期大噴率信心下限前 30 名分點（只看分點，不含外資・總公司），
     # 和它們最近 20 個交易日的布局（還抱著＝還沒賣掉布局張數一半）。網頁再依門檻（前幾名、最近幾天、布局金額）篩。
     topb = {str(h): [[b, i + 1, r1(x["lo"]), r1(x[f"w{TH[0]}"] / x["n"] * 100), int(x["n"])]
-                     for i, (b, x) in enumerate(ranks[h][[("-" in b) for b in ranks[h].index]].head(30).iterrows())] for h in HS}
+                     for i, (b, x) in enumerate(ranks[h][[("-" in b and b not in dt) for b in ranks[h].index]].head(30).iterrows())] for h in HS}
     tb_all = set(b for v in topb.values() for b, *_ in v)
     pos = {x: i for i, x in enumerate(dates)}
     last_i = len(dates) - 1

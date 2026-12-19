@@ -2,7 +2,7 @@
    只要 HTML 裡有 #tabs 和 #zlSec，這支會自己加兩個按鈕和區塊（排在第一個按鈕「主力排行」後面）。網址加 #hw 或 #fly 直接打開。 */
 (function(){
 const tabs=document.getElementById('tabs');if(!tabs)return;
-const st=document.createElement('style');st.textContent='#hwQ,#flQ{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}#hwQ:focus,#flQ:focus{outline:none;border-color:var(--gold)}\n:is(#hwSec,#flySec) .hbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 2px 12px}\n:is(#hwSec,#flySec) .hbar .hl{font-size:14px;color:var(--mute)}\n:is(#hwSec,#flySec) .hbar .hn{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .seg.big button{font-size:14px;padding:4px 16px}\n:is(#hwSec,#flySec) .seg.big button.on{background:#1d1910;color:var(--gold);box-shadow:inset 0 0 0 1px #5a4a22}\n:is(#hwSec,#flySec) td.hz{text-align:left}\n:is(#hwSec,#flySec) .hc{display:inline-block;min-width:2.4em;text-align:right;font-size:12px;color:#5d6672;margin-right:2px}\n:is(#hwSec,#flySec) .hc.y{color:#c5ccd6}.hc.m{color:var(--gold);font-weight:700}.hc.cur{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5a4a22}\n:is(#hwSec,#flySec) .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}\n@media(max-width:900px){:is(#hwSec,#flySec) .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n:is(#hwSec,#flySec) .card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px}\n:is(#hwSec,#flySec) .card .lb{font-size:13px;color:var(--mute)}\n:is(#hwSec,#flySec) .card .num{font-size:28px;font-weight:800;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .card .num small{font-size:14px;font-weight:500;color:var(--mute);margin-left:6px}\n:is(#hwSec,#flySec) .card .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:2px}\n:is(#hwSec,#flySec) .card .sub b{color:var(--ink);font-weight:600}\n:is(#hwSec,#flySec) details.how{margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 14px}\n:is(#hwSec,#flySec) details.how summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:700;font-size:14.5px}\n:is(#hwSec,#flySec) details.how ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:#c5ccd6;line-height:1.85}\n:is(#hwSec,#flySec) details.how b{color:var(--ink)}\n:is(#hwSec,#flySec) .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}\n@media(max-width:1100px){:is(#hwSec,#flySec) .grid2{grid-template-columns:minmax(0,1fr)}}\n:is(#hwSec,#flySec) td.br b{font-weight:700}\n:is(#hwSec,#flySec) td.br .fx{font-size:11px;color:#6c7684;margin-left:5px}\n:is(#hwSec,#flySec) td.br .hi{font-size:11.5px;font-weight:800;color:var(--gold);margin-left:6px}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}\n:is(#hwSec,#flySec) tbody tr.r.open td{background:#191e25}\n:is(#hwSec,#flySec) tr.ex td{background:#101317;padding:6px 10px 10px 3.6em;text-align:left;white-space:normal}\n:is(#hwSec,#flySec) tr.ex table{width:auto;font-size:13px}\n:is(#hwSec,#flySec) tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3px 10px 3px 0;text-align:right}\n:is(#hwSec,#flySec) tr.ex th.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}\n:is(#hwSec,#flySec) tr.ex td.e.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}\n:is(#hwSec,#flySec) .tag{font-size:12px}\n:is(#hwSec,#flySec) .tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}\n:is(#hwSec,#flySec) .up{color:var(--up)}:is(#hwSec,#flySec) .dn{color:var(--dn)}:is(#hwSec,#flySec) .dim{color:var(--mute)}:is(#hwSec,#flySec) .gd{color:var(--gold);font-weight:700}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}:is(#hwSec,#flySec) tbody tr.r:hover td{background:#1b2027}#hwRc tbody tr,#flRc tbody tr{cursor:pointer}#hwRc tbody tr:hover td,#flRc tbody tr:hover td{background:#1b2027}\n:is(#hwSec,#flySec) .list{margin-top:0}:is(#hwSec,#flySec) .tw{max-height:calc(100vh - 120px)}:is(#hwSec,#flySec) .bar h2{color:var(--gold)}\n.tabs button .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}\n.tabs button:hover .ti,.tabs button.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}\n.tabs button[data-t=fly]:hover .ti,.tabs button[data-t=fly].on .ti{filter:drop-shadow(0 0 3px rgba(255,90,50,.55))}\n#flySec td.br .fl{font-size:11.5px;font-weight:800;color:var(--up);margin-left:6px}\n:is(#hwSec,#flySec) .upd2{font-size:12.5px;color:var(--mute);margin:-6px 2px 10px}\n:is(#hwSec,#flySec) tr.ex a.jd{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:#5d6672}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='#hwQ,#flQ{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}#hwQ:focus,#flQ:focus{outline:none;border-color:var(--gold)}\n:is(#hwSec,#flySec) .hbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 2px 12px}\n:is(#hwSec,#flySec) .hbar .hl{font-size:14px;color:var(--mute)}\n:is(#hwSec,#flySec) .hbar .hn{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .seg.big button{font-size:14px;padding:4px 16px}\n:is(#hwSec,#flySec) .seg.big button.on{background:#1d1910;color:var(--gold);box-shadow:inset 0 0 0 1px #5a4a22}\n:is(#hwSec,#flySec) td.hz{text-align:left}\n:is(#hwSec,#flySec) .hc{display:inline-block;min-width:2.4em;text-align:right;font-size:12px;color:#5d6672;margin-right:2px}\n:is(#hwSec,#flySec) .hc.y{color:#c5ccd6}.hc.m{color:var(--gold);font-weight:700}.hc.cur{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5a4a22}\n:is(#hwSec,#flySec) .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}\n@media(max-width:900px){:is(#hwSec,#flySec) .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n:is(#hwSec,#flySec) .card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px}\n:is(#hwSec,#flySec) .card .lb{font-size:13px;color:var(--mute)}\n:is(#hwSec,#flySec) .card .num{font-size:28px;font-weight:800;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .card .num small{font-size:14px;font-weight:500;color:var(--mute);margin-left:6px}\n:is(#hwSec,#flySec) .card .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:2px}\n:is(#hwSec,#flySec) .card .sub b{color:var(--ink);font-weight:600}\n:is(#hwSec,#flySec) details.how{margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 14px}\n:is(#hwSec,#flySec) details.how summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:700;font-size:14.5px}\n:is(#hwSec,#flySec) details.how ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:#c5ccd6;line-height:1.85}\n:is(#hwSec,#flySec) details.how b{color:var(--ink)}\n:is(#hwSec,#flySec) .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}\n@media(max-width:1100px){:is(#hwSec,#flySec) .grid2{grid-template-columns:minmax(0,1fr)}}\n:is(#hwSec,#flySec) td.br b{font-weight:700}\n:is(#hwSec,#flySec) td.br .fx{font-size:11px;color:#6c7684;margin-left:5px}\n:is(#hwSec,#flySec) td.br .hi{font-size:11.5px;font-weight:800;color:var(--gold);margin-left:6px}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}\n:is(#hwSec,#flySec) tbody tr.r.open td{background:#191e25}\n:is(#hwSec,#flySec) tr.ex td{background:#101317;padding:6px 10px 10px 3.6em;text-align:left;white-space:normal}\n:is(#hwSec,#flySec) tr.ex table{width:auto;font-size:13px}\n:is(#hwSec,#flySec) tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3px 10px 3px 0;text-align:right}\n:is(#hwSec,#flySec) tr.ex th.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}\n:is(#hwSec,#flySec) tr.ex td.e.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}\n:is(#hwSec,#flySec) .tag{font-size:12px}\n:is(#hwSec,#flySec) .tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}\n:is(#hwSec,#flySec) .up{color:var(--up)}:is(#hwSec,#flySec) .dn{color:var(--dn)}:is(#hwSec,#flySec) .dim{color:var(--mute)}:is(#hwSec,#flySec) .gd{color:var(--gold);font-weight:700}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}:is(#hwSec,#flySec) tbody tr.r:hover td{background:#1b2027}#hwRc tbody tr,#flRc tbody tr{cursor:pointer}#hwRc tbody tr:hover td,#flRc tbody tr:hover td{background:#1b2027}\n:is(#hwSec,#flySec) .list{margin-top:0}:is(#hwSec,#flySec) .tw{max-height:calc(100vh - 120px)}:is(#hwSec,#flySec) .bar h2{color:var(--gold)}\n.tabs button .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}\n.tabs button:hover .ti,.tabs button.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}\n.tabs button[data-t=fly]:hover .ti,.tabs button[data-t=fly].on .ti{filter:drop-shadow(0 0 3px rgba(255,90,50,.55))}\n:is(#hwSec,#flySec) td.br .gt{font-size:11px;font-weight:600;color:#7d8794;border:1px solid #3a414b;border-radius:4px;padding:0 4px;margin-left:6px;cursor:help}\n#flySec td.br .fl{font-size:11.5px;font-weight:800;color:var(--up);margin-left:6px}\n:is(#hwSec,#flySec) .upd2{font-size:12.5px;color:var(--mute);margin:-6px 2px 10px}\n:is(#hwSec,#flySec) tr.ex a.jd{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:#5d6672}';document.head.appendChild(st);
 const mk=(t,ic,lb)=>{const b=document.createElement('button');b.dataset.t=t;b.innerHTML=`<img class="ti" src="img/${ic}.png" alt="" width="20" height="20">${lb}`;return b};
 const btn=mk('hw','ic_hiwin','高勝率'),btn2=mk('fly','ic_fly','飆股手');
 const first=tabs.querySelector('button');first.after(btn);btn.after(btn2);
@@ -55,7 +55,7 @@ function setH(){
   const b=D.base[H],v=D.valid[H],ru=D.rule,L=HL(H);
   document.getElementById('hwHn').textContent=`${L}＝大買後第 ${H} 個交易日；有完整${L}結果的大買到 ${b.end||'—'}`;
   // 每個分點：這個週期的數字，排名
-  rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],fx:a[1],n:p[0],k:p[1],w:p[2],r:p[3],x:p[4],hs:p[5],lo:p[6],all:a.slice(2)}:null}).filter(Boolean);
+  rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],dt:(D.dt||[]).includes(a[0]),fx:a[1],n:p[0],k:p[1],w:p[2],r:p[3],x:p[4],hs:p[5],lo:p[6],all:a.slice(2)}:null}).filter(Boolean);
   rows.sort((a,b)=>b.lo-a.lo||b.r-a.r).forEach((x,i)=>x.rk=i+1);
   document.getElementById('hwCards').innerHTML=
    card(`有${L}結果的大買`,b.n.toLocaleString(),'筆',`總共 <b>${ru.events.toLocaleString()}</b> 筆大買・${D.days} 個交易日`)+
@@ -68,6 +68,7 @@ function setH(){
    `<b>低買高賣</b>：${L}內，這個分點在賣超前 15 裡賣掉買進量的一半，賣出那幾天的收盤均價比進場價高的比例（還沒賣到一半的算抱著）。`,
    `<b>排名</b>：每個週期各自用勝率的 95% 信心下限排，筆數少的會被往下拉，避免只買幾次剛好都漲的分點排前面。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ ${ru.high_lo} 算高勝率（全部大買平均是 ${f1(b.w)}）。`,
    !v||v.w==null?`<b>驗證</b>：${L}的資料還不夠長，前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個高勝率分點，在之後沒用來選的資料裡，它們大買 ${v.n} 筆，${L}勝率 ${f1(v.w)}、平均 ${f2(v.r)}；同期間全部大買是 ${f1(v.base_w)}、${f2(v.base_r)}。`,
+   `<b>隔日衝</b>：至少 ${ru.dt_min||5} 筆、一半以上在 ${ru.dt_days||6} 個交易日內就賣掉一半的分點（隔日衝、短進短出），排名照列，但不算高勝率、不標「高」。`,
    `<b>外資・總公司</b>：名稱沒有「-」的（例如摩根大通、元大證券），是很多客戶加在一起，不是單一分點，預設不看。`
   ].map(s=>`<li>${s}</li>`).join('');
   document.querySelector('#hwRk thead').innerHTML='<tr>'+COLS.map(c=>{const sub=c[3]||(['w','r','lo'].includes(c[0])?L:'');return `<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${sub?`<small>${sub}</small>`:''}</th>`}).join('')+'</tr>';
@@ -77,25 +78,25 @@ function setH(){
 function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
 function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
 function list(){
-  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||x.lo>=D.rule.high_lo)&&(!q||x.b.includes(q)));
+  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||(x.lo>=D.rule.high_lo&&!x.dt))&&(!q||x.b.includes(q)));
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
   return r;
 }
-function hz(all){return all.map((p,i)=>`<span class="hc${p?(p[6]>=D.rule.high_lo?' m':' y'):''}${i===HI?' cur':''}" title="${HL(D.H[i])}${p?`：勝率 ${f1(p[2])}，${p[0]} 筆，信心下限 ${f1(p[6])}`:'：筆數不夠，沒排名'}">${p?Math.round(p[2]):'—'}</span>`).join('')}
+function hz(all,dt){return all.map((p,i)=>`<span class="hc${p?(p[6]>=D.rule.high_lo&&!dt?' m':' y'):''}${i===HI?' cur':''}" title="${HL(D.H[i])}${p?`：勝率 ${f1(p[2])}，${p[0]} 筆，信心下限 ${f1(p[6])}`:'：筆數不夠，沒排名'}">${p?Math.round(p[2]):'—'}</span>`).join('')}
 function draw(){
   const r=list(),tb=document.querySelector('#hwRk tbody'),hl=D.rule.high_lo;
   document.getElementById('hwRn').textContent=`${r.length} 個`;
   document.querySelectorAll('#hwRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl?'<span class="hi">高</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl&&!x.dt?'<span class="hi">高</span>':''}${x.dt&&window.HiWinDT?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算高勝率">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${winCls(x.w)}">${f1(x.w)}</td>
    <td class="${rc(x.r)}">${f2(x.r)}</td>
    <td class="${rc(x.x)}">${f2(x.x)}</td>
    <td class="${x.hs>=60?'gd':''}">${f1(x.hs)}</td>
-   <td class="${x.lo>=hl?'gd':'dim'}">${f1(x.lo)}</td>
-   <td class="hz">${hz(x.all)}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的分點</td></tr>';
+   <td class="${x.lo>=hl&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td>
+   <td class="hz">${hz(x.all,x.dt)}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的分點</td></tr>';
   document.getElementById('hwMore').hidden=r.length<=shown;
 }
 function toggle(tr){
@@ -151,7 +152,7 @@ function setH(){
   document.querySelectorAll('#flSegP button').forEach(x=>x.classList.toggle('on',+x.dataset.h===H));
   const b=D.base[H],v=D.valid[H],ru=D.rule,L=HL(H);BR=b.r30;
   document.getElementById('flHn').textContent=`${L}＝第一次大買後 ${H} 個交易日內、分點還抱著時的最高收盤；有完整${L}結果的布局到 ${b.end||'—'}`;
-  rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],fx:a[1],n:p[0],k:p[1],r30:p[2],r50:p[3],r100:p[4],med:p[5],tp:p[6],hs:p[7],lo:p[8]}:null}).filter(Boolean);
+  rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],dt:(D.dt||[]).includes(a[0]),fx:a[1],n:p[0],k:p[1],r30:p[2],r50:p[3],r100:p[4],med:p[5],tp:p[6],hs:p[7],lo:p[8]}:null}).filter(Boolean);
   rows.sort((a,b)=>b.lo-a.lo||b.r50-a.r50).forEach((x,i)=>x.rk=i+1);
   const mult=ru.mult;
   document.getElementById('flCards').innerHTML=
@@ -165,6 +166,7 @@ function setH(){
    `<b>高檔賣</b>：${L}內，這個分點賣掉布局張數的一半，賣出那幾天的收盤均價 ≥ 布局均價 × 1.2 的比例。`,
    `<b>排名</b>：用漲30% 比例的 95% 信心下限排，筆數少的會被往下拉。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ 全部布局平均（${f1(b.r30)}）× ${mult} 算<b>飆股手</b>。`,
    !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
+   `<b>隔日衝</b>：至少 ${ru.dt_min||5} 筆、一半以上在 ${ru.dt_days||6} 個交易日內就賣掉一半的分點（隔日衝、短進短出），排名照列，但不算飆股手、不標「飆」。`,
    `<b>外資・總公司</b>：名稱沒有「-」的是很多客戶加在一起，預設不看。`
   ].map(s=>`<li>${s}</li>`).join('');
   document.querySelector('#flRk thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
@@ -174,7 +176,7 @@ function setH(){
 function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
 function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
 function list(){
-  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||isFly(x.lo))&&(!q||x.b.includes(q)));
+  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||(isFly(x.lo)&&!x.dt))&&(!q||x.b.includes(q)));
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
   return r;
 }
@@ -185,12 +187,12 @@ function draw(){
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)?'<span class="fl">飆</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?'<span class="fl">飆</span>':''}${x.dt&&window.HiWinDT?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td><td class="${x.r50?'':'dim'}">${f1(x.r50)}</td><td class="${x.r100?'':'dim'}">${f1(x.r100)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td><td class="cd">${x.tp??'—'}</td>
    <td class="${x.hs>=30?'gd':''}">${f1(x.hs)}</td>
-   <td class="${isFly(x.lo)?'gd':'dim'}">${f1(x.lo)}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的分點</td></tr>';
+   <td class="${isFly(x.lo)&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的分點</td></tr>';
   document.getElementById('flMore').hidden=r.length<=shown;
 }
 function toggle(tr){

@@ -32,6 +32,7 @@ MIN_N = 12            # 排名最少筆數
 MIN_STOCKS = 5        # 排名最少幾檔不同股票
 HIGH_LO = 50          # 信心下限 ≥ 這個％ 才算「高勝率分點」（全部大買平均約 47%）
 RECENT = 20           # 「最近高手買進」看最近幾個交易日
+DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5   # 隔日衝／短沖：至少 5 筆大買、一半以上在 6 個交易日內就賣掉一半（中位數 ≤ 6 天，少數長抱拉不過關）→ 不標「高」，分點旁標「隔」
 OUT = "data/hiwin"
 
 
@@ -162,6 +163,10 @@ def main():
         ev[f"s{h}"] = np.where(hit, np.where(ev["賣價"] > ev["收"], "高賣", "低賣"),
                                np.where(ev["剩"] >= h, "抱著", "未定"))
 
+    # 隔日衝分點：大買後 DT_DAYS 個交易日內就下車的比例 ≥ DT_SHARE（今天買隔天賣），排名留著但不算高勝率
+    dt = set(b for b, q in ev.groupby("分點")["賣天"] if len(q) >= DT_MIN and (q <= DT_DAYS).mean() >= DT_SHARE)
+    print(f"隔日衝分點 {len(dt)} 個")
+
     # 只算分點還抱著的期間：週期內已經賣掉買進量一半的，報酬改用它賣出那幾天的收盤均價（賣掉後的漲跌不算它的），
     # 超額也只減到賣出那天的大盤；週期內沒賣到一半的，照第 N 天收盤算。整個週期都有資料才算（c{h} 有值）。
     dates_by = {c: s["日期"].values for c, s in k.groupby("代號", sort=False)}
@@ -195,14 +200,14 @@ def main():
         agg["lo"] = [wilson_low(w, n) * 100 for w, n in zip(agg["w"], agg["n"])]
         agg["ok"] = (agg["n"] >= MIN_N) & (agg["k"] >= MIN_STOCKS)
         stats[h] = agg
-        high[h] = set(agg[agg["ok"] & (agg["lo"] >= HIGH_LO)].index)
+        high[h] = set(agg[agg["ok"] & (agg["lo"] >= HIGH_LO)].index) - dt
         dd = sorted(done["日期"].unique())
         if len(dd) >= 40:
             mid = dd[len(dd) // 2]
             a, bh = done[done["日期"] < mid], done[done["日期"] >= mid]
             ga = a.groupby("分點").agg(n=(f"r{h}", "size"), w=(f"r{h}", lambda x: int((x > 0).sum())), k=("代號", "nunique"))
             ga = ga[(ga["n"] >= 10) & (ga["k"] >= MIN_STOCKS)]
-            pick = [b for b, w, n in zip(ga.index, ga["w"], ga["n"]) if wilson_low(w, n) * 100 >= HIGH_LO]
+            pick = [b for b, w, n in zip(ga.index, ga["w"], ga["n"]) if wilson_low(w, n) * 100 >= HIGH_LO and b not in dt]
             tb = bh[bh["分點"].isin(pick)]
             valid[h] = {"split": mid, "picked": len(pick), "n": int(len(tb)),
                         "w": round((tb[f"r{h}"] > 0).mean() * 100, 1) if len(tb) else None,
@@ -259,17 +264,18 @@ def main():
         "updated": datetime.now().strftime("%Y/%m/%d %H:%M"),
         "range": [bdays[0], bdays[-1]], "days": len(bdays), "H": HS, "HN": HN,
         "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "gap": GAP, "min_n": MIN_N, "min_stocks": MIN_STOCKS,
-                 "high_lo": HIGH_LO, "recent": RECENT, "events": int(len(ev))},
+                 "high_lo": HIGH_LO, "recent": RECENT, "events": int(len(ev)),
+                 "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
         "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid.get(h) for h in HS},
         "high": {str(h): len(high[h]) for h in HS}, "ranked": {str(h): int(stats[h]["ok"].sum()) for h in HS},
-        "br": br_rows, "examples": ex, "recent": recent,
+        "br": br_rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep_b),
     }
     with open(f"{OUT}/hiwin.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     with open(f"{OUT}/tags.json", "w", encoding="utf-8") as f:   # 給各頁股名旁「高」標籤用的小檔
         brs = {b: {str(h): [r1(stats[h].at[b, "w"] / stats[h].at[b, "n"] * 100), int(stats[h].at[b, "n"]), r1(stats[h].at[b, "lo"])]
                    for h in HS if b in high[h]} for b in any_high}   # 高勝率分點本身（潛龍鏡分點表的「高」用）
-        json.dump({"updated": out["updated"], "end": bdays[-1], "recent": RECENT, "HN": HN, "tags": tags, "br": brs},
+        json.dump({"updated": out["updated"], "end": bdays[-1], "recent": RECENT, "HN": HN, "tags": tags, "br": brs, "dt": sorted(dt)},
                   f, ensure_ascii=False, separators=(",", ":"))
     if "--events" in sys.argv:   # 每筆大買明細（只在要查的時候輸出，不存進 GitHub）
         cols = ["日期", "代號", "分點", "淨", "收", "avg20", "賣天", "賣價"] + [f"{p}{h}" for h in HS for p in "rxs"]
