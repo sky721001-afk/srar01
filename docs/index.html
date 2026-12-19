@@ -203,7 +203,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>買超</th><th>佔量比</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="geo" id="geo"><h2>地緣分點 <small id="gsum"></small></h2>
       <div class="geoh">地緣 ≤ <input id="gnear" inputmode="decimal" aria-label="地緣距離公里"> km<button type="button" id="gfull">全台</button><span id="gco"></span></div>
-      <canvas id="gmap"></canvas><p id="gtip">點地圖上的點看分點名稱和距離</p>
+      <canvas id="gmap"></canvas><p id="gtip">點地圖上的點看分點名稱和距離；滾輪放大縮小，雙擊回原樣</p>
       <div id="gcards"></div>
       <div id="gnews"></div>
     </div>
@@ -223,7 +223,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
-<script src="geomap.js?v=7"></script>
+<script src="geomap.js?v=8"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -400,7 +400,7 @@ async function calc(){
 }
 
 // ---------- 地緣分點 ----------
-const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')||0),full:false,news:{}};
+const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')||0),full:false,box:null,boxC:null,news:{}};
 // 地緣距離：自己設過就用自己的，沒設用這家公司「最近 10 家分點」的距離（3～15 公里，台北密集區自然變小）
 const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
@@ -448,7 +448,7 @@ function knownOf(g){
   for(const k of KNOWN){const hit=k.br.filter(b=>names.has(b)).length;if(hit>=3&&hit>=k.br.length*.5&&(!best||hit>best.hit))best={...k,hit}}
   return best;
 }
-function geoMap(){if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;const r=GEO.r;GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:nearKm(),full:GEO.full,picks:picks()})}
+function geoMap(){if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;const r=GEO.r;if(GEO.boxC!==code){GEO.box=null;GEO.boxC=code}GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:nearKm(),full:GEO.full,picks:picks(),box:GEO.box,zoomNear:true})}
 function geoPanel(){
   if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;
   const r=GEO.r,co=GeoBr.co[code];
@@ -750,8 +750,14 @@ for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
 $('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
 // 打中文名稱也能查：共用候選清單（stockpick.js）
 if(window.StockPick)StockPick.attach($('code'),c=>load(c));
-{const gn=$('gnear');gn.addEventListener('change',()=>{const v=+gn.value;GEO.nearU=v>0&&v<=300?v:0;gn.value=GEO.nearU||'';try{GEO.nearU?localStorage.setItem('chipk_geo_near',GEO.nearU):localStorage.removeItem('chipk_geo_near')}catch(e){}calc()});
-$('gfull').addEventListener('click',e=>{GEO.full=!GEO.full;e.target.classList.toggle('on',GEO.full);geoPanel()});
+{const gn=$('gnear');gn.addEventListener('change',()=>{const v=+gn.value;GEO.nearU=v>0&&v<=300?v:0;GEO.box=null;gn.value=GEO.nearU||'';try{GEO.nearU?localStorage.setItem('chipk_geo_near',GEO.nearU):localStorage.removeItem('chipk_geo_near')}catch(e){}calc()});
+// 滾輪縮放（以滑鼠位置為中心），雙擊回到預設
+{const m=$('gmap');m.addEventListener('wheel',e=>{const b=window.GeoBr&&GeoBr._bx;if(!b)return;e.preventDefault();
+  const rc=m.getBoundingClientRect(),fx=(e.clientX-rc.left)/rc.width,fy=(e.clientY-rc.top)/rc.height,f=e.deltaY>0?1.25:0.8;
+  const lng=b.lo0+fx*(b.lo1-b.lo0),lat=b.la1-fy*(b.la1-b.la0),w=(b.lo1-b.lo0)*f,h=(b.la1-b.la0)*f;
+  if(h<0.004||h>6)return;GEO.box={lo0:lng-fx*w,lo1:lng-fx*w+w,la1:lat+fy*h,la0:lat+fy*h-h};geoMap()},{passive:false});
+  m.addEventListener('dblclick',()=>{GEO.box=null;geoMap()})}
+$('gfull').addEventListener('click',e=>{GEO.full=!GEO.full;GEO.box=null;e.target.classList.toggle('on',GEO.full);geoPanel()});
 $('gmap').addEventListener('pointermove',e=>{const h=GeoBr.hitTest($('gmap'),e);if(!h){return}const d=GeoBr.dist(code,h.r.n),b=GeoBr.br[h.r.n];
   $('gtip').innerHTML=`<span class="${h.r.net>0?'up':'dn'}">${esc(h.r.n)} ${sgn(h.r.net)} 張</span>${d!=null?' · 離公司 '+GeoBr.kmTxt(d,b.p>=3):''} · ${esc(b.a||'')}`});
 $('gcards').addEventListener('click',e=>{const b=e.target.closest('button[data-pick]');if(!b)return;const g=GEO.groups[+b.dataset.pick];

@@ -77,13 +77,21 @@ G.drawMap=function(cv,opt){
   const focus=(opt.groups&&opt.groups.length)?[...inG.keys()]:(opt.buy||[]).slice(0,8).map(r=>r.n);
   for(const n of focus)if(G.br[n])pts.push(G.br[n]);
   const picks=[...(opt.picks||[])].filter(n=>G.br[n]);for(const n of picks)pts.push(G.br[n]);   // 勾選的分點一定要在畫面裡
-  let bx=opt.full?{la0:21.85,la1:25.35,lo0:119.95,lo1:122.05}:fitBox(pts,0.25);
+  // 預設一律放大到公司附近（地緣範圍的 1.5 倍），勾選的分點在外面就把它也框進來；滾輪縮放用 opt.box
+  let bx;
+  if(opt.box)bx={...opt.box};
+  else if(opt.full||!co||!opt.zoomNear)bx=opt.full?{la0:21.85,la1:25.35,lo0:119.95,lo1:122.05}:fitBox(pts,0.25);
+  else{const r=Math.max(2,(opt.near||5)*1.5),dy=r/111,dx=r/(111.32*Math.cos(co.lat*R));
+    bx={la0:co.lat-dy,la1:co.lat+dy,lo0:co.lng-dx,lo1:co.lng+dx};
+    for(const n of picks){const b=G.br[n];if(b.lat<bx.la0||b.lat>bx.la1||b.lng<bx.lo0||b.lng>bx.lo1){
+      const f=fitBox([co,...picks.map(m=>G.br[m])],0.05);bx={la0:Math.min(bx.la0,f.la0),la1:Math.max(bx.la1,f.la1),lo0:Math.min(bx.lo0,f.lo0),lo1:Math.max(bx.lo1,f.lo1)};break}}}
   // 保持比例：經度一度比緯度短
   const k=Math.cos((bx.la0+bx.la1)/2*R);
   let sx=(bx.lo1-bx.lo0)*k,sy=bx.la1-bx.la0;
   if(sx/sy>W/H){const ny=sx*H/W,c=(bx.la0+bx.la1)/2;bx.la0=c-ny/2;bx.la1=c+ny/2;sy=ny}
   else{const nx=sy*W/H/k,c=(bx.lo0+bx.lo1)/2;bx.lo0=c-nx/2;bx.lo1=c+nx/2}
   const px=p=>[(p.lng-bx.lo0)/(bx.lo1-bx.lo0)*W,(bx.la1-p.lat)/(bx.la1-bx.la0)*H];
+  G._bx={...bx};
   const kmPx=W/((bx.lo1-bx.lo0)*111.32*k);
   // 縣市輪廓
   if(G.outline){
