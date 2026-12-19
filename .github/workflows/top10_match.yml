@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: top10
+  group: top10-match
   cancel-in-progress: false
 
 jobs:
@@ -33,6 +33,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 測試模式：先現抓這幾檔的十大股東（不存回）
+        if: inputs.codes != ''
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-chi-tra >/dev/null
+          pip install -q requests pdfplumber pytesseract rapidocr_onnxruntime
+          rm -f data/top10/files.csv
+          python -u top10.py --codes ${{ inputs.codes }} --minutes 30
       - run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - name: 存回 GitHub
         if: inputs.codes == ''
