@@ -1,0 +1,157 @@
+"""台股新聞題材候選：每天對當天創 100 日新高的股票，抓近 30 天新聞標題找題材（使用者 12/18 的防誤判條件）。
+
+來源（免費、只讀）：Google 新聞 RSS 搜尋「"名稱" 代號」＋鉅亨網關鍵字新聞，每檔隔 2.5 秒。
+條件：
+  1. 標題要有這檔股票的名稱，或 (代號)／開頭是代號（避免「2035年」被當成唐榮 2035）
+  2. 題材字要跟股票在同一句（以 ，。！？；｜： 切句）
+  3. 至少 2 篇、來自 2 家以上（轉貼同一篇只算一篇）；公司自己發的「名稱:」重訊標題不算
+  4. 只看近 30 天
+結果只當「候選」，跟 FinLab／手動題材分開（theme_site.json 的 n 欄位），每個候選都留文章紀錄。
+新聞看到的股票保留 30 天（之後沒再創高就拿掉）。
+
+輸出 data/theme_news.json、docs/theme_news.html（紀錄頁）。
+"""
+import collections, csv, html, json, os, re, sys, time, urllib.parse
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+import requests
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
+DAYS = 30
+OUT = "data/theme_news.json"
+PAGE = "docs/theme_news.html"
+TW = timezone(timedelta(hours=8))
+# 同義字（左邊用 FinLab 題材名稱）；不收產業名稱（營建、生技…），那些看細產業就好
+SYN = {"UPS": ["UPS", "不斷電"], "資安": ["資安", "網安", "PQC", "後量子", "資訊安全"], "機器人": ["機器人", "機械手臂"],
+       "低軌衛星": ["低軌衛星", "衛星"], "散熱": ["散熱", "液冷", "水冷"], "CPO": ["CPO", "共同封裝光學"], "重電": ["重電", "電網"],
+       "軍工": ["軍工", "國防", "軍用"], "光通訊": ["光通訊", "光模組", "光收發"], "記憶體": ["記憶體", "DRAM", "NAND"],
+       "PCB": ["PCB", "印刷電路板"], "被動元件": ["被動元件", "MLCC"], "網通": ["網通", "交換器", "WiFi", "Wi-Fi"],
+       "輝達": ["輝達", "NVIDIA"], "蘋果": ["蘋果", "Apple"], "工業電腦": ["工業電腦", "IPC", "邊緣運算"], "氫能": ["氫能", "氫氣"],
+       "碳化矽": ["碳化矽", "SiC"], "氮化鎵": ["氮化鎵", "GaN"], "車用電子": ["車用電子"], "先進封裝": ["先進封裝", "CoWoS"],
+       "量子電腦": ["量子電腦", "量子運算"], "太陽能": ["太陽能"]}
+SPLIT = re.compile(r"[，,。！!？?；;｜|：:]")
+
+
+def fetch(code, name, now):
+    arts = []
+    q = urllib.parse.quote(f'"{name}" {code}')
+    try:
+        x = requests.get(f"https://news.google.com/rss/search?q={q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant", headers=UA, timeout=40).text
+        for it in re.findall(r"<item>(.*?)</item>", x, re.S):
+            ti = html.unescape(re.sub(r"<.*?>", "", (re.search(r"<title>(.*?)</title>", it, re.S) or [None, ""])[1]))
+            src = html.unescape((re.search(r"<source[^>]*>(.*?)</source>", it, re.S) or [None, ""])[1])
+            m = re.search(r"<pubDate>(.*?)</pubDate>", it)
+            try:
+                dt = parsedate_to_datetime(m.group(1)) if m else None
+            except Exception:
+                dt = None
+            if src and ti.endswith(" - " + src):
+                ti = ti[: -len(" - " + src)]
+            link = (re.search(r"<link>(.*?)</link>", it, re.S) or [None, ""])[1].strip()
+            if dt and now - dt <= timedelta(days=DAYS):
+                arts.append({"t": ti, "s": src or "Google新聞", "d": dt.astimezone(TW).strftime("%Y-%m-%d"), "u": link})
+    except Exception as e:
+        print(code, "google", str(e)[:80], flush=True)
+    time.sleep(2.5)
+    try:
+        j = requests.get(f"https://ess.api.cnyes.com/ess/api/v1/news/keyword?q={code}&limit=30&page=1", headers=UA, timeout=40).json()
+        for it in j["data"]["items"]:
+            ts = it.get("publishAt")
+            dt = datetime.fromtimestamp(ts, timezone.utc) if ts else None
+            if dt and now - dt <= timedelta(days=DAYS):
+                arts.append({"t": re.sub(r"</?mark>", "", it.get("title") or ""), "s": "鉅亨網",
+                             "d": dt.astimezone(TW).strftime("%Y-%m-%d"), "u": f"https://news.cnyes.com/news/id/{it.get('newsId')}"})
+    except Exception as e:
+        print(code, "cnyes", str(e)[:80], flush=True)
+    time.sleep(2.5)
+    return arts
+
+
+def judge(code, name, arts, have, KW, phr):
+    base = name.replace("-KY", "").replace("-創", "").replace("KY創", "")
+    cre = re.compile(r"[(（]" + code + r"[)）]|^" + code + r"\s")
+    seen, hits = set(), collections.defaultdict(list)
+    for a in arts:
+        ti = a["t"].strip()
+        core = re.sub(r"^討論牆\s*[|｜]\s*", "", ti)
+        if not core.startswith(code):
+            core = re.split(r" - |｜|\| ", core)[0]
+        key = re.sub(r"\W", "", core)[:22]
+        if key in seen:
+            continue
+        seen.add(key)
+        if ti.startswith(base + ":") or ti.startswith(name + ":"):
+            continue
+        clauses = [c for c in SPLIT.split(ti) if base in c or cre.search(c)]
+        if not clauses:
+            continue
+        for th, kws in KW.items():
+            if any(k.lower() in c.lower() for k in kws for c in clauses):
+                hits[th].append(a)
+        for m in re.findall(r"([\u4e00-\u9fffA-Za-z]{2,6})(?:題材|概念股|族群)", ti):
+            phr[m] += 1
+    res = {}
+    for th, lst in hits.items():
+        src = sorted({a["s"] for a in lst})
+        st = "已有" if th in have else ("新候選" if len(lst) >= 2 and len(src) >= 2 else "不夠")
+        res[th] = {"st": st, "n": len(lst), "src": src, "ex": [[a["d"], a["s"], a["t"], a["u"]] for a in lst[:3]]}
+    return res
+
+
+def page(J):
+    E = html.escape
+    rows = {"新候選": [], "已有": [], "不夠": []}
+    for code, o in sorted(J["stocks"].items(), key=lambda kv: kv[1]["d"], reverse=True):
+        for th, v in o["res"].items():
+            cls = {"新候選": "q", "已有": "ok", "不夠": "no"}[v["st"]]
+            arts = "<br>".join(f'<span class=m>{E(d)} {E(s)}</span>　<a href="{E(u)}" target=_blank rel=noopener>{E(t)}</a>' for d, s, t, u in v["ex"])
+            rows[v["st"]].append(f"<tr><td class=m>{E(o['d'][5:])}</td><td class=c>{code}</td><td>{E(o['n'])}</td><td><span class=\"tag {'new' if v['st']=='新候選' else ''}\">{E(th)}</span></td><td class={cls}>{v['st']}</td><td class=m>{v['n']}篇／{len(v['src'])}家</td><td class=t>{arts}</td></tr>")
+    H = "<tr><th>查的日期</th><th>代號</th><th>名稱</th><th>題材</th><th>結果</th><th>篇數／來源</th><th>文章紀錄（最多 3 篇）</th></tr>"
+    phr = "、".join(E(p) for p, n in J.get("phr", []) if n >= 2)[:600]
+    css = (":root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#e8ebef;font:14.5px/1.55 'Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif}"
+           "main{max-width:1280px;margin:auto;padding:16px}h1{font-size:21px;margin:0 0 4px}h1 a{font-size:13px;color:#8a93a0;margin-left:12px;font-weight:400}.intro{color:#8a93a0;font-size:13.5px;line-height:1.7}.intro b{color:#e8ebef}"
+           "h2{font-size:15.5px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:13.5px}th{color:#8a93a0;font-weight:500;text-align:left;border-bottom:1px solid #262c35;padding:5px 8px}td{border-bottom:1px solid #1a1f26;padding:5px 8px;vertical-align:top}"
+           ".c{color:#4fc3d9;font-weight:700}.m{color:#8a93a0}.ok{color:#1fbf6b}.no{color:#f0443a}.q{color:#f3c35b}.tag{color:#c9d3df;border:1px solid #333b46;border-radius:10px;padding:0 7px;white-space:nowrap;font-size:12.5px}.tag.new{color:#e0c070;border:1px dashed #6a5a2a}"
+           "a{color:#9fb6cf;text-decoration:none}a:hover{text-decoration:underline}.t{max-width:560px}")
+    return (f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新聞題材候選紀錄</title><style>{css}</style></head><body><main>'
+            f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；查過的股票保留 30 天。</p>'
+            f'<h2>新候選</h2><table>{H}{"".join(rows["新候選"])}</table><h2>文章也證實已有的題材</h2><table>{H}{"".join(rows["已有"])}</table>'
+            f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')
+
+
+def main():
+    hw = json.load(open("data/high_web.json", encoding="utf-8"))
+    J = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {"stocks": {}, "done": ""}
+    day = hw.get("date", "")
+    if J.get("done") == day and "--force" not in sys.argv:
+        print("今天已經查過", day)
+        return
+    rows = list(csv.DictReader(open("data/themes.csv", encoding="utf-8-sig")))
+    have = collections.defaultdict(set)
+    for r in rows:
+        have[r["代號"]].add(r["題材"])
+    KW = {n: [n] for n in sorted({r["題材"] for r in rows})}
+    for k, v in SYN.items():
+        KW[k] = sorted(set(KW.get(k, [])) | set(v), key=len, reverse=True)
+    now = datetime.now(timezone.utc)
+    phr = collections.Counter(dict(J.get("phr", [])))
+    today = datetime.now(TW).strftime("%Y-%m-%d")
+    for r in hw["rows"]:
+        if not str(r.get("f", "")).startswith("H"):
+            continue
+        code, name = r["c"], r["n"]
+        arts = fetch(code, name, now)
+        J["stocks"][code] = {"n": name, "d": today, "res": judge(code, name, arts, have[code], KW, phr)}
+        print(code, name, len(arts), {k: v["st"] for k, v in J["stocks"][code]["res"].items()}, flush=True)
+    cut = (datetime.now(TW) - timedelta(days=DAYS)).strftime("%Y-%m-%d")
+    J["stocks"] = {c: o for c, o in J["stocks"].items() if o["d"] >= cut}
+    J["phr"] = phr.most_common(60)
+    J["done"] = day
+    J["upd"] = datetime.now(TW).strftime("%Y-%m-%d %H:%M")
+    json.dump(J, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
+    open(PAGE, "w", encoding="utf-8").write(page(J))
+
+
+if __name__ == "__main__":
+    main()

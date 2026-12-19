@@ -74,6 +74,16 @@ def main():
         "theme": [[int(r["rank"]), r["theme"], int(r["hi"]), int(r["lim"]), int(r["n"]), r2(r["avg"])] for _, r in gt.iterrows()],
         "s": {c: [names.get(c, ""), fine.get(c, ""), themes.get(c, [])] for c in codes},
     }
+    # 新聞題材候選（theme_news.py）：跟 FinLab 題材分開放，n[代號] = [[題材, 篇數, 家數], ...]
+    if os.path.exists("data/theme_news.json"):
+        nw = json.load(open("data/theme_news.json", encoding="utf-8"))
+        n = {}
+        for c, o in nw.get("stocks", {}).items():
+            cur = set(themes.get(c, [])) | {fine.get(c, "")}
+            a = [[t, v["n"], len(v["src"])] for t, v in o.get("res", {}).items() if v.get("st") == "新候選" and t not in cur]
+            if a:
+                n[c] = a
+        out["n"] = n
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     lit = [r for r in out["theme"] if r[2] > 0]

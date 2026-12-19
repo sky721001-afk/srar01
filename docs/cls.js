@@ -4,18 +4,18 @@
 // 用法：Cls.load().then(()=>{ Cls.ind(c) 細產業, Cls.heat(c) 熱度前 10 的名次, Cls.th(c) 題材（今天亮火的排前面）, Cls.pills(c,3) 小圓標 HTML })
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/theme_site.json';
-  const C={S:null,F:{},T:{},HOT:{},date:'',src:'',basis:'',fineHeat:[],themeHeat:[],P:null};
+  const C={N:{},S:null,F:{},T:{},HOT:{},date:'',src:'',basis:'',fineHeat:[],themeHeat:[],P:null};
   const st=document.createElement('style');
   st.textContent='.cpl{display:inline-block;font-size:11.5px;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid #2c3540;color:#a9b4c2;background:#1a2028;margin:0 4px 0 0;white-space:nowrap;font-weight:400}'+
     '.cpl.hot{color:#ffb36b;border-color:#6b3a14;background:#2a1a0e;font-weight:600}.cpl.mo{color:#9aa6b4;border-style:dashed;border-color:#3a4552;background:none;cursor:pointer}.cpl.mo:hover{color:#e6ebf2;border-color:#6b7888}.cfit{display:inline-flex;flex-wrap:nowrap;align-items:center;vertical-align:middle;max-width:100%;overflow:hidden}.cfit .cx{display:none}.cfit>.cpl{flex-shrink:0}.cfit:not(.cxo)>.cpl[data-cf]:first-child{flex-shrink:1;min-width:2.2em;overflow:hidden;text-overflow:ellipsis}.cfit.cxo{flex-wrap:wrap;row-gap:4px;overflow:visible;white-space:normal}.cfit.cxo .cx{display:inline-block}.cfit.cxo{max-width:24em}td[data-rzw] .cfit.cxo{max-width:100%}.cfit.cxo>.cpl.mo{display:none}th.rzt{position:relative}th .rzh{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;z-index:4;touch-action:none;background:linear-gradient(90deg,transparent 7px,#2c343e 7px,#2c343e 8px,transparent 8px) no-repeat 0 25%/100% 50%}th .rzh:hover,th .rzh.on{background:linear-gradient(90deg,transparent 5px,#e8b931 5px,#e8b931 8px,transparent 8px)}.rzreset{font:inherit;font-size:12.5px;color:#9aa6b4;background:none;border:1px solid #333b45;border-radius:999px;padding:3px 10px;cursor:pointer}.rzreset:hover{color:#ffd75e;border-color:#e8b931}.rzreset[hidden]{display:none}.cpl.cl{display:none}.cfit.cxo>.cpl.cl{display:inline-block}body.rzing,body.rzing *{cursor:col-resize!important;user-select:none}'+
     '[data-cf],[data-cx]{cursor:pointer;-webkit-tap-highlight-color:rgba(232,185,49,.25)}.cpl[data-cf]{transition:border-color .12s,color .12s,background .12s}.cpl[data-cf]:hover{border-color:#6b7888;color:#f2f5f9;background:#232b35}.cind[data-cf]{border-bottom:1px dotted rgba(232,185,49,.45);padding:2px 0}.cpl.hot[data-cf]:hover{border-color:#b0611f;color:#ffc48a}.cind[data-cf]:hover{border-bottom-style:solid;border-bottom-color:#e8b931;color:#ffd75e}'+
     '.cpl.on{border-color:#e8b931;color:#ffd75e;background:#3a2e10}.cind.on{color:#ffd75e}'+
     '#clschip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;background:#2a2410f2;border:1px solid #e8b931;color:#ffd75e;border-radius:999px;padding:7px 10px 7px 15px;font-size:13.5px;box-shadow:0 6px 20px #000b}'+
-    '.cfire{margin-right:2px}'+
+    '.cfire{margin-right:2px}.cpl.nw{color:#d9b866;border:1px dashed #5c4c22;background:none}.cpl.nw[data-cf]:hover{color:#f0d488;border-color:#8a7232;background:none}'+
     '#clschip button{font:inherit;background:#e8b93133;border:0;color:#ffd75e;border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}';
   document.head.appendChild(st);
   C.load=function(){return C.P||(C.P=fetch(URL+'?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
-    if(!d)return null;C.S=d.s||{};C.date=d.date||'';C.src=d.src||'';C.basis=d.basis||'';
+    if(!d)return null;C.S=d.s||{};C.N=d.n||{};C.date=d.date||'';C.src=d.src||'';C.basis=d.basis||'';
     (d.fine||[]).forEach(f=>C.F[f[1]]=f);(d.theme||[]).forEach(t=>{C.T[t[1]]=t;if(t[2]>0)C.HOT[t[1]]=t[2];});
     C.fineHeat=(d.fine||[]).filter(f=>f[0]>0).sort((a,b)=>a[0]-b[0]);
     C.themeHeat=(d.theme||[]).filter(t=>t[0]>0).sort((a,b)=>a[0]-b[0]);
@@ -28,11 +28,13 @@
   C.th=c=>{const i=C.ind(c);return C.thAll(c).filter(t=>t!==i).sort((x,y)=>(C.HOT[y]||0)-(C.HOT[x]||0));};
   C.pillsOf=function(a,max){if(!a||!a.length)return '';
     const on=t=>C.flt&&C.flt.k==='題材'&&C.flt.v===t?' on':'';
-    const one=(t,k)=>{const x=k>=max&&max?' cx':'';return C.HOT[t]?`<span class="cpl hot${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}${x}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`;};
+    const one=(t,k)=>{const x=k>=max&&max?' cx':'';if(t[0]==='\u2027'){t=t.slice(1);const q=(C.N_[t]||'');return `<span class="cpl nw${on(t)}${x}" data-cf="題材|${t}" title="新聞候選題材（還沒列入正式題材）${q}・點一下只看${t}">${t}</span>`;}return C.HOT[t]?`<span class="cpl hot${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高・點一下只看${t}">🔥${t}</span>`:`<span class="cpl${on(t)}${x}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`;};
     if(!max)return a.map((t,k)=>one(t,k)).join('');
     // 全部都畫出來，放不下的先藏起來；欄位拉寬時 C.fit() 依寬度多露幾個，+N 點一下全部展開
     return `<span class="cfit" data-max="${max}">${a.map((t,k)=>one(t,k)).join('')}${a.length>1?`<span class="cpl mo" data-cx="1" title="點一下全部展開"${a.length>max?'':' style="display:none"'}>+${Math.max(0,a.length-max)}</span><span class="cpl mo cl" data-cl="1" title="收起來">收起</span>`:''}</span>`;};
-  C.pills=(c,max)=>C.pillsOf(C.th(c),max);
+  // 新聞候選題材（theme_news.py）：虛線金字，跟 FinLab 題材分開，排在後面
+  C.nw=c=>(C.N[c]||[]).map(a=>a[0]);C.N_={};
+  C.pills=(c,max)=>{(C.N[c]||[]).forEach(a=>C.N_[a[0]]=`：近 30 天新聞 ${a[1]} 篇、${a[2]} 家`);return C.pillsOf(C.th(c).concat(C.nw(c).map(t=>'\u2027'+t)),max);};
   // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
   C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
     const f=C.HOT[t]&&C.thAll(c).includes(t)?`<span class="cfire" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高">🔥</span>`:'';
@@ -40,7 +42,7 @@
   // ---- 點標籤篩選：點細產業或題材 → 只看那個，再點一次或按 ✕ 取消。頁面設 Cls.onFilter = 重畫函式，清單用 Cls.match(代號) 過濾 ----
   C.flt=null;C.onFilter=null;C.chip=true;
   // 點細產業：那個細產業＋同名題材的股票都算（點「矽晶圓」= 細產業矽晶圓和 FinLab 矽晶圓概念股）
-  C.match=c=>!C.flt||(C.flt.k==='題材'?C.thAll(c).includes(C.flt.v):C.ind(c)===C.flt.v||C.thAll(c).includes(C.flt.v));
+  C.match=c=>!C.flt||(C.flt.k==='題材'?C.thAll(c).includes(C.flt.v)||C.nw(c).includes(C.flt.v):C.ind(c)===C.flt.v||C.thAll(c).includes(C.flt.v));
   function chip(){let el=document.getElementById('clschip');
     if(!el){el=document.createElement('div');el.id='clschip';document.body.appendChild(el);
       el.addEventListener('click',e=>{if(e.target.closest('button'))C.set(null);});}

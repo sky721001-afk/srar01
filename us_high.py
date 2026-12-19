@@ -370,6 +370,7 @@ THEME_HEAD = 350
 THEME_IND_ONLY = {"抗癌藥": ("Biotechnology",), "罕見疾病": ("Biotechnology", "Drug Manufacturers - Specialty"),
                   "雲端軟體": ("Software",), "腦神經": ("Biotechnology", "Drug Manufacturers - Specialty", "Medical", "Medical Care")}
 THEME_MANUAL = "data/us/theme_manual.csv"   # 代號,題材,動作(加/拿掉)
+THEME_ETF = "data/us/theme_etf.csv"         # us_theme_etf.py：主題 ETF 持股補的題材
 NOT_HC = ("Healthcare",)
 # (題材, 關鍵字, 只算這些大類 None=不限, 排除這些大類)
 THEME_RULES = [
@@ -473,6 +474,7 @@ def themes_of(desc, ind):
                 tg.insert(0, n)
         if tg:
             out[s] = tg
+    removed = set()
     if os.path.exists(THEME_MANUAL):
         t = pd.read_csv(THEME_MANUAL, dtype=str, keep_default_na=False)
         for _, r in t.iterrows():
@@ -482,10 +484,19 @@ def themes_of(desc, ind):
                 continue
             cur = out.setdefault(s, [])
             if r.get("動作", "").strip() == "拿掉":
+                removed.add((s, th))
                 if th in cur:
                     cur.remove(th)
             elif th not in cur:
                 cur.insert(0, th)
+    # 主題 ETF 持股補的題材（us_theme_etf.py 已擋雜訊）：只補到每檔 2 個，手動拿掉的不補
+    if os.path.exists(THEME_ETF):
+        t = pd.read_csv(THEME_ETF, dtype=str, keep_default_na=False)
+        for _, r in t.iterrows():
+            s, th = r["代號"].strip().upper(), r["題材"].strip()
+            cur = out.setdefault(s, [])
+            if s and th and th not in cur and len(cur) < 2 and (s, th) not in removed:
+                cur.append(th)
     return {k: v for k, v in out.items() if v}
 
 

@@ -1,0 +1,49 @@
+name: 每天新聞題材候選（台股創新高）＋美股主題ETF題材
+on:
+  schedule:
+    - cron: "40 12 * * 1-5"   # 台灣 20:40，收盤那支（19:23）做完創新高清單之後
+    - cron: "50 14 * * 1-5"   # 台灣 22:50，補跑（已查過當天就跳過）
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/hist/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt lxml numpy
+      - name: 台股：今天創新高股票的新聞標題 → 候選題材
+        run: python -u theme_news.py
+        continue-on-error: true
+      - name: 題材網頁資料（帶上候選）
+        run: python -u theme_site.py
+        continue-on-error: true
+      - name: 美股：主題 ETF 持股 → 題材（隔天早上美股創高那支讀）
+        run: python -u us_theme_etf.py
+        continue-on-error: true
+      - name: 存回 GitHub（有變才寫）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/theme_news.json docs/theme_news.html data/theme_site.json data/us/theme_etf.csv data/us/etf_holdings.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "update news theme candidates / US ETF themes"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
