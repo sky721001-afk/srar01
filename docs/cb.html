@@ -119,15 +119,26 @@ body.wide main,body.wide .wrap{max-width:none}
 .pop .done{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
 td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
 .rvA{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:14px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#fff2b0,#f3c35b 45%,#e39a1c);color:#2a1700;box-shadow:0 0 8px rgba(243,195,91,.75);vertical-align:1px}
+/* 12/19 切換鈕改成和金翠榜一樣：平常灰、選到的金字＋圖亮起來（圖是使用者給的，保留原色） */
+#cbtabs{display:flex;gap:6px;margin:12px 0 0}
+#cbtabs button{font:inherit;font-size:14.5px;font-weight:700;letter-spacing:.06em;background:transparent;border:1px solid var(--line);border-radius:22px;color:var(--mute);padding:5px 18px;cursor:pointer}
+#cbtabs button:hover{color:var(--ink);border-color:#3a424d}
+#cbtabs button.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+#cbtabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#cbtabs .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}
+#cbtabs button:hover .ti,#cbtabs button.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}
+#cbtabs button[data-t=all]:hover .ti,#cbtabs button[data-t=all].on .ti{filter:drop-shadow(0 0 3px rgba(150,190,235,.5))}
+#cbtabs button span{margin-left:7px;font-size:12px;font-weight:600;letter-spacing:0;color:#6f7782;font-variant-numeric:tabular-nums}
+#cbtabs button.on span{color:#b8963f}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="top"><h1><img src="img/ic_cb.png" alt="" width="34" height="34" style="vertical-align:middle;margin-right:8px">CB專區</h1><span class="upd" id="upd">讀取資料中…</span>
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html" class="on"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
-  <div class="pills" role="tablist">
-    <button role="tab" data-t="st" class="on">策略清單<span id="c-st">–</span></button>
-    <button role="tab" data-t="all">CB選股總表<span id="c-all">–</span></button>
+  <div class="tabs" id="cbtabs" role="tablist">
+    <button role="tab" data-t="st" class="on"><img class="ti" src="img/ic_cbst.png?v=2" alt="" width="20" height="20">策略清單<span id="c-st">–</span></button>
+    <button role="tab" data-t="all"><img class="ti" src="img/ic_cball.png?v=2" alt="" width="20" height="20">CB選股總表<span id="c-all">–</span></button>
   </div>
   <div class="badges" id="badges"></div>
 </div></header>
@@ -233,12 +244,12 @@ function onTable(key){
   t.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;}});
 }
 function tab(t){
-  document.querySelectorAll('.pills button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  document.querySelectorAll('#cbtabs button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('p-st').hidden=t!=='st';$('p-all').hidden=t!=='all';
   localStorage.setItem('cb_tab',t);
   document.body.classList.toggle('wide',t==='all');if(t==='all')fitAll();
 }
-document.querySelector('.pills').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+document.querySelector('#cbtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
 tab(localStorage.getItem('cb_tab')==='all'?'all':'st');
 onTable('new20');onTable('volup');
 // ===== CB選股總表 =====
