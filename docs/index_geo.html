@@ -119,8 +119,14 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 #cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
 .sub button.q{border:1px solid var(--line2);min-height:30px}
 .cbl{font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line2);border-radius:7px;padding:6px 12px}.cbl:hover{color:var(--ink)}
-/* 地緣分點（預覽） */
+/* 地緣分點 */
 .km{font:11px var(--mono);color:#5d636d;margin-left:6px;letter-spacing:0}
+.stk{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(111,199,192,.45);border-radius:4px;color:#6fc7c0;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help}
+#stl .sr{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #1d2128;font-size:13px;flex-wrap:wrap}
+#stl .sr b{color:#e8e9ec;font-weight:700;cursor:pointer}#stl .sr b:hover{color:#f3c35b}
+#stl .sr .hs{color:#d9b25c;font-family:var(--mono)}#stl .sr .dm{color:#7d838d;font-size:12px}
+#stl .sr .now{color:#ff5d52;font-weight:700;font-size:12px}#stl .sr .sold{color:#22c55e;font-size:12px}
+#stl .ep{width:100%;color:#8a909a;font-size:11.5px;font-family:var(--mono)}
 .km.near{color:var(--amb);font-weight:600}
 .dhk{font:700 11px "Noto Sans TC",sans-serif;color:#ff5d52;margin-left:6px;letter-spacing:.04em;cursor:help}.dhk small{font-weight:400;color:#c78a85;margin-left:3px;font-size:10px}
 .gd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
@@ -155,7 +161,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </style>
 </head>
 <body>
-<div class="pv">預覽：地緣分點（距離、同一組人、地圖、新聞日期），正式頁還沒換 · <a href="./">回正式頁</a></div>
+<div class="pv">預覽：這檔的低買高賣老手（分點表標「專」＋右邊一塊清單），正式頁還沒換 · <a href="./">回正式頁</a></div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -166,7 +172,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <div class="bar"><b id="title"></b>
       <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button></span>
+      <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
@@ -177,7 +183,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <span id="newsl"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -202,6 +208,10 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <div id="gcards"></div>
       <div id="gnews"></div>
     </div>
+    <div class="geo" id="stp"><h2>這檔的低買高賣老手 <small id="stsum"></small></h2>
+      <div id="stl"></div>
+      <p class="gnone" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
+    </div>
     <div class="sell"><h2>賣超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>賣超</th><th>佔量比</th></tr></thead><tbody id="ts"></tbody></table></div>
     <p class="note">資料來源是富邦每天公布的前15大買超和賣超分點（富邦抓不到時改用康和）。單日數字和富邦一樣；多日區間是把每天的前15大加總後重新排名。<br>佔量比 = 分點買賣超 ÷ 區間成交量 × 100。籌碼集中 = (買超前15合計 + 賣超前15合計) ÷ 區間成交量 × 100，大於 5 偏多、小於 −5 偏空。周轉率 = 區間成交量 ÷ 發行張數 × 100。外資、投信來自證交所和櫃買中心。</p>
@@ -210,7 +220,8 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js?v=4"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=8"></script>
-<script src="hiwin.js?v=2"></script>
+<script src="hiwin.js?v=4"></script>
+<script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
 <script src="geomap.js?v=5"></script>
@@ -340,11 +351,12 @@ async function load(c){resetSteady();
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
-  showRecent();brMap=new Map();loadIns(c);loadNews(c);
+  showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   if(PEND&&PEND.c===c){const i0=all.findIndex(k=>k.d>=PEND.a);let i1=-1;all.forEach((k,j)=>{if(k.d<=PEND.b)i1=j});PEND=null;
     if(i0>=0&&i1>=i0){sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return}}
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
+  if(jump&&jump.c===c){const j=jump;jump=null;applyJump(j)}
 }
 function setLast(n){
   if(!all.length)return;
@@ -388,11 +400,38 @@ async function calc(){
   geoPanel();
 }
 
-// ---------- 地緣分點（預覽） ----------
+// ---------- 地緣分點 ----------
 const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')||0),full:false,news:{}};
 // 地緣距離：自己設過就用自己的，沒設用這家公司「最近 10 家分點」的距離（3～15 公里，台北密集區自然變小）
 const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
+// ---------- 這檔的低買高賣紀錄（每家分點在這一檔自己的成績）----------
+const STC=new Map();
+async function loadSt(c){
+  GEO.st={};const k=c.slice(0,2);
+  if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}
+  if(c!==code)return;GEO.st=STC.get(k)[c]||{};
+  if(GEO.r)calc();else stPanel();
+}
+const stGood=x=>x&&x[0]>=2&&x[1]*2>x[0];
+function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
+  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}">專</span>`}
+function stPanel(){
+  const st=GEO.st||{},r=GEO.r;
+  const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0)).slice(0,6);
+  $('stsum').textContent=L.length?`${L.length} 家`:'';
+  if(!L.length){$('stl').innerHTML='<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
+  const netOf=n=>{if(!r)return null;const x=[...r.buy,...r.sell].find(y=>y.n===n);return x?x.net:null};
+  $('stl').innerHTML=L.map(([n,x])=>{
+    const d=window.GeoBr&&GeoBr.ready?GeoBr.dist(code,n):null,b=d!=null?GeoBr.br[n]:null;
+    const last=x[4].at(-1),open=last&&!last[1];
+    const nt=netOf(n);
+    const now=nt>0?`<span class="now">這段在買 ${sgn(nt)}</span>`:nt<0?`<span class="sold">這段在賣 ${sgn(nt)}</span>`:'';
+    const eps=x[4].map(e=>`${e[0]} 偷吃 ${e[3]} 張，成本 ${e[4]}，${e[1]||'還沒結果'}${e[2]!=null&&e[1]?`（${e[2]>0?'+':''}${e[2]}%）`:''}`).join('\n');
+    return `<div class="sr" title="${esc(eps)}"><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
+      <span class="hs">高賣 ${x[1]}/${x[0]}</span>${x[2]!=null?`<span class="dm">平均 ${x[2]>0?'+':''}${x[2]}%</span>`:''}${open?'<span class="now">最近一次還在抱</span>':''}${now}</div>`}).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#stl b[data-st]');if(!b)return;const set=picks();set.add(b.dataset.st);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true);if(GEO.r)calc()});
 function gName(n,net){
   const gi=GEO.groups.findIndex(g=>g.mem.some(t=>t.n===n));
   const dot=gi>=0?`<i class="gd" style="background:${GeoBr.colors[gi%4]}" title="同一組人"></i>`:'';
@@ -403,7 +442,7 @@ function gName(n,net){
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
       const sk=near&&n.includes('-')&&cn>=1?GeoBr.skillOf(n):null;
       if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
-  return dot+esc(n)+km+tag;
+  return dot+esc(n)+km+tag+stTag(n);
 }
 function knownOf(g){
   const names=new Set(g.mem.map(t=>t.n));let best=null;
@@ -433,7 +472,7 @@ function geoPanel(){
         <div class="ft"><span><span style="color:${col}">━</span> 這組累計買超　<span style="color:#c5ccd6">━</span> 股價</span><button type="button" data-pick="${gi}">勾選這組看副圖</button></div></div>`}).join('');
     document.querySelectorAll('#gcards canvas').forEach(cv2=>{const g=GEO.groups[+cv2.dataset.c];GeoBr.drawCurve(cv2,g.cum,ks.map(k=>k.c),lab,GeoBr.colors[+cv2.dataset.c%4])});
   }
-  newsList();
+  newsList();stPanel();
 }
 async function loadNews(c){
   GEO.news={};
@@ -727,8 +766,27 @@ $('spn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   spUI();draw();if(subs.includes('br'))loadViewBr()});
 spUI();
 subUI();if(subs.includes('cmp'))loadCmp();
-let PEND=null;{const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^([0-9A-Z]+)@(\d{4}\/\d\d\/\d\d)-(\d{4}\/\d\d\/\d\d)$/);if(m)PEND={c:m[1],a:m[2],b:m[3]}}
-const start=PEND?PEND.c:(decodeURIComponent(location.hash.slice(1))||recent[0]);
+// 網址可以帶日期和分點：#4971&d=2025-11-17&br=元大-萬華 → 打開這檔、選取那天、勾選那個分點（副圖分點進出看得到庫存線）
+// 舊網址 #4971 照常可用。高勝率、飆股手的布局明細點日期就是用這個。
+// 也可以帶區間：#6241@2026/10/07-2026/12/10 → 選取那段（金翠榜地緣偷吃的連結用這個）
+let PEND=null;
+function parseHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return null;
+  {const m=h.match(/^([0-9A-Za-z]+)@(\d{4}\/\d\d\/\d\d)-(\d{4}\/\d\d\/\d\d)$/);if(m){PEND={c:m[1].toUpperCase(),a:m[2],b:m[3]};return {c:PEND.c}}}
+  const [c,...kv]=h.split('&'),o={c:c.trim().toUpperCase()};
+  for(const x of kv){const i=x.indexOf('=');if(i>0)o[x.slice(0,i)]=x.slice(i+1)}
+  if(o.d){const m=o.d.match(/(\d{4})\D?(\d{2})\D?(\d{2})/);o.d=m?`${m[1]}/${m[2]}/${m[3]}`:null}return o}
+function applyJump(j){
+  if(j.br){const set=picks();set.add(j.br);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true)}
+  if(j.d){let i=all.findIndex(k=>k.d>=j.d);if(i<0)i=all.length-1;
+    const need=all.length-i+20;   // 那天要在畫面裡：不夠長就暫時拉長顯示期間（不改你存的設定）
+    const W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));
+    if((span||auto)<need){span=need<=125?125:need<=250?250:need<=500?500:760;spUI()}
+    sel=[i,i];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc()}
+  else draw();
+}
+let jump=parseHash();
+window.addEventListener('hashchange',()=>{const j=parseHash();if(j&&j.c&&(j.d||j.br||PEND||j.c!==code)){jump=j;$('code').value=j.c;load(j.c)}});
+const start=(jump&&jump.c)||recent[0];
 $('code').value=start;showRecent();load(start);
 meta.then(showRecent);
 }

@@ -594,6 +594,28 @@ def main():
                    "br": bt}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點紀錄 {len(bt)} 個，{time.time()-t0:.0f}s")
 
+    # ---------- 每檔股票裡每家分點自己的紀錄（使用者 12/19：兆豐-東門 只是 6913 很會低買高賣）----------
+    # data/geo/st/NN.json：{代號: {分點: [有結果次數, 高賣, 平均報酬, 還沒結果, [[偷吃日, 結果, 報酬, 張, 成本]...]]}}
+    st_dir = f"{OUT}/st"
+    os.makedirs(st_dir, exist_ok=True)
+    per = {}
+    for (code, b), s_ in ep.sort_values("日期").groupby(["代號", "分點"]):
+        dec = s_[s_["結果"].notna()]
+        if len(s_) < 2 and not len(dec):
+            continue
+        hr = dec["報酬"].dropna()
+        eps = [[r.日期, r.結果 or "", None if r.報酬 != r.報酬 or r.報酬 is None else round(float(r.報酬), 1), int(r.張), round(float(r.成本), 2)]
+               for r in s_.itertuples()][-8:]
+        per.setdefault(code[:2], {}).setdefault(code, {})[b] = [
+            len(dec), int((dec["結果"] == "高賣").sum()), round(float(hr.mean()), 1) if len(hr) else None,
+            int(s_["結果"].isna().sum()), eps]
+    for f_ in glob.glob(f"{st_dir}/*.json"):
+        os.remove(f_)
+    for k, v in per.items():
+        with open(f"{st_dir}/{k}.json", "w", encoding="utf-8") as f:
+            json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"每檔分點紀錄：{sum(len(x) for v in per.values() for x in v.values()):,} 組，{len(per)} 個檔")
+
 
     # ---------- 回測 ----------
     res, hist_groups, known_hits = [], [], {}
