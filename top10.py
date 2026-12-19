@@ -182,10 +182,10 @@ def find_date(text):
     return cn_date(t)
 
 
-def parse_tables(page):
+def parse_tables(page, tables=None):
     """回傳 [(股東, 股數, 比率)]。每位股東取第一列（本人持股）；代表人自己的持股列跳過。"""
     out = []
-    for tb in page.extract_tables():
+    for tb in (tables if tables is not None else page.extract_tables()):
         prev = None
         for row in tb:
             if not row or len(row) < 3:
@@ -290,23 +290,63 @@ def merge_rows(acc, rows):
     return acc
 
 
+SECTION = re.compile(r"(?m)^\s*[一二三四五六七八九十]+\s*、")
+
+
+def section_part(page, first):
+    """年報：第一頁從「前十名之股東」標題往下切；續頁從頁首切到下一個「九、」之類的標題。
+    回傳 (切好的頁面區塊, 文字, 表格清單)。"""
+    top, bottom = 0, page.height
+    if first:
+        hits = page.search(r"前十名之?股東|前十大股東")
+        if not hits:
+            return None, "", []
+        top = hits[0]["top"]
+    for h in page.search(r"(?m)^[一二三四五六七八九十]+、"):
+        if h["top"] > top + 30:
+            bottom = h["top"]
+            break
+    crop = page.crop((0, top, page.width, bottom))
+    text = crop.extract_text() or ""
+    tables = crop.extract_tables()
+    return crop, text, tables[:1]
+
+
 def parse_pdf(b, annual=False):
-    """F17：看全部頁（最多 4 頁）；年報 F04：找有「前十名之股東」標題且有股數的那頁，接著看下一頁。
+    """F17：看全部頁（最多 4 頁）；年報 F04：找有「前十名之股東」標題且有股數的那頁，只看標題下面第一個表，必要時接下一頁。
     回傳 (基準日, [(股東, 股數, 比率)], 來源 text/ocr)。"""
     import pdfplumber
     with pdfplumber.open(io.BytesIO(b)) as doc:
         pages = doc.pages
         if annual:
-            idx = []
+            first = None
             for i, pg in enumerate(pages):
                 t = pg.extract_text() or ""
-                if KEY.search(t) and len(re.findall(r"\d{1,3}(?:,\d{3}){1,}", t)) >= 5 and "相互間" in t:
-                    idx = [i, i + 1] if i + 1 < len(pages) else [i]
+                if KEY.search(t) and "相互間" in t and len(re.findall(r"\d{1,3}(?:,\d{3}){1,}", t[KEY.search(t).start():])) >= 3:
+                    first = i
                     break
-            if not idx:
+            if first is None:
                 return "", [], "text"
-        else:
-            idx = list(range(min(4, len(pages))))
+            date, rows = "", []
+            for k, i in enumerate([first, first + 1]):
+                if i >= len(pages) or len(rows) >= 10:
+                    break
+                crop, text, tables = section_part(pages[i], k == 0)
+                if crop is None:
+                    break
+                if DEBUG:
+                    print(f"   --- 年報第{i+1}頁（切過）---"); print(text[:1500])
+                    for tb in tables:
+                        for row in tb[:24]:
+                            print("   ", row)
+                if k == 0:
+                    date = find_date(text) or find_date(pages[i].extract_text() or "")
+                elif not re.search(r"\d{1,3}(?:,\d{3}){2,}", text[:800]):
+                    break
+                r1, r2 = parse_tables(crop, tables), parse_text(text)
+                merge_rows(rows, r1 if len(r1) >= min(5, len(r2)) or len(r1) >= len(r2) else r2)
+            return date, rows, "text"
+        idx = list(range(min(4, len(pages))))
         date, rows, scanned = "", [], []
         for i in idx:
             page = pages[i]
@@ -319,20 +359,11 @@ def parse_pdf(b, annual=False):
                         print("   ", row)
             if len(re.findall(r"\d{1,3}(?:,\d{3})+", text)) >= 2:
                 date = date or find_date(text)
-                if annual and i != idx[0] and not re.search(r"\d{1,3}(?:,\d{3}){2,}", text[:600]):
-                    break                       # 下一頁不是表格的延續
                 r1, r2 = parse_tables(page), parse_text(text)
-                if annual and i == idx[0]:
-                    # 年報那頁可能前面還有別的表：只用標題之後的文字
-                    m = KEY.search(text)
-                    r2 = parse_text(text[m.start():]) if m else r2
-                    r1 = [r for r in r1 if r[0] in text[m.start():]] if m else r1
-                merge_rows(rows, r1 if len(r1) >= len(r2) else r2)
-            elif not annual:
+                merge_rows(rows, r1 if len(r1) >= min(5, len(r2)) or len(r1) >= len(r2) else r2)
+            else:
                 scanned.append(page)
-        if len(rows) >= 5:
-            return date, rows, "text"
-        if annual or not scanned:
+        if len(rows) >= 5 or not scanned:
             return date, rows, "text"
         odate, orows = date, list(rows)
         for page in scanned[:3]:
