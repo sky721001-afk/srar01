@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#09090b;--pan:#101113;--pan2:#16171a;--line:#1f2126;--line2:#2a2d33;--ink:#c4c7cc;--mute:#7d828c;--up:#ff4d3d;--dn:#23c26b;--amb:#ffb020;--amb2:rgba(255,176,32,.14);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root{color-scheme:dark;--bg:#09090b;--pan:#101113;--pan2:#16171a;--line:#1f2126;--line2:#2a2d33;--ink:#a6aab1;--mute:#7d828c;--up:#ff4d3d;--dn:#23c26b;--amb:#ffb020;--amb2:rgba(255,176,32,.14);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 .pv{background:var(--amb);color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px}.pv a{color:#1a1200}
@@ -18,7 +18,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(9,9,11,.92);backdrop-filt
 .brand i{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--amb);color:#1a1200;font-style:normal;font-size:16px}
 form{display:flex;align-items:center;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:0 4px 0 12px;width:min(300px,100%)}
 form:focus-within{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
-#code{flex:1;font:600 20px var(--mono);letter-spacing:.08em;background:transparent;border:0;color:#d4d6da;min-height:42px;outline:none}
+#code{flex:1;font:600 20px var(--mono);letter-spacing:.08em;background:transparent;border:0;color:#b8bbc1;min-height:42px;outline:none}
 form button{min-height:34px;padding:0 14px;background:var(--amb);color:#1a1200;border-radius:7px;font-size:14px}
 button{font:inherit;border:0;cursor:pointer;font-weight:700}
 button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-offset:1px}
@@ -127,7 +127,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .km{font:11px var(--mono);color:#5d636d;margin-left:6px;letter-spacing:0}
 .stk{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(111,199,192,.45);border-radius:4px;color:#6fc7c0;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help}
 #stl .sr{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #1d2128;font-size:13px;flex-wrap:wrap}
-#stl .sr b{color:#c4c7cc;font-weight:700;cursor:pointer}#stl .sr b:hover{color:#f3c35b}
+#stl .sr b{color:#a6aab1;font-weight:700;cursor:pointer}#stl .sr b:hover{color:#f3c35b}
 #stl .sr .hs{color:#d9b25c;font-family:var(--mono)}#stl .sr .dm{color:#7d838d;font-size:12px}
 #stl .sr .now{color:#ff5d52;font-weight:700;font-size:12px}#stl .sr .sold{color:#22c55e;font-size:12px}
 #stl .ep{width:100%;color:#8a909a;font-size:11.5px;font-family:var(--mono)}
@@ -164,7 +164,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .nlist small{color:#5d636d;margin-left:6px}
 </style>
 </head>
-<body><div class="pv">預覽：白字調暗成淺灰（彩色數字不變）</div>
+<body><div class="pv">預覽：白字再暗一階（彩色數字不變）</div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -539,7 +539,7 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
       if(hit(tx,ty))ty=c[1];
       if(hit(tx,ty)){tx=Math.max(PAD.l+2,used.x-tw-12);ty=spot(tx)[0];if(hit(tx,ty))return null}
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,tx,ty);return{x:tx,w:tw,y:ty}};
-    const [li,lv]=pts.at(-1),end=lab('庫存 '+sgn(lv),li,lv,'#c4c7cc');
+    const [li,lv]=pts.at(-1),end=lab('庫存 '+sgn(lv),li,lv,'#a6aab1');
     let mi=0;pts.forEach((p,q)=>{if(p[1]>pts[mi][1])mi=q});
     if(pts[mi][1]>0&&pts[mi][1]>lv&&mi<pts.length-1)lab('最高 '+sgn(pts[mi][1]),pts[mi][0],pts[mi][1],'#ffb020',end)}
   const last=pts.length?pts.at(-1)[1]:0;
@@ -628,7 +628,7 @@ function drawCmp(R,data,x,w,W,sa,sb2,hk){
     const cx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(cx,y(q.h));ctx.lineTo(cx,y(q.l));ctx.stroke();
     ctx.fillRect(x(i)-w/2,y(Math.max(q.o,q.c)),w,Math.max(1,Math.abs(y(q.o)-y(q.c))));prev=q;
     if(hI<0||q.h>ks[hI].h)hI=i;if(lI<0||q.l<ks[lI].l)lI=i});
-  ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#c4c7cc';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
+  ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#a6aab1';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
   ctx.fillText(px(ks[hI].h),cl(x(hI)),y(ks[hI].h)-4);ctx.fillText(px(ks[lI].l),cl(x(lI)),y(ks[lI].l)+12);ctx.textAlign='left';
   // 上方一行：游標那天（沒有游標就是選取區間最後一天）的開高低收
   const dI=all.findIndex(k=>k===hk),q=cmpMap.get(hk.d);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
@@ -720,7 +720,7 @@ function draw(){
     if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1;
       // 白線最後一點旁寫上累計張數，看得出白線是「區間累計」不是單日
       const [li,lv]=pts.at(-1),ly=R.z0-lv/cm*(zh/2-2),t='累計 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?-6:14),R.zt+10),R.zt+zh-2);
-      ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#c4c7cc';ctx.fillText(t,tx,ty)}
+      ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#a6aab1';ctx.fillText(t,tx,ty)}
     const tot=tb+ts,miss=sb2-sa+1-cnt;
     infos.push(R.m==='br'
       ?`分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
