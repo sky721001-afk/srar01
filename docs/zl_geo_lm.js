@@ -53,12 +53,12 @@ function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
   return r.dh.slice(0,3).map(x=>{const t=[];if(x[7]||(x[3]>=3&&x[4]/x[3]>=2/3))t.push('高');if(x[8]||(x[5]>=2&&x[6]>=1))t.push('飆');const few=!(x[7]||x[8]);
     return `<span style="color:#ff5d52;font-weight:700" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}；大買後 20 日 ${x[4]}/${x[3]} 次賺、布局後大噴 ${x[6]}/${x[5]} 次${few?'（筆數少）':''}">${esc(x[0])}</span> <small style="display:inline;color:#c78a85">${f1(x[1])}km ${t.join('')}${few?' 少':''}</small>`}).join('<br>')}
 function render(){
-  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
+  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';$('gArG').style.display=S.sp?'none':'';
   document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display=S.sp?'none':'');
   if(S.sp)return renderSp();
   if(!R){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
   document.querySelectorAll('#gW button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.w));
-  $('gQuiet').classList.toggle('on',S.quiet);$('gTrack').classList.toggle('on',S.track);$('gKnown').classList.toggle('on',S.known);$('gDh').classList.toggle('on',S.dh);document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===(S.ar||'')));$('gArG').style.display=S.sp?'none':'';
+  $('gQuiet').classList.toggle('on',S.quiet);$('gTrack').classList.toggle('on',S.track);$('gKnown').classList.toggle('on',S.known);$('gDh').classList.toggle('on',S.dh);document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===(S.ar||'')));
   const a=rows();
   $('gn').textContent=`${R.date} · ${a.length} 組`;
   const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos">同一組人</th><th class="l nos">地緣高手<small>公司附近＋高勝率／飆股手</small></th>${th('net','群組買超','張')}${th('share','佔量比')}${th('sync','同步','天')}${th('dmin','離公司','km')}${th('trk','低買高賣','高賣/次數')}${th('chg','期間漲跌')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
@@ -104,7 +104,7 @@ function renderSp(){
   const a=spRows();$('gn').textContent=`${SP.date} · ${a.length} 組`;
   const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos">細產業／題材</th>${th2('g','同族群','幾檔有老手在買')}<th class="l nos">分點<small>這檔的低買高賣老手</small></th>${th2('rec','這檔紀錄','高賣/次數')}${th2('avg','平均報酬')}${th2('d','這次偷吃','成立日')}<th class="nos">張<small>成本</small></th>${th2('now','現價比成本')}${th2('n20','近20日','買賣超 張')}${th2('km','離公司','km')}</tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+(a.length?a.map((r,i)=>`<tr data-sp="${i}" tabindex="0" title="在潛龍鏡打開，選取這次偷吃的 40 天到今天，分點表裡 ${esc(r.b)} 會標盾牌">
-    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b></td><td class="l" style="white-space:nowrap">${window.Cls?`<span style="font-size:12.5px;color:#c5ccd6">${Cls.indHtml(r.c,false)}</span> ${Cls.pills(r.c,1)}`:''}</td><td>${r.g>=2?`<span style="color:#f3c35b;font-weight:600" title="${esc(r.gl)} 有 ${r.g} 檔有老手在買">${r.g}</span><small class="dim" style="display:block;font-size:11px">${esc(r.gl)}</small>`:'<span class="dim">—</span>'}</td>
+    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b></td><td class="l"><div style="white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis">${window.Cls?`<span style="font-size:12.5px;color:#c5ccd6">${Cls.indHtml(r.c,false)}</span> ${Cls.pills(r.c,1)}`:''}</div></td><td>${r.g>=2?`<span style="color:#f3c35b;font-weight:600" title="${esc(r.gl)} 有 ${r.g} 檔有老手在買">${r.g}</span><small class="dim" style="display:block;font-size:11px">${esc(r.gl)}</small>`:'<span class="dim">—</span>'}</td>
     <td class="l" style="color:#6fc7c0;font-weight:600">${esc(r.b)}</td>
     <td><span style="color:${r.w===r.t?'#ff5d52':'#f3c35b'};font-weight:600">${r.w}/${r.t}</span></td>
     <td>${sg(r.avg,1)}</td><td>${esc(r.d)}</td>
