@@ -293,27 +293,34 @@ def main():
                             res = "高賣" if amt / got > cost else "低賣"
                             rday = days[j]
                             break
-                if res is None and nd - 1 - T >= EP_H:
+                # 分點自己的報酬：賣到一半就用它的賣出均價（之後的漲跌不算），還抱著就用期滿那天收盤
+                if res is not None:
+                    hret = (amt / got / cost - 1) * 100
+                elif nd - 1 - T >= EP_H:
                     res, rday = "抱著", days[T + EP_H]
+                    hret = (close[T + EP_H] / cost - 1) * 100
+                else:
+                    hret = None
                 r20 = (close[T + 20] / close[T] - 1) * 100 if T + 20 < nd else None
                 r60 = (close[T + 60] / close[T] - 1) * 100 if T + 60 < nd else None
-                episodes.append((bn[b], code, days[T], rday, res, q, cost, r20, r60))
+                episodes.append((bn[b], code, days[T], rday, res, q, cost, r20, r60, hret))
     log(f"每檔陣列 {len(stock_data.ok)} 檔，偷吃紀錄 {len(episodes):,} 筆，{time.time()-t0:.0f}s")
 
-    ep = pd.DataFrame(episodes, columns=["分點", "代號", "日期", "結果日", "結果", "張", "成本", "r20", "r60"])
+    ep = pd.DataFrame(episodes, columns=["分點", "代號", "日期", "結果日", "結果", "張", "成本", "r20", "r60", "報酬"])
     # 每個分點：依「結果日」排序的累計，回測查「某天以前已知」用
     track_hist = {}
     for b, s in ep[ep["結果"].notna()].sort_values("結果日").groupby("分點"):
-        track_hist[b] = (s["結果日"].tolist(), np.cumsum((s["結果"] == "高賣").values), np.arange(1, len(s) + 1))
+        track_hist[b] = (s["結果日"].tolist(), np.cumsum((s["結果"] == "高賣").values), np.arange(1, len(s) + 1),
+                         np.cumsum(s["報酬"].fillna(0).values))
 
     def track(b, before=None):
         h = track_hist.get(b)
         if not h:
-            return 0, 0
+            return 0, 0, 0.0
         if before is None:
-            return int(h[2][-1]), int(h[1][-1])
+            return int(h[2][-1]), int(h[1][-1]), float(h[3][-1])
         i = bisect_left(h[0], before)
-        return (int(h[2][i - 1]), int(h[1][i - 1])) if i else (0, 0)
+        return (int(h[2][i - 1]), int(h[1][i - 1]), float(h[3][i - 1])) if i else (0, 0, 0.0)
 
     def groups_at(code, T, W, before=None):
         d = stock_data[code]
@@ -335,12 +342,13 @@ def main():
             net = float(wN[g].sum())
             seg = d["NET"][T + 2 - W:T + 2, g] > 0
             sync = int((seg.sum(1) >= 2).sum())
-            n_, w_ = 0, 0
+            n_, w_, rs_ = 0, 0, 0.0
             for i in g:
-                a, b_ = track(d["bn"][i], before)
+                a, b_, c_ = track(d["bn"][i], before)
                 n_ += a
                 w_ += b_
-            out.append(dict(g=g, net=net, share=net / wV * 100 if wV else 0, sync=sync, tn=n_, tw=w_,
+                rs_ += c_
+            out.append(dict(g=g, net=net, share=net / wV * 100 if wV else 0, sync=sync, tn=n_, tw=w_, tr=rs_ / n_ if n_ else None,
                             lo=wilson_low(w_, n_) * 100))
         return out, info
 
@@ -381,7 +389,7 @@ def main():
                     ss = float(d["cS"][T + 1, i] - d["cS"][T + 1 - W, i])
                     la, lo = bc[bnm]
                     dk = round(float(km(la, lo, *cpos)), 1) if cpos else None
-                    tn, tw = track(bnm)
+                    tn, tw, _ = track(bnm)
                     mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw])
                 lats = [m[5] for m in mem]
                 lngs = [m[6] for m in mem]
@@ -397,6 +405,7 @@ def main():
                     "d0": d["days"][T + 1 - W], "d1": d["days"][T],
                     "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
                     "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
+                    "tr": None if g["tr"] is None else round(g["tr"], 1),
                     "kn": (lambda kg: kg["name"] if kg else None)(known_of([m[0] for m in mem])),
                     "same": (lambda kg: bool(kg and kg.get("c") and kg["c"] != code and same_cg(code, kg["c"])))(known_of([m[0] for m in mem])),
                     "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
@@ -420,10 +429,10 @@ def main():
     for b, s in ep.groupby("分點"):
         dec = s[s["結果"].notna()]
         n_, w_ = len(dec), int((dec["結果"] == "高賣").sum())
-        r60 = s["r60"].dropna()
-        bt[b] = [n_, w_, round(wilson_low(w_, n_) * 100, 1), round(float(r60.mean()), 1) if len(r60) else None, len(s)]
+        hr = dec["報酬"].dropna()
+        bt[b] = [n_, w_, round(wilson_low(w_, n_) * 100, 1), round(float(hr.mean()), 1) if len(hr) else None, len(s)]
     with open(f"{OUT}/branch_track.json", "w", encoding="utf-8") as f:
-        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "cols": ["次數", "高賣", "信心下限", "60日平均", "全部含未定"],
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "cols": ["次數", "高賣", "信心下限", "平均報酬（只算抱著期間）", "全部含未定"],
                    "br": bt}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點紀錄 {len(bt)} 個，{time.time()-t0:.0f}s")
 
