@@ -78,7 +78,7 @@
     function fit() {
       nav.classList.remove('nsTight');
       var a = nav.querySelectorAll('a'), last = a[a.length - 1];
-      if (last && spk.getBoundingClientRect().top > last.getBoundingClientRect().bottom - 4) nav.classList.add('nsTight');
+      if (last && spk.getBoundingClientRect().top > last.getBoundingClientRect().top + 8) nav.classList.add('nsTight');
     }
     fit(); var ft; addEventListener('resize', function () { clearTimeout(ft); ft = setTimeout(fit, 150); });
   }
