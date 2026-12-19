@@ -117,21 +117,26 @@ G.drawMap=function(cv,opt){
   if(co){const[u,v]=px(co);const g=x.createRadialGradient(u,v,0,u,v,16);g.addColorStop(0,'rgba(243,195,91,.55)');g.addColorStop(1,'rgba(243,195,91,0)');
     x.fillStyle=g;x.beginPath();x.arc(u,v,16,0,7);x.fill();
     x.fillStyle='#f3c35b';x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?3.2:7.5;x.lineTo(u+rr*Math.cos(a),v+rr*Math.sin(a))}x.closePath();x.fill();
-    x.font='600 12px "Noto Sans TC",sans-serif';x.textAlign='left';x.fillStyle='#f3c35b';x.fillText(co.n||opt.code,u+10,v-8)}
+    x.font='600 12px "Noto Sans TC",sans-serif';x.textAlign='left';x.fillStyle='#f3c35b';x.fillText(co.n||opt.code,u+10,v-8);
+    G._coBox=[u-11,v-23,u+14+x.measureText(co.n||opt.code).width,v+11]}else G._coBox=null;
   // 群組成員名字
   x.font='11.5px "Noto Sans TC",sans-serif';x.textAlign='left';
   const placed=[];
   for(const h of G._hit){if(!inG.has(h.r.n))continue;let ty=h.v+4;for(const p of placed)if(Math.abs(p[0]-h.u)<70&&Math.abs(p[1]-ty)<13)ty=p[1]+13;placed.push([h.u,ty]);
     x.fillStyle=GROUP_COLORS[inG.get(h.r.n)%4];x.fillText(h.r.n,h.u+h.s+4,ty)}
   // 勾選的分點：金色圈＋名字（不在這段前15也畫）
-  if(picks.length){const all=[...(opt.buy||[]),...(opt.sell||[])];
+  if(picks.length){const all=[...(opt.buy||[]),...(opt.sell||[])],lbl=[];
     for(const n of picks){const b=G.br[n];const[u,v]=px(b);if(u<-20||u>W+20||v<-20||v>H+20)continue;
       const r=all.find(t=>t.n===n),s=r?rad(r.net):4;
       if(!r){x.beginPath();x.arc(u,v,s,0,7);x.fillStyle='rgba(197,204,214,.5)';x.fill();G._hit.push({u,v,s:6,r:{n,net:0}})}
       x.beginPath();x.arc(u,v,s+5,0,7);x.lineWidth=2;x.strokeStyle='#f3c35b';x.stroke();
       x.font='600 12px "Noto Sans TC",sans-serif';x.textAlign='left';
-      const tw=x.measureText(n).width;let tx=u+s+8;if(tx+tw>W-4)tx=u-s-8-tw;
-      x.fillStyle='rgba(13,16,20,.75)';x.fillRect(tx-3,v-16,tw+6,16);x.fillStyle='#f3c35b';x.fillText(n,tx,v-4)}}
+      // 名字不要蓋到公司的星星和名稱（使用者 12/19）：右、左、下、上，挑第一個不重疊的位置
+      const tw=x.measureText(n).width,cb=G._coBox,hit=(l,t,r_,b_)=>(cb&&l<cb[2]&&r_>cb[0]&&t<cb[3]&&b_>cb[1])||lbl.some(q=>l<q[2]&&r_>q[0]&&t<q[3]&&b_>q[1]);
+      const cand=[[u+s+8,v-4],[u-s-8-tw,v-4],[u-tw/2,v+s+20],[u-tw/2,v-s-9],[u+s+8,v+s+14],[u-s-8-tw,v+s+14],[u+s+8,v-s-6],[u-s-8-tw,v-s-6]];
+      let [tx,ty]=cand.find(([cx,cy])=>cx-3>=2&&cx+tw+3<=W-2&&cy-12>=2&&cy+4<=H-14&&!hit(cx-3,cy-12,cx+tw+3,cy+4))||cand[0];
+      lbl.push([tx-3,ty-12,tx+tw+3,ty+4]);
+      x.fillStyle='rgba(13,16,20,.75)';x.fillRect(tx-3,ty-12,tw+6,16);x.fillStyle='#f3c35b';x.fillText(n,tx,ty)}}
   // 比例尺
   const sk=[1,2,5,10,20,50,100].find(v=>v*kmPx>50)||100;x.strokeStyle='#5d6672';x.lineWidth=1;x.beginPath();x.moveTo(10,H-12);x.lineTo(10+sk*kmPx,H-12);x.stroke();
   x.fillStyle='#5d6672';x.font='10.5px sans-serif';x.fillText(sk+' km',14+sk*kmPx,H-8);
