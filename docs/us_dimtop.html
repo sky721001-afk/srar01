@@ -167,6 +167,16 @@ td.stk b{color:var(--gold);font-weight:700}
 .tk .top b,.tk .st span b{color:#a9b0b9}
 .hd h2{color:#c3c8cf}
 .vrow .sm{font-size:12px;color:var(--mute)}
+/* 美股右邊亮處也調暗（12/19 使用者：美股還是亮的） */
+.hb .r{color:#a9b0b9}
+.hb .rk{color:#b59a3a}
+.hb .bt .b5{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.hb .bt .b1{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 32%,transparent),color-mix(in srgb,var(--c) 62%,#14181d))}
+.hb .r b{color:color-mix(in srgb,var(--c) 68%,#14181d)}
+.hb .r.on{box-shadow:inset 0 0 0 1px #5a4a22}
+.tile .num{color:color-mix(in srgb,var(--c) 60%,#14181d)}
+.tk .px,.tk .ch{color:color-mix(in srgb,var(--c) 60%,#14181d)}
+#ixlab b{color:#a9b0b9}
 </style>
 </head>
 <body>
@@ -364,16 +374,16 @@ function index(){
   const K=s.k.slice(-60),L=4,R=56,T=10,B=18,pw=w-L-R,ph=h-T-B;
   const lo=Math.min(...K.map(k=>k[3])),hi=Math.max(...K.map(k=>k[2])),y=v=>T+(hi-v)/(hi-lo||1)*ph,bw=pw/K.length;
   const ma=(n,i)=>i<n-1?null:K.slice(i-n+1,i+1).reduce((a,k)=>a+k[4],0)/n;
-  K.forEach((k,i)=>{const x=L+i*bw+bw/2,up=k[4]>=k[1],c=up?css('--up'):css('--dn');g.strokeStyle=c;g.fillStyle=c;
+  K.forEach((k,i)=>{const x=L+i*bw+bw/2,up=k[4]>=k[1],c=(up?css('--up'):css('--dn'))+'a6';g.strokeStyle=c;g.fillStyle=c;
     g.beginPath();g.moveTo(x+.5,y(k[2]));g.lineTo(x+.5,y(k[3]));g.stroke();
     const t=y(Math.max(k[1],k[4])),b=y(Math.min(k[1],k[4]));g.fillRect(x-bw*0.35,t,bw*0.7,Math.max(1,b-t));});
-  [[5,'#e8ebef'],[20,css('--gold')]].forEach(([n,c])=>{g.strokeStyle=c;g.beginPath();let st=false;
+  [[5,'#8a919a'],[20,css('--gold')+'a6']].forEach(([n,c])=>{g.strokeStyle=c;g.beginPath();let st=false;
     K.forEach((k,i)=>{const m=ma(n,i);if(m==null)return;const x=L+i*bw+bw/2;st?g.lineTo(x,y(m)):g.moveTo(x,y(m));st=true;});g.stroke();});
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
   g.fillText(fmt(hi,0),L+pw+4,T+8);g.fillText(fmt(lo,0),L+pw+4,T+ph);
   g.fillText(K[0][0].slice(5),L,h-4);g.textAlign='right';g.fillText(K[K.length-1][0].slice(5),L+pw,h-4);
   const t=K[K.length-1],p=K[K.length-2],chg=p?(t[4]/p[4]-1)*100:null;
-  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],2)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>`;
+  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],2)}</b> ${sgn(chg,2)}　<span style="color:#8a919a">— 5MA</span> <span class="hl">— 20MA</span>`;
   IX={K,L,bw};
 }
 hover($('cv-ix'),$('tip-ix'),x=>{if(!IX)return;const i=Math.floor((x-IX.L)/IX.bw),k=IX.K[i];if(!k)return;const p=IX.K[i-1];
