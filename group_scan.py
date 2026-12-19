@@ -606,7 +606,7 @@ def main():
         if len(s_) < 2 and not len(dec):
             continue
         hr = dec["報酬"].dropna()
-        eps = [[r.日期, r.結果 or "", None if r.報酬 != r.報酬 or r.報酬 is None else round(float(r.報酬), 1), int(r.張), round(float(r.成本), 2)]
+        eps = [[r.日期, r.結果 if isinstance(r.結果, str) else "", None if r.報酬 != r.報酬 or r.報酬 is None else round(float(r.報酬), 1), int(r.張), round(float(r.成本), 2)]
                for r in s_.itertuples()][-8:]
         per.setdefault(code[:2], {}).setdefault(code, {})[b] = [
             len(dec), int((dec["結果"] == "高賣").sum()), round(float(hr.mean()), 1) if len(hr) else None,
