@@ -48,6 +48,12 @@ section{background:var(--pan);padding:16px 18px}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
 .mas span{letter-spacing:0}
+.pk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px;font-size:12px;color:var(--mute)}
+.pk span{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(255,176,32,.5);color:#ffb020;border-radius:999px;padding:1px 2px 1px 10px}
+.pk span.out{opacity:.5}
+.pk button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0 6px;line-height:1.6}
+.pk button.clr{color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.pk button:hover{color:#fff}
 #subinfo{display:block;font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}
 #subinfo b{font-family:var(--mono)}
 canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
@@ -170,7 +176,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <span id="newsl"></span>
     <canvas id="cv"></canvas>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p class="hint">在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子）；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -186,6 +192,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <p class="range" id="range"></p>
     <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
+    <div class="pk" id="pkbar" hidden></div>
     <div class="buy"><h2>買超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>買超</th><th>佔量比</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="geo" id="geo"><h2>地緣分點 <small id="gsum"></small></h2>
@@ -202,6 +209,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js?v=4"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=8"></script>
+<script src="hiwin.js?v=2"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
 <script src="geomap.js?v=2"></script>
@@ -260,6 +268,10 @@ try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.
 try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isArray(v))subs=v.filter(m=>SUBN[m]).slice(0,4);else{const m=localStorage.getItem('chipk_mode');if(SUBN[m])subs=[m]}}catch(e){}
 try{picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
 const picks=()=>new Set(picksAll[code]||[]);
+// 勾過的分點列在買超表上方：換期間後就算不在這段前15，也看得到、可以按 ✕ 拿掉，副圖和表格對得起來
+function renderPicks(){const pk=[...picks()],bar=$('pkbar');if(!bar)return;bar.hidden=!pk.length;if(!pk.length){bar.innerHTML='';return}
+  const shown=new Set([...document.querySelectorAll('#tb input[data-b],#ts input[data-b]')].map(i=>i.dataset.b));
+  bar.innerHTML='已勾選'+pk.map(n=>`<span class="${shown.has(n)?'':'out'}" title="${shown.has(n)?'':'這段期間不在前15'}">${esc(n)}<button type="button" data-x="${esc(n)}" aria-label="拿掉${esc(n)}">✕</button></span>`).join('')+(pk.length>1?'<button type="button" class="clr" data-x="">全部清除</button>':'')}
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
 // 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
 const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>mob()?330:420,CH=()=>mob()?200:260;
@@ -303,10 +315,13 @@ const CB_TAG=true;
 // 股名旁的細產業＋題材（共用 cls.js）；點下去跳到題材表，只看那個
 function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
 if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{Cls.flt=null;if(f)location.href='themes.html?'+(f.k==='題材'?'t=':'i=')+encodeURIComponent(f.v)}}
-function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
+function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.HiWin?HiWin.html(code):'')+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
 if(window.Cls)Cls.load().then(setTitle);
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
+if(window.HiWin)HiWin.load().then(()=>{setTitle();hwMark();});
+// 分點表：高勝率分點名稱旁的「高」（hiwin.js 晚到時補上）
+function hwMark(){if(!window.HiWin)return;document.querySelectorAll('#tb tr,#ts tr').forEach(tr=>{const td=tr.children[1],b=tr.querySelector('input[data-b]');if(!td||!b||td.querySelector('.hwt'))return;td.insertAdjacentHTML('beforeend',HiWin.brHtml(b.dataset.b));});}   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 
 async function load(c){resetSteady();
   c=c.trim().toUpperCase();if(!c)return;
@@ -364,10 +379,11 @@ async function calc(){
   GEO.ks=ks;GEO.r=r;
   const pk=picks();
   const mxB=Math.max(1,...r.buy.map(x=>Math.abs(x.net))),mxS=Math.max(1,...r.sell.map(x=>Math.abs(x.net)));
-  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${gName(x.n)}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
+  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${gName(x.n)}${window.HiWin?HiWin.brHtml(x.n):''}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;
+  renderPicks();
   geoPanel();
 }
 
@@ -445,6 +461,25 @@ function drawMg(R,data,x,W,zh,sa,sb2){
   const f=seg[0],l=seg.at(-1),pv=all[all.indexOf(f)-1],b0=pv&&pv.mgb!=null?pv.mgb:f.mgb-(f.mg||0),dm=l.mgb-b0;
   const s0=pv&&pv.shb!=null?pv.shb:f.shb-(f.sh||0),ds=l.shb-s0,ratio=l.mgb?l.shb/l.mgb*100:0;
   return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
+}
+// 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
+// 分點資料只有每天前15大，沒進前15大的日子當 0 算
+let brInv=new Map();
+function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
+  brInv=new Map();let inv=0,start='';const pts=[];
+  data.forEach((k,i)=>{const v=dayBr(k.d);if(v){inv+=v[0]-v[1];if(!start)start=k.d}if(start){pts.push([i,inv]);brInv.set(k.d,inv)}});
+  let tb=0,ts=0;for(let j=sa;j<=sb2;j++){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1]}}
+  const cum=tb-ts,tot=tb+ts;
+  if(pts.length>1){
+    let lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0,...pts.map(p=>p[1]));if(hi===lo)hi+=1;const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+    const yy=v=>R.zt+2+(hi-v)/(hi-lo)*(zh-4);
+    ctx.save();ctx.strokeStyle='rgba(232,235,239,.28)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(x(pts[0][0]),Math.round(yy(0))+.5);ctx.lineTo(W-PAD.r,Math.round(yy(0))+.5);ctx.stroke();ctx.restore();
+    ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>q?ctx.lineTo(x(i),yy(v)):ctx.moveTo(x(i),yy(v)));ctx.stroke();ctx.lineWidth=1;
+    const [li,lv]=pts.at(-1),ly=yy(lv),t='庫存 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?14:-6),R.zt+10),R.zt+zh-2);
+    ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#e8ebef';ctx.fillText(t,tx,ty)}
+  const last=pts.length?pts.at(-1)[1]:0;
+  return `分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
+    +(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'');
 }
 const nz=v=>v===''||v==null?null:+v;
 // 高手經理人買賣點：分數 ≥50 + 近6個月單月買進 ≥100 張，預設前兩名；每月淨買賣畫在該月最後一個交易日（資料和大人蹤同一份）
@@ -608,6 +643,7 @@ function draw(){
     if(R.m==='zl')continue;
     if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
+    if(R.m==='br'){infos.push(drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk));continue}
     let cum=0,cnt=0,tb=0,ts=0,pts=[];
     for(let j=sa;j<=sb2;j++){
       if(R.m==='br'){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1];cum+=v[0]-v[1];cnt++}}
@@ -632,7 +668,7 @@ function draw(){
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
   newsLine(hk.d);
-  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -652,10 +688,14 @@ document.querySelectorAll('.sub button[data-m]').forEach(b=>b.addEventListener('
 document.querySelectorAll('.sub button.q').forEach(b=>b.addEventListener('click',()=>loadCmp(b.dataset.q)));
 $('cmpc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadCmp(e.target.value)}});
 $('cmpc').addEventListener('change',e=>loadCmp(e.target.value));
+$('pkbar').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;
+  const set=picks(),n=b.dataset.x;if(n)set.delete(n);else set.clear();savePicks(set);
+  document.querySelectorAll('#tb input[data-b],#ts input[data-b]').forEach(i=>{if(!set.has(i.dataset.b)){i.checked=false;i.closest('tr').classList.remove('pick')}});
+  renderPicks();draw()});
 for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
   const cb=e.target.closest('input[type=checkbox]');if(!cb)return;
   const set=picks();cb.checked?set.add(cb.dataset.b):set.delete(cb.dataset.b);savePicks(set);
-  cb.closest('tr').classList.toggle('pick',cb.checked);
+  cb.closest('tr').classList.toggle('pick',cb.checked);renderPicks();
   if(cb.checked&&!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
