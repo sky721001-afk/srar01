@@ -42,9 +42,9 @@
     var nav = document.querySelector('.nav'); if (!nav || document.getElementById('nsSpk')) return;
     var st = document.createElement('style');
     st.textContent = '.nsw{position:relative;align-self:center;display:inline-flex;margin-left:2px}' +
-      '.nsw .spk{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#262c35);background:transparent;color:var(--mute,#8a93a0);display:grid;place-items:center;cursor:pointer;padding:0}' +
-      '.nsw .spk:hover{color:var(--ink,#e8ebef);border-color:#3a424d}.nsw .spk svg{width:17px;height:17px}' +
-      '.nsw .spk .x{opacity:0}.nsw .spk.off .w{opacity:0}.nsw .spk.off .x{opacity:1}.nsw .spk.off{color:#5d6672}' +
+      '.nsw .nsb{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#262c35);background:transparent;color:var(--mute,#8a93a0);display:grid;place-items:center;cursor:pointer;padding:0}' +
+      '.nsw .nsb:hover{color:var(--ink,#e8ebef);border-color:#3a424d}.nsw .nsb svg{width:17px;height:17px}' +
+      '.nsw .nsb .x{opacity:0}.nsw .nsb.off .w{opacity:0}.nsw .nsb.off .x{opacity:1}.nsw .nsb.off{color:#5d6672}' +
       '.nsm{position:absolute;right:0;top:36px;z-index:60;width:168px;background:#12161b;border:1px solid #333b45;border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);font:14px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}' +
       '.nsm .t{font-size:12px;color:#5d6672;padding:2px 8px 4px;letter-spacing:.06em}' +
       '.nsm button{display:flex;align-items:center;gap:6px;width:100%;font:inherit;text-align:left;background:transparent;border:0;border-radius:7px;color:var(--mute,#8a93a0);padding:5px 8px;cursor:pointer}' +
@@ -55,11 +55,11 @@
       '.nsm .v span{flex:none;white-space:nowrap}.nsm .v input{width:84px;flex:1;accent-color:#b8913c}.nsm .v b{font-weight:400;font-variant-numeric:tabular-nums;width:2em;text-align:right}';
     document.head.appendChild(st);
     var w = document.createElement('span'); w.className = 'nsw';
-    w.innerHTML = '<button class="spk" id="nsSpk" aria-label="切頁音效設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w" d="M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>' +
+    w.innerHTML = '<button class="nsb" id="nsSpk" aria-label="切頁音效設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w" d="M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>' +
       '<div class="nsm" hidden><div class="t">切頁音效</div>' + SOUNDS.map(function (x) { return '<button data-s="' + x.k + '"><i>✓</i>' + x.name + '</button>'; }).join('') +
       '<button data-s="off"><i>✓</i>靜音</button><div class="v"><span>音量</span><input type="range" min="0" max="100" aria-label="音量"><b></b></div></div>';
     nav.appendChild(w);
-    var spk = w.querySelector('.spk'), m = w.querySelector('.nsm'), vr = m.querySelector('input'), vb = m.querySelector('.v b');
+    var spk = w.querySelector('.nsb'), m = w.querySelector('.nsm'), vr = m.querySelector('input'), vb = m.querySelector('.v b');
     function sync() {
       [].forEach.call(m.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.s === cfg.s); });
       spk.classList.toggle('off', cfg.s === 'off'); spk.title = cfg.s === 'off' ? '切頁音效：靜音' : '切頁音效：' + snd(cur).name;
