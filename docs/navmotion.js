@@ -1,5 +1,5 @@
-/* 選單圖示小動畫：每 20 秒由左到右輕輕動一輪，其餘時間完全靜止。
-   每個圖示有自己的動作；系統設定「減少動態效果」時不動；分頁在背景時暫停。 */
+/* 選單圖示小動畫：只有目前這頁（金色那個）的圖示會動，
+   打開頁面先動一次，之後每 20 秒一次，其餘時間靜止。每個圖示有自己的動作；系統設定「減少動態效果」時不動；分頁在背景時暫停。 */
 (function () {
   if (window.__navMotion) return; window.__navMotion = 1;
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +50,7 @@
     return m && map[m[1]];
   }
   function icons() {
-    return Array.prototype.slice.call(document.querySelectorAll('.nav a .ni')).filter(kind);
+    return Array.prototype.slice.call(document.querySelectorAll('.nav a.on .ni')).filter(kind);
   }
   function play(img, k) {
     img.classList.add('nm-' + k, 'nm-go');
