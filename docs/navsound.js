@@ -88,7 +88,10 @@
       if (!off()) return;
       nav.classList.remove('nsTight'); nav.parentNode.insertBefore(w, nav);
     }
-    fit(); var ft; addEventListener('resize', function () { clearTimeout(ft); ft = setTimeout(fit, 150); });
+    var ft; function later() { clearTimeout(ft); ft = setTimeout(fit, 120); }
+    fit(); addEventListener('resize', later); addEventListener('load', later);
+    // 有些頁的上方列會等資料載入後才排好（潛龍鏡的最近查詢），排版變了就再檢查一次
+    if (window.ResizeObserver) { var ro = new ResizeObserver(later); ro.observe(nav); if (nav.parentNode) ro.observe(nav.parentNode); }
   }
 
   // 換頁：先響一聲，稍等一下再走（舊頁一關聲音就斷）；頁內切換鈕：直接響
