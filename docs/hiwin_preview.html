@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高勝率分點（預覽）</title>
+<meta name="claude:search" content="高勝率分點回測預覽：每個券商分點大買一檔股票後 5 日、20 日的勝率、平均報酬、低買高賣率，依勝率信心下限排名，附每個分點最近大買範例和最近 20 天高勝率分點買進的股票。深色畫面。">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+h1 .pv{font-size:12px;font-weight:600;color:var(--gold);border:1px solid #5a4a22;border-radius:10px;padding:1px 8px;margin-left:8px;vertical-align:4px;letter-spacing:0}
+.upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 8px;color:var(--mute)}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a .ni{width:19px;height:19px;filter:grayscale(1) brightness(.8) contrast(1.05);vertical-align:-5px;margin-right:3px}
+main{padding:14px 16px}
+
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px}
+.card .lb{font-size:13px;color:var(--mute)}
+.card .num{font-size:28px;font-weight:800;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}
+.card .num small{font-size:14px;font-weight:500;color:var(--mute);margin-left:6px}
+.card .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:2px}
+.card .sub b{color:var(--ink);font-weight:600}
+
+details.how{margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+details.how summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:700;font-size:14.5px}
+details.how ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:#c5ccd6;line-height:1.85}
+details.how b{color:var(--ink)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+@media(max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.list{background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:17px;margin:0;color:var(--gold)}
+.bar .n{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;background:transparent;border:0;color:var(--mute);padding:3px 11px;cursor:pointer}
+.seg button.on{background:#2a313b;color:var(--ink)}
+#q{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}
+#q:focus{outline:none;border-color:var(--gold)}
+
+.tw{overflow:auto;max-height:calc(100vh - 120px)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{position:sticky;top:0;z-index:2;background:#191e25;color:var(--mute);font-weight:500;text-align:right;padding:7px 6px;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th:hover{color:var(--ink)}
+th.s{color:var(--gold)}th.s::after{content:"▼";font-size:9px;margin-left:3px}th.s.asc::after{content:"▲"}
+th.nos{cursor:default}th.nos:hover{color:var(--mute)}
+th small{display:block;font-size:10.5px;color:#5d6672;line-height:1.1}
+td{text-align:right;padding:6px 6px;border-bottom:1px solid #1d2229}
+td.l,th.l{text-align:left}
+td.rk{color:#5d6672;font-size:12.5px;width:3em}
+td.br b{font-weight:700}
+td.br .fx{font-size:11px;color:#6c7684;margin-left:5px}
+td.br .hi{font-size:11.5px;font-weight:800;color:var(--gold);margin-left:6px}
+td.cd{color:var(--mute)}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--mute)}.gd{color:var(--gold);font-weight:700}
+tbody tr.r{cursor:pointer}
+tbody tr.r:hover td{background:#1b2027}
+tbody tr.r.open td{background:#191e25}
+tr.ex td{background:#101317;padding:6px 10px 10px 3.6em;text-align:left;white-space:normal}
+tr.ex table{width:auto;font-size:13px}
+tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3px 10px 3px 0;text-align:right}
+tr.ex th.l{text-align:left}
+tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}
+tr.ex td.e.l{text-align:left}
+tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}
+.tag{font-size:12px}
+.tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}
+#rc tbody tr{cursor:pointer}#rc tbody tr:hover td{background:#1b2027}
+.more{display:block;width:100%;font:inherit;font-size:14px;padding:11px;background:#11151a;border:0;border-top:1px solid var(--line);color:var(--mute);cursor:pointer}
+.more:hover{color:var(--ink);background:#161b21}
+.empty{padding:30px 10px;text-align:center;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>高勝率分點<span class="pv">預覽</span></h1><span class="upd" id="upd">讀取資料中…</span>
+    <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20">大人蹤</a></nav></div>
+</div></header>
+<main>
+  <div class="cards" id="cards"></div>
+
+  <details class="how"><summary>怎麼算的</summary><ol id="how"></ol></details>
+
+  <div class="grid2">
+    <section class="list">
+      <div class="bar">
+        <h2>分點勝率排行</h2><span class="n" id="rn"></span>
+        <div class="seg" id="segF"><button data-f="br" class="on">只看分點</button><button data-f="all">含外資・總公司</button></div>
+        <div class="seg" id="segH"><button data-h="" class="on">全部</button><button data-h="1">只看高勝率</button></div>
+        <input id="q" type="search" placeholder="找分點" aria-label="找分點">
+      </div>
+      <div class="tw"><table id="rk"><thead></thead><tbody></tbody></table></div>
+      <button class="more" id="more" hidden>再顯示 50 個</button>
+    </section>
+
+    <section class="list">
+      <div class="bar"><h2>最近 20 天高勝率分點買進</h2><span class="n" id="cn"></span></div>
+      <div class="tw"><table id="rc"><thead><tr><th class="l nos">日期</th><th class="l nos">股票</th><th class="l nos">分點</th><th class="nos">買超<small>張</small></th><th class="nos">進場價</th><th class="nos">至今<small>漲跌</small></th><th class="nos">分點勝率<small>20日</small></th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </div>
+  <p class="note">這是預覽頁，還沒放進選單。分點資料還在往前補（目標 3 年），補完會重算一次，排名會變。進場價用大買當天收盤價估，不是分點真正成本。</p>
+</main>
+<script>
+const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+let D,rows=[],shown=50,sortK='lo',asc=false,flt='br',onlyHi=false,q='';
+const COLS=[
+  ['名','#','rk'],['分點','分點','l'],['n','筆數'],['檔','檔數'],
+  ['w20','勝率','','20日'],['w5','勝率','','5日'],['r5','平均報酬','','5日'],['r20','平均報酬','','20日'],
+  ['x20','超額報酬','','20日 減大盤'],['hs','低買高賣','','賣出均價較高'],['lo','信心下限','','20日勝率']];
+const f1=v=>v==null?'—':(+v).toFixed(1), f2=v=>v==null?'—':(v>0?'+':'')+(+v).toFixed(2);
+const rc=v=>v==null?'dim':v>0?'up':v<0?'dn':'dim';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function winCls(v){return v==null?'dim':v>=60?'gd':v<D.base.w20?'dim':''}
+
+fetch(BASE+'hiwin/hiwin.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('upd').textContent='讀不到資料';});
+
+function init(){
+  const b=D.base,v=D.valid||{},ru=D.rule;
+  document.getElementById('upd').textContent=`回測 ${D.range[0]} ～ ${D.range[1]}（${D.days} 天）・算好 ${D.updated}`;
+  rows=D.rank.map(a=>Object.fromEntries(D.cols.map((c,i)=>[c,a[i]])));
+  document.getElementById('cards').innerHTML=
+   card('大買筆數',b.n.toLocaleString(),'筆',`<b>${b.branches}</b> 個分點・${D.days} 個交易日`)+
+   card('全部大買的平均',f1(b.w20),'20日勝率',`平均 20 日報酬 <b class="${rc(b.r20)}">${f2(b.r20)}</b>・5 日勝率 <b>${f1(b.w5)}</b>`)+
+   card('高勝率分點',b.high,'個',`排名 <b>${b.ranked}</b> 個（至少 ${ru.min_n} 筆、${ru.min_stocks} 檔）・信心下限 ≥ 50`)+
+   card('驗證：前半選、後半看',v.w20==null?'—':f1(v.w20),'20日勝率',v.w20==null?'':`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_w20)}</b>`);
+  document.getElementById('how').innerHTML=[
+   `<b>大買</b>：某分點某天在某檔的買超張數 ≥ 該股前 20 日平均量的 ${ru.ratio*100}%，而且買超金額 ≥ ${ru.value/1e4} 萬。同一分點同一檔 ${ru.gap} 個交易日內只算第一次（連買好幾天算同一波）。`,
+   `<b>報酬</b>：用大買當天收盤價當進場價，看第 5、20 個交易日的收盤。<b>勝率</b>＝漲的筆數比例。<b>超額</b>＝同期間減掉加權（上櫃減櫃買）。`,
+   `<b>低買高賣</b>：大買後 ${ru.sell_win} 個交易日內，這個分點在賣超前 15 裡賣掉買進量的一半，賣出那幾天的收盤均價比進場價高的比例。`,
+   `<b>排名</b>：用 20 日勝率的 95% 信心下限排，筆數少的會被往下拉，避免只買幾次剛好都漲的分點排前面。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ 50 算高勝率（全部大買平均只有 ${f1(b.w20)}）。`,
+   v.w20==null?'':`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個高勝率分點，在之後沒用來選的資料裡，它們大買 ${v.n} 筆，20 日勝率 ${f1(v.w20)}、平均 ${f2(v.r20)}；同期間全部大買是 ${f1(v.base_w20)}、${f2(v.base_r20)}。`,
+   `<b>外資・總公司</b>：名稱沒有「-」的（例如摩根大通、元大證券），是很多客戶加在一起，不是單一分點，預設不看。`
+  ].filter(Boolean).map(s=>`<li>${s}</li>`).join('');
+  const th=document.querySelector('#rk thead');
+  th.innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
+  th.onclick=e=>{const t=e.target.closest('th');if(!t)return;const k=t.dataset.k;if(k===sortK)asc=!asc;else{sortK=k;asc=(k==='分點'||k==='名')}shown=50;draw()};
+  seg('segF',b=>{flt=b.dataset.f;shown=50;draw()});
+  seg('segH',b=>{onlyHi=!!b.dataset.h;shown=50;draw()});
+  document.getElementById('q').oninput=e=>{q=e.target.value.trim();shown=50;draw()};
+  document.getElementById('more').onclick=()=>{shown+=50;draw()};
+  document.querySelector('#rk tbody').onclick=e=>{const tr=e.target.closest('tr.r');if(tr)toggle(tr)};
+  draw();drawRecent();
+}
+function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
+function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
+function list(){
+  let r=rows.filter(x=>(flt==='all'||!x['外'])&&(!onlyHi||x.lo>=50)&&(!q||x['分點'].includes(q)));
+  r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
+  return r;
+}
+function draw(){
+  const r=list(),tb=document.querySelector('#rk tbody');
+  document.getElementById('rn').textContent=`${r.length} 個`;
+  document.querySelectorAll('#rk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
+  tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x['分點'])}" tabindex="0">
+   <td class="rk">${x['名']}</td>
+   <td class="l br"><b>${esc(x['分點'])}</b>${x.lo>=50?'<span class="hi">高</span>':''}${x['外']?'<span class="fx">外資/總公司</span>':''}</td>
+   <td>${x.n}</td><td class="cd">${x['檔']}</td>
+   <td class="${winCls(x.w20)}">${f1(x.w20)}</td><td class="${winCls(x.w5)}">${f1(x.w5)}</td>
+   <td class="${rc(x.r5)}">${f2(x.r5)}</td><td class="${rc(x.r20)}">${f2(x.r20)}</td>
+   <td class="${rc(x.x20)}">${f2(x.x20)}</td>
+   <td class="${x.hs>=60?'gd':''}">${f1(x.hs)}</td>
+   <td class="${x.lo>=50?'gd':'dim'}">${f1(x.lo)}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的分點</td></tr>';
+  document.getElementById('more').hidden=r.length<=shown;
+}
+function toggle(tr){
+  const nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('ex')){nx.remove();tr.classList.remove('open');return}
+  const ex=(D.examples||{})[tr.dataset.b]||[];
+  const row=document.createElement('tr');row.className='ex';
+  row.innerHTML=`<td colspan="11">${ex.length?`<table><thead><tr><th class="l">日期</th><th class="l">股票</th><th>買超張</th><th>進場價</th><th>5日</th><th>20日</th><th class="l">之後</th></tr></thead><tbody>${
+    ex.map(e=>`<tr><td class="e l">${e[0]}</td><td class="e l"><a href="./#${e[1]}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e ${rc(e[5])}">${f1(e[5])}</td><td class="e ${rc(e[6])}">${f1(e[6])}</td><td class="e l"><span class="tag ${e[7]==='高賣'?'h':e[7]==='低賣'?'l':'k'}">${e[7]}</span></td></tr>`).join('')
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">最近 8 筆大買。之後＝60 天內賣掉一半時，賣價比進場價高（高賣）或低（低賣）；抱著＝還沒賣到一半；未定＝還不滿 60 天。</div></td>`;
+  tr.after(row);tr.classList.add('open');
+}
+function drawRecent(){
+  const r=D.recent||[],tb=document.querySelector('#rc tbody');
+  document.getElementById('cn').textContent=`${r.length} 筆`;
+  tb.innerHTML=r.length?r.map(e=>`<tr data-s="${e[1]}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f1(e[6])}</td><td class="${winCls(e[7])}">${f1(e[7])}<span class="dim" style="font-size:11.5px"> /${e[8]}筆</span></td></tr>`).join(''):'<tr><td colspan="7" class="empty">最近 20 天沒有高勝率分點大買</td></tr>';
+  tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
+}
+</script>
+</body>
+</html>

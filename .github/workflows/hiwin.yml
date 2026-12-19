@@ -1,0 +1,40 @@
+name: 高勝率分點回測
+
+# 每個分點大買後 5、20 日的勝率排名（hiwin.py），寫 data/hiwin/hiwin.json 給網頁讀。
+# 每天晚上分點資料抓完後重算一次；3 年分點回補還在補的期間，每天會多算到更早的日子。
+on:
+  schedule:
+    - cron: "30 15 * * 1-5"    # 台灣 23:30（週一到週五）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  hiwin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -u hiwin.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/hiwin/hiwin.json
+          git diff --cached --quiet && exit 0
+          git commit -m "update high-win-rate branch ranking"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
