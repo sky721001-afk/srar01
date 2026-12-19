@@ -1,17 +1,15 @@
-"""只讀探測（第3次）：FMNPTK 實際格式；櫃買有沒有一次給一年的個股月/年資料。不寫任何檔案。"""
-import time, requests, json
+"""只讀探測（第4次）：抽查歷史新高——證交所年資料、櫃買上櫃首月前有沒有資料。不寫任何檔案。"""
+import time, requests
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-def show(name, url, n=1500):
+def show(name, url, n=700):
     try:
-        t = time.time(); r = requests.get(url, headers=H, timeout=60)
-        print(f"{name}: HTTP {r.status_code} {time.time()-t:.1f}s 長度 {len(r.text)} 內容={r.text[:n]!r}", flush=True)
+        r = requests.get(url, headers=H, timeout=60)
+        print(f"{name}: HTTP {r.status_code} 內容={r.text[:n]!r}", flush=True)
     except Exception as e:
         print(f"{name}: 失敗 {e}", flush=True)
     time.sleep(4)
-show("FMNPTK 2412", "https://www.twse.com.tw/rwd/zh/afterTrading/FMNPTK?stockNo=2412&response=json", 3000)
-for u in ["https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStockMonthly?code=6199&date=2005%2F01%2F01&response=json",
-          "https://www.tpex.org.tw/www/zh-tw/statistics/stkMonthly?code=6199&date=2005%2F01%2F01&response=json",
-          "https://www.tpex.org.tw/www/zh-tw/afterTrading/monthlyTrading?code=6199&date=2005%2F01%2F01&response=json",
-          "https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStockYearly?code=6199&response=json",
-          "https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock?code=6199&date=2005%2F01%2F01&response=json"]:
-    show(u.split("/")[-1][:40], u, 800)
+for c in ("4576", "2254", "7765", "2395"):
+    show(f"FMNPTK {c}", f"https://www.twse.com.tw/rwd/zh/afterTrading/FMNPTK?stockNo={c}&response=json", 2500)
+T = "https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock?code={c}&date={d}&response=json"
+for c, d in (("4198", "2014/11/01"), ("4198", "2014/12/01"), ("3147", "2018/04/01"), ("3147", "2018/05/01"), ("6590", "2018/11/01"), ("8272", "2024/09/01")):
+    show(f"櫃買 {c} {d}", T.format(c=c, d=d.replace("/", "%2F")), 400)
