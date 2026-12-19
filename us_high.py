@@ -609,13 +609,22 @@ def main():
     days = C.index[-KEEP_DAYS:]
     ok100 = F.shift(1).rolling(100, min_periods=100).max().notna().any(axis=1)
     ok52 = F.shift(1).rolling(252, min_periods=252).max().notna().any(axis=1)
+    WITCH = set()
+    for y in sorted({d.year for d in C.index}):
+        for m in (3, 6, 9, 12):
+            f = pd.Timestamp(y, m, 1)
+            f = f + pd.Timedelta(days=(4 - f.weekday()) % 7 + 14)      # 第三個星期五
+            td = [d for d in C.index if f - pd.Timedelta(days=4) <= d <= f]
+            if td:
+                WITCH.add(td[-1])
     counts = {}
     for L in LEVELS:
         liq = DV >= L
         # 成交金額（億美元）：當天有成交、20日平均成交額過門檻的股票加總；量比 = 當天 ÷ 前20日平均（和台股飛龍策同算法）
         amt = (C * V.fillna(0)).where(C.notna() & liq).sum(axis=1) / 1e8
         amt = amt.where(amt > 0)
-        amr = amt / amt.shift(1).rolling(20, min_periods=15).mean()
+        # 四巫日（3/6/9/12 月第三個星期五，休市就提前一天）成交量會失真：標出來、不算進前20日均量
+        amr = amt / amt.where(~amt.index.isin(WITCH)).shift(1).rolling(20, min_periods=15).mean()
         rows = []
         for d in days:
             a = C.loc[d].notna() & liq.loc[d]
@@ -626,7 +635,8 @@ def main():
                          int((fl["lo52"].loc[d] & a).sum()) if ok52.get(d, False) else None,
                          int(a.sum()),
                          clean(float(amt.get(d)), 1) if pd.notna(amt.get(d)) else None,
-                         clean(float(amr.get(d)), 3) if pd.notna(amr.get(d)) else None])
+                         clean(float(amr.get(d)), 3) if pd.notna(amr.get(d)) else None,
+                         1 if d in WITCH else 0])
         counts[str(L)] = rows
 
     meta = uni.set_index("yf")
