@@ -1,0 +1,51 @@
+name: 地緣分點座標（公司、券商分點地址轉座標）
+
+# 公司和券商分點的地址很少變，一個月更新一次；座標存在 data/geo/geocode_cache.csv，只查新地址。
+on:
+  schedule:
+    # 每月 3 號 台灣時間 11:13
+    - cron: "13 3 3 * *"
+  workflow_dispatch:
+    inputs:
+      geocode:
+        description: "最多查幾個新地址（0＝只抓地址不查，-1＝全部）"
+        required: false
+        default: "-1"
+      minutes:
+        description: "查座標最多跑幾分鐘"
+        required: false
+        default: "300"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geo-write
+  cancel-in-progress: false
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 只拿最近的分點檔（取分點名稱用），其他分點資料不下載
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            /data/branch/2026/12*/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 抓地址、查座標
+        run: python -u geo.py --geocode "${{ github.event.inputs.geocode || '-1' }}" --minutes "${{ github.event.inputs.minutes || '300' }}"
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/geo
+          git diff --cached --quiet || (git commit -m "update geo data" && for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 20; done)
