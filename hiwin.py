@@ -3,7 +3,8 @@
 大買的定義（一筆＝某分點某天在某檔的買超）：
   買超張數 ≥ 該股前 20 日平均成交量的 5%，且買超金額 ≥ 1,000 萬（用當天收盤價估）。
   同一分點同一檔 10 個交易日內只算第一次（連續幾天買同一波，算一次）。
-報酬：用大買當天收盤價當進場價（分點真正成本拿不到），看第 N 個交易日收盤（N＝5、10、20、60、120）。
+報酬：用大買當天收盤價當進場價（分點真正成本拿不到），看第 N 個交易日收盤（N＝5、10、20、60、120）；
+  如果分點在第 N 天之前已經賣掉買進量的一半，改用它賣出那幾天的收盤均價（賣掉後的漲跌不算它的）。
 超額：同期間減掉大盤（上市減加權、上櫃減櫃買）。
 低買高賣：同一個週期內，這個分點在賣超前15 裡累計賣出到買進的一半，
   賣出那幾天的收盤均價（依張數加權）高於進場價＝高賣，低於＝低賣；週期內沒賣到一半＝還抱著。
@@ -157,6 +158,20 @@ def main():
         hit = ev["賣天"] <= h
         ev[f"s{h}"] = np.where(hit, np.where(ev["賣價"] > ev["收"], "高賣", "低賣"),
                                np.where(ev["剩"] >= h, "抱著", "未定"))
+
+    # 只算分點還抱著的期間：週期內已經賣掉買進量一半的，報酬改用它賣出那幾天的收盤均價（賣掉後的漲跌不算它的），
+    # 超額也只減到賣出那天的大盤；週期內沒賣到一半的，照第 N 天收盤算。整個週期都有資料才算（c{h} 有值）。
+    dates_by = {c: s["日期"].values for c, s in k.groupby("代號", sort=False)}
+    sd_date = np.array([dates_by[c][int(x + sd)] if not pd.isna(sd) and int(x + sd) < len(dates_by[c]) else None
+                        for c, x, sd in zip(ev["代號"].values, ev["ix"].values, ev["賣天"].values)], dtype=object)
+    for h in HS:
+        sold = (ev["賣天"] <= h).values
+        full = ev[f"c{h}"].notna().values
+        r = np.where(sold, (ev["賣價"] / ev["收"] - 1) * 100, ev[f"r{h}"])
+        ev[f"r{h}"] = np.where(full, r, np.nan)
+        endd = np.where(sold, sd_date, ev[f"d{h}"].values)
+        ev[f"x{h}"] = ev[f"r{h}"] - np.array([idx_ret(a, b, c) * 100 if isinstance(c, str) else np.nan
+                                               for a, b, c in zip(mk, ev["日期"].values, endd)])
 
     # 每個週期：分點彙總、排名、驗證
     names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig").values)

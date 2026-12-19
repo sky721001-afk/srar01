@@ -78,7 +78,7 @@ def main():
             for h in HS:
                 # 只算分點還抱著的期間：賣掉一半那天之後的漲幅不算它的
                 end = h if (np.isnan(at) or at > h) else int(at)
-                if x0 + end < len(cs) and (x0 + h < len(cs) or end < h):
+                if x0 + h < len(cs):   # 整個週期都有資料才算（最近的布局不會只留下提早賣掉的）
                     seg = cs[x0+1:x0+end+1]; p = int(np.argmax(seg))
                     rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
                 else:

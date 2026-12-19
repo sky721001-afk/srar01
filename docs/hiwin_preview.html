@@ -168,7 +168,7 @@ function setH(){
    card('驗證：前半選、後半看',!v||v.w==null?'—':f1(v.w),`${L}勝率`,!v?'資料還不夠長':v.w==null?`前半段挑不出達標的分點，資料補滿 3 年後再看`:`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_w)}</b>`);
   document.getElementById('how').innerHTML=[
    `<b>大買</b>：某分點某天在某檔的買超張數 ≥ 該股前 20 日平均量的 ${ru.ratio*100}%，而且買超金額 ≥ ${ru.value/1e4} 萬。同一分點同一檔 ${ru.gap} 個交易日內只算第一次（連買好幾天算同一波）。`,
-   `<b>報酬</b>：用大買當天收盤價當進場價，看第 ${H} 個交易日（${L}）的收盤。<b>勝率</b>＝漲的筆數比例。<b>超額</b>＝同期間減掉加權（上櫃減櫃買）。週期可以在上面切換：5日、10日、1月（20 天）、3月（60 天）、半年（120 天）。`,
+   `<b>報酬</b>：用大買當天收盤價當進場價，看第 ${H} 個交易日（${L}）的收盤；如果分點在這之前已經賣掉買進量的一半，改用它賣出那幾天的收盤均價，賣掉後的漲跌不算它的。<b>勝率</b>＝漲的筆數比例。<b>超額</b>＝同期間減掉加權（上櫃減櫃買）。週期可以在上面切換：5日、10日、1月（20 天）、3月（60 天）、半年（120 天）。`,
    `<b>低買高賣</b>：${L}內，這個分點在賣超前 15 裡賣掉買進量的一半，賣出那幾天的收盤均價比進場價高的比例（還沒賣到一半的算抱著）。`,
    `<b>排名</b>：每個週期各自用勝率的 95% 信心下限排，筆數少的會被往下拉，避免只買幾次剛好都漲的分點排前面。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ ${ru.high_lo} 算高勝率（全部大買平均是 ${f1(b.w)}）。`,
    !v||v.w==null?`<b>驗證</b>：${L}的資料還不夠長，前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個高勝率分點，在之後沒用來選的資料裡，它們大買 ${v.n} 筆，${L}勝率 ${f1(v.w)}、平均 ${f2(v.r)}；同期間全部大買是 ${f1(v.base_w)}、${f2(v.base_r)}。`,
@@ -210,7 +210,7 @@ function toggle(tr){
   row.innerHTML=`<td colspan="10">${ex.length?`<table><thead><tr><th class="l">日期</th><th class="l">股票</th><th>買超張</th><th>進場價</th>${D.H.map(h=>`<th>${HL(h)}</th>`).join('')}<th class="l">賣一半</th></tr></thead><tbody>${
     ex.map(e=>{const sd=e[5+nh],sp=e[6+nh];const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
       return `<tr><td class="e l">${e[0]}</td><td class="e l"><a href="./#${e[1]}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[5+i])}">${f1(e[5+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
-  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">最近 8 筆大買，各週期的漲跌（— 是還沒到那一天）。賣一半＝大買後第幾天賣掉買進量的一半、那時的賣出均價，紅色＝賣在進場價以上。</div></td>`;
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">最近 8 筆大買，各週期的報酬（— 是還沒到那一天；已經賣掉一半的週期，用它的賣出均價算）。賣一半＝大買後第幾天賣掉買進量的一半、那時的賣出均價，紅色＝賣在進場價以上。</div></td>`;
   tr.after(row);tr.classList.add('open');
 }
 function drawRecent(){
