@@ -701,7 +701,7 @@ function draw(){
     const cl=v=>Math.min(Math.max(v,PAD.l+18),W-PAD.r-18);
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
     ctx.textAlign='left';ctx.font='11px JetBrains Mono,ui-monospace,monospace'};
-  mark(0,n-1,'#e8ebef');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
+  mark(0,n-1,'#a6aab1');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
   // 每排畫選取區間的累計線（白線，從區間第一天 0 開始），上方各寫一行累計
   const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]],infos=[];
   const hk=all[hover>=0?view+hover:view+Math.max(0,b)];
