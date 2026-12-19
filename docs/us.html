@@ -158,6 +158,25 @@ td.stk b{color:var(--gold);font-weight:700}
 .tabs a .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}
 .tabs a:hover .ti,.tabs a.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}
 .tabs a[data-t=rs]:hover .ti,.tabs a[data-t=rs].on .ti{filter:drop-shadow(0 0 3px rgba(240,68,58,.5))}
+/* 上半部亮處調暗（12/19 使用者：都在調暗，亮的部分） */
+.tile .num{color:color-mix(in srgb,var(--c) 68%,#14181d)}
+.tile.on{border-color:color-mix(in srgb,var(--c) 45%,#262c35);box-shadow:none}
+.tk{border-left-color:color-mix(in srgb,var(--c,#262c35) 50%,#262c35)}
+.tk .px,.tk .ch{color:color-mix(in srgb,var(--c) 68%,#14181d)}
+.tk .tag{color:color-mix(in srgb,var(--c) 68%,#14181d);border-color:color-mix(in srgb,var(--c) 40%,#262c35)}
+.tk .top b,.tk .st span b{color:#a9b0b9}
+.hd h2{color:#c3c8cf}
+.vrow .sm{font-size:12px;color:var(--mute)}
+/* 美股右邊亮處也調暗（12/19 使用者：美股還是亮的） */
+.hb .r{color:#a9b0b9}
+.hb .rk{color:#b59a3a}
+.hb .bt .b5{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.hb .bt .b1{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 32%,transparent),color-mix(in srgb,var(--c) 62%,#14181d))}
+.hb .r b{color:color-mix(in srgb,var(--c) 68%,#14181d)}
+.hb .r.on{box-shadow:inset 0 0 0 1px #5a4a22}
+.tile .num{color:color-mix(in srgb,var(--c) 60%,#14181d)}
+.tk .px,.tk .ch{color:color-mix(in srgb,var(--c) 60%,#14181d)}
+#ixlab b{color:#a9b0b9}
 </style>
 </head>
 <body>
@@ -276,7 +295,7 @@ function todayCard(i,q){
 }
 function candle(cv,q){
   const [g,w,h]=prep(cv),v=[q.l,q.h].concat(q.pc!=null?[q.pc]:[]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||hi*0.001||1)*0.05;
-  const y=a=>2+(hi+pad-a)/(hi-lo+2*pad)*(h-4),cx=Math.round(w/2)+.5,col=q.c>q.o?css('--up'):q.c<q.o?css('--dn'):(q.pc!=null&&q.c<q.pc?css('--dn'):css('--up'));
+  const y=a=>2+(hi+pad-a)/(hi-lo+2*pad)*(h-4),cx=Math.round(w/2)+.5,col=(q.c>q.o?css('--up'):q.c<q.o?css('--dn'):(q.pc!=null&&q.c<q.pc?css('--dn'):css('--up')))+'b3';
   if(q.pc!=null){const py=Math.round(y(q.pc))+.5;g.strokeStyle=css('--gold');g.lineWidth=1;g.setLineDash([3,2]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);}
   g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(cx,y(q.h));g.lineTo(cx,y(q.l));g.stroke();
   const a=y(Math.max(q.o,q.c)),b=y(Math.min(q.o,q.c)),bw=14;g.fillStyle=col;g.fillRect(cx-bw/2,a,bw,Math.max(1.5,b-a));
@@ -284,7 +303,7 @@ function candle(cv,q){
 function miniLine(cv,v,ch,pc){
   const [g,w,h]=prep(cv);v=v.filter(a=>a!=null);if(v.length<2)return;
   const all=pc!=null?v.concat([pc]):v,lo=Math.min(...all),hi=Math.max(...all),y=a=>3+(hi-a)/(hi-lo||1)*(h-6),bx=(w-6)/(v.length-1);
-  const col=ch>0?css('--up'):ch<0?css('--dn'):css('--mute');
+  const col=(ch>0?css('--up'):ch<0?css('--dn'):css('--mute'))+'b3';
   if(pc!=null){const py=Math.round(y(pc))+.5;g.strokeStyle=css('--gold')+'99';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);}
   g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();v.forEach((a,i)=>i?g.lineTo(3+i*bx,y(a)):g.moveTo(3,y(a)));g.stroke();
   g.fillStyle=col;g.beginPath();g.arc(3+(v.length-1)*bx,y(v[v.length-1]),2.3,0,7);g.fill();
@@ -306,11 +325,11 @@ function breadth(){
   g.save();g.beginPath();g.rect(L,T-2,pw,ph+4);g.clip();
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
   C.forEach((r,i)=>{const x=L+i*bw,a=r[hi]*k,b=r[lo]*k;
-    g.fillStyle=css('--up')+'cc';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
-    g.fillStyle=css('--dn')+'cc';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
+    g.fillStyle=css('--up')+'66';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
+    g.fillStyle=css('--dn')+'66';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
   const ix=C.map(r=>ixm.get(r[0])??null),iv=ix.filter(x=>x!=null);
   if(iv.length){const a=Math.min(...iv),b=Math.max(...iv),y=v=>T+ph-(v-a)/(b-a||1)*ph;
-    g.strokeStyle=css('--gold');g.lineWidth=1.6;g.beginPath();let st=false;
+    g.strokeStyle=css('--gold')+'a6';g.lineWidth=1.6;g.beginPath();let st=false;
     ix.forEach((v,i)=>{if(v==null)return;const X=L+i*bw+bw/2;st?g.lineTo(X,y(v)):g.moveTo(X,y(v));st=true;});g.stroke();g.lineWidth=1;}
   g.restore();
   // 下排：成交金額柱（一般日子灰色；爆量用紅綠，紅 = S&P 收漲、綠 = 收跌）＋ 前20日均量線
@@ -318,7 +337,7 @@ function breadth(){
   const V=C.map(vol),vv=V.filter(x=>x!=null);
   if(vv.length){const mV=Math.max(...vv),yv=v=>vT+VH-v/mV*VH;
     C.forEach((r,i)=>{const v=V[i];if(v==null)return;const x=L+i*bw;
-      if(boom(r)){const c=ixm.get(r[0]),p=ixp.get(r[0]);g.fillStyle=(c!=null&&p!=null&&c<p)?css('--dn'):css('--up');}else g.fillStyle='#3a424d';
+      if(boom(r)){const c=ixm.get(r[0]),p=ixp.get(r[0]);g.fillStyle=((c!=null&&p!=null&&c<p)?css('--dn'):css('--up'))+'99';}else g.fillStyle='#3a424d';
       g.fillRect(x+.5,yv(v),Math.max(1,bw-1),vT+VH-yv(v));});
     // 四巫日（結算日，量會失真）：柱子上方小小的灰字「巫」，不算爆量
     g.font='10px system-ui';g.textAlign='center';g.fillStyle='#7d8590';
@@ -355,16 +374,16 @@ function index(){
   const K=s.k.slice(-60),L=4,R=56,T=10,B=18,pw=w-L-R,ph=h-T-B;
   const lo=Math.min(...K.map(k=>k[3])),hi=Math.max(...K.map(k=>k[2])),y=v=>T+(hi-v)/(hi-lo||1)*ph,bw=pw/K.length;
   const ma=(n,i)=>i<n-1?null:K.slice(i-n+1,i+1).reduce((a,k)=>a+k[4],0)/n;
-  K.forEach((k,i)=>{const x=L+i*bw+bw/2,up=k[4]>=k[1],c=up?css('--up'):css('--dn');g.strokeStyle=c;g.fillStyle=c;
+  K.forEach((k,i)=>{const x=L+i*bw+bw/2,up=k[4]>=k[1],c=(up?css('--up'):css('--dn'))+'a6';g.strokeStyle=c;g.fillStyle=c;
     g.beginPath();g.moveTo(x+.5,y(k[2]));g.lineTo(x+.5,y(k[3]));g.stroke();
     const t=y(Math.max(k[1],k[4])),b=y(Math.min(k[1],k[4]));g.fillRect(x-bw*0.35,t,bw*0.7,Math.max(1,b-t));});
-  [[5,'#e8ebef'],[20,css('--gold')]].forEach(([n,c])=>{g.strokeStyle=c;g.beginPath();let st=false;
+  [[5,'#8a919a'],[20,css('--gold')+'a6']].forEach(([n,c])=>{g.strokeStyle=c;g.beginPath();let st=false;
     K.forEach((k,i)=>{const m=ma(n,i);if(m==null)return;const x=L+i*bw+bw/2;st?g.lineTo(x,y(m)):g.moveTo(x,y(m));st=true;});g.stroke();});
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
   g.fillText(fmt(hi,0),L+pw+4,T+8);g.fillText(fmt(lo,0),L+pw+4,T+ph);
   g.fillText(K[0][0].slice(5),L,h-4);g.textAlign='right';g.fillText(K[K.length-1][0].slice(5),L+pw,h-4);
   const t=K[K.length-1],p=K[K.length-2],chg=p?(t[4]/p[4]-1)*100:null;
-  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],2)}</b> ${sgn(chg,2)}　<span style="color:#e8ebef">— 5MA</span> <span class="hl">— 20MA</span>`;
+  $('ixlab').innerHTML=`${t[0]} 收 <b>${fmt(t[4],2)}</b> ${sgn(chg,2)}　<span style="color:#8a919a">— 5MA</span> <span class="hl">— 20MA</span>`;
   IX={K,L,bw};
 }
 hover($('cv-ix'),$('tip-ix'),x=>{if(!IX)return;const i=Math.floor((x-IX.L)/IX.bw),k=IX.K[i];if(!k)return;const p=IX.K[i-1];
