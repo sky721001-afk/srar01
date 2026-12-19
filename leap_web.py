@@ -15,6 +15,7 @@
   panic   近 250 個交易日 [日期, 恐慌度, 訊號數, 創100日新低家數]
   hist    歷史訊號（2023/11 起）[日期, 代號, 收盤, 乖離, 量倍, 成交量張, 恐慌度, 1日, 3日, 5日, 10日, 創低家數]（收盤買、N 天後收盤賣）
   names   代號 -> [名稱, 市場, 主產業]
+另寫 data/leap_live.json（date、params、live、lo、names 只留名稱），給每頁共用的盤中提示 docs/leapalert.js。
   summary 本頁歷史訊號的統計（panic = 強訊號、calm = 其他、old = 只看恐慌度、all × 1/3/5/10 天）
   long    長期回測（data/backtest/bias_vol_panic_episodes.csv、bias_vol_by_year.csv，有就放）
   live    盤中用，代號 -> [昨收, 近19日收盤合計, 近20日均量(張)]：下一個交易日盤中
@@ -31,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 OUT = "data/leap_web.json"
+OUT_LIVE = "data/leap_live.json"   # 每頁盤中提示用的小檔：門檻、名稱
 TH, VM, MINV, PANIC, PANIC_TH = -0.15, 2.0, 200, 50, -0.10
 NL, NLW = 300, 100   # 創 100 日新低 >= 300 家
 DEEP = -0.25          # 加分標示：乖離 <= -25%（量 3~5 倍另一個）
@@ -162,6 +164,11 @@ def main():
            "hist": hist, "names": names, "summary": summary, "long": long, "live": live, "lo": lo}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
+    # 每頁共用的盤中提示（docs/leapalert.js）只讀這個小檔，不讀上面整包
+    small = {"date": last, "params": out["params"], "live": live, "lo": lo,
+             "names": {c: (names.get(c) or [c])[0] for c in live}}
+    with open(OUT_LIVE, "w", encoding="utf-8") as fh:
+        json.dump(small, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"已寫入 {OUT}：{last}，恐慌度 {panic.iloc[-1]:.1f}%，創低 {nl.get(last)} 家，今天訊號 {int(nsig.get(last, 0))} 檔，歷史訊號 {len(hist)} 筆，盤中門檻 {len(live)} 檔", flush=True)
 
 
