@@ -154,6 +154,59 @@ def load_names():
     return {}
 
 
+def load_alias(months):
+    """同一人的不同寫法合併。公開資訊觀測站遇到罕用字會顯示 □，抓下來變成 ? 或整個字不見（例 3617 何濂洵 → 何?洵、何洵）。
+    自動規則（同一檔公司內）：
+      - 名字含 ? ：? 換成任一字後只對得上一個完整名字 → 併過去；對不上但有「拿掉 ? 的寫法」→ 兩個都改成 □。
+      - 少一個字的名字：只有一個完整名字拿掉一字後相同、不是拿掉第一個字（姓）、兩個寫法沒在同一個月出現、
+        相隔不超過 5 年 → 併到完整名字。
+    data/insider_alias.csv（代號,原名,改成）手動指定，優先；改成留空 = 不要自動合併。"""
+    names = defaultdict(lambda: defaultdict(set))
+    for ym in months:
+        d = pd.read_csv(f"{SRC}/{ym}.csv", dtype=str, usecols=["代號", "姓名", "頭"], encoding="utf-8-sig", keep_default_na=False)
+        for co, a, b in d.itertuples(index=False):
+            for x in (a, b):
+                if x and not COMPANY.search(x):
+                    names[co][x].add(ym)
+    al = defaultdict(dict)
+    yr = lambda ym: int(ym[:-2]) + (int(ym[-2:]) - 1) / 12
+    for co, nm in names.items():
+        full = [n for n in nm if "?" not in n]
+        for s in nm:
+            if "?" in s:
+                pat = re.compile("^" + re.escape(s).replace(r"\?", ".") + "$")
+                m = [f for f in full if pat.match(f)]
+                if len(m) == 1:
+                    al[co][s] = m[0]
+                elif not m:
+                    al[co][s] = s.replace("?", "□")
+                    if s.replace("?", "") in nm:
+                        al[co][s.replace("?", "")] = s.replace("?", "□")
+                continue
+            if len(s) < 2 or s in al[co] or not re.search("[\u4e00-\u9fff]", s):
+                continue
+            c = [(f, i) for f in full if len(f) == len(s) + 1 for i in range(len(f)) if f[:i] + f[i + 1:] == s]
+            if len({f for f, _ in c}) != 1:
+                continue
+            f, i = c[0]
+            a, b = nm[s], nm[f]
+            gap = min(abs(yr(x) - yr(y)) for x in a for y in b)
+            if i == 0 or a & b or gap > 5:
+                continue
+            al[co][s] = f
+    p = "data/insider_alias.csv"
+    if os.path.exists(p):
+        for r in pd.read_csv(p, dtype=str, encoding="utf-8-sig", keep_default_na=False).to_dict("records"):
+            if r["代號"] and r["原名"]:
+                if r["改成"]:
+                    al[r["代號"]][r["原名"]] = r["改成"]
+                else:
+                    al[r["代號"]].pop(r["原名"], None)
+    n = sum(len(v) for v in al.values())
+    print(f"同一人不同寫法：合併 {n} 個名字（{len([c for c in al if al[c]])} 檔）", flush=True)
+    return al
+
+
 def main():
     months = sorted(os.path.basename(p)[:5] for p in glob.glob(f"{SRC}/[0-9][0-9][0-9][0-9][0-9].csv"))
     if os.environ.get("INSIDER_FROM"):          # 回補途中先只用已抓完的月份（例 10909）
@@ -161,6 +214,7 @@ def main():
     if not months:
         raise SystemExit("data/insider_p 還沒有資料")
     vba, closes, names = load_vba(), load_close(), load_names()
+    alias = load_alias(months)
     per = defaultdict(lambda: {"agg": {}, "ev": defaultdict(list), "roles": defaultdict(set), "accts": defaultdict(set), "mk": ""})
     cover = {}
     for ym in months:
@@ -176,6 +230,10 @@ def main():
         for co, g in d.groupby("代號", sort=False):
             g = g.sort_values("序")
             rows = g.to_dict("records")
+            if co in alias:
+                for r in rows:
+                    for k in ("姓名", "頭"):
+                        r[k] = alias[co].get(r[k], r[k])
             s = per[co]
             s["agg"][ym] = vba.get((co, ym)) or panels(rows)
             for e in resolve(rows):
