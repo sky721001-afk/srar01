@@ -204,7 +204,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="cbtag.js?v=8"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
-<script src="geomap.js?v=1"></script>
+<script src="geomap.js?v=2"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -421,8 +421,8 @@ function newsList(){
   const a=ks[0].d,b=ks.at(-1).d,bi=all.findIndex(k=>k.d===b),after=all[Math.min(all.length-1,bi+20)].d;
   const items=Object.keys(GEO.news).filter(d=>d>=a&&d<=after).sort().reverse().flatMap(d=>GEO.news[d].map(x=>[d,x]));
   if(!items.length){$('gnews').innerHTML='';return}
-  $('gnews').innerHTML=`<h2 style="color:#f3c35b">這段期間和之後 20 天的新聞 <small>${items.length} 則</small></h2><ul class="nlist">`+
-    items.slice(0,12).map(([d,x])=>`<li class="${d>b?'after':''}"><b>${esc(d.slice(5))}</b><span>${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])}<small>${esc(x[1])}${d>b?' · 選取區間之後':''}</small></span></li>`).join('')+'</ul>';
+  $('gnews').innerHTML=`<h2 style="color:#f3c35b">這段期間和之後 20 天的新聞 <small>${items.length>6?'最新 6 則，共 ':''}${items.length} 則</small></h2><ul class="nlist">`+
+    items.slice(0,6).map(([d,x])=>`<li class="${d>b?'after':''}"><b>${esc(d.slice(5))}</b><span>${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])}<small>${esc(x[1])}${d>b?' · 選取區間之後':''}</small></span></li>`).join('')+'</ul>';
 }
 function newsLine(d){
   const a=GEO.news[d];

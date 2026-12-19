@@ -56,7 +56,7 @@ function fitBox(pts,minSpan){
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
   for(const p of pts){a=Math.min(a,p.lat);b=Math.max(b,p.lat);c=Math.min(c,p.lng);d=Math.max(d,p.lng)}
   if(!isFinite(a))return {la0:21.85,la1:25.35,lo0:119.95,lo1:122.05};
-  const cy=(a+b)/2,cx=(c+d)/2;let sy=Math.max(b-a,minSpan)*1.25,sx=Math.max(d-c,minSpan)*1.25;
+  const cy=(a+b)/2,cx=(c+d)/2;let sy=Math.max(b-a,minSpan)*1.45,sx=Math.max(d-c,minSpan)*1.45;
   return {la0:cy-sy/2,la1:cy+sy/2,lo0:cx-sx/2,lo1:cx+sx/2};
 }
 /* opt：{code, buy:[{n,net}], sell:[{n,net}], groups, near(km), full(bool)} */
@@ -91,7 +91,7 @@ G.drawMap=function(cv,opt){
   // 地緣半徑
   if(co&&opt.near){const[u,v]=px(co);x.setLineDash([4,4]);x.strokeStyle='rgba(243,195,91,.45)';x.lineWidth=1;x.beginPath();x.arc(u,v,opt.near*kmPx,0,7);x.stroke();x.setLineDash([])}
   const maxNet=Math.max(1,...(opt.buy||[]).map(r=>Math.abs(r.net)),...(opt.sell||[]).map(r=>Math.abs(r.net)));
-  const rad=n=>3+Math.sqrt(Math.abs(n)/maxNet)*11;
+  const rad=n=>3+Math.sqrt(Math.abs(n)/maxNet)*8;
   G._hit=[];
   // 群組連線到公司
   if(co)for(const[n,gi]of inG){const b=G.br[n];if(!b)continue;const[u,v]=px(b),[a,c]=px(co);
@@ -137,7 +137,7 @@ G.drawCurve=function(cv,cum,px,labels,color){
   x.beginPath();px.forEach((v,i)=>i?x.lineTo(X(i),PY(v)):x.moveTo(X(i),PY(v)));x.strokeStyle='#c5ccd6';x.lineWidth=1.2;x.stroke();
   x.font='10.5px sans-serif';x.fillStyle='#8a93a0';x.textAlign='left';
   x.fillText(String(+p1.toFixed(2)),W-pr+4,pt+8);x.fillText(String(+p0.toFixed(2)),W-pr+4,pt+h);
-  x.fillStyle=col;x.fillText((cum.at(-1)>0?'+':'')+cum.at(-1).toLocaleString(),W-pr+4,Y(cum.at(-1))+4);
+  {let ly=Y(cum.at(-1))+4;if(Math.abs(ly-(pt+8))<12)ly=pt+21;if(Math.abs(ly-(pt+h))<12)ly=pt+h-13;x.fillStyle=col;x.fillText((cum.at(-1)>0?'+':'')+cum.at(-1).toLocaleString(),W-pr+4,ly)}
   if(labels){x.fillStyle='#5d6672';x.textAlign='left';x.fillText(labels[0],pl,H-3);x.textAlign='right';x.fillText(labels[1],W-pr,H-3)}
 };
 window.GeoBr=G;
