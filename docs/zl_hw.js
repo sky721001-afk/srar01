@@ -89,7 +89,7 @@ function draw(){
   document.querySelectorAll('#hwRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl&&!x.dt?'<span class="hi">高</span>':''}${x.dt&&!x.fx&&window.HiWinDT?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算高勝率">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl&&!x.dt?'<span class="hi">高</span>':''}${x.dt&&!x.fx?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算高勝率">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${winCls(x.w)}">${f1(x.w)}</td>
    <td class="${rc(x.r)}">${f2(x.r)}</td>
@@ -187,7 +187,7 @@ function draw(){
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?'<span class="fl">飆</span>':''}${x.dt&&!x.fx&&window.HiWinDT?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?'<span class="fl">飆</span>':''}${x.dt&&!x.fx?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td><td class="${x.r50?'':'dim'}">${f1(x.r50)}</td><td class="${x.r100?'':'dim'}">${f1(x.r100)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td><td class="cd">${x.tp??'—'}</td>
