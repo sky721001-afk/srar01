@@ -14,10 +14,10 @@
     '.nfb:hover{color:#c9a54e;border-color:#4a3f22}' +
     '.nfb i{display:inline-block;width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;' +
     'border-top:4.5px solid currentColor;transition:transform .18s;opacity:.85}' +
-    '.nfb.on{color:#868d97}.nfb.on:hover{color:#c9a54e}.nfb.on i{transform:rotate(180deg)}' +
+    '.nfb.on{color:#6b727c}.nfb.on:hover{color:#c9a54e}.nfb.on i{transform:rotate(180deg)}' +
     '.nfb:has(+ .note:empty){display:none}' +
-    '.note.nfd{color:#5d646e!important;margin-top:8px!important}' +
-    '.note.nfd b,.note.nfd span,.note.nfd a,.note.nfd i{filter:brightness(.75)}' +
+    '.note.nfd{color:#474d55!important;margin-top:8px!important}' +
+    '.note.nfd b,.note.nfd span,.note.nfd a,.note.nfd i{filter:brightness(.55)}' +
     '.note.nfd.nfx{display:none!important}';
   document.head.appendChild(css);
   function paint() {
