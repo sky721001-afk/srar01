@@ -35,7 +35,7 @@ COMPANY_SRC = {
     "上櫃": ["https://mopsfin.twse.com.tw/opendata/t187ap03_O.csv", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"],
 }
 BRK_SRC = {
-    "總公司": ["https://mopsfin.twse.com.tw/opendata/OpenData_BRK01.csv", "https://openapi.twse.com.tw/v1/brokerService/brokerList"],
+    "總公司": ["https://openapi.twse.com.tw/v1/brokerService/brokerList"],
     "分公司": ["https://mopsfin.twse.com.tw/opendata/OpenData_BRK02.csv"],
 }
 DJ_HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
@@ -204,7 +204,7 @@ def addr_levels(a):
     """回傳 [(查詢字串, 精度)]，由細到粗"""
     a = clean_addr(a)
     out = []
-    if "號" in a:
+    if "號" in a and os.environ.get("GEO_HOUSE"):
         out.append((a, 1))
     m = re.match(CITY + r"?" + DIST + r"?(.*?(路|街|大道)(.{1,2}段)?)", a)
     if m and m.group(3):
@@ -268,8 +268,39 @@ def nominatim(q, must=""):
     return None
 
 
+PLACE_TYPES = {"city", "town", "suburb", "village", "municipality", "county", "quarter", "city_district", "borough", "hamlet", "neighbourhood"}
+
+
+def geocode_place(name, cache):
+    """收掉的分點沒有地址：用分點名稱裡的地名（例如「元大-三峽」的三峽）查鄉鎮區中心"""
+    key = "地名:" + name
+    if key in cache:
+        return cache[key]
+    p = None
+    for q in (name + "區", name):
+        wait = 1.1 - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last[0] = time.time()
+        try:
+            d = requests.get("https://nominatim.openstreetmap.org/search",
+                             params={"q": q, "format": "jsonv2", "limit": 3, "countrycodes": "tw"},
+                             headers=UA_GEO, timeout=30).json()
+        except Exception:
+            d = []
+        for x in d:
+            if x.get("addresstype") in PLACE_TYPES or x.get("type") == "administrative":
+                p = (float(x["lat"]), float(x["lon"]), q)
+                break
+        if p:
+            break
+    cache[key] = {"地址": key, "lat": f"{p[0]:.6f}" if p else "", "lng": f"{p[1]:.6f}" if p else "",
+                  "精度": "3" if p else "", "查詢": p[2] if p else ""}
+    return cache[key]
+
+
 def geocode(addr, cache):
-    if addr in cache and cache[addr].get("lat"):
+    if addr in cache:                      # 查過的（包括查不到的）不再查
         return cache[addr]
     lv_all = addr_levels(addr)
     must = ""
@@ -328,6 +359,8 @@ def main():
             branch_rows.append({"分點": n, "代號": code, "地址": brks[code]["地址"], "對應": how})
         elif n in seen:
             miss.append(n)
+    hq_like = [n for n in miss if "-" not in n]
+    place_try = [n for n in miss if "-" in n and len(n.split("-", 1)[1]) >= 2]
     log(f"分點對到地址：{len(branch_rows)}；repo 裡出現過但對不到：{len(miss)}，例：{miss[:40]}")
 
     if not comps and not branch_rows:
@@ -335,8 +368,8 @@ def main():
         return
 
     cache = load_cache()
-    todo = [r["地址"] for r in list(comps.values()) + branch_rows
-            if r["地址"] and not (r["地址"] in cache and cache[r["地址"]].get("lat"))]
+    todo = [r["地址"] for r in branch_rows + list(comps.values())
+            if r["地址"] and r["地址"] not in cache]
     todo = list(dict.fromkeys(todo))
     # 先查分點（數量少、每檔股票都用得到），再查公司
     log(f"要查座標的新地址：{len(todo)}")
@@ -354,6 +387,17 @@ def main():
             save_cache(cache)
     if done:
         save_cache(cache)
+    # 收掉的分點：用名稱裡的地名
+    placed = 0
+    for n in place_try:
+        if time.time() - t0 > args.minutes * 60:
+            break
+        g = geocode_place(n.split("-", 1)[1], cache)
+        key = g["地址"]
+        branch_rows.append({"分點": n, "代號": dj.get(n, ""), "地址": key, "對應": "地名"})
+        placed += bool(g.get("lat"))
+    save_cache(cache)
+    log(f"沒有地址的分點用地名查：{len(place_try)} 個，查到 {placed}；總公司名稱對不到：{hq_like}")
 
     def attach(r):
         g = cache.get(r["地址"], {})
