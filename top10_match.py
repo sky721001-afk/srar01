@@ -25,8 +25,22 @@ MIN_LOTS = 300        # 增加至少幾張才找分點
 LAG = 2               # T+2 交割
 
 
+def _s2t():
+    try:
+        from opencc import OpenCC
+        return OpenCC("s2t").convert
+    except Exception:
+        return lambda x: x
+
+
 def load_top10():
+    from top10 import holder_key
+    conv = _s2t()
     rows = list(csv.DictReader(open(f"{OUT}/top10.csv", encoding="utf-8")))
+    for r in rows:                     # OCR 出來的簡體字轉繁體，key 重算，跨年才對得起來
+        if r.get("來源") == "ocr":
+            r["股東"] = conv(r["股東"])
+            r["股東key"] = holder_key(r["股東"])
     rep = defaultdict(dict)                  # (代號, 基準日) → {key: row}
     for r in rows:
         if not r["基準日"]:

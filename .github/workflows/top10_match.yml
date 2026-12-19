@@ -44,6 +44,7 @@ jobs:
           pip install -q requests pdfplumber pytesseract rapidocr_onnxruntime opencc-python-reimplemented
           rm -f data/top10/files.csv
           python -u top10.py --codes ${{ inputs.codes }} --minutes 30
+      - run: pip install -q opencc-python-reimplemented requests
       - run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - name: 存回 GitHub
         if: inputs.codes == '' || inputs.save == '是'
