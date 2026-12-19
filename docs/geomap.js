@@ -10,7 +10,7 @@ function get(p,json){return fetch(BASE+p,{cache:'no-cache'}).then(r=>r.ok?(json?
 G.load=function(){
   if(G.ready)return G.ready;
   G.ready=Promise.all([get('branch.csv'),get('company.csv'),get('branch_track.json',1),get('tw_county.json',1),get('branch_skill.json',1),get('near_r.json',1)]).then(([b,c,t,o,sk,nr])=>{
-    if(sk&&sk.br)G.skill=sk.br;if(nr){G.wide=new Set(nr._wide||[]);delete nr._wide;G.nearR=nr}
+    if(sk&&sk.br)G.skill=sk.br;if(nr){G.wide=new Set(nr._wide||[]);delete nr._wide;G.bv=nr._bv||{};delete nr._bv;G.nearR=nr}
     if(b)for(const r of csv(b))if(r.lat)G.br[r['分點']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址']};
     if(c)for(const r of csv(c))if(r.lat)G.co[r['代號']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址'],n:r['名稱']};
     if(t&&t.br)G.track=t.br;
@@ -24,7 +24,9 @@ G.km=function(a,b){if(!a||!b)return null;const dl=(b.lat-a.lat)*R,dn=(b.lng-a.ln
 G.dist=function(code,name){return G.km(G.co[code],G.br[name])};
 G.kmTxt=function(d,approx){if(d==null)return '';const s=d<10?d.toFixed(1):Math.round(d)+'';return (approx?'~':'')+s+'km'};
 /* 分點本事：[大買次數, 20日賺, 20日平均, 布局次數, 大噴, 高勝率排行上, 飆股手排行上] → {hw,fly,few,txt} */
-G.wide=new Set();
+G.wide=new Set();G.bv={};
+// 這段期間買超金額佔這家分點平均總買進的 %（地緣分點會集中在這檔；大券商總部型分點很分散）
+G.conc=function(n,net,days,px){const v=G.bv[n];return v&&days?Math.abs(net)*px/10/(v*days)*100:0};
 G.skillOf=function(n){const k=G.skill[n];if(!k||G.wide.has(n))return null;const hw=!!(k[5]||(k[0]>=3&&k[1]/k[0]>=2/3)),fly=!!(k[6]||(k[3]>=2&&k[4]>=1&&k[4]/k[3]>=.5));if(!hw&&!fly)return null;
   const few=!(k[5]||k[6]);const t=[];if(hw)t.push(k[5]?'高勝率排行':'大買後 20 日 '+k[1]+'/'+k[0]+' 次賺');if(fly)t.push(k[6]?'飆股手排行':'布局後大噴 '+k[4]+'/'+k[3]+' 次');
   return {hw,fly,few,txt:t.join('、')+(few?'（筆數少）':'')}};

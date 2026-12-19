@@ -42,7 +42,7 @@ function spark(cum,px){const w=108,h=28,n=cum.length;if(n<2)return '';
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M0 ${Y(0)} ${cum.map((v,i)=>`L${X(i)} ${Y(v)}`).join(' ')} L${w} ${Y(0)}Z" fill="rgba(243,195,91,.18)"/><path d="${cum.map((v,i)=>`${i?'L':'M'}${X(i)} ${Y(v)}`).join(' ')}" fill="none" stroke="#f3c35b" stroke-width="1.4"/><path d="${px.map((v,i)=>`${i?'L':'M'}${X(i)} ${PY(v)}`).join(' ')}" fill="none" stroke="#c5ccd6" stroke-width="1" opacity=".8"/></svg>`}
 function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
   return r.dh.slice(0,3).map(x=>{const t=[];if(x[7]||(x[3]>=3&&x[4]/x[3]>=2/3))t.push('高');if(x[8]||(x[5]>=2&&x[6]>=1))t.push('飆');const few=!(x[7]||x[8]);
-    return `<span style="color:#ff5d52;font-weight:700" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張；大買後 20 日 ${x[4]}/${x[3]} 次賺、布局後大噴 ${x[6]}/${x[5]} 次${few?'（筆數少）':''}">${esc(x[0])}</span> <small style="display:inline;color:#c78a85">${f1(x[1])}km ${t.join('')}${few?' 少':''}</small>`}).join('<br>')}
+    return `<span style="color:#ff5d52;font-weight:700" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}；大買後 20 日 ${x[4]}/${x[3]} 次賺、布局後大噴 ${x[6]}/${x[5]} 次${few?'（筆數少）':''}">${esc(x[0])}</span> <small style="display:inline;color:#c78a85">${f1(x[1])}km ${t.join('')}${few?' 少':''}</small>`}).join('<br>')}
 function render(){
   if(!R){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
   document.querySelectorAll('#gW button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.w));

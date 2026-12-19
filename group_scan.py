@@ -35,6 +35,7 @@ import pandas as pd
 WS = [20, 40, 60]
 MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 RADIUS, MIN_SIZE = 70.0, 3
+MIN_CONC = 3.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 3%（大券商總部型分點買什麼都很分散，自然排掉）
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
 EP_W, EP_GAP, EP_H = 40, 40, 120
 OUT = "data/geo"
@@ -446,6 +447,24 @@ def main():
     breadth = br[br["日期"].isin(recent_days)].groupby("分點")["代號"].nunique()
     wide = set(breadth[breadth >= breadth.quantile(0.9)].index)
     log(f"大眾分點（不算地緣）：{len(wide)} 個，門檻 {breadth.quantile(0.9):.0f} 檔，例：{list(breadth.sort_values(ascending=False).index[:5])}")
+    # 分點每天的總買進金額（萬元）：拿來看「這段期間它的錢有多少在這一檔」——地緣分點會集中，大券商總部型分點很分散
+    px_ = k[["代號", "日期", "收"]]
+    tmp = br[["分點", "代號", "日期", "買進"]].merge(px_, on=["代號", "日期"], how="inner")
+    tmp["v"] = tmp["買進"].astype(np.float64) * tmp["收"].astype(np.float64) / 10
+    bv = tmp.groupby(["分點", "日期"])["v"].sum().unstack(fill_value=0.0).reindex(columns=bdays, fill_value=0.0)
+    del tmp
+    bv_i = {b_: i for i, b_ in enumerate(bv.index)}
+    bv_c = np.hstack([np.zeros((len(bv), 1)), bv.values.cumsum(1)])
+    gday = {d_: i for i, d_ in enumerate(bdays)}
+
+    def conc(bnm, code_close, d0, d1, net_lots):
+        """期間買超金額 ÷ 這家分點期間總買進金額（%）"""
+        i = bv_i.get(bnm)
+        if i is None:
+            return 0.0
+        tot = bv_c[i, gday[d1] + 1] - bv_c[i, gday[d0]]
+        return net_lots * code_close / 10 / tot * 100 if tot > 0 else 0.0
+
     # 每家公司的地緣半徑
     bxy = np.array(list(bc.values()))
     near_r = {}
@@ -453,7 +472,8 @@ def main():
         dd = km(la, lo, bxy[:, 0], bxy[:, 1])
         near_r[c_] = float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
     with open(f"{OUT}/near_r.json", "w", encoding="utf-8") as f:
-        json.dump({**{c_: round(v, 1) for c_, v in near_r.items()}, "_wide": sorted(wide)}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({**{c_: round(v, 1) for c_, v in near_r.items()}, "_wide": sorted(wide),
+                   "_bv": {b_: round(float(v), 1) for b_, v in bv.iloc[:, -120:].mean(1).items() if v > 0}}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 最新一天排行 ----------
     rank = {}
@@ -476,9 +496,10 @@ def main():
                     bnm = d["bn"][i]
                     if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
                         dk = km1(bc[bnm], cpos)
-                        if dk <= near_r[code]:
+                        cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
+                        if dk <= near_r[code] and cn_ >= MIN_CONC:
                             sk_ = skill[bnm]
-                            dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6]])
+                            dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
                 dh.sort(key=lambda x: -x[2])
             if not gs and not dh:
                 continue
