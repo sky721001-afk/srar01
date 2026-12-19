@@ -109,6 +109,7 @@ const LeapAlert = (() => {
     return b;
   }
   function toast(msg, muted) {
+    dbg("toast " + msg.title);
     const b = box(), d = document.createElement("div");
     d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : "");
     d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">或躍在淵</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
@@ -145,6 +146,7 @@ const LeapAlert = (() => {
   function deliver(msg) {
     if (ch) ch.postMessage(msg);
     const f = front();
+    dbg(`deliver ${msg.kind} front=${f === ID ? "me" : f || "none"} vis=${document.visibilityState} focus=${document.hasFocus()}`);
     if (!f || f === ID) show(msg, true);          // 沒有人在看（全在背景）或就是這頁：這頁響
     else if (document.visibilityState === "visible") toast(msg, false);   // 別頁在響，這頁只跳卡
   }
@@ -243,6 +245,7 @@ const LeapAlert = (() => {
   }
   function kick() { if (Date.now() - lastRun > 4000) tick(); }
   function start() {
+    if (DBG && new URLSearchParams(location.search).has("alertreset")) localStorage.removeItem(dayKey());
     if (external) return;
     if (navigator.locks) navigator.locks.request("leap_alert_bg", () => new Promise(() => { bgLock = true; }));
     else bgLock = true;
