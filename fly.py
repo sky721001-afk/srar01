@@ -1,0 +1,166 @@
+"""飆股手分點回測：分點短期布局（10 個交易日內）之後，波段最高漲到 +30%／+50%／+100% 的比例。
+布局：某分點在某檔第一次「大買」（買超 ≥ 前20日均量 5% 且 ≥ 1,000 萬）起算 10 個交易日，
+  這 10 天裡它在前15大裡的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。
+  同分點同檔布局結束前不再開新的一筆。
+波段漲幅：布局均價 → 第一次大買後 20／60／120 個交易日內的最高收盤價。
+大噴率：漲幅 ≥ 30（也看 50、100）的比例；排名用大噴率的 95% 信心下限（筆數少的往下拉），至少 10 筆、5 檔。
+高點附近賣：期間內這個分點賣出到布局張數的一半，賣出收盤均價 ≥ 布局均價 × 1.2。
+驗證：前半段選分點，後半段看大噴率，和同期間全部布局的大噴率比。
+"""
+import glob, json, math, os, sys, time
+from bisect import bisect_right
+from datetime import datetime
+import numpy as np, pandas as pd
+
+MIN_RATIO, MIN_VALUE, W = 0.05, 1e7, 10
+HS = [20, 60, 120]
+HN = {"20": "1月", "60": "3月", "120": "半年"}
+TH = [30, 50, 100]
+MIN_N, MIN_STOCKS = 10, 5
+OUT = "data/hiwin"
+
+def wl(w, n, z=1.96):
+    if n == 0: return 0.0
+    p = w / n; d = 1 + z*z/n; c = p + z*z/(2*n)
+    return (c - z*math.sqrt(p*(1-p)/n + z*z/(4*n*n))) / d
+
+def load_k():
+    fs = sorted(glob.glob("data/k/20[0-9][0-9]/*.csv"))
+    df = pd.concat((pd.read_csv(f, usecols=["代號","日期","收","張"], dtype={"代號": str}, encoding="utf-8-sig") for f in fs), ignore_index=True)
+    df = df[df["代號"].str.fullmatch(r"[1-9]\d{3}")].drop_duplicates(["代號","日期"]).sort_values(["代號","日期"]).reset_index(drop=True)
+    g = df.groupby("代號", sort=False)
+    df["ix"] = g.cumcount()
+    df["avg20"] = g["張"].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
+    return df
+
+def load_branch():
+    parts = []
+    for d in sorted(glob.glob("data/branch/20[0-9][0-9]/[0-9][0-9][0-9][0-9]")):
+        y, md = d.split("/")[-2:]
+        for f in glob.glob(d + "/*.csv"):
+            try: x = pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig")
+            except Exception: continue
+            x["日期"] = f"{y}/{md[:2]}/{md[2:]}"; parts.append(x)
+    br = pd.concat(parts, ignore_index=True)
+    br["淨"] = br["買進"].fillna(0) - br["賣出"].fillna(0)
+    return br.groupby(["代號","分點","日期"], as_index=False)["淨"].sum()
+
+def main():
+    t0 = time.time()
+    k = load_k(); br = load_branch()
+    days = sorted(br["日期"].unique())
+    m = br.merge(k, on=["代號","日期"], how="inner")
+    m["big"] = (m["淨"] >= MIN_RATIO*m["avg20"]) & (m["淨"]*m["收"]*1000 >= MIN_VALUE) & m["avg20"].notna()
+    closes = {c: s["收"].values for c, s in k.groupby("代號", sort=False)}
+    dates_by = {c: s["日期"].values for c, s in k.groupby("代號", sort=False)}
+    rows = []
+    for (b, c), s in m.groupby(["分點","代號"], sort=False):
+        if not s["big"].any(): continue
+        s = s.sort_values("ix"); ix = s["ix"].values; net = s["淨"].values; cl = s["收"].values; big = s["big"].values
+        cs = closes[c]; j = 0; n = len(ix)
+        while j < n:
+            if not big[j]: j += 1; continue
+            x0 = ix[j]; q = 0.0; amt = 0.0; bd = 0; jj = j
+            while jj < n and ix[jj] < x0 + W:
+                if net[jj] > 0: q += net[jj]; amt += net[jj]*cl[jj]; bd += 1
+                jj += 1
+            cost = amt / q
+            rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
+            for h in HS:
+                if x0 + h < len(cs):
+                    seg = cs[x0+1:x0+h+1]; p = int(np.argmax(seg))
+                    rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
+                else:
+                    rec += [np.nan, np.nan]
+            # 賣到一半的時間和均價
+            need, got, sa, at, sp = q/2, 0.0, 0.0, np.nan, np.nan
+            t = jj
+            while t < n and ix[t] <= x0 + max(HS):
+                if net[t] < 0:
+                    tk = min(-net[t], need - got); got += tk; sa += tk*cl[t]
+                    if got >= need - 1e-9: at, sp = ix[t]-x0, sa/got; break
+                t += 1
+            rec += [at, sp]
+            rows.append(rec)
+            j = jj
+    cols = ["分點","代號","日期","張","均價","買天","剩"] + [f"{p}{h}" for h in HS for p in ("g","t")] + ["賣天","賣價"]
+    ev = pd.DataFrame(rows, columns=cols)
+    print(f"載入+布局 {len(ev):,} 筆，{len(days)} 天，{time.time()-t0:.0f}s")
+    if "--events" in sys.argv:
+        ev.to_csv(f"{OUT}/fly_events.csv.gz", index=False, compression="gzip")
+    report(ev, k, days)
+
+
+def report(ev, k, days):
+    names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig").values)
+    r1 = lambda v: None if v is None or pd.isna(v) else round(float(v), 1)
+    base, valid, ranks, fly = {}, {}, {}, {}
+    for h in HS:
+        d = ev[ev[f"g{h}"].notna()].copy()
+        d["hit"] = d[f"g{h}"] >= TH[0]
+        d["hs"] = (d["賣天"] <= h) & (d["賣價"] >= d["均價"] * 1.2)
+        base[h] = {"n": int(len(d)), "start": d["日期"].min(), "end": d["日期"].max(),
+                   **{f"r{t}": r1((d[f"g{h}"] >= t).mean() * 100) for t in TH}}
+        g = d.groupby("分點")
+        a = pd.DataFrame({"n": g.size(), "k": g["代號"].nunique(),
+                          **{f"w{t}": g[f"g{h}"].apply(lambda x, t=t: int((x >= t).sum())) for t in TH},
+                          "med": g[f"g{h}"].median(), "tp": g[f"t{h}"].median(), "hs": g["hs"].sum()})
+        a = a[(a["n"] >= MIN_N) & (a["k"] >= MIN_STOCKS)]
+        a["lo"] = [wl(w, n) * 100 for w, n in zip(a[f"w{TH[0]}"], a["n"])]
+        a = a.sort_values("lo", ascending=False)
+        ranks[h] = a
+        fly[h] = set(a[a["lo"] >= base[h][f"r{TH[0]}"] * 1.5].index)
+        # 驗證：前半段選（信心下限 ≥ 前半段大噴率 × 1.5），後半段看
+        dd = sorted(d["日期"].unique()); mid = dd[len(dd) // 2]
+        A, B = d[d["日期"] < mid], d[d["日期"] >= mid]
+        ga = A.groupby("分點").agg(n=("hit", "size"), w=("hit", "sum"), k=("代號", "nunique"))
+        ga = ga[(ga["n"] >= MIN_N) & (ga["k"] >= MIN_STOCKS)]
+        pick = [b for b, w, n in zip(ga.index, ga["w"], ga["n"]) if wl(w, n) >= A["hit"].mean() * 1.5]
+        tb = B[B["分點"].isin(pick)]
+        valid[h] = {"split": mid, "picked": len(pick), "n": int(len(tb)),
+                    "r": r1(tb["hit"].mean() * 100) if len(tb) else None, "base_r": r1(B["hit"].mean() * 100),
+                    "stocks": int(tb[tb["hit"]]["代號"].nunique())}
+        print(f"  {h}日：{len(d):,} 筆，大噴率 {base[h]['r30']}，排名 {len(a)}，飆股手 {len(fly[h])}；驗證 {valid[h]}")
+    keep = set()
+    for h in HS:
+        keep |= set(ranks[h].head(300).index)
+    rows = []
+    for b in sorted(keep):
+        row = [b, 0 if "-" in b else 1]
+        for h in HS:
+            a = ranks[h]
+            if b in a.index:
+                x = a.loc[b]
+                row.append([int(x["n"]), int(x["k"])] + [r1(x[f"w{t}"] / x["n"] * 100) for t in TH]
+                           + [r1(x["med"]), None if pd.isna(x["tp"]) else int(x["tp"]), r1(x["hs"] / x["n"] * 100), r1(x["lo"])])
+            else:
+                row.append(None)
+        rows.append(row)
+    # 範例：每個分點漲最多的 8 筆（看最長週期）
+    ex = {}
+    e2 = ev[ev["分點"].isin(keep)].copy()
+    e2["best"] = e2[[f"g{h}" for h in HS]].max(axis=1)
+    for b, s in e2.sort_values("best", ascending=False).groupby("分點"):
+        ex[b] = [[r.日期, r.代號, names.get(r.代號, ""), int(r.張), round(r.均價, 2), int(r.買天)]
+                 + [r1(getattr(r, f"g{h}")) for h in HS] + [None if pd.isna(r.賣天) else int(r.賣天), r1(r.賣價)]
+                 for r in s.head(8).itertuples()]
+    # 最近 20 個交易日飆股手的布局
+    dates = sorted(k["日期"].unique()); cut = dates[-20]
+    last = k.groupby("代號")["收"].last().to_dict()
+    anyf = set().union(*fly.values())
+    recent = [[r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), round(r.均價, 2),
+               r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]]]
+              for r in ev[(ev["日期"] >= cut) & ev["分點"].isin(anyf)].sort_values("日期", ascending=False).itertuples()]
+    out = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [days[0], days[-1]], "days": len(days),
+           "H": HS, "HN": HN, "TH": TH, "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "w": W, "min_n": MIN_N,
+           "min_stocks": MIN_STOCKS, "mult": 1.5, "events": int(len(ev))},
+           "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
+           "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
+           "br": rows, "examples": ex, "recent": recent}
+    os.makedirs(OUT, exist_ok=True)
+    with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"分點表 {len(rows)}，最近 {len(recent)} 筆")
+
+if __name__ == "__main__":
+    main()
