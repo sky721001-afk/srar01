@@ -74,7 +74,7 @@ def tpex_back(c, y, m, allow_empty, stop_before):
         got = 0
         for r in data:
             try:
-                ry, rm, rd = (int(x) for x in str(r[0]).strip().split("/"))
+                ry, rm, rd = (int(x) for x in str(r[0]).strip().rstrip("*＊").split("/"))
                 d = date(ry + 1911, rm, rd)
             except Exception:
                 continue
