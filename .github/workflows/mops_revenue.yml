@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests pandas
+      - run: pip install -q requests pandas lxml
       - name: 抓公開資訊觀測站月營收
         run: python -u mops_revenue.py --start "${{ github.event.inputs.start || '2013-01' }}" --out "${{ github.event.inputs.out || 'data' }}"
       - name: 算創高月數摘要

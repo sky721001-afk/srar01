@@ -3,7 +3,7 @@
 （mopsov.twse.com.tw/nas/t21/{sii|otc}/t21sc03_*.html 同一份資料的 CSV 版，102 年 1 月起有）
 用法：
   python mops_revenue.py                      補缺的月份，並重抓最近 3 個月（每天跑這個）
-  python mops_revenue.py --start 2013-01      從這個月開始回補
+  python mops_revenue.py --start 2002-01      從這個月開始回補（102 年以前用舊網頁版，91 年 1 月起有）
   python mops_revenue.py --out data/mops_revenue   寫到別的資料夾（試跑比對用）
 輸出 {out}/revenue_YYYY.csv，欄位和舊的富邦版相同：
   資料年月(民國,如11511), 代號, 營收, 月增率, 去年同期營收, 年增率, 累計營收, 累計年增率
@@ -20,6 +20,9 @@ import requests
 
 URL = ("https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&functionName=show_file2"
        "&filePath=/t21/{mk}/&fileName=t21sc03_{y}_{m}.csv")
+# 102 年以前沒有 CSV，用同一份資料的舊網頁版（91 年 1 月起）
+HTML = "https://mopsov.twse.com.tw/nas/t21/{mk}/t21sc03_{y}_{m}.html"
+CSV_FROM = (2013, 1)
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 COLS = ["資料年月", "代號", "營收", "月增率", "去年同期營收", "年增率", "累計營收", "累計年增率"]
 SRC = {"營業收入-當月營收": "營收", "營業收入-上月比較增減(%)": "月增率", "營業收入-去年當月營收": "去年同期營收",
@@ -43,6 +46,46 @@ def fetch(mk, y, m):
         if r.status_code == 200 and txt.startswith("出表日期"):
             return pd.read_csv(io.StringIO(txt), dtype=str)
         time.sleep(5 + i * 8)            # 伺服器忙碌、或還沒有這個月的檔：等一下再試
+    return None
+
+
+def fetch_html(mk, y, m):
+    """舊網頁版（民國 91～101 年）：整理成和 CSV 一樣的欄位。沒有這個月回 empty，一直失敗回 None。"""
+    u = HTML.format(mk=mk, y=y, m=m)
+    for i in range(5):
+        try:
+            r = requests.get(u, headers=HEADERS, timeout=60)
+        except requests.RequestException:
+            time.sleep(5 + i * 5)
+            continue
+        if r.status_code == 404:
+            return pd.DataFrame()
+        if r.status_code != 200 or len(r.content) < 2000:
+            time.sleep(5 + i * 8)
+            continue
+        txt = r.content.decode("cp950", errors="ignore")
+        try:
+            tbs = pd.read_html(io.StringIO(txt))
+        except ValueError:
+            time.sleep(5 + i * 8)
+            continue
+        rows = []
+        for t in tbs:
+            if t.shape[1] < 10:
+                continue
+            for v in t.itertuples(index=False):
+                c = str(v[0]).strip()
+                if re.fullmatch(r"\d{4}", c):
+                    rows.append([c, str(v[1]).strip()] + [str(x) for x in v[2:10]] + [str(v[10]) if len(v) > 10 else "-"])
+        if not rows:
+            return pd.DataFrame()
+        d = pd.DataFrame(rows, columns=["公司代號", "公司名稱", "營業收入-當月營收", "營業收入-上月營收", "營業收入-去年當月營收",
+                                        "營業收入-上月比較增減(%)", "營業收入-去年同月增減(%)", "累計營業收入-當月累計營收",
+                                        "累計營業收入-去年累計營收", "累計營業收入-前期比較增減(%)", "備註"])
+        d = d.drop_duplicates("公司代號", keep="first")
+        d.insert(0, "資料年月", f"{y}/{m}")
+        d.insert(0, "出表日期", "")
+        return d
     return None
 
 
@@ -94,7 +137,8 @@ def fix(allr):
 def save(out, rows):
     allr = pd.concat([load(out)] + rows, ignore_index=True)
     allr = allr.drop_duplicates(["資料年月", "代號"], keep="last")
-    allr = fix(allr).sort_values(["資料年月", "代號"])
+    allr = fix(allr)
+    allr = allr.assign(_k=allr["資料年月"].astype(int)).sort_values(["_k", "代號"]).drop(columns="_k")
     allr["年"] = allr["資料年月"].str[:-2].astype(int) + 1911
     for y, g in allr.groupby("年"):
         g.drop(columns="年").to_csv(os.path.join(out, f"revenue_{y}.csv"), index=False, encoding="utf-8-sig")
@@ -142,7 +186,7 @@ def main():
                 continue
             if mk == "rotc" and (y, m) not in recent and st.get(mk, {}).get("試過", 0) >= a.rotc_tries:
                 continue
-            df = fetch(mk, ry, m)
+            df = fetch(mk, ry, m) if (y, m) >= CSV_FROM else fetch_html(mk, ry, m)
             time.sleep(DELAY)
             if df is None or df.empty:
                 old = st.get(mk, {})
