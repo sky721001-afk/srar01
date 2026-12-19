@@ -137,7 +137,7 @@ def main():
         w.writeheader(); w.writerows(changes)
 
     # 2. 對分點
-    want = [ch for ch in changes if ch["增加張數"] >= MIN_LOTS and not re.search(r"受託|專戶|基金|勞工退休|保險|郵政|ETF|信託", ch["股東"])]
+    want = [ch for ch in changes if (ch["增加張數"] >= MIN_LOTS or (ch["增加張數"] <= -MIN_LOTS and ch["類型"] == "增減")) and not re.search(r"受託|專戶|基金|勞工退休|保險|郵政|ETF|信託", ch["股東"])]
     need_days = set()
     wins = []
     for ch in want:
@@ -161,12 +161,15 @@ def main():
                 g = agg[br]; g[0] += b; g[1] += s; g[2] += 1 if b > s else 0
         target = ch["增加張數"]
         cands = []
+        sell = target < 0
         for br, (b, s, nd) in agg.items():
             net = b - s
-            if net <= 0:
+            if (net <= 0 and not sell) or (net >= 0 and sell):
                 continue
             ratio = net / target
-            buy_share = b / (b + s) if b + s else 0
+            buy_share = (b if not sell else s) / (b + s) if b + s else 0
+            if sell:
+                nd = sum(1 for d in have if (lambda x: x and x[1] > x[0])(data[ch["代號"]].get(d, {}).get(br)))
             cands.append((abs(1 - ratio), br, net, ratio, nd, buy_share))
         cands.sort()
         good = [x for x in cands if 0.5 <= x[3] <= 1.6 and x[5] >= 0.75 and x[4] >= 3]
@@ -182,7 +185,7 @@ def main():
         else:
             conf = "低"
         matches.append({"代號": ch["代號"], "股東": ch["股東"], "股東key": ch["股東key"], "起": ch["起"], "迄": ch["迄"],
-                        "增加張數": target, "類型": ch["類型"], "分點": best[1], "分點買超": best[2],
+                        "增加張數": target, "類型": ch["類型"] if target > 0 else "減少", "分點": best[1], "分點買超": best[2],
                         "比例": round(best[3], 2), "買超天數": best[4], "買進比": round(best[5], 2),
                         "第二名": second[1] if second else "", "第二名比例": round(r2, 2),
                         "涵蓋率": round(cov, 2), "信心": conf, "OCR": ch["OCR"]})
@@ -190,9 +193,10 @@ def main():
     # 3. 同一股東、同一分點在多檔出現 → 確認
     seen = defaultdict(set)
     for m in matches:
-        seen[(m["股東key"], m["分點"])].add(m["代號"])
+        if m["類型"] != "減少":
+            seen[(m["股東key"], m["分點"])].add(m["代號"])
     for m in matches:
-        n = len(seen[(m["股東key"], m["分點"])])
+        n = len(seen[(m["股東key"], m["分點"])] | ({m["代號"]} if m["類型"] == "減少" and seen[(m["股東key"], m["分點"])] else set()))
         m["同分點檔數"] = n
         if n >= 2 and m["信心"] != "低":
             m["信心"] = "確認"
@@ -214,7 +218,7 @@ def main():
     print(f"張數變化 {len(changes)} 筆；要找分點的 {len(want)} 筆；對到 {len(matches)} 筆"
           f"（確認 {sum(m['信心']=='確認' for m in matches)}、高 {sum(m['信心']=='高' for m in matches)}、中 {sum(m['信心']=='中' for m in matches)}）")
     for m in matches[:40]:
-        print(f"  {m['信心']} {m['代號']} {m['股東']} {m['起']}→{m['迄']} +{m['增加張數']}張 ≈ {m['分點']} +{m['分點買超']}"
+        print(f"  {m['信心']} {m['代號']} {m['股東']} {m['起']}→{m['迄']} {m['增加張數']:+}張 ≈ {m['分點']} {m['分點買超']:+}"
               f"（{m['比例']}倍，{m['買超天數']}天，買進比{m['買進比']}，第二名 {m['第二名']} {m['第二名比例']}，涵蓋{m['涵蓋率']}）")
 
 
