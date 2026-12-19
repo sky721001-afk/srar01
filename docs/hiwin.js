@@ -5,6 +5,7 @@
      HiWin.load().then(()=>重畫);   // 讀一次就好
      HiWin.html('3617')              // 股名旁那顆「高」的 HTML，沒有就是 ''
      HiWin.get('3617')               // [[日期, 分點, 買超張, 分點勝率, 筆數], ...]
+     HiWin.brHtml('康和-嘉義')       // 潛龍鏡分點表：高勝率分點名稱旁的「高」，不是就是 ''
 */
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/tags.json';
@@ -21,9 +22,15 @@
     const tip=`高勝率分點最近 ${T.recent} 天有大買（${L}週期）\n`+a.slice(0,6).map(x=>`${x[0].slice(5)} ${x[1]} 買超 ${x[2].toLocaleString()} 張（${L}勝率 ${x[3]}，${x[4]} 筆）`).join('\n')+(a.length>6?`\n…共 ${a.length} 筆`:'')+`\n點開高勝率分點頁看排行`;
     return `<a class="hwt" href="hiwin_preview.html" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;
   }
+  function brHtml(b){   // 潛龍鏡分點表：高勝率分點名稱旁的「高」（跟著選的週期）
+    const x=T&&T.br&&T.br[b];if(!x||!x[h()])return '';
+    const N=T.HN||{},p=x[h()],L=N[h()]||h()+'日';
+    const tip=`高勝率分點（${L}）：大買後${L}勝率 ${p[0]}，${p[1]} 筆，信心下限 ${p[2]}`+`\n達標的週期：`+Object.keys(x).sort((a,b)=>a-b).map(k=>`${N[k]||k+'日'} ${x[k][0]}`).join('、')+`\n點開看高勝率分點排行`;
+    return `<a class="hwt" href="hiwin_preview.html" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;
+  }
   function load(){
     if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);
     return P;
   }
-  window.HiWin={load,html,get,data:()=>T};
+  window.HiWin={load,html,get,brHtml,data:()=>T};
 })();

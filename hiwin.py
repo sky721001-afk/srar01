@@ -11,7 +11,7 @@
   至少 12 筆、至少 5 檔不同股票才排名；信心下限 ≥ 50 算「高勝率分點」。
 驗證：用前半段資料選出的高勝率分點，在後半段（沒拿來選的資料）再算一次勝率。
 輸出：data/hiwin/hiwin.json（排行＋範例＋最近高手買進，給高勝率分點頁）、
-      data/hiwin/tags.json（最近 20 個交易日高勝率分點買過的股票，給各頁股名旁的「高」標籤）。
+      data/hiwin/tags.json（最近 20 個交易日高勝率分點買過的股票＋高勝率分點名單，給各頁股名旁和潛龍鏡分點表的「高」標籤）。
 用法：python hiwin.py            加 --events 另存每筆大買明細 data/hiwin/events.csv.gz（不進 GitHub）
 """
 import glob, json, math, os, sys, time
@@ -249,7 +249,9 @@ def main():
     with open(f"{OUT}/hiwin.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     with open(f"{OUT}/tags.json", "w", encoding="utf-8") as f:   # 給各頁股名旁「高」標籤用的小檔
-        json.dump({"updated": out["updated"], "end": bdays[-1], "recent": RECENT, "HN": HN, "tags": tags},
+        brs = {b: {str(h): [r1(stats[h].at[b, "w"] / stats[h].at[b, "n"] * 100), int(stats[h].at[b, "n"]), r1(stats[h].at[b, "lo"])]
+                   for h in HS if b in high[h]} for b in any_high}   # 高勝率分點本身（潛龍鏡分點表的「高」用）
+        json.dump({"updated": out["updated"], "end": bdays[-1], "recent": RECENT, "HN": HN, "tags": tags, "br": brs},
                   f, ensure_ascii=False, separators=(",", ":"))
     if "--events" in sys.argv:   # 每筆大買明細（只在要查的時候輸出，不存進 GitHub）
         cols = ["日期", "代號", "分點", "淨", "收", "avg20", "賣天", "賣價"] + [f"{p}{h}" for h in HS for p in "rxs"]
