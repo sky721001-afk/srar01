@@ -64,12 +64,18 @@ def fetch(code, name):
     return arts
 
 
+# 理財寶「股市爆料同學會」這類是網友留言區，不是新聞（使用者 12/19）
+JUNK = re.compile(r"同學會|討論區")
+
+
 def keep_rel(code, name, arts):
     base = name.replace("-KY", "").replace("-創", "").replace("KY創", "").replace("*", "")
     cre = re.compile(r"[(（]" + code + r"[)）]|^" + code + r"\s")
     seen, out = set(), []
     for a in sorted(arts, key=lambda a: a[0]):
         ti = a[2]
+        if JUNK.search(ti) or JUNK.search(a[1] or ""):
+            continue
         if not (base and base in ti) and not cre.search(ti):
             continue
         key = re.sub(r"\W", "", re.split(r" - |｜|\| ", ti)[0])[:22]
