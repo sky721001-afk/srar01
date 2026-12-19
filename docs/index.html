@@ -531,10 +531,13 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
     ctx.save();ctx.strokeStyle='rgba(232,235,239,.28)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(x(pts[0][0]),Math.round(yy(0))+.5);ctx.lineTo(W-PAD.r,Math.round(yy(0))+.5);ctx.stroke();ctx.restore();
     ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>q?ctx.lineTo(x(i),yy(v)):ctx.moveTo(x(i),yy(v)));ctx.stroke();ctx.lineWidth=1;
     // 標字不壓在線上：看字橫跨的那段線，線的上方放得下就放上面，不然放下面
-    const lab=(t,i,v,col,used)=>{const tw=ctx.measureText(t).width,cx=x(i),tx=Math.min(Math.max(PAD.l+2,cx-tw/2),W-PAD.r-tw-2);
-      let top=Infinity,bot=-Infinity;for(const[j,u]of pts){const px=x(j);if(px>=tx-4&&px<=tx+tw+4){const py=yy(u);top=Math.min(top,py);bot=Math.max(bot,py)}}
-      let ty=top-5;if(ty-11<R.zt)ty=bot+15;ty=Math.min(Math.max(ty,R.zt+10),R.zt+zh-2);
-      if(used&&tx<used.x+used.w+6&&tx+tw>used.x-6&&Math.abs(ty-used.y)<14)return null;
+    const lab=(t,i,v,col,used)=>{const tw=ctx.measureText(t).width,cx=x(i);
+      const hit=(tx,ty)=>used&&tx<used.x+used.w+6&&tx+tw>used.x-6&&Math.abs(ty-used.y)<14;
+      const spot=tx=>{let top=Infinity,bot=-Infinity;for(const[j,u]of pts){const px=x(j);if(px>=tx-4&&px<=tx+tw+4){const py=yy(u);top=Math.min(top,py);bot=Math.max(bot,py)}}
+        const up=top-5,dn=bot+15,cl=y=>Math.min(Math.max(y,R.zt+10),R.zt+zh-2);return up-11>=R.zt?[cl(up),cl(dn)]:[cl(dn),cl(up)]};
+      let tx=Math.min(Math.max(PAD.l+2,cx-tw/2),W-PAD.r-tw-2),c=spot(tx),ty=c[0];
+      if(hit(tx,ty))ty=c[1];
+      if(hit(tx,ty)){tx=Math.max(PAD.l+2,used.x-tw-12);ty=spot(tx)[0];if(hit(tx,ty))return null}
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,tx,ty);return{x:tx,w:tw,y:ty}};
     const [li,lv]=pts.at(-1),end=lab('庫存 '+sgn(lv),li,lv,'#e8ebef');
     let mi=0;pts.forEach((p,q)=>{if(p[1]>pts[mi][1])mi=q});
