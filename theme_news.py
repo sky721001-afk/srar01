@@ -149,7 +149,7 @@ def page(J):
            "h2{font-size:15.5px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:13.5px}th{color:#8a93a0;font-weight:500;text-align:left;border-bottom:1px solid #262c35;padding:5px 8px}td{border-bottom:1px solid #1a1f26;padding:5px 8px;vertical-align:top}"
            ".c{color:#4fc3d9;font-weight:700}.m{color:#8a93a0}.ok{color:#1fbf6b}.no{color:#f0443a}.q{color:#f3c35b}.tag{color:#c9d3df;border:1px solid #333b46;border-radius:10px;padding:0 7px;white-space:nowrap;font-size:12.5px}.tag.new{color:#e0c070;border:1px dashed #6a5a2a}"
            "a{color:#9fb6cf;text-decoration:none}a:hover{text-decoration:underline}.t{max-width:560px}")
-    return (f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新聞題材候選紀錄</title><style>{css}</style></head><body><main>'
+    return (f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新聞題材候選紀錄</title><style>{css}</style></head><body><main>'
             f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；同一題材在 3 個不同日子都過門檻就自動升成正式題材。查過的股票保留 30 天。</p>'
             f'{pro_h}<h2>新候選（同一題材 3 個不同日子都過門檻就自動升成正式題材）</h2><table>{H}{"".join(rows["新候選"])}</table><h2>文章也證實已有的題材</h2><table>{H}{"".join(rows["已有"])}</table>'
             f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')

@@ -1,3 +1,5 @@
+// 全站：請搜尋引擎不要收錄（每頁 head 也有這行；這裡補給之後新做、忘了加的頁面）
+(function(){try{if(!document.querySelector('meta[name="robots"]')){const m=document.createElement('meta');m.name='robots';m.content='noindex, nofollow';document.head.appendChild(m);}}catch(e){}})();
 // 或躍在淵：每一頁共用的盤中提示（聲音、頁面右下角小卡、桌面通知）
 // 設定跟或躍在淵頁同一份（localStorage 的 leap_state：notify 盤中通知、weak 弱訊號也通知、vol 音量），一個開關管全站。
 // 同一台電腦開好幾個分頁也只響一次：已通知過的存在 leap_sent_日期，用 Web Locks 排隊讀寫；
