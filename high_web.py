@@ -303,7 +303,7 @@ def main():
 
     out = {"date": last, "tagmap": tagmap, "lim": lim, "counts": rows_c, "index": idx, "heat": heat_rows, "heat_date": heat_date,
            "insider_month": ins_month, "revenue_month": clean(rev["最新月份"].dropna().max()),
-           "rows": rows}
+           "rev_ath": rev_ath(rev), "rows": rows}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     tc = rows_c[-1] if rows_c else None
@@ -318,6 +318,13 @@ def main():
 
 
 LIVE_REF = "data/high_live_ref.json"
+
+
+def rev_ath(rev):
+    """月營收創歷史新高的代號（revenue_summary.csv 的「歷史新高」欄，網頁在營收創高欄顯示金色「歷史」）"""
+    if "歷史新高" not in rev:
+        return []
+    return sorted(str(c) for c in rev.index[rev["歷史新高"].fillna(0).astype(int) == 1])
 
 
 def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, bias, hi1y_px, rev, i3, p12, rel, cb, disp, lth=None):
@@ -364,7 +371,7 @@ def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, 
                   cb.get(c), disp.get(c), g(hi1y_px, c),
                   g(lth.get("T"), c), g(lth.get("F"), c), g(lth.get("A"), c)]
     with open(LIVE_REF, "w", encoding="utf-8") as fh:
-        json.dump({"date": last, "ref": ref, "tagmap": tagmap}, fh, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"date": last, "ref": ref, "tagmap": tagmap, "rev_ath": rev_ath(rev)}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"已寫入 {LIVE_REF}：{len(ref)} 檔（{last} 收盤後的門檻，給下一個交易日盤中用）", flush=True)
 
 

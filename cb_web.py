@@ -126,6 +126,7 @@ def main():
         "date": day,
         "insider_month": ins_month,
         "revenue_month": clean(rev["最新月份"].dropna().max()),
+        "rev_ath": sorted(str(c) for c in rev.index[rev["歷史新高"].fillna(0).astype(int) == 1]) if "歷史新高" in rev else [],
         "heat_date": heat_date,
         "netbuy_date": clean(n["資料日"].dropna().max()) if "資料日" in n else None,
         "rows": rows,

@@ -145,6 +145,35 @@ def save(out, rows):
     return allr
 
 
+def basis(out):
+    """2013 年起改報合併營收（IFRS），2012 年在隔年檔被重編。拿 2012 年原本公告的數字比重編後的數字：
+    一樣（比值≈1）= 營收口徑沒變，2012 年以前可以接著比；不一樣 = 2012 年以前是舊口徑（多半是母公司自己），不能跟現在比。
+    只做一次，存 {out}/revenue_basis.csv：代號, 比值(重編÷原本，中位數), 月數。"""
+    path = os.path.join(out, "revenue_basis.csv")
+    if os.path.exists(path):
+        return
+    have = load(out)
+    have = have[have["資料年月"].astype(int).between(10101, 10112)].set_index(["資料年月", "代號"])["營收"]
+    orig = []
+    for m in range(1, 13):
+        for mk in MARKETS:
+            df = fetch_html(mk, 101, m)
+            time.sleep(DELAY)
+            if df is not None and not df.empty:
+                orig.append(tidy(df, mk)[0][["資料年月", "代號", "營收"]])
+    if not orig:
+        print("2012 年原始數字抓不到，下次再算口徑")
+        return
+    o = pd.concat(orig).drop_duplicates(["資料年月", "代號"]).set_index(["資料年月", "代號"])["營收"]
+    j = pd.concat([o.rename("原本"), have.rename("重編")], axis=1, join="inner").dropna()
+    j = j[(j["原本"] > 0) & (j["重編"] > 0)]
+    j["比"] = j["重編"] / j["原本"]
+    b = j.groupby(level="代號")["比"].agg(["median", "size"]).round(4).reset_index()
+    b.columns = ["代號", "比值", "月數"]
+    b.to_csv(path, index=False, encoding="utf-8-sig")
+    print(f"營收口徑：{len(b)} 檔，2012 年前後口徑一樣 {(b['比值'].sub(1).abs() < 0.02).sum()} 檔")
+
+
 def months(start, end):
     y, m = start
     while (y, m) <= end:
@@ -211,8 +240,11 @@ def main():
         nt = nt[nt["資料年月"].isin(keep)].drop_duplicates(["資料年月", "代號"], keep="last")
         nt.sort_values(["資料年月", "代號"]).to_csv(notep, index=False, encoding="utf-8-sig")
     json.dump(dict(sorted(status.items())), open(stp, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    last = allr["資料年月"].max() if len(allr) else "-"
-    print(f"完成：共 {allr['資料年月'].nunique() if len(allr) else 0} 個月、{len(allr)} 筆；最新 {last} 有 {int((allr['資料年月'] == last).sum()) if len(allr) else 0} 家")
+    ym = allr["資料年月"].astype(int) if len(allr) else pd.Series(dtype=int)
+    last = int(ym.max()) if len(allr) else "-"
+    print(f"完成：共 {ym.nunique()} 個月、{len(allr)} 筆；最新 {last} 有 {int((ym == last).sum()) if len(allr) else 0} 家")
+    if len(allr) and int(ym.min()) < 10101:
+        basis(a.out)
     if fail:
         print("還沒公布或伺服器忙、沒抓到：", ",".join(fail), "（下次會再補）")
 
