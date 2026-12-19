@@ -23,6 +23,7 @@ urllib3.disable_warnings()
 BASE = "https://doc.twse.com.tw/server-java/t57sb01"
 OUT = "data/top10"
 YEARS = [115, 114, 113, 112]          # 民國年（股東會那年），新到舊
+DEBUG = False
 GAP = 1.6                             # 每次查詢間隔（秒）；太快會「查詢過量」
 S = requests.Session()
 S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
@@ -120,11 +121,20 @@ def holder_key(name):
 
 
 def find_date(text):
-    t = nfk(text)[:800]
-    m = re.search(r"(\d{2,3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日", t)
+    t = nfk(text)[:1200]
+    pat = r"(?<!\d)(\d{2,4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日"
+    ms = list(re.finditer(pat, t))
+    # 優先：和「單位」「停止過戶」「基準日」同一行的日期
+    pick = None
+    for ln in t.splitlines():
+        if re.search(r"單位|停止過戶|基準日|截至", ln):
+            pick = re.search(pat, ln)
+            if pick:
+                break
+    m = pick or (ms[0] if ms else None)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if y < 1911:
+        if y < 1000:
             y += 1911
         try:
             return datetime(y, mo, d).strftime("%Y-%m-%d")
@@ -172,13 +182,13 @@ def parse_text(text):
     out, pending = [], ""
     for ln in nfk(text).splitlines():
         ln = ln.strip()
-        m = re.search(r"(\d{1,3}(?:\s*,\s*\d{3})+)\s+(\d{1,2}\.\d{1,2})", ln)
+        m = re.search(r"(\d{1,3}(?:\s*[,，]\s*\d{3})+)\s*[|]?\s*(\d{1,2}\.\d{1,2})", ln)
         if m:
             head = ln[:m.start()].strip()
             name = head if re.search(r"[\u4e00-\u9fffA-Za-z]{2,}", head) else pending
             name, rep = split_name(name)
             if name and not re.search(r"姓名|合計|單位", name) and not (out and holder_key(out[-1][0]) == holder_key(name)):
-                out.append((name, int(re.sub(r"[\s,]", "", m.group(1))), float(m.group(2))))
+                out.append((name, int(re.sub(r"[\s,，]", "", m.group(1))), float(m.group(2))))
             pending = ""
         elif re.search(r"[\u4e00-\u9fff]{2,}", ln) and not re.search(r"持股|股數|比率|姓名|關係|配偶|單位|名稱|註", ln):
             pending = ln if not ln.startswith("代表人") else pending
@@ -188,7 +198,11 @@ def parse_text(text):
 def ocr_page(page):
     import pytesseract
     img = page.to_image(resolution=400).original.convert("L")
-    return pytesseract.image_to_string(img, lang="chi_tra+eng", config="--psm 6")
+    img = img.point(lambda v: 255 if v > 170 else 0)
+    t = pytesseract.image_to_string(img, lang="chi_tra+eng", config="--psm 6")
+    if DEBUG:
+        print("   --- OCR ---"); print(t[:2000])
+    return t
 
 
 def parse_pdf(b):
@@ -196,11 +210,17 @@ def parse_pdf(b):
     with pdfplumber.open(io.BytesIO(b)) as doc:
         page = doc.pages[0]
         text = page.extract_text() or ""
-        if len(re.findall(r"\d{1,3}(?:,\d{3})+", text)) >= 5:
-            rows = parse_tables(page)
-            if len(rows) < 5:
-                rows = parse_text(text)
-            return find_date(text), rows, "text"
+        if DEBUG:
+            print("   --- 文字 ---"); print(text[:1500])
+            for tb in page.extract_tables()[:2]:
+                print("   --- 表格 ---")
+                for row in tb[:24]:
+                    print("   ", row)
+        if text.strip():
+            r1, r2 = parse_tables(page), parse_text(text)
+            rows = r1 if len(r1) >= min(10, len(r2)) else r2
+            if len(rows) >= 5:
+                return find_date(text), rows, "text"
         try:
             t = ocr_page(page)
         except Exception as e:
@@ -241,8 +261,11 @@ def main():
     ap.add_argument("--codes", nargs="*")
     ap.add_argument("--minutes", type=float, default=300)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--debug", action="store_true")
     ap.add_argument("--retry", default="", help="重做這些狀態的檔，例如 noparse,dlfail")
     a = ap.parse_args()
+    global DEBUG
+    DEBUG = a.debug
     t_end = time.time() + a.minutes * 60
     os.makedirs(OUT, exist_ok=True)
     tops = load_csv(f"{OUT}/top10.csv", TOP_COLS)
