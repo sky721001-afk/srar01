@@ -68,7 +68,7 @@ function render(){
     const kn=r.kn?`<small class="same" style="color:#c792ea">${esc(r.kn)}</small>`:'';
     const mem=r.m.map(m=>m[0]).join('、');
     return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${tier}${kn}${jt}${window.Cls?`<div style="font-size:12px;color:#8a929c;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c,false)} ${Cls.pills(r.c,1)}</div>`:''}</td>
-      <td class="gm" title="${esc(mem)}">${r.m.length?`<b style="color:#f3c35b">${esc(r.area)} ${r.m.length} 家</b>${esc(mem)}`:'<span class="dim">沒有群組</span>'}</td>
+      <td class="gm" title="${esc(mem)}">${r.m.length?`<b style="color:#a8894a;font-weight:500">${esc(r.area)} ${r.m.length} 家</b>${esc(mem)}`:'<span class="dim">沒有群組</span>'}</td>
       <td class="gm dh">${dhCell(r)}</td>
       <td class="up" style="font-weight:600">${sg(r.net)}</td><td>${f1(r.share)}</td><td>${r.sync}</td>
       <td>${r.dmin==null?'<span class="dim">—</span>':`<span style="color:${r.dmin<=10?'#f3c35b':'#c5ccd6'}">${f1(r.dmin)}</span><small class="dim" style="display:block;font-size:11px">平均 ${f1(r.davg)}</small>`}</td>
