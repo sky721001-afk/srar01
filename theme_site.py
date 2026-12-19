@@ -74,13 +74,13 @@ def main():
         "theme": [[int(r["rank"]), r["theme"], int(r["hi"]), int(r["lim"]), int(r["n"]), r2(r["avg"])] for _, r in gt.iterrows()],
         "s": {c: [names.get(c, ""), fine.get(c, ""), themes.get(c, [])] for c in codes},
     }
-    # 新聞題材候選（theme_news.py）：跟 FinLab 題材分開放，n[代號] = [[題材, 篇數, 家數], ...]
+    # 新聞題材候選（theme_news.py）：跟 FinLab 題材分開放，n[代號] = [[題材, 篇數, 家數, 過門檻天數], ...]（3 天會自動升成正式題材）
     if os.path.exists("data/theme_news.json"):
         nw = json.load(open("data/theme_news.json", encoding="utf-8"))
         n = {}
         for c, o in nw.get("stocks", {}).items():
             cur = set(themes.get(c, [])) | {fine.get(c, "")}
-            a = [[t, v["n"], len(v["src"])] for t, v in o.get("res", {}).items() if v.get("st") == "新候選" and t not in cur]
+            a = [[t, v["n"], len(v["src"]), v.get("days", 1)] for t, v in o.get("res", {}).items() if v.get("st") == "新候選" and t not in cur]
             if a:
                 n[c] = a
         out["n"] = n

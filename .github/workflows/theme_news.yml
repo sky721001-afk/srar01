@@ -38,7 +38,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/theme_news.json docs/theme_news.html data/theme_site.json data/us/theme_etf.csv data/us/etf_holdings.json 2>/dev/null || true
+          git add data/theme_news.json data/theme_news_promoted.csv data/themes.csv docs/theme_news.html data/theme_site.json data/us/theme_etf.csv data/us/etf_holdings.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "update news theme candidates / US ETF themes"
           for i in 1 2 3; do

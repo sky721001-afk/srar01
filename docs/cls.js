@@ -34,7 +34,7 @@
     return `<span class="cfit" data-max="${max}">${a.map((t,k)=>one(t,k)).join('')}${a.length>1?`<span class="cpl mo" data-cx="1" title="點一下全部展開"${a.length>max?'':' style="display:none"'}>+${Math.max(0,a.length-max)}</span><span class="cpl mo cl" data-cl="1" title="收起來">收起</span>`:''}</span>`;};
   // 新聞候選題材（theme_news.py）：虛線金字，跟 FinLab 題材分開，排在後面
   C.nw=c=>(C.N[c]||[]).map(a=>a[0]);C.N_={};
-  C.pills=(c,max)=>{(C.N[c]||[]).forEach(a=>C.N_[a[0]]=`：近 30 天新聞 ${a[1]} 篇、${a[2]} 家`);return C.pillsOf(C.th(c).concat(C.nw(c).map(t=>'\u2027'+t)),max);};
+  C.pills=(c,max)=>{(C.N[c]||[]).forEach(a=>C.N_[a[0]]=`：近 30 天新聞 ${a[1]} 篇、${a[2]} 家，第 ${a[3]||1}/3 天過門檻（3 天自動升正式）`);return C.pillsOf(C.th(c).concat(C.nw(c).map(t=>'\u2027'+t)),max);};
   // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
   C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
     const f=C.HOT[t]&&C.thAll(c).includes(t)?`<span class="cfire" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高">🔥</span>`:'';

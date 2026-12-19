@@ -6,7 +6,9 @@
   2. 題材字要跟股票在同一句（以 ，。！？；｜： 切句）
   3. 至少 2 篇、來自 2 家以上（轉貼同一篇只算一篇）；公司自己發的「名稱:」重訊標題不算
   4. 只看近 30 天
-結果只當「候選」，跟 FinLab／手動題材分開（theme_site.json 的 n 欄位），每個候選都留文章紀錄。
+結果先當「候選」，跟 FinLab／手動題材分開（theme_site.json 的 n 欄位），每個候選都留文章紀錄。
+自動升格（使用者 12/19 說正式上線）：同一檔同一個題材在 3 個不同日子都過門檻 → 寫進 data/theme_news_promoted.csv，
+當天就補進 data/themes.csv（來源=新聞），之後 themes.py 每天也會併進來，變成正式題材。
 新聞看到的股票保留 30 天（之後沒再創高就拿掉）。
 
 輸出 data/theme_news.json、docs/theme_news.html（紀錄頁）。
@@ -21,6 +23,8 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 DAYS = 30
 OUT = "data/theme_news.json"
 PAGE = "docs/theme_news.html"
+PROMO = "data/theme_news_promoted.csv"   # 題材,代號,名稱,升格日,天數,篇數
+PROMO_DAYS = 3
 TW = timezone(timedelta(hours=8))
 # 同義字（左邊用 FinLab 題材名稱）；不收產業名稱（營建、生技…），那些看細產業就好
 SYN = {"UPS": ["UPS", "不斷電"], "資安": ["資安", "網安", "PQC", "後量子", "資訊安全"], "機器人": ["機器人", "機械手臂"],
@@ -99,6 +103,33 @@ def judge(code, name, arts, have, KW, phr):
     return res
 
 
+def promote(J, rows):
+    """3 個不同日子都過門檻的候選 → 正式題材（寫 PROMO，並當天補進 themes.csv）。"""
+    old = list(csv.DictReader(open(PROMO, encoding="utf-8-sig"))) if os.path.exists(PROMO) else []
+    have = {(r["題材"], r["代號"]) for r in old}
+    new = []
+    for k, ds in J.get("seen", {}).items():
+        c, t = k.split("|", 1)
+        if len(ds) >= PROMO_DAYS and (t, c) not in have:
+            o = J["stocks"].get(c, {})
+            v = o.get("res", {}).get(t, {})
+            new.append({"題材": t, "代號": c, "名稱": o.get("n", ""), "升格日": ds[-1], "天數": str(len(ds)), "篇數": str(v.get("n", ""))})
+    if not new:
+        return
+    with open(PROMO, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["題材", "代號", "名稱", "升格日", "天數", "篇數"])
+        w.writeheader()
+        w.writerows(old + new)
+    cur = {(r["題材"], r["代號"]) for r in rows}
+    add = [r for r in new if (r["題材"], r["代號"]) not in cur]
+    if add:
+        with open("data/themes.csv", "a", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            for r in add:
+                w.writerow([r["題材"], r["代號"], f"新聞 {r['天數']} 天都提到", r["升格日"], "新聞"])
+    print("升成正式題材：", [(r["代號"], r["名稱"], r["題材"]) for r in new], flush=True)
+
+
 def page(J):
     E = html.escape
     rows = {"新候選": [], "已有": [], "不夠": []}
@@ -106,8 +137,11 @@ def page(J):
         for th, v in o["res"].items():
             cls = {"新候選": "q", "已有": "ok", "不夠": "no"}[v["st"]]
             arts = "<br>".join(f'<span class=m>{E(d)} {E(s)}</span>　<a href="{E(u)}" target=_blank rel=noopener>{E(t)}</a>' for d, s, t, u in v["ex"])
-            rows[v["st"]].append(f"<tr><td class=m>{E(o['d'][5:])}</td><td class=c>{code}</td><td>{E(o['n'])}</td><td><span class=\"tag {'new' if v['st']=='新候選' else ''}\">{E(th)}</span></td><td class={cls}>{v['st']}</td><td class=m>{v['n']}篇／{len(v['src'])}家</td><td class=t>{arts}</td></tr>")
+            rows[v["st"]].append(f"<tr><td class=m>{E(o['d'][5:])}</td><td class=c>{code}</td><td>{E(o['n'])}</td><td><span class=\"tag {'new' if v['st']=='新候選' else ''}\">{E(th)}</span></td><td class={cls}>{v['st']}</td><td class=m>{v['n']}篇／{len(v['src'])}家{f"<br>第 {v.get('days',1)}/3 天" if v['st']=='新候選' else ''}</td><td class=t>{arts}</td></tr>")
     H = "<tr><th>查的日期</th><th>代號</th><th>名稱</th><th>題材</th><th>結果</th><th>篇數／來源</th><th>文章紀錄（最多 3 篇）</th></tr>"
+    pro = list(csv.DictReader(open(PROMO, encoding="utf-8-sig"))) if os.path.exists(PROMO) else []
+    prow = "".join(f"<tr><td class=m>{E(r['升格日'])}</td><td class=c>{E(r['代號'])}</td><td>{E(r['名稱'])}</td><td><span class=tag>{E(r['題材'])}</span></td><td class=ok>已升正式</td><td class=m>{E(r['天數'])} 天</td><td></td></tr>" for r in reversed(pro))
+    pro_h = f'<h2>已升成正式題材（3 個不同日子都過門檻）</h2><table>{H}{prow}</table>' if pro else ''
     phr = "、".join(E(p) for p, n in J.get("phr", []) if n >= 2)[:600]
     css = (":root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#e8ebef;font:14.5px/1.55 'Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif}"
            "main{max-width:1280px;margin:auto;padding:16px}h1{font-size:21px;margin:0 0 4px}h1 a{font-size:13px;color:#8a93a0;margin-left:12px;font-weight:400}.intro{color:#8a93a0;font-size:13.5px;line-height:1.7}.intro b{color:#e8ebef}"
@@ -115,8 +149,8 @@ def page(J):
            ".c{color:#4fc3d9;font-weight:700}.m{color:#8a93a0}.ok{color:#1fbf6b}.no{color:#f0443a}.q{color:#f3c35b}.tag{color:#c9d3df;border:1px solid #333b46;border-radius:10px;padding:0 7px;white-space:nowrap;font-size:12.5px}.tag.new{color:#e0c070;border:1px dashed #6a5a2a}"
            "a{color:#9fb6cf;text-decoration:none}a:hover{text-decoration:underline}.t{max-width:560px}")
     return (f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新聞題材候選紀錄</title><style>{css}</style></head><body><main>'
-            f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；查過的股票保留 30 天。</p>'
-            f'<h2>新候選</h2><table>{H}{"".join(rows["新候選"])}</table><h2>文章也證實已有的題材</h2><table>{H}{"".join(rows["已有"])}</table>'
+            f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；同一題材在 3 個不同日子都過門檻就自動升成正式題材。查過的股票保留 30 天。</p>'
+            f'{pro_h}<h2>新候選（同一題材 3 個不同日子都過門檻就自動升成正式題材）</h2><table>{H}{"".join(rows["新候選"])}</table><h2>文章也證實已有的題材</h2><table>{H}{"".join(rows["已有"])}</table>'
             f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')
 
 
@@ -144,6 +178,17 @@ def main():
         arts = fetch(code, name, now)
         J["stocks"][code] = {"n": name, "d": today, "res": judge(code, name, arts, have[code], KW, phr)}
         print(code, name, len(arts), {k: v["st"] for k, v in J["stocks"][code]["res"].items()}, flush=True)
+    seen = J.setdefault("seen", {})
+    for c, o in J["stocks"].items():
+        if o["d"] != today:
+            continue
+        for t, v in o["res"].items():
+            if v["st"] == "新候選":
+                ds = seen.setdefault(f"{c}|{t}", [])
+                if day not in ds:
+                    ds.append(day)
+                v["days"] = len(ds)
+    promote(J, rows)
     cut = (datetime.now(TW) - timedelta(days=DAYS)).strftime("%Y-%m-%d")
     J["stocks"] = {c: o for c, o in J["stocks"].items() if o["d"] >= cut}
     J["phr"] = phr.most_common(60)

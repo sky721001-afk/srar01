@@ -69,8 +69,8 @@ td.nw .cpl{margin:2px 4px 2px 0}
   <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html" class="on"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav>
 </div></header>
 <main>
-<p class="intro">每檔一個<b>細產業</b>（富邦產業併成固定 150 個），加上好幾個<b>題材</b>（FinLab 公開概念股清單），每天收盤後自動更新。題材裡有股票今天創 100 日新高就亮 🔥，數字是創高檔數。點任何細產業或題材只看那個，再點一次或按 ✕ 取消。營收比重只當參考。<b style="color:#d9b866;font-weight:400">虛線金字</b>是新聞找到的候選題材（創新高股票近 30 天至少 2 篇、2 家報導），點下面「新聞候選題材」看每個候選的文章。</p>
-<details class="nwbox" id="nwbox"><summary>新聞候選題材 <span id="nwcnt"></span><small>創新高股票近 30 天新聞標題找到、還沒列入正式題材的</small></summary><div id="nwlist" class="nwlist">讀取中…</div><a class="nwall" href="theme_news.html">全部紀錄（含文章也證實已有、沒過門檻的）→</a></details>
+<p class="intro">每檔一個<b>細產業</b>（富邦產業併成固定 150 個），加上好幾個<b>題材</b>（FinLab 公開概念股清單），每天收盤後自動更新。題材裡有股票今天創 100 日新高就亮 🔥，數字是創高檔數。點任何細產業或題材只看那個，再點一次或按 ✕ 取消。營收比重只當參考。<b style="color:#d9b866;font-weight:400">虛線金字</b>是新聞找到的候選題材（創新高股票近 30 天至少 2 篇、2 家報導，3 個不同日子都過門檻就自動轉正式），點下面「新聞候選題材」看每個候選的文章。</p>
+<details class="nwbox" id="nwbox"><summary>新聞候選題材 <span id="nwcnt"></span><small>創新高股票近 30 天新聞標題找到；同一題材 3 個不同日子都過門檻就自動升成正式題材</small></summary><div id="nwlist" class="nwlist">讀取中…</div><a class="nwall" href="theme_news.html">全部紀錄（含文章也證實已有、沒過門檻的）→</a></details>
 <div class="panels">
   <section class="pan"><h2>題材熱度 <small id="tsub"></small></h2><div class="chips" id="themes"></div></section>
   <section class="pan"><h2>細產業熱度 <small>前 15，依創高家數</small></h2><div class="fl" id="fine"></div></section>
@@ -86,7 +86,7 @@ td.nw .cpl{margin:2px 4px 2px 0}
 <table><thead><tr><th>股票</th><th>細產業＋題材</th><th class="mx">營收比重（參考）</th></tr></thead><tbody id="tb"></tbody></table>
 <button class="lnk more" id="more" hidden>再顯示 300 檔</button>
 </main>
-<script src="cls.js?v=12"></script>
+<script src="cls.js?v=13"></script>
 <script>
 const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);
@@ -145,7 +145,7 @@ $('more').onclick=()=>{SHOW+=300;render()};
 (window.Cls?Cls.load():Promise.resolve()).then(()=>fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/theme_news.json?t='+Date.now())).then(r=>r.ok?r.json():null).catch(()=>null).then(J=>{const el=document.getElementById('nwlist');if(!J){el.textContent='讀不到資料';return;}
  const rows=[];Object.entries(J.stocks||{}).sort((a,b)=>b[1].d.localeCompare(a[1].d)).forEach(([c,o])=>Object.entries(o.res||{}).forEach(([t,v])=>{if(v.st!=='新候選')return;
   if(window.Cls&&Cls.S&&Cls.S[c]&&((Cls.S[c][2]||[]).includes(t)||Cls.S[c][1]===t))return;
-  rows.push(`<div class="nwr"><div class="c">${c}<span>${E(o.n)}</span></div><div class="k">${E(t)}<i>${v.n} 篇・${v.src.length} 家・${E(o.d.slice(5))} 查</i></div><div class="a">${v.ex.map(a=>`${E(a[0].slice(5))} ${E(a[1])}　<a href="${E(a[3])}" target="_blank" rel="noopener">${E(a[2])}</a>`).join('<br>')}</div></div>`);}));
+  rows.push(`<div class="nwr"><div class="c">${c}<span>${E(o.n)}</span></div><div class="k">${E(t)}<i>${v.n} 篇・${v.src.length} 家・第 ${v.days||1}/3 天</i></div><div class="a">${v.ex.map(a=>`${E(a[0].slice(5))} ${E(a[1])}　<a href="${E(a[3])}" target="_blank" rel="noopener">${E(a[2])}</a>`).join('<br>')}</div></div>`);}));
  document.getElementById('nwcnt').textContent=rows.length?`（${rows.length}）`:'';el.innerHTML=rows.join('')||'目前沒有候選';});})();
 </script>
 <script src="leapalert.js?v=5"></script>

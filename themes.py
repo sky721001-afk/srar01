@@ -143,6 +143,13 @@ def main():
             t, c = (r.get('題材') or '').strip(), (r.get('代號') or '').strip()
             if t and c:
                 rows.append(dict(題材=t, 代號=c, 業務角色=(r.get('說明') or '').strip(), 來源日期='', 來源='補'))
+    # 新聞題材自動升格的（theme_news.py：同一題材 3 個不同日子都過門檻）
+    PROMO = os.path.join(DATA, 'theme_news_promoted.csv')
+    if os.path.exists(PROMO):
+        for r in csv.DictReader(open(PROMO, encoding='utf-8-sig')):
+            t, c = (r.get('題材') or '').strip(), (r.get('代號') or '').strip()
+            if t and c:
+                rows.append(dict(題材=t, 代號=c, 業務角色=f"新聞 {r.get('天數', '')} 天都提到", 來源日期=r.get('升格日', ''), 來源='新聞'))
     rows += auto_rows()
     seen, out = set(), []
     for r in split(rows):
