@@ -353,6 +353,7 @@ def main():
                     "chg": round(chg, 1) if chg is not None else None,
                     "ma": round((cl[T] / ma - 1) * 100, 1) if ma == ma and ma else None,
                     "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
+                    "d0": d["days"][T + 1 - W], "d1": d["days"][T],
                     "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
                     "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
                     "kn": (lambda kg: kg["name"] if kg else None)(known_of([m[0] for m in mem])),

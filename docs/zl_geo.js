@@ -54,7 +54,7 @@ function detail(r){
   return `<tr class="gx"><td colspan="12"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 群組分點（大小＝買超張數，虛線連到公司）</div></div>
     <div><canvas class="cv2" id="gxc"></canvas><div class="lg"><span style="color:#f3c35b">━</span> 這組每天加起來的累計買超　<span style="color:#c5ccd6">━</span> 股價（${S.w} 個交易日）</div>
     <p class="ml">${r.m.map(m=>`<b>${esc(m[0])}</b> ${sg(m[1])} 張（買 ${m[2].toLocaleString()} 賣 ${m[3].toLocaleString()}）${m[4]!=null?` · 離公司 ${f1(m[4])} km`:''}${m[7]?` · 過去偷吃 ${m[8]}/${m[7]} 高賣`:''}`).join('<br>')}</p>
-    <a href="index_geo.html#${esc(r.c)}">在潛龍鏡（預覽）打開 ${esc(r.c)} ${esc(r.n)} →</a></div></div></td></tr>`}
+    <a href="index_geo.html#${esc(r.c)}${r.d0?"@"+r.d0+"-"+r.d1:""}">在潛龍鏡（預覽）打開 ${esc(r.c)} ${esc(r.n)} →</a></div></div></td></tr>`}
 function drawDetail(r){
   const mp=$('gxm'),cv=$('gxc');if(!mp||!window.GeoBr)return;
   const buy=r.m.map(m=>({n:m[0],net:m[1]}));

@@ -326,6 +326,8 @@ async function load(c){resetSteady();
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
   showRecent();brMap=new Map();loadIns(c);loadNews(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
+  if(PEND&&PEND.c===c){const i0=all.findIndex(k=>k.d>=PEND.a);let i1=-1;all.forEach((k,j)=>{if(k.d<=PEND.b)i1=j});PEND=null;
+    if(i0>=0&&i1>=i0){sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return}}
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
 }
 function setLast(n){
@@ -675,7 +677,8 @@ $('spn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   spUI();draw();if(subs.includes('br'))loadViewBr()});
 spUI();
 subUI();if(subs.includes('cmp'))loadCmp();
-const start=decodeURIComponent(location.hash.slice(1))||recent[0];
+let PEND=null;{const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^([0-9A-Z]+)@(\d{4}\/\d\d\/\d\d)-(\d{4}\/\d\d\/\d\d)$/);if(m)PEND={c:m[1],a:m[2],b:m[3]}}
+const start=PEND?PEND.c:(decodeURIComponent(location.hash.slice(1))||recent[0]);
 $('code').value=start;showRecent();load(start);
 meta.then(showRecent);
 }
