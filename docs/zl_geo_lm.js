@@ -31,6 +31,7 @@ function load(){if(loaded)return loaded;$('gn').textContent='讀取中…';
 
 function rows(){
   if(!R)return [];let a=(R.rank[S.w]||[]).slice();
+  if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.quiet)a=a.filter(r=>r.chg!=null&&Math.abs(r.chg)<=10&&r.ma!=null&&r.ma<=10);
   if(S.track)a=a.filter(r=>r.tn>=5);
   if(S.known)a=a.filter(r=>r.kn||r.same);
@@ -66,7 +67,7 @@ function render(){
     const tier=r.tier===3?'<small class="same" style="color:#ff5d52">最強：群組裡有地緣高手</small>':'';
     const kn=r.kn?`<small class="same" style="color:#c792ea">${esc(r.kn)}</small>`:'';
     const mem=r.m.map(m=>m[0]).join('、');
-    return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${tier}${kn}${jt}</td>
+    return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${tier}${kn}${jt}${window.Cls?`<div style="font-size:12px;color:#8a929c;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c,false)} ${Cls.pills(r.c,1)}</div>`:''}</td>
       <td class="gm" title="${esc(mem)}">${r.m.length?`<b style="color:#f3c35b">${esc(r.area)} ${r.m.length} 家</b>${esc(mem)}`:'<span class="dim">沒有群組</span>'}</td>
       <td class="gm dh">${dhCell(r)}</td>
       <td class="up" style="font-weight:600">${sg(r.net)}</td><td>${f1(r.share)}</td><td>${r.sync}</td>
@@ -134,7 +135,7 @@ $('gDh').addEventListener('click',()=>{S.dh=!S.dh;save();render()});
 document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.addEventListener('click',()=>{S.ar=b.dataset.ar;save();render()}));
 $('gGrp').addEventListener('click',()=>{S.grp=!S.grp;save();render()});
 $('gSpCold').addEventListener('click',()=>{S.spCold=!S.spCold;save();render()});
-if(window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);if(S.sp&&!$('geoSec').hidden)render()}}
+if(window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);if(!$('geoSec').hidden)render()}}
 $('gSp').addEventListener('click',()=>{S.sp=!S.sp;open=null;save();render();if(!S.sp)cards()});
 $('gq').addEventListener('input',e=>{Q=e.target.value.trim();render()});
 addEventListener('resize',()=>{if(open&&R){const r=rows().find(x=>x.c+S.w===open);if(r)drawDetail(r)}});
