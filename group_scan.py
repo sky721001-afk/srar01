@@ -618,6 +618,34 @@ def main():
             json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
     log(f"每檔分點紀錄：{sum(len(x) for v in per.values() for x in v.values()):,} 組，{len(per)} 個檔")
 
+    # ---------- 專在買（使用者 12/19：最近有「專」的要怎麼查）----------
+    # 這檔做過 ≥2 次、多數高賣的分點，最後一次偷吃還沒結果（還抱著）→ 全市場清單
+    spec = []
+    for k, v in per.items():
+        for code, brs in v.items():
+            d = stock_data.get(code)
+            if not d:
+                continue
+            for b, x in brs.items():
+                if not (x[0] >= 2 and x[1] * 2 > x[0]) or not x[4] or x[4][-1][1] != "":
+                    continue
+                last = x[4][-1]
+                cl = float(d["close"][-1])
+                try:
+                    bi = list(d["bn"]).index(b)
+                    n20 = int(round(float((d["cB"][-1][bi] - d["cB"][-21][bi]) - (d["cS"][-1][bi] - d["cS"][-21][bi]))))
+                except (ValueError, IndexError):
+                    n20 = None
+                cpos = cc.get(code)
+                spec.append({"c": code, "n": names.get(code, ""), "b": b, "t": x[0], "w": x[1], "avg": x[2],
+                             "d": last[0], "lot": last[3], "cost": last[4], "close": round(cl, 2),
+                             "now": round((cl / last[4] - 1) * 100, 1) if last[4] else None, "n20": n20,
+                             "km": round(km1(bc[b], cpos), 1) if (cpos and b in bc) else None})
+    spec.sort(key=lambda r: r["d"], reverse=True)
+    with open(f"{OUT}/spec_now.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "rows": spec}, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"專在買：{len(spec)} 組")
+
 
     # ---------- 回測 ----------
     res, hist_groups, known_hits = [], [], {}
