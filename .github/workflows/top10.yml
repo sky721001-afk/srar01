@@ -1,0 +1,72 @@
+name: 年報前十大股東（全市場回補）
+
+# 手動開始；從電子書抓每家「年報前十大股東相互間關係表」（F17），解析股東、股數、基準日，只寫 data/top10/。
+# 每次最多跑約 5 小時，還沒抓完會自己接著跑下一輪（chain=否 就停）。codes 有填＝只測那幾檔、不存。
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "這次最多跑幾分鐘"
+        default: "300"
+      chain:
+        description: "沒抓完自動接著跑下一輪（是／否）"
+        default: "是"
+      codes:
+        description: "只測這幾檔（空白分隔，不存檔）；空白＝全市場"
+        default: ""
+      retry:
+        description: "重做這些狀態（例如 noparse,dlfail）"
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: top10
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*.py
+            /data/disp_sector.csv
+            /data/top10/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-chi-tra >/dev/null
+      - run: pip install -q requests pdfplumber pytesseract
+      - id: go
+        run: |
+          if [ -n "${{ inputs.codes }}" ]; then
+            python -u top10.py --dry --codes ${{ inputs.codes }}
+            echo "left=0" >> "$GITHUB_OUTPUT"
+          else
+            python -u top10.py --minutes "${{ inputs.minutes }}" --retry "${{ inputs.retry }}"
+          fi
+      - name: 存回 GitHub
+        if: always() && inputs.codes == ''
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/top10 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "top10 shareholders"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
+      - name: 還沒抓完就接著跑
+        if: success() && inputs.codes == '' && steps.go.outputs.left != '0' && inputs.chain == '是'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run top10.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是
