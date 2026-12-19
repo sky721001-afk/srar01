@@ -30,8 +30,9 @@ UA_WEB = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 UA_GEO = {"User-Agent": "tw-stock-geo/1.0 (personal research; cached, 1 req/s)", "Accept-Language": "zh-TW"}
 
 COMPANY_SRC = {
-    "上市": ["https://openapi.twse.com.tw/v1/opendata/t187ap03_L"],
-    "上櫃": ["https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O", "https://openapi.tpex.org.tw/v1/mopsfin_t187ap03_O"],
+    "上市": ["https://mopsfin.twse.com.tw/opendata/t187ap03_L.csv", "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"],
+    # 櫃買 openapi 的地址是英文，先用公開資訊觀測站的中文 csv
+    "上櫃": ["https://mopsfin.twse.com.tw/opendata/t187ap03_O.csv", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"],
 }
 BRK_SRC = {
     "總公司": ["https://mopsfin.twse.com.tw/opendata/OpenData_BRK01.csv", "https://openapi.twse.com.tw/v1/brokerService/brokerList"],
@@ -67,8 +68,8 @@ def fetch_companies():
         data = None
         for u in urls:
             try:
-                d = get(u).json()
-                if isinstance(d, list) and d:
+                d = read_table(u)
+                if d:
                     data = d
                     break
             except Exception as e:
@@ -77,10 +78,10 @@ def fetch_companies():
             log(f"公司 {label}：取不到")
             continue
         keys = list(data[0].keys())
-        ck = next(k for k in keys if k in ("公司代號", "SecuritiesCompanyCode"))
+        ck = next((k for k in keys if k in ("公司代號", "SecuritiesCompanyCode")), None)
         nk = next((k for k in keys if k in ("公司簡稱", "CompanyAbbreviation")), None)
         ak = next((k for k in keys if k in ("住址", "Address", "地址")), None)
-        if not ak:
+        if not ak or not ck:
             log(f"公司 {label}：找不到地址欄位，欄位有 {keys}")
             continue
         for r in data:
@@ -121,9 +122,13 @@ def fetch_brokers():
             log(f"券商 {label}：取不到")
             continue
         keys = list(rows[0].keys())
-        ck = next(k for k in keys if "代號" in k or k == "Code")
-        nk = next(k for k in keys if "名稱" in k or k == "Name")
-        ak = next(k for k in keys if "地址" in k or k == "Address")
+        log(f"券商 {label} 欄位：{keys}，第一筆：{rows[0]}")
+        ck = next((k for k in keys if "代號" in k or k == "Code"), None)
+        nk = next((k for k in keys if "名稱" in k or "簡稱" in k or k == "Name"), None)
+        ak = next((k for k in keys if "地址" in k or k == "Address"), None)
+        if not (ck and nk and ak):
+            log(f"券商 {label}：欄位對不上，跳過")
+            continue
         for r in rows:
             c = str(r[ck]).strip().upper()
             if c:
