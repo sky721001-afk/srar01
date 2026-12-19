@@ -96,6 +96,18 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .more:hover{color:var(--ink);background:#161b21}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
 td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
+/* 和飛龍策一樣暗（12/19 使用者：相對強勢和飛龍策一樣暗度） */
+td.nm b{color:var(--mute)}
+.per .num{color:color-mix(in srgb,var(--up) 68%,#14181d)}
+.per.on{border-color:#5a4a22;box-shadow:none}
+.per .lb b{color:#a9b0b9}
+.per.on .lb b{color:#c9a54e}
+.per .ratio.up{color:color-mix(in srgb,var(--up) 68%,#14181d)}
+.per .ratio.dn{color:color-mix(in srgb,var(--dn) 68%,#14181d)}
+body .bY,body .bT,body .bF{color:#7d848e;border-color:#343a42}
+body .bA,body .rvA{background:none;color:#b0924c;border:1px solid #574823;box-shadow:none;line-height:12px}
+body .hwt{color:#b0924c;border-color:rgba(243,195,91,.28)}
+body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 </style>
 </head>
 <body>
@@ -182,7 +194,7 @@ function hist(cv,vals,R){
   vals.forEach(v=>{let k=Math.floor((v-LO)/STEP);k=Math.max(0,Math.min(N-1,k));bins[k]++;});
   const mx=Math.max(...bins,1),bw=w/N;
   bins.forEach((c,k)=>{if(!c)return;const bh=Math.max(1.5,c/mx*(h-3)),mid=LO+(k+.5)*STEP;
-    g.fillStyle=mid>0?'#f0443a':'#1fbf6b';g.globalAlpha=(k===0||k===N-1)?.45:.35+.65*Math.min(1,Math.abs(mid)/(R*.7));
+    g.fillStyle=mid>0?'#f0443a':'#1fbf6b';g.globalAlpha=.7*((k===0||k===N-1)?.45:.35+.65*Math.min(1,Math.abs(mid)/(R*.7)));
     g.beginPath();g.roundRect?g.roundRect(k*bw+1,h-bh,Math.max(1,bw-2),bh,[2,2,0,0]):g.rect(k*bw+1,h-bh,Math.max(1,bw-2),bh);g.fill();});
   g.globalAlpha=1;g.strokeStyle='#8a93a0';g.setLineDash([2,3]);g.beginPath();g.moveTo(w/2+.5,0);g.lineTo(w/2+.5,h);g.stroke();
 }
