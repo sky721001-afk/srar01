@@ -49,6 +49,12 @@ def km(la1, lo1, la2, lo2):
     return 6371 * 2 * np.arcsin(np.sqrt(h))
 
 
+def km1(a, b):
+    la1, lo1, la2, lo2 = math.radians(a[0]), math.radians(a[1]), math.radians(b[0]), math.radians(b[1])
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+
 def wilson_low(w, n, z=1.96):
     if n == 0:
         return 0.0
@@ -122,7 +128,7 @@ def clusters(idx, coords):
         for j in range(i + 1, n):
             if coords[j] is None:
                 continue
-            if km(coords[i][0], coords[i][1], coords[j][0], coords[j][1]) <= RADIUS:
+            if km1(coords[i], coords[j]) <= RADIUS:
                 par[f(i)] = f(j)
     g = {}
     for i in range(n):
@@ -186,23 +192,30 @@ def main():
         return a in conglom and b in conglom.get(a, ("", []))[1]
 
     bdset = set(bdays)
-    kg = {c: s for c, s in k.groupby("代號", sort=False)}
+    kg = {c: s for c, s in k.groupby("代號", sort=False)}     # 每檔日K（名稱 kg 不要在下面重複用）
     episodes = []          # (分點, 代號, 偷吃日, 結果日, 結果, 張, 成本, r20, r60)
-    stock_data = {}        # 代號 → 每檔算好的陣列（排行和回測用）
+    # 每檔的陣列用到才算、只留最近一檔（全部留著會用掉幾十 GB 記憶體）
+    br = br.sort_values(["代號", "日期"]).reset_index(drop=True)
+    codes_arr = br["代號"].values
+    ucodes, starts = np.unique(codes_arr, return_index=True)
+    ends = list(starts[1:]) + [len(br)]
+    span = {c: (a, b) for c, a, b in zip(ucodes, starts, ends)}
 
-    for code, s in br.groupby("代號", sort=False):
+    def build(code):
         kk = kg.get(code)
-        if kk is None:
-            continue
+        if kk is None or code not in span:
+            return None
         kk = kk[kk["日期"] >= bdays[0]]
         kk = kk[kk["日期"].isin(bdset)].reset_index(drop=True)
         if len(kk) < 30:
-            continue
+            return None
         days = kk["日期"].tolist()
         di = {d: i for i, d in enumerate(days)}
+        a, b = span[code]
+        s = br.iloc[a:b]
         s = s[s["日期"].isin(di)]
         bn = sorted(s["分點"].unique())
-        bi = {b: i for i, b in enumerate(bn)}
+        bi = {b_: i for i, b_ in enumerate(bn)}
         nd, nb = len(days), len(bn)
         B = np.zeros((nd + 1, nb), np.float32)
         S = np.zeros((nd + 1, nb), np.float32)
@@ -216,12 +229,40 @@ def main():
         close = kk["收"].values.astype(float)
         high = kk["高"].values.astype(float)
         vol = np.concatenate([[0], kk["張"].values.astype(float).cumsum()])
-        # 每天買進金額（張×收盤），算偷吃成本
         cBV = (B[1:] * close[:, None]).cumsum(0)
         cBV = np.vstack([np.zeros((1, nb), np.float32), cBV])
-        stock_data[code] = dict(days=days, bn=bn, B=B, S=S, NET=NET, cB=cB, cS=cS, cBD=cBD, cBV=cBV,
-                                close=close, high=high, vol=vol, ma20=kk["ma20"].values.astype(float))
+        return dict(days=days, bn=bn, NET=NET, cB=cB, cS=cS, cBD=cBD, cBV=cBV,
+                    close=close, high=high, vol=vol, ma20=kk["ma20"].values.astype(float))
 
+    class Lazy:
+        def __init__(self):
+            self.ok = [c for c in ucodes if c in kg]
+            self.last = (None, None)
+
+        def __getitem__(self, c):
+            if self.last[0] != c:
+                self.last = (c, build(c))
+            if self.last[1] is None:
+                raise KeyError(c)
+            return self.last[1]
+
+        def items(self):
+            for c in self.ok:
+                d = self.get(c)
+                if d is not None:
+                    yield c, d
+
+        def get(self, c):
+            try:
+                return self[c]
+            except KeyError:
+                return None
+    stock_data = Lazy()
+
+    for code, d in stock_data.items():
+        days, NET, cB, cS, cBD, cBV, close, vol = (d["days"], d["NET"], d["cB"], d["cS"], d["cBD"], d["cBV"], d["close"], d["vol"])
+        bn = d["bn"]
+        nd = len(days)
         # ---- 偷吃紀錄（EP_W 日期間） ----
         W = EP_W
         if nd > W:
@@ -257,7 +298,7 @@ def main():
                 r20 = (close[T + 20] / close[T] - 1) * 100 if T + 20 < nd else None
                 r60 = (close[T + 60] / close[T] - 1) * 100 if T + 60 < nd else None
                 episodes.append((bn[b], code, days[T], rday, res, q, cost, r20, r60))
-    log(f"每檔陣列 {len(stock_data)} 檔，偷吃紀錄 {len(episodes):,} 筆，{time.time()-t0:.0f}s")
+    log(f"每檔陣列 {len(stock_data.ok)} 檔，偷吃紀錄 {len(episodes):,} 筆，{time.time()-t0:.0f}s")
 
     ep = pd.DataFrame(episodes, columns=["分點", "代號", "日期", "結果日", "結果", "張", "成本", "r20", "r60"])
     # 每個分點：依「結果日」排序的累計，回測查「某天以前已知」用
@@ -405,10 +446,10 @@ def main():
                 hist_groups.append((code, d["days"][T], tuple(sorted(d["bn"][i] for i in g["g"])), g["share"], g["net"]))
             if info_ and known:
                 cs = set(info_["cand"])
-                for kg in known:
-                    hit = sorted(cs & set(kg["br"]))
+                for kgp in known:
+                    hit = sorted(cs & set(kgp["br"]))
                     if len(hit) >= 3:
-                        known_hits.setdefault(kg["name"], []).append((code, d["days"][T], hit, r60 if r60 == r60 else None, mx60 if mx60 == mx60 else None))
+                        known_hits.setdefault(kgp["name"], []).append((code, d["days"][T], hit, r60 if r60 == r60 else None, mx60 if mx60 == mx60 else None))
             best = max(gs, key=lambda g: g["share"]) if gs else None
             res.append((code, d["days"][T], r20, r60, mx60, brk, chg, mad,
                         len(gs), best["share"] if best else 0, len(best["g"]) if best else 0,
