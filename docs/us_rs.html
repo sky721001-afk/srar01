@@ -145,12 +145,12 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
   股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元，滑鼠停上去看今天的），市值單位是億美元，預設只看市值 20 億美元以上。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；比較指數、成交額、市值、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合成交額、市值條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強。<br>
-  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 2 個，點題材只看那個題材；🔥 = 這個題材今天有股票創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
+  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 2 個，點題材只看那個題材；🔥 = 這個題材今天有 3 檔以上創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
 </main>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-6';
+const VER='12/19-7';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -240,7 +240,7 @@ function rows(){
 function twCell(v){if(!v||!v.s)return '<td class="e">·</td>';const cl={'供應鏈':'t1','同題材':'t2','同一家':'t3'}[v.t]||'t3';
   return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
 function tgCell(a){if(!a||!a.length)return '<td class="e">·</td>';const H=D.hot_themes||{};
-  return '<td class="tgs">'+a.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===ST.tg?'on':''}" title="只看 ${esc(t)}${H[t]?'（今天有 '+H[t]+' 檔創新高）':''}">${esc(t)}${H[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
+  return '<td class="tgs">'+a.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===ST.tg?'on':''}" title="只看 ${esc(t)}${H[t]?'（今天有 '+H[t]+' 檔創新高）':''}">${esc(t)}${H[t]>=3?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
 function hiCell(f){if(!f)return '<td class="e">·</td>';return `<td class="hi">${f.includes('Y')?'<span class="y">52週</span>':'<span class="h">100日</span>'}</td>`;}
 function table(){
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;

@@ -374,7 +374,7 @@ NOT_HC = ("Healthcare",)
 # (題材, 關鍵字, 只算這些大類 None=不限, 排除這些大類)
 THEME_RULES = [
     ("量子電腦", r"quantum comput|quantum processor|qubit|quantum network|quantum-safe|post-quantum|quantum technolog|quantum sens|quantum-resistant", None, ()),
-    ("資安", r"cybersecurity|cyber security|cyber-security|endpoint (security|protection)|network security|zero trust|identity security|identity and access|threat (detection|intelligence|protection)|security operations|firewall|data security|security service edge|\bsase\b|\bxdr\b|\bsiem\b", ("Technology", "Industrials", "Communication Services"), ()),
+    ("資安", r"\bcyber|cybersecurity|cyber security|cyber-security|endpoint (security|protection)|network security|zero trust|identity security|identity and access|threat (detection|intelligence|protection)|security operations|firewall|data security|security service edge|\bsase\b|\bxdr\b|\bsiem\b", ("Technology", "Industrials", "Communication Services"), ()),
     ("資料中心", r"data cent(er|re)", None, ()),
     ("AI算力", r"ai infrastructure|infrastructure for ai|service the global ai|gpu cluster|gpu cloud|ai cloud|accelerated computing|ai compute|\(ai\) infrastructure|ai factor(y|ies)|ai data cent", None, NOT_HC),
     ("核能", r"nuclear (power|energy|reactor|fuel|plant|generation)|uranium|small modular reactor|\bsmrs?\b|microreactor|fusion (energy|power)", None, NOT_HC),

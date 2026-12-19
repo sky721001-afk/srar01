@@ -203,7 +203,7 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列在新分頁打開那檔股票的 TradingView 線圖。<br>
   創新高 = 今天收盤 ≥ 前 252 個（52週）或 100 個交易日每天的收盤，打平也算；創新低反過來。和台股創新高同一套算法，看收盤價（不看盤中最高），所以家數會比看盤中高點的網站少一些。股價已還原分割。<br>
   只算 NYSE、Nasdaq、NYSE American 的普通股和 ADR，不含 SPAC、特別股、權證、ETF、基金。<br>
-  產業 = 固定的細產業分類（Yahoo Finance 的約 145 類，中文是我們翻的），每檔第一次分好就不再改，所以每天都一樣；灰色字的是 Yahoo 還沒給分類、先用 Nasdaq 官網分類的。產業後面的灰字是大類和交易所。<br>題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、AI算力、核能、太空、無人機，只算主業，每檔最多顯示 2 個，和美股相對強勢同一套；點題材只看那個題材，🔥 = 這個題材今天有股票創 52週或 100日新高。沒有明確題材的股票顯示「·」。分錯的跟我說，用修正表改。<br>
+  產業 = 固定的細產業分類（Yahoo Finance 的約 145 類，中文是我們翻的），每檔第一次分好就不再改，所以每天都一樣；灰色字的是 Yahoo 還沒給分類、先用 Nasdaq 官網分類的。產業後面的灰字是大類和交易所。<br>題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、AI算力、核能、太空、無人機，只算主業，每檔最多顯示 2 個，和美股相對強勢同一套；點題材只看那個題材，🔥 = 這個題材今天有 3 檔以上創 52週或 100日新高。沒有明確題材的股票顯示「·」。分錯的跟我說，用修正表改。<br>
   產業熱度 = 今天創新高家數（亮色）和近 5 日累計（淡色）；右邊灰色數字 = 這個產業符合成交額門檻的總檔數。點一下只看那個產業。<br>
   成交額 = 20日平均成交金額（百萬美元）。量比 = 今天成交量 ÷ 前20日均量。市值單位億美元。20日、60日 = 近 20、60 個交易日漲幅。連創 = 連續幾天創新高。近20日創高 = 最近 20 個交易日有幾天創新高（點點越多越強）。藍色「首次」= 前 60 個交易日都沒創過這個新高，剛冒出來的。突破前高 = 今天收盤比前 52 週（100日清單是前 100 日）最高收盤高多少，越大代表突破越用力；新低清單這欄改成離52週高 = 離近 52 週最高收盤跌了多少。所有比例都是一般數字，6.1 就是 6.1%。<br>
   飆股排行 = 這段期間（1月、3月、6月、1年 = 近 21、63、126、252 個交易日）漲最多的前 30 名，只算市值夠大、20日平均成交額也達上面門檻的股票（市值單位美元）。上面的「上榜產業」= 前 30 名裡各產業有幾檔，點一下只看那個產業（會列出前 60 名裡的全部）。離52週高 = 離近一年最高收盤還差多少，0 就是在最高點。今天創高欄：黃色 52週、紅色 100日。<br>
@@ -226,7 +226,7 @@ const LISTS=[
 const ST=Object.assign({list:'Y',w:'52',r:120,ix:'S&P 500',m:'',lv:5,sort:{},mp:'6',mc:'10',msort:{}},JSON.parse(localStorage.getItem('us_state')||'{}'));
 const save=()=>localStorage.setItem('us_state',JSON.stringify(ST));
 let D=null,IND=null,TG=null,HOT={},Q='';
-const VER='12/19-2';
+const VER='12/19-3';
 const CVH={'cv-br':300,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -378,7 +378,7 @@ function cell(r,c){
     const rk=RANK[r.ind];
     return `<td class="l nm"><b>${esc(r.n)}</b>${bd}<small class="tg">${esc(r.ind)}${rk?`<i>${rk}</i>`:''}${r.isrc?'<span class="nsrc">(Nasdaq分類)</span>':''}${r.sec?`<span class="sec">${esc(r.sec)}${r.x?' · '+esc(r.x):''}</span>`:''}</small></td>`;}
   if(k==='tg'){if(!v||!v.length)return '<td class="tgs e">·</td>';
-    return '<td class="tgs">'+v.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===TG?'on':''}" title="只看 ${esc(t)}${HOT[t]?'（今天有 '+HOT[t]+' 檔創新高）':''}">${esc(t)}${HOT[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
+    return '<td class="tgs">'+v.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===TG?'on':''}" title="只看 ${esc(t)}${HOT[t]?'（今天有 '+HOT[t]+' 檔創新高）':''}">${esc(t)}${HOT[t]>=3?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
   if(k==='x')return `<td class="x">${esc(v||'')}</td>`;
   if(k==='tw'){if(!v||!v.s)return '<td class="tw e">·</td>';const cl={'供應鏈':'t1','同題材':'t2','同一家':'t3'}[v.t]||'t3';
     return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
