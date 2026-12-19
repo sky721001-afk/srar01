@@ -6,7 +6,7 @@
 報酬：用大買當天收盤價當進場價（分點真正成本拿不到），看第 N 個交易日收盤（N＝5、10、20、60、120）；
   如果分點在第 N 天之前已經賣掉買進量的一半，改用它賣出那幾天的收盤均價（賣掉後的漲跌不算它的）。
 超額：同期間減掉大盤（上市減加權、上櫃減櫃買）。
-低買高賣：同一個週期內，這個分點在賣超前15 裡累計賣出到買進的一半，
+低買高賣：同一個週期內，這個分點的庫存（大買後每天買賣超累加，繼續加碼也算）掉到曾經最高庫存的一半以下＝下車，
   賣出那幾天的收盤均價（依張數加權）高於進場價＝高賣，低於＝低賣；週期內沒賣到一半＝還抱著。
 排名（每個週期各自排）：勝率的 95% 信心下限（次數少的分點會被往下拉，避免運氣好的少數幾筆排前面），
   至少 12 筆、至少 5 檔不同股票才排名；信心下限 ≥ 50 算「高勝率分點」。
@@ -138,16 +138,19 @@ def main():
     for b, c, x, q in zip(ev["分點"].values, ev["代號"].values, ev["ix"].values, ev["淨"].values):
         ixs, nets, cls = seq[(b, c)]
         j = bisect_right(ixs, x)
-        need, got, amt = 0.5 * q, 0.0, 0.0
+        # 庫存掉到曾經最高庫存一半以下那天＝下車（大買後繼續加碼也算進庫存，分批長抱不會被當成賣掉）；
+        # 賣價＝這段期間賣出那幾天的收盤均價（依張數加權）
+        pos = peak = float(q); sq = amt = 0.0
         at, avg = np.nan, np.nan
         while j < len(ixs) and ixs[j] <= x + max(HS):
+            pos += nets[j]
             if nets[j] < 0:
-                take = min(-nets[j], need - got)
-                got += take
-                amt += take * cls[j]
-                if got >= need - 1e-9:
-                    at, avg = ixs[j] - x, amt / got
-                    break
+                sq += -nets[j]; amt += -nets[j] * cls[j]
+            if pos > peak:
+                peak = pos
+            elif pos <= 0.5 * peak and sq > 0:
+                at, avg = ixs[j] - x, amt / sq
+                break
             j += 1
         sold_at.append(at)
         sell_px.append(avg)

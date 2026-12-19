@@ -3,7 +3,7 @@
   這 10 天裡它在前15大裡的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。
   同分點同檔布局結束前不再開新的一筆。
 波段漲幅：布局均價 → 第一次大買後 20／60／120 個交易日內、這個分點還抱著的期間的最高收盤價
-  （賣掉布局張數一半那天為止；賣掉之後的漲幅不算它的）。
+  （庫存掉到曾經最高庫存一半以下那天為止；之後的漲幅不算它的。之後繼續加碼的算進庫存）。
 大噴率：漲幅 ≥ 30（也看 50、100）的比例；排名用大噴率的 95% 信心下限（筆數少的往下拉），至少 10 筆、5 檔。
 高點附近賣：期間內這個分點賣出到布局張數的一半，賣出收盤均價 ≥ 布局均價 × 1.2。
 驗證：前半段選分點，後半段看大噴率，和同期間全部布局的大噴率比。
@@ -66,13 +66,16 @@ def main():
                 if net[jj] > 0: q += net[jj]; amt += net[jj]*cl[jj]; bd += 1
                 jj += 1
             cost = amt / q
-            # 先找這個分點賣掉布局張數一半的那天（第一次大買後任何一天的賣超都算，布局期間內的也算）
-            need, got, sa, at, sp = q/2, 0.0, 0.0, np.nan, np.nan
+            # 找這個分點「庫存剩不到一半」的那天：從第一次大買起累加它每天的買賣超（之後繼續加碼也算進庫存），
+            # 庫存掉到曾經最高庫存的一半以下＝下車。分批長抱、一路加碼的不會被當成賣掉。
+            pos = peak = float(net[j]); sa = sq = 0.0; at = sp = np.nan
             t = j + 1
             while t < n and ix[t] <= x0 + max(HS):
-                if net[t] < 0:
-                    tk = min(-net[t], need - got); got += tk; sa += tk*cl[t]
-                    if got >= need - 1e-9: at, sp = ix[t]-x0, sa/got; break
+                pos += net[t]
+                if net[t] < 0: sq += -net[t]; sa += -net[t]*cl[t]
+                if pos > peak: peak = pos
+                elif pos <= 0.5 * peak and sq > 0:
+                    at, sp = ix[t]-x0, sa/sq; break
                 t += 1
             rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
             for h in HS:
@@ -163,6 +166,21 @@ def report(ev, k, days):
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    # 「飆」標籤用的小檔：每個週期大噴率信心下限前 30 名分點（只看分點，不含外資・總公司），
+    # 和它們最近 20 個交易日的布局（還抱著＝還沒賣掉布局張數一半）。網頁再依門檻（前幾名、最近幾天、布局金額）篩。
+    topb = {str(h): [[b, i + 1, r1(x["lo"]), r1(x[f"w{TH[0]}"] / x["n"] * 100), int(x["n"])]
+                     for i, (b, x) in enumerate(ranks[h][[("-" in b) for b in ranks[h].index]].head(30).iterrows())] for h in HS}
+    tb_all = set(b for v in topb.values() for b, *_ in v)
+    pos = {x: i for i, x in enumerate(dates)}
+    last_i = len(dates) - 1
+    tg = []
+    for r in ev[(ev["日期"] >= dates[-20]) & ev["分點"].isin(tb_all)].sort_values("日期", ascending=False).itertuples():
+        ago = last_i - pos.get(r.日期, last_i)
+        hold = 1 if (pd.isna(r.賣天) or r.賣天 > ago) else 0
+        tg.append([r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), int(round(r.張 * r.均價 / 10)), int(ago), hold,
+                   None if pd.isna(r.賣天) else int(r.賣天)])
+    with open(f"{OUT}/fly_tags.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": out["updated"], "end": days[-1], "HN": HN, "top": topb, "ev": tg}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"分點表 {len(rows)}，最近 {len(recent)} 筆")
 
 if __name__ == "__main__":
