@@ -136,8 +136,9 @@ def page(J):
     for code, o in sorted(J["stocks"].items(), key=lambda kv: kv[1]["d"], reverse=True):
         for th, v in o["res"].items():
             cls = {"新候選": "q", "已有": "ok", "不夠": "no"}[v["st"]]
+            dd = "<br>第 %s/3 天" % v.get("days", 1) if v["st"] == "新候選" else ""
             arts = "<br>".join(f'<span class=m>{E(d)} {E(s)}</span>　<a href="{E(u)}" target=_blank rel=noopener>{E(t)}</a>' for d, s, t, u in v["ex"])
-            rows[v["st"]].append(f"<tr><td class=m>{E(o['d'][5:])}</td><td class=c>{code}</td><td>{E(o['n'])}</td><td><span class=\"tag {'new' if v['st']=='新候選' else ''}\">{E(th)}</span></td><td class={cls}>{v['st']}</td><td class=m>{v['n']}篇／{len(v['src'])}家{f"<br>第 {v.get('days',1)}/3 天" if v['st']=='新候選' else ''}</td><td class=t>{arts}</td></tr>")
+            rows[v["st"]].append(f"<tr><td class=m>{E(o['d'][5:])}</td><td class=c>{code}</td><td>{E(o['n'])}</td><td><span class=\"tag {'new' if v['st']=='新候選' else ''}\">{E(th)}</span></td><td class={cls}>{v['st']}</td><td class=m>{v['n']}篇／{len(v['src'])}家{dd}</td><td class=t>{arts}</td></tr>")
     H = "<tr><th>查的日期</th><th>代號</th><th>名稱</th><th>題材</th><th>結果</th><th>篇數／來源</th><th>文章紀錄（最多 3 篇）</th></tr>"
     pro = list(csv.DictReader(open(PROMO, encoding="utf-8-sig"))) if os.path.exists(PROMO) else []
     prow = "".join(f"<tr><td class=m>{E(r['升格日'])}</td><td class=c>{E(r['代號'])}</td><td>{E(r['名稱'])}</td><td><span class=tag>{E(r['題材'])}</span></td><td class=ok>已升正式</td><td class=m>{E(r['天數'])} 天</td><td></td></tr>" for r in reversed(pro))
