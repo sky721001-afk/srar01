@@ -89,16 +89,16 @@ const LeapAlert = (() => {
     const css = document.createElement("style");
     css.textContent = `
 #la-toast{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;width:330px;max-width:calc(100vw - 36px);font-family:inherit}
-#la-toast .la{position:relative;background:#1b1414;border:1px solid #5a2a27;border-left:4px solid #e5484d;border-radius:12px;padding:10px 30px 10px 14px;
+#la-toast .la{position:relative;text-align:left;font-weight:400;background:#1b1414;border:1px solid #5a2a27;border-left:4px solid #e5484d;border-radius:12px;padding:10px 30px 10px 14px;
   color:#e6e8eb;font-size:13px;line-height:1.55;box-shadow:0 10px 28px rgba(0,0,0,.55);cursor:pointer;animation:la-in .25s ease-out}
 #la-toast .la.pre{border-left-color:#d4a74a;border-color:#4d4128;background:#19170f}
 #la-toast .la.weak{border-left-color:#5d6672;border-color:#333b45;background:#15191f}
-#la-toast .la b{display:block;font-size:14px;margin-bottom:3px;color:#f2f3f5}
-#la-toast .la .tg{font-size:11.5px;color:#9aa3ad;margin-bottom:2px;letter-spacing:.5px}
-#la-toast .la pre{margin:0;font:inherit;white-space:pre-wrap;color:#c9ced4}
-#la-toast .la .mute{margin-top:5px;font-size:12px;color:#d4a74a}
-#la-toast .la .x{position:absolute;right:8px;top:6px;color:#7d8690;font-size:16px;line-height:1;padding:2px 4px;border-radius:6px}
-#la-toast .la .x:hover{color:#e6e8eb;background:#2a3038}
+#la-toast .la .la-h{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:#f2f3f5}
+#la-toast .la .la-tg{font-size:11.5px;color:#9aa3ad;margin-bottom:2px;letter-spacing:.5px}
+#la-toast .la .la-b{white-space:pre-line;color:#c9ced4}
+#la-toast .la .la-mute{margin-top:5px;font-size:12px;color:#d4a74a}
+#la-toast .la .la-x{position:absolute;right:8px;top:6px;color:#7d8690;font-size:16px;line-height:1;padding:2px 4px;border-radius:6px}
+#la-toast .la .la-x:hover{color:#e6e8eb;background:#2a3038}
 @keyframes la-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`;
     document.head.appendChild(css);
     b = document.createElement("div"); b.id = "la-toast"; document.body.appendChild(b);
@@ -107,9 +107,9 @@ const LeapAlert = (() => {
   function toast(msg, muted) {
     const b = box(), d = document.createElement("div");
     d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : "");
-    d.innerHTML = `<span class="x" title="關掉">×</span><div class="tg">或躍在淵</div><b>${esc(msg.title)}</b><pre>${esc(msg.body)}</pre>` +
-      (muted ? `<div class="mute">這頁還沒點過，瀏覽器先擋了聲音；在頁面上點一下，之後就會響</div>` : "");
-    d.querySelector(".x").addEventListener("click", e => { e.stopPropagation(); d.remove(); });
+    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">或躍在淵</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
+      (muted ? `<div class="la-mute">這頁還沒點過，瀏覽器先擋了聲音；在頁面上點一下，之後就會響</div>` : "");
+    d.querySelector(".la-x").addEventListener("click", e => { e.stopPropagation(); d.remove(); });
     d.addEventListener("click", () => { if (!location.pathname.endsWith(LEAP)) location.href = LEAP; else d.remove(); });
     b.prepend(d);
     setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "pre" ? 90000 : 45000);
@@ -217,7 +217,8 @@ const LeapAlert = (() => {
       await Promise.all(bs.map(b => LiveFeed.quotes(b).then(r => { for (const q of r.data) if (q && q.p != null) Q[q.c] = q; }).catch(() => {})));
       let newest = 0; for (const c in Q) if (Q[c].t > newest) newest = Q[c].t;
       if (!(Object.keys(Q).length > 100 && (FORCE || (newest && dayOf(newest) === t.d)))) return;
-      const m = Math.max(0, Math.min(270, t.m - 9 * 60)), f = frac(m), P = d.params;
+      let m = Math.max(0, Math.min(270, t.m - 9 * 60)); if (FORCE && (t.m < 9 * 60 || t.m > 13 * 60 + 30)) m = 270;   // ?live 測試：盤外當收盤算
+      const f = frac(m), P = d.params;
       let n = 0, low = 0, nl = 0; const hits = [];
       for (const c of codes) {
         const q = Q[c]; if (!q || !(q.p > 0)) continue;
