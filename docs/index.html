@@ -201,6 +201,10 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <p class="upd" id="upd">讀取資料中…</p>
     <p class="range" id="range"></p>
+    <div class="geo" id="stp"><h2>這檔的低買高賣老手 <small id="stsum"></small></h2>
+      <div id="stl"></div>
+      <p data-fold class="gnone" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
+    </div>
     <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
     <div class="pk" id="pkbar" hidden></div>
@@ -211,10 +215,6 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <canvas id="gmap"></canvas><p id="gtip">點地圖上的點看分點名稱和距離；滾輪放大縮小，雙擊回原樣</p>
       <div id="gcards"></div>
       <div id="gnews"></div>
-    </div>
-    <div class="geo" id="stp"><h2>這檔的低買高賣老手 <small id="stsum"></small></h2>
-      <div id="stl"></div>
-      <p data-fold class="gnone" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
     </div>
     <div class="sell"><h2>賣超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>賣超</th><th>佔量比</th></tr></thead><tbody id="ts"></tbody></table></div>
