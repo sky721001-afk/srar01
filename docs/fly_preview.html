@@ -79,7 +79,7 @@ tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3
 tr.ex th.l{text-align:left}
 tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}
 tr.ex td.e.l{text-align:left}
-tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}
+tr.ex a{color:var(--ink);text-decoration:none}tr.ex a.jd{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:#5d6672}tr.ex a:hover{color:var(--gold)}
 .tag{font-size:12px}
 .tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}
 #rc tbody tr{cursor:pointer}#rc tbody tr:hover td{background:#1b2027}
@@ -207,8 +207,8 @@ function toggle(tr){
   const row=document.createElement('tr');row.className='ex';
   row.innerHTML=`<td colspan="11">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th><th>買幾天</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th></tr></thead><tbody>${
     ex.map(e=>{const sd=e[6+nh],sp=e[7+nh];const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
-      return `<tr><td class="e l">${e[0]}</td><td class="e l"><a href="./#${e[1]}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e cd">${e[5]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
-  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
+      return `<tr><td class="e l"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener" title="在潛龍鏡打開，選取這天、勾選這個分點">${e[0]}</a></td><td class="e l"><a href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e cd">${e[5]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">點日期在潛龍鏡打開那天、勾好這個分點。這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
   tr.after(row);tr.classList.add('open');
 }
 function drawRecent(){
@@ -216,7 +216,7 @@ function drawRecent(){
   D.br.forEach(a=>by[a[0]]=a[2+HI]);
   const r=all.filter(e=>e[7].includes(H));
   document.getElementById('cn').textContent=`${r.length} 筆`;
-  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
+  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
   tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
 }
 </script>
