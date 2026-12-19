@@ -131,11 +131,11 @@ td.x{color:var(--mute);font-size:12px;text-align:left}
 td.stk{color:#8b929b}td.stk b{color:#b89a5a;font-weight:600}
 /* 近20日創高：預覽兩種畫法（不用圓點，暗色）。A = 細刻度 20 格；B = 細長條 + 數字 */
 td.h20{white-space:nowrap;text-align:right;line-height:1}
-.tk{display:inline-flex;gap:2px;vertical-align:middle}.tk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
-.tk.hl i.on{background:#9a7f45}.tk.dn i.on{background:#3f7a5c}
-.hb{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}.hb s{position:relative;display:block;width:64px;height:4px;border-radius:2px;background:#232931;text-decoration:none}
-.hb s b{position:absolute;left:0;top:0;bottom:0;border-radius:2px}.hb.hl s b{background:#8a7240}.hb.dn s b{background:#3a6e53}
-.hb em{font-style:normal;font-size:12px;color:#8b929b;min-width:1.3em;text-align:right}
+.ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
+.ztk.hl i.on{background:#9a7f45}.ztk.dn i.on{background:#3f7a5c}
+.zhb{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}.zhb s{position:relative;display:block;width:64px;height:4px;border-radius:2px;background:#232931;text-decoration:none}
+.zhb s b{position:absolute;left:0;top:0;bottom:0;border-radius:2px}.zhb.hl s b{background:#8a7240}.zhb.dn s b{background:#3a6e53}
+.zhb em{font-style:normal;font-size:12px;color:#8b929b;min-width:1.3em;text-align:right}
 .nm small .sec{color:#5f6875;margin-left:5px}
 .nm small .nsrc{color:#5f6875;margin-left:4px}
 .lvl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
@@ -443,9 +443,9 @@ function cell(r,c){
     return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
   if(k==='stk'){const n=L==='Y'?r.s52:L==='H'?r.s100:null;return `<td class="stk" title="連續 ${n||0} 天">${n>1?`<b>${n}</b>`:n===1?'1':''}</td>`;}
   if(k==='h20'){const n=L==='Y'?r.y20:L==='H'?r.h20:L==='L'?r.l20:r.w20,lo=isLo(L),c=lo?'dn':'hl',m=Math.min(n||0,20);
-    if(H20==='b')return `<td class="h20" title="近20個交易日有 ${n||0} 天"><span class="hb ${c}"><s><b style="width:${m/20*100}%"></b></s><em>${n||''}</em></span></td>`;
+    if(H20==='b')return `<td class="h20" title="近20個交易日有 ${n||0} 天"><span class="zhb ${c}"><s><b style="width:${m/20*100}%"></b></s><em>${n||''}</em></span></td>`;
     let t='';for(let j=0;j<20;j++)t+=`<i${j<m?' class="on"':''}></i>`;
-    return `<td class="h20" title="近20個交易日有 ${n||0} 天"><span class="tk ${c}">${t}</span></td>`;}
+    return `<td class="h20" title="近20個交易日有 ${n||0} 天"><span class="ztk ${c}">${t}</span></td>`;}
   if(k==='brk'){const b=brkOf(r);return `<td>${sgn(b,1)}</td>`;}
   if(k==='mc')return `<td>${v==null?'':fmt(v*10,v*10>=100?0:1)}</td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
