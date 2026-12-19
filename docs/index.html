@@ -162,6 +162,17 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .nlist li.after b{color:#b8703d}
 .nlist a{color:#90949b;text-decoration:none}.nlist a:hover{color:#b8bbc1;text-decoration:underline}
 .nlist small{color:#5d636d;margin-left:6px}
+
+/* 右邊縮緊，老手清單置頂有自己的空間 */
+.range{margin:0 0 8px}
+#stp{border:1px solid #1d2128;border-radius:10px;padding:2px 12px 8px;margin:0 0 10px;background:#0f1114}
+#stp h2{margin:8px 0 4px}
+#stl .sr[hidden]{display:none}
+.stmore{background:none;border:0;color:#6b7280;font-size:12px;padding:6px 0 0;cursor:pointer}.stmore:hover{color:#9aa3ae}
+.gauge{padding:8px 12px;margin-bottom:8px}.gauge strong{font-size:28px}.gauge em{font-size:13px;padding:1px 8px}.track{margin:8px 0 3px}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stat{padding:5px 8px}.stat small{font-size:11px}.stat strong{font-size:14px}.stat em{font-size:11px;margin-left:3px}
+.pk{margin-top:6px}
 </style>
 </head>
 <body>
@@ -423,19 +434,21 @@ function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
   return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}">專</span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
-  const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0)).slice(0,6);
+  const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
   $('stsum').textContent=L.length?`${L.length} 家`:'';
   if(!L.length){$('stl').innerHTML='<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
   const netOf=n=>{if(!r)return null;const x=[...r.buy,...r.sell].find(y=>y.n===n);return x?x.net:null};
-  $('stl').innerHTML=L.map(([n,x])=>{
+  const TOP=3,all=localStorage.getItem('chipk_st_all')==='1';
+  $('stl').innerHTML=L.map(([n,x],i)=>{
     const d=window.GeoBr&&GeoBr.ready?GeoBr.dist(code,n):null,b=d!=null?GeoBr.br[n]:null;
     const last=x[4].at(-1),open=last&&!last[1];
     const nt=netOf(n);
     const now=nt>0?`<span class="now">這段在買 ${sgn(nt)}</span>`:nt<0?`<span class="sold">這段在賣 ${sgn(nt)}</span>`:'';
     const eps=x[4].map(e=>`${e[0]} 偷吃 ${e[3]} 張，成本 ${e[4]}，${e[1]||'還沒結果'}${e[2]!=null&&e[1]?`（${e[2]>0?'+':''}${e[2]}%）`:''}`).join('\n');
-    return `<div class="sr" title="${esc(eps)}"><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
-      <span class="hs">高賣 ${x[1]}/${x[0]}</span>${x[2]!=null?`<span class="dm">平均 ${x[2]>0?'+':''}${x[2]}%</span>`:''}${open?'<span class="now">最近一次還在抱</span>':''}${now}</div>`}).join('');
+    return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
+      <span class="hs">高賣 ${x[1]}/${x[0]}</span>${x[2]!=null?`<span class="dm">平均 ${x[2]>0?'+':''}${x[2]}%</span>`:''}${open?'<span class="now">最近一次還在抱</span>':''}${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
 }
+document.addEventListener('click',e=>{if(e.target.closest('#stmore')){localStorage.setItem('chipk_st_all',localStorage.getItem('chipk_st_all')==='1'?'0':'1');stPanel();return}});
 document.addEventListener('click',e=>{const b=e.target.closest('#stl b[data-st]');if(!b)return;const set=picks();set.add(b.dataset.st);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true);if(GEO.r)calc()});
 function gName(n,net){
   const gi=GEO.groups.findIndex(g=>g.mem.some(t=>t.n===n));
