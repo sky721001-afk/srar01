@@ -33,8 +33,8 @@ def load_all():
     return px.dropna(subset=["收"]).drop_duplicates(["日期", "代號"], keep="last")
 
 
-def nap():
-    time.sleep(random.uniform(3.5, 5))
+def nap(fast=False):
+    time.sleep(random.uniform(1.8, 2.6) if fast else random.uniform(3.5, 5))
 
 
 def twse_years(c, first):
@@ -43,7 +43,8 @@ def twse_years(c, first):
     nap()
     rows = []
     for t in j.get("tables", []) if isinstance(j, dict) else []:
-        rows += t.get("data") or []
+        if (t.get("fields") or [""])[0] == "年度":   # 第二張表是「近年最高價」摘要，不要
+            rows += t.get("data") or []
     best, when, y0 = None, None, None
     for r in rows:
         y = int(str(r[0]).strip()) + 1911
@@ -66,7 +67,7 @@ def tpex_back(c, y, m, allow_empty, stop_before):
     best, when, earliest, empty, found = None, None, None, 0, False
     while (y, m) >= TPEX_FIRST:
         j = get_json(TPEX_DAY.format(c=c, y=y, m=m))
-        nap()
+        nap(fast=True)
         data = []
         for t in j.get("tables", []) if isinstance(j, dict) else []:
             data += t.get("data") or []
