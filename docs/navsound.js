@@ -51,6 +51,7 @@
       '.nsm button:hover{color:var(--ink,#e8ebef);background:#1b2027}.nsm button i{font-style:normal;width:1em;color:var(--gold,#f3c35b);visibility:hidden}' +
       '.nsm button.on{color:var(--gold,#f3c35b)}.nsm button.on i{visibility:visible}' +
       '.nsm .v{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line,#262c35);margin-top:4px;padding:8px 8px 3px;font-size:12.5px;color:var(--mute,#8a93a0)}' +
+      '.nav.nsTight{gap:3px}.nav.nsTight a{padding-left:7px;padding-right:7px}' +
       '.nsm .v span{flex:none;white-space:nowrap}.nsm .v input{width:84px;flex:1;accent-color:#b8913c}.nsm .v b{font-weight:400;font-variant-numeric:tabular-nums;width:2em;text-align:right}';
     document.head.appendChild(st);
     var w = document.createElement('span'); w.className = 'nsw';
@@ -73,6 +74,13 @@
     document.addEventListener('click', function () { menu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
     sync();
+    // 選單列剛好塞滿的頁（例如潛龍鏡）：加了小喇叭會擠到下一行，就把每個選單鈕左右各縮 1px 讓它留在同一行
+    function fit() {
+      nav.classList.remove('nsTight');
+      var a = nav.querySelectorAll('a'), last = a[a.length - 1];
+      if (last && spk.getBoundingClientRect().top > last.getBoundingClientRect().bottom - 4) nav.classList.add('nsTight');
+    }
+    fit(); var ft; addEventListener('resize', function () { clearTimeout(ft); ft = setTimeout(fit, 150); });
   }
 
   // 換頁：先響一聲，稍等一下再走（舊頁一關聲音就斷）；頁內切換鈕：直接響
