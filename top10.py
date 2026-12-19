@@ -22,9 +22,9 @@ import requests, urllib3
 urllib3.disable_warnings()
 BASE = "https://doc.twse.com.tw/server-java/t57sb01"
 OUT = "data/top10"
-YEARS = [115, 114, 113, 112]          # 民國年（股東會那年），新到舊
+YEARS = [115, 114, 113]               # 民國年（股東會那年），新到舊；分點資料從 2023/12 起，更早的年份用 --years 加
 DEBUG = False
-GAP = 1.6                             # 每次查詢間隔（秒）；太快會「查詢過量」
+GAP = 2.5                             # 每次查詢間隔（秒）；太快會「查詢過量」
 S = requests.Session()
 S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
 TOP_COLS = ["代號", "股東會年", "基準日", "序", "股東", "股東key", "股數", "比率", "來源", "檔名"]
@@ -36,32 +36,42 @@ class Blocked(Exception):
 
 
 def req(method, url, **kw):
-    for k in range(5):
+    over = 0
+    for k in range(12):
         try:
             r = S.request(method, url, timeout=(20, 90), verify=False, **kw)
         except Exception as e:
             print(f"   連線失敗 {type(e).__name__}，等一下再試", flush=True)
-            time.sleep(15 * (k + 1))
+            time.sleep(min(15 * (k + 1), 120))
             continue
         ctype = r.headers.get("content-type", "")
         if "pdf" not in ctype and "octet" not in ctype:
             r.encoding = "big5"
             if "查詢過量" in r.text[:3000]:
-                print("   查詢過量，等 60 秒", flush=True)
-                time.sleep(60)
+                over += 1
+                w = min(90 * over, 300)
+                print(f"   查詢過量，等 {w} 秒", flush=True)
+                time.sleep(w)
                 continue
         time.sleep(GAP)
         return r
     raise Blocked("一直連不上或一直查詢過量")
 
 
-def list_files(co, year):
-    """回傳 (F17 檔名清單, 年報 F04 檔名清單)。"""
-    r = req("GET", f"{BASE}?step=1&colorchg=1&co_id={co}&year={year}&mtype=F&")
-    names = re.findall(r"readfile2?\(\s*['\"]F['\"]\s*,\s*['\"]\w+['\"]\s*,\s*['\"]([^'\"]+\.pdf)['\"]", r.text)
-    f17 = sorted({n for n in names if n.upper().endswith("F17.PDF")})
-    f04 = sorted({n for n in names if n.upper().endswith("F04.PDF")})
-    return f17, f04
+def list_all(co):
+    """一次列出這家全部年份的股東會檔（year 空白）。回傳 {民國年(股東會那年): (F17 清單, F04 清單)}。
+    檔名像 2025_8039_20250527F17.pdf，第 3 段是股東會日期。"""
+    r = req("GET", f"{BASE}?step=1&colorchg=1&co_id={co}&year=&mtype=F&")
+    names = set(re.findall(r"readfile2?\(\s*['\"]F['\"]\s*,\s*['\"]\w+['\"]\s*,\s*['\"]([^'\"]+\.pdf)['\"]", r.text))
+    out = {}
+    for n in sorted(names):
+        m = re.match(r"\d{4}_\w+?_(\d{4})\d{4}(F17|F04)\.pdf$", n, re.I)
+        if not m:
+            continue
+        y = int(m.group(1)) - 1911
+        f17, f04 = out.setdefault(y, ([], []))
+        (f17 if m.group(2).upper() == "F17" else f04).append(n)
+    return out
 
 
 def download(co, fn):
@@ -437,6 +447,7 @@ def main():
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--push", action="store_true", help="跑的途中每 25 分鐘先存回 GitHub 一次")
     ap.add_argument("--retry", default="", help="重做這些狀態的檔，例如 noparse,dlfail")
+    ap.add_argument("--years", default="", help="民國年，逗號分隔，例如 112,111；預設 115,114,113")
     a = ap.parse_args()
     global DEBUG
     DEBUG = a.debug
@@ -446,8 +457,10 @@ def main():
     files = load_csv(f"{OUT}/files.csv", FILE_COLS)
     retry = set(filter(None, a.retry.split(",")))
     done = {(r["代號"], r["民國年"]): r for r in files if r["狀態"] not in retry}
+    years = [int(x) for x in a.years.split(",") if x.strip()] or YEARS
     codes = a.codes or universe()
-    todo = [(c, y) for c in codes for y in YEARS if (c, str(y)) not in done or a.dry]
+    todo = [(c, y) for c in codes for y in years if (c, str(y)) not in done or a.dry]
+    listing = {}
     print(f"股票 {len(codes)} 檔，待處理 {len(todo)} 個（代號×年）", flush=True)
     n_ok = n = 0
     last_save = last_push = time.time()
@@ -458,7 +471,10 @@ def main():
             break
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
         try:
-            fns, f04s = list_files(c, y)
+            if c not in listing:
+                listing.clear()
+                listing[c] = list_all(c)
+            fns, f04s = listing[c].get(y, ([], []))
         except Blocked as e:
             print("被擋，先停：", e, flush=True)
             stopped = True
