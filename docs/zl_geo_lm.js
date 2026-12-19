@@ -86,11 +86,14 @@ function spGroups(){if(SP._g||!window.Cls||!Cls.S)return;const cnt={};
   const labs=c=>{const a=[];const i=Cls.ind(c);if(i)a.push(i);Cls.thAll(c).forEach(t=>{if(!a.includes(t))a.push(t)});return a};
   const seen={};SP.rows.forEach(r=>{labs(r.c).forEach(l=>{const k=l+'|'+r.c;if(!seen[k]){seen[k]=1;cnt[l]=(cnt[l]||0)+1}})});
   SP.rows.forEach(r=>{let best=null,bn=0;labs(r.c).forEach(l=>{if(cnt[l]>bn){bn=cnt[l];best=l}});r.g=bn;r.gl=best});SP._g=1}
+// 還沒漲用的 20MA 乖離：讀主力排行同一份 zl_web.json（只在按下還沒漲時讀）
+let ZB=null,zbP=null;
+function loadZB(){if(zbP)return;zbP=fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/zl_web.json?t='+t).then(r=>r.json()).then(j=>{ZB={};(j.rows||[]).forEach(z=>ZB[z.c]=z.b);render()}).catch(()=>{ZB={};render()})}
 function spRows(){spGroups();let a=(SP&&SP.rows||[]).slice();
   if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.grp){a=a.filter(r=>r.g>=2);if(!S.spk)a.sort((x,y)=>(y.g-x.g)||(x.gl<y.gl?-1:x.gl>y.gl?1:0)||(+y.d.replace(/\D/g,'')-+x.d.replace(/\D/g,'')))}
-  if(S.spCold){const zb={};try{if(typeof D!=='undefined'&&D&&D.rows)D.rows.forEach(z=>zb[z.c]=z.b)}catch(e){}
-    a=a.filter(r=>r.now!=null&&Math.abs(r.now)<=10&&zb[r.c]!=null&&zb[r.c]<=10)}
+  if(S.spCold){if(!ZB){loadZB();return []}
+    a=a.filter(r=>r.now!=null&&Math.abs(r.now)<=10&&ZB[r.c]!=null&&ZB[r.c]<=10)}
   if(Q){const q=Q.toLowerCase();a=a.filter(r=>(r.c+r.n+r.b).toLowerCase().includes(q))}
   if(S.spk&&SPK[S.spk]){const f=SPK[S.spk];a.sort((x,y)=>{const u=f(x),v=f(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*S.spd})}
   return a}
