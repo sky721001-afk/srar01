@@ -122,6 +122,7 @@ td.blank{color:#3a424d;text-align:center}
 .hb .r small{color:var(--mute);text-align:right;font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hb .more{font-size:12px;color:var(--mute);padding:6px 6px 0}
 .bN{background:#2f7cf6;color:#fff}.b52{background:var(--hy);color:#111}
+td.tgs{text-align:left;font-size:13px;white-space:nowrap}td.tgs a{color:var(--cyan);cursor:pointer;text-decoration:none}td.tgs a+a{margin-left:9px}td.tgs a:hover{text-decoration:underline dotted}td.tgs a.on{color:var(--gold)}td.tgs a i{font-style:normal;font-size:11px;margin-left:1px}td.tgs.e{color:#3a424d;text-align:center}
 td.tw{text-align:left;color:var(--ink);font-size:13px;white-space:nowrap}
 td.tw .tt{display:inline-block;font-size:10.5px;line-height:15px;border-radius:8px;padding:0 6px;margin-right:6px;font-weight:700;vertical-align:1px}
 td.tw .t1{background:#3a2a12;color:#ffb86b;border:1px solid #6a4a1e}td.tw .t2{background:#2a1f3d;color:#c4a5ff;border:1px solid #4e3a78}td.tw .t3{background:#1f252d;color:var(--mute);border:1px solid #333b45}
@@ -202,7 +203,7 @@ h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列在新分頁打開那檔股票的 TradingView 線圖。<br>
   創新高 = 今天收盤 ≥ 前 252 個（52週）或 100 個交易日每天的收盤，打平也算；創新低反過來。和台股創新高同一套算法，看收盤價（不看盤中最高），所以家數會比看盤中高點的網站少一些。股價已還原分割。<br>
   只算 NYSE、Nasdaq、NYSE American 的普通股和 ADR，不含 SPAC、特別股、權證、ETF、基金。<br>
-  產業 = 固定的細產業分類（Yahoo Finance 的約 145 類，中文是我們翻的），每檔第一次分好就不再改，所以每天都一樣；灰色字的是 Yahoo 還沒給分類、先用 Nasdaq 官網分類的。產業後面的灰字是大類。<br>
+  產業 = 固定的細產業分類（Yahoo Finance 的約 145 類，中文是我們翻的），每檔第一次分好就不再改，所以每天都一樣；灰色字的是 Yahoo 還沒給分類、先用 Nasdaq 官網分類的。產業後面的灰字是大類和交易所。<br>題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、AI算力、核能、太空、無人機，只算主業，每檔最多顯示 2 個，和美股相對強勢同一套；點題材只看那個題材，🔥 = 這個題材今天有股票創 52週或 100日新高。沒有明確題材的股票顯示「·」。分錯的跟我說，用修正表改。<br>
   產業熱度 = 今天創新高家數（亮色）和近 5 日累計（淡色）；右邊灰色數字 = 這個產業符合成交額門檻的總檔數。點一下只看那個產業。<br>
   成交額 = 20日平均成交金額（百萬美元）。量比 = 今天成交量 ÷ 前20日均量。市值單位億美元。20日、60日 = 近 20、60 個交易日漲幅。連創 = 連續幾天創新高。近20日創高 = 最近 20 個交易日有幾天創新高（點點越多越強）。藍色「首次」= 前 60 個交易日都沒創過這個新高，剛冒出來的。突破前高 = 今天收盤比前 52 週（100日清單是前 100 日）最高收盤高多少，越大代表突破越用力；新低清單這欄改成離52週高 = 離近 52 週最高收盤跌了多少。所有比例都是一般數字，6.1 就是 6.1%。<br>
   飆股排行 = 這段期間（1月、3月、6月、1年 = 近 21、63、126、252 個交易日）漲最多的前 30 名，只算市值夠大、20日平均成交額也達上面門檻的股票（市值單位美元）。上面的「上榜產業」= 前 30 名裡各產業有幾檔，點一下只看那個產業（會列出前 60 名裡的全部）。離52週高 = 離近一年最高收盤還差多少，0 就是在最高點。今天創高欄：黃色 52週、紅色 100日。<br>
@@ -224,8 +225,8 @@ const LISTS=[
  {k:'W',i:4,name:'創52週新低',c:'--lw',w:'52'}];
 const ST=Object.assign({list:'Y',w:'52',r:120,ix:'S&P 500',m:'',lv:5,sort:{},mp:'6',mc:'10',msort:{}},JSON.parse(localStorage.getItem('us_state')||'{}'));
 const save=()=>localStorage.setItem('us_state',JSON.stringify(ST));
-let D=null,IND=null,Q='';
-const VER='12/19-1';
+let D=null,IND=null,TG=null,HOT={},Q='';
+const VER='12/19-2';
 const CVH={'cv-br':300,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -366,8 +367,8 @@ $('heat').addEventListener('click',e=>{const b=e.target.closest('button.r');if(!
 
 // ---------- 清單 ----------
 const COLS=[
- ['c','代號','l'],['n','名稱','l'],['px','收盤',2],['chg','漲幅',2,1],['dv','成交額',1],['vr','量比',1],['mc','市值',0],
- ['r20','20日',1,1],['r60','60日',1,1],['stk','連創',0],['h20','近20日創高',0],['brk','突破前高',1,1],['x','交易所','x'],['tw','台灣相關','tw']];
+ ['c','代號','l'],['n','名稱','l'],['tg','題材','tgh'],['px','收盤',2],['chg','漲幅',2,1],['dv','成交額',1],['vr','量比',1],['mc','市值',0],
+ ['r20','20日',1,1],['r60','60日',1,1],['stk','連創',0],['h20','近20日創高',0],['brk','突破前高',1,1],['tw','台灣相關','tw']];
 function cell(r,c){
   const [k,,d,signed]=c,v=r[k],L=ST.list;
   if(k==='c')return `<td class="l cd">${esc(r.c)}</td>`;
@@ -375,7 +376,9 @@ function cell(r,c){
     const fresh=(L==='Y'&&r.new52)||(L==='H'&&r.new100)?'<span class="bd bN" title="前 60 個交易日都沒創過這個新高">首次</span>':'';
     const bd=fresh+(L==='H'&&r.f.includes('Y')?'<span class="bd b52">52週</span>':'')+(L==='L'&&r.f.includes('W')?'<span class="bd bW">52週</span>':'');
     const rk=RANK[r.ind];
-    return `<td class="l nm"><b>${esc(r.n)}</b>${bd}<small class="tg">${esc(r.ind)}${rk?`<i>${rk}</i>`:''}${r.isrc?'<span class="nsrc">(Nasdaq分類)</span>':''}${r.sec?`<span class="sec">${esc(r.sec)}</span>`:''}</small></td>`;}
+    return `<td class="l nm"><b>${esc(r.n)}</b>${bd}<small class="tg">${esc(r.ind)}${rk?`<i>${rk}</i>`:''}${r.isrc?'<span class="nsrc">(Nasdaq分類)</span>':''}${r.sec?`<span class="sec">${esc(r.sec)}${r.x?' · '+esc(r.x):''}</span>`:''}</small></td>`;}
+  if(k==='tg'){if(!v||!v.length)return '<td class="tgs e">·</td>';
+    return '<td class="tgs">'+v.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===TG?'on':''}" title="只看 ${esc(t)}${HOT[t]?'（今天有 '+HOT[t]+' 檔創新高）':''}">${esc(t)}${HOT[t]?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
   if(k==='x')return `<td class="x">${esc(v||'')}</td>`;
   if(k==='tw'){if(!v||!v.s)return '<td class="tw e">·</td>';const cl={'供應鏈':'t1','同題材':'t2','同一家':'t3'}[v.t]||'t3';
     return `<td class="tw" title="${esc(v.w||'')}">${v.t?`<span class="tt ${cl}">${esc(v.t)}</span>`:''}${esc(v.s)}</td>`;}
@@ -388,33 +391,36 @@ function cell(r,c){
   return `<td>${fmt(v,d)}</td>`;
 }
 const brkOf=r=>({Y:r.brk52,H:r.brk100,L:r.off52,W:r.off52}[ST.list]);
-const sortVal=(r,k)=>k==='brk'?brkOf(r):k==='stk'?(ST.list==='Y'?r.s52:r.s100):k==='h20'?({Y:r.y20,H:r.h20,L:r.l20,W:r.w20}[ST.list]):k==='tw'?(r.tw&&r.tw.s?(r.tw.t+r.tw.s):null):r[k];
+const sortVal=(r,k)=>k==='brk'?brkOf(r):k==='stk'?(ST.list==='Y'?r.s52:r.s100):k==='h20'?({Y:r.y20,H:r.h20,L:r.l20,W:r.w20}[ST.list]):k==='tw'?(r.tw&&r.tw.s?(r.tw.t+r.tw.s):null):k==='tg'?(r.tg&&r.tg.length?r.tg[0]:null):r[k];
 function table(){
   const L=LISTS.find(x=>x.k===ST.list);
   $('list').style.setProperty('--c',`var(${L.c})`);$('lt').textContent=L.name;
   let rows=D.rows.filter(r=>r.f.includes(L.k)&&(r.dv||0)>=ST.lv);
   if(ST.m)rows=rows.filter(r=>r.x===ST.m);
   if(IND)rows=rows.filter(r=>r.ind===IND);
-  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.ien||'')+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')).toLowerCase().includes(q));}
+  if(TG)rows=rows.filter(r=>r.tg&&r.tg.includes(TG));
+  HOT={};D.rows.forEach(r=>{if((r.f.includes('Y')||r.f.includes('H'))&&(r.dv||0)>=ST.lv&&r.tg)r.tg.forEach(t=>HOT[t]=(HOT[t]||0)+1);});
+  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.ien||'')+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
   const st=ST.sort[L.k]||{k:'chg',asc:isLo(L.k)};
   rows=rows.slice().sort((a,b)=>{const x=sortVal(a,st.k),y=sortVal(b,st.k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(st.asc?1:-1);});
   $('ln').textContent=`共 ${rows.length} 檔`;
-  $('fchip').innerHTML=IND?`<span class="chipf">只看 ${esc(IND)}<button aria-label="取消">✕</button></span>`:'';
+  $('fchip').innerHTML=(IND?`<span class="chipf" data-f="ind">只看 ${esc(IND)}<button aria-label="取消">✕</button></span>`:'')+(TG?`<span class="chipf" data-f="tg">只看 ${esc(TG)}<button aria-label="取消">✕</button></span>`:'');
   const lo=isLo(L.k);
   const head='<thead><tr>'+COLS.map(c=>{let lab=c[1];if(c[0]==='h20'&&lo)lab='近20日創低';if(c[0]==='stk'&&lo)lab='';if(c[0]==='brk'&&lo)lab='離52週高';
     const ns=c[0]==='stk'&&lo;
-    return `<th data-k="${c[0]}" class="${['l','x','tw'].includes(c[2])?'l ':''}${ns?'nos ':''}${st.k===c[0]?'s'+(st.asc?' asc':''):''}">${lab}</th>`}).join('')+'</tr></thead>';
+    return `<th data-k="${c[0]}" class="${['l','x','tw','tgh'].includes(c[2])?'l ':''}${ns?'nos ':''}${st.k===c[0]?'s'+(st.asc?' asc':''):''}">${lab}</th>`}).join('')+'</tr></thead>';
   const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${esc(r.c)}" title="在新分頁打開 ${esc(r.c)} 的線圖">`+COLS.map(c=>cell(r,c)).join('')+'</tr>').join('')
     :`<tr><td colspan="${COLS.length}" class="empty">沒有符合的股票</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
 }
 const openChart=c=>window.open('https://www.tradingview.com/chart/?symbol='+encodeURIComponent(c.replace('.','-')),'_blank','noopener');
-$('fchip').addEventListener('click',e=>{if(e.target.closest('button')){IND=null;heat();table();}});
+$('fchip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.closest('[data-f]').dataset.f==='tg')TG=null;else{IND=null;heat();}table();});
 $('tb').addEventListener('click',e=>{
   const th=e.target.closest('th');
   if(th){if(th.classList.contains('nos'))return;const k=th.dataset.k,cur=ST.sort[ST.list];
-    ST.sort[ST.list]=cur&&cur.k===k?{k,asc:!cur.asc}:{k,asc:['c','n','x','tw'].includes(k)};save();table();return;}
+    ST.sort[ST.list]=cur&&cur.k===k?{k,asc:!cur.asc}:{k,asc:['c','n','x','tw','tg'].includes(k)};save();table();return;}
+  const ta=e.target.closest('td.tgs a');if(ta){TG=TG===ta.dataset.tg?null:ta.dataset.tg;table();return;}
   const tr=e.target.closest('tr[data-c]');if(tr)openChart(tr.dataset.c);});
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)openChart(tr.dataset.c);}});
 $('segM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.m=b.dataset.m;save();segs();table();});

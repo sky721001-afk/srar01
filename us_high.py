@@ -649,7 +649,7 @@ def main():
             "brk100": clean((c / max100[s] - 1) * 100, 1) if pd.notna(max100[s]) and max100[s] else None,
             "up52": clean((c / min52[s] - 1) * 100, 1) if pd.notna(min52[s]) and min52[s] else None,
             "r20": clean(ret(20), 1), "r60": clean(ret(60), 1),
-            "tw": tw.get(s),
+            "tw": tw.get(s), "tg": TH.get(s),
         })
 
     # 產業熱度：每個門檻 × (今天 52週新高家數, 近5日累計, 今天 100日新高家數, 近5日累計, 這個產業總檔數)
@@ -695,7 +695,7 @@ def main():
             "r1": clean(Rn["1"].get(s), 1), "r3": clean(Rn["3"].get(s), 1), "r6": clean(Rn["6"].get(s), 1), "r12": clean(Rn["12"].get(s), 1),
             "off": clean((lastF[s] / hi252[s] - 1) * 100, 1) if pd.notna(hi252[s]) and hi252[s] else None,
             "f": "".join(ch for kk, ch in (("hi100", "H"), ("hi52", "Y")) if bool(t[kk][s])),
-            "y20": int(win20["hi52"][s]), "tw": tw.get(s),
+            "y20": int(win20["hi52"][s]), "tw": tw.get(s), "tg": TH.get(s),
         })
     mom = {"caps": MOM_CAP, "top": mtop, "rows": mrows}
 
