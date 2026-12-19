@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: data-write
+  group: hiwin   # 只寫 data/hiwin，自己一組（和 data-write 同組時，排隊中的會被後來的取消）
   cancel-in-progress: false
 
 jobs:
