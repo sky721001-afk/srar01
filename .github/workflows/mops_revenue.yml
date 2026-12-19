@@ -1,0 +1,48 @@
+name: 月營收（公開資訊觀測站）
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "從哪個月開始補（YYYY-MM）"
+        required: false
+        default: "2013-01"
+      out:
+        description: "寫到哪個資料夾（試跑用 data/mops_revenue）"
+        required: false
+        default: "data/mops_revenue"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  revenue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/hist/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pandas
+      - name: 抓公開資訊觀測站月營收
+        run: python -u mops_revenue.py --start "${{ github.event.inputs.start || '2013-01' }}" --out "${{ github.event.inputs.out || 'data/mops_revenue' }}"
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "update MOPS revenue"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
