@@ -45,7 +45,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-chi-tra >/dev/null
-      - run: pip install -q requests pdfplumber pytesseract
+      - run: pip install -q requests pdfplumber pytesseract rapidocr_onnxruntime
       - id: go
         run: |
           if [ -n "${{ inputs.codes }}" ]; then

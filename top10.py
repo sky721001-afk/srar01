@@ -55,11 +55,13 @@ def req(method, url, **kw):
     raise Blocked("一直連不上或一直查詢過量")
 
 
-def list_f17(co, year):
+def list_files(co, year):
+    """回傳 (F17 檔名清單, 年報 F04 檔名清單)。"""
     r = req("GET", f"{BASE}?step=1&colorchg=1&co_id={co}&year={year}&mtype=F&")
     names = re.findall(r"readfile2?\(\s*['\"]F['\"]\s*,\s*['\"]\w+['\"]\s*,\s*['\"]([^'\"]+\.pdf)['\"]", r.text)
     f17 = sorted({n for n in names if n.upper().endswith("F17.PDF")})
-    return f17
+    f04 = sorted({n for n in names if n.upper().endswith("F04.PDF")})
+    return f17, f04
 
 
 def download(co, fn):
@@ -120,6 +122,40 @@ def holder_key(name):
     return k
 
 
+CN = {"〇": 0, "零": 0, "○": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def cn_num(t):
+    """一百一十四 → 114；十二 → 12；二十 → 20"""
+    t = t.replace("百", "百").replace("壹", "一")
+    if not t:
+        return None
+    if all(c in CN for c in t):
+        return int("".join(str(CN[c]) for c in t))
+    total, cur = 0, 0
+    for c in t:
+        if c in CN:
+            cur = CN[c]
+        elif c == "十":
+            total += (cur or 1) * 10; cur = 0
+        elif c == "百":
+            total += (cur or 1) * 100; cur = 0
+        else:
+            return None
+    return total + cur
+
+
+def cn_date(t):
+    m = re.search(r"民國\s*([一二三四五六七八九十百〇零○]+)\s*年\s*([一二三四五六七八九十]+)\s*月\s*([一二三四五六七八九十]+)\s*日", t)
+    if not m:
+        return ""
+    y, mo, d = cn_num(m.group(1)), cn_num(m.group(2)), cn_num(m.group(3))
+    try:
+        return datetime(y + 1911, mo, d).strftime("%Y-%m-%d")
+    except Exception:
+        return ""
+
+
 def find_date(text):
     t = nfk(text)[:1200]
     pat = r"(?<!\d)(\d{2,4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日"
@@ -143,7 +179,7 @@ def find_date(text):
     m = re.search(r"(20\d\d)[/.-](\d{1,2})[/.-](\d{1,2})", t)
     if m:
         return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-    return ""
+    return cn_date(t)
 
 
 def parse_tables(page):
@@ -195,7 +231,44 @@ def parse_text(text):
     return out
 
 
+_ENGINE = None
+
+
 def ocr_page(page):
+    """RapidOCR（PaddleOCR 模型，中文較準）：依每個字塊的高度位置組回一行一行的文字。"""
+    global _ENGINE
+    try:
+        import numpy as np
+        if _ENGINE is None:
+            from rapidocr_onnxruntime import RapidOCR
+            _ENGINE = RapidOCR()
+        img = np.array(page.to_image(resolution=300).original.convert("RGB"))
+        res, _ = _ENGINE(img)
+        boxes = []
+        for box, txt_, score in res or []:
+            ys = [p[1] for p in box]; xs = [p[0] for p in box]
+            boxes.append(((min(ys) + max(ys)) / 2, max(ys) - min(ys), min(xs), txt_))
+        if not boxes:
+            return ""
+        h = sorted(b[1] for b in boxes)[len(boxes) // 2] or 10
+        boxes.sort()
+        lines, cur, cy = [], [], None
+        for b in boxes:
+            if cy is None or abs(b[0] - cy) <= h * 0.5:
+                cur.append(b); cy = b[0] if cy is None else (cy + b[0]) / 2
+            else:
+                lines.append(cur); cur, cy = [b], b[0]
+        lines.append(cur)
+        t = "\n".join(" ".join(x[3] for x in sorted(l, key=lambda z: z[2])) for l in lines)
+        if DEBUG:
+            print("   --- OCR(rapid) ---"); print(t[:2500])
+        return t
+    except Exception as e:
+        print("   RapidOCR 失敗，改用 tesseract：", type(e).__name__, e)
+    return ocr_tess(page)
+
+
+def ocr_tess(page):
     import pytesseract
     img = page.to_image(resolution=400).original.convert("L")
     img = img.point(lambda v: 255 if v > 170 else 0)
@@ -205,28 +278,68 @@ def ocr_page(page):
     return t
 
 
-def parse_pdf(b):
+KEY = re.compile(r"前十名之?股東|前十大股東")
+
+
+def merge_rows(acc, rows):
+    keys = {holder_key(r[0]) for r in acc}
+    for r in rows:
+        k = holder_key(r[0])
+        if k and k not in keys and len(acc) < 10:
+            acc.append(r); keys.add(k)
+    return acc
+
+
+def parse_pdf(b, annual=False):
+    """F17：看全部頁（最多 4 頁）；年報 F04：找有「前十名之股東」標題且有股數的那頁，接著看下一頁。
+    回傳 (基準日, [(股東, 股數, 比率)], 來源 text/ocr)。"""
     import pdfplumber
     with pdfplumber.open(io.BytesIO(b)) as doc:
-        page = doc.pages[0]
-        text = page.extract_text() or ""
-        if DEBUG:
-            print("   --- 文字 ---"); print(text[:1500])
-            for tb in page.extract_tables()[:2]:
-                print("   --- 表格 ---")
-                for row in tb[:24]:
-                    print("   ", row)
-        if text.strip():
-            r1, r2 = parse_tables(page), parse_text(text)
-            rows = r1 if len(r1) >= min(10, len(r2)) else r2
-            if len(rows) >= 5:
-                return find_date(text), rows, "text"
-        try:
+        pages = doc.pages
+        if annual:
+            idx = []
+            for i, pg in enumerate(pages):
+                t = pg.extract_text() or ""
+                if KEY.search(t) and len(re.findall(r"\d{1,3}(?:,\d{3}){1,}", t)) >= 5 and "相互間" in t:
+                    idx = [i, i + 1] if i + 1 < len(pages) else [i]
+                    break
+            if not idx:
+                return "", [], "text"
+        else:
+            idx = list(range(min(4, len(pages))))
+        date, rows, scanned = "", [], []
+        for i in idx:
+            page = pages[i]
+            text = page.extract_text() or ""
+            if DEBUG:
+                print(f"   --- 第{i+1}頁文字 ---"); print(text[:1500])
+                for tb in page.extract_tables()[:2]:
+                    print("   --- 表格 ---")
+                    for row in tb[:24]:
+                        print("   ", row)
+            if len(re.findall(r"\d{1,3}(?:,\d{3})+", text)) >= 2:
+                date = date or find_date(text)
+                if annual and i != idx[0] and not re.search(r"\d{1,3}(?:,\d{3}){2,}", text[:600]):
+                    break                       # 下一頁不是表格的延續
+                r1, r2 = parse_tables(page), parse_text(text)
+                if annual and i == idx[0]:
+                    # 年報那頁可能前面還有別的表：只用標題之後的文字
+                    m = KEY.search(text)
+                    r2 = parse_text(text[m.start():]) if m else r2
+                    r1 = [r for r in r1 if r[0] in text[m.start():]] if m else r1
+                merge_rows(rows, r1 if len(r1) >= len(r2) else r2)
+            elif not annual:
+                scanned.append(page)
+        if len(rows) >= 5:
+            return date, rows, "text"
+        if annual or not scanned:
+            return date, rows, "text"
+        odate, orows = date, list(rows)
+        for page in scanned[:3]:
             t = ocr_page(page)
-        except Exception as e:
-            print("   OCR 失敗", type(e).__name__, e)
-            return "", [], "ocr"
-        return find_date(t), parse_text(t), "ocr"
+            odate = odate or find_date(t)
+            merge_rows(orows, parse_text(t))
+        return odate, orows, "ocr"
 
 
 # ---------- 存檔 ----------
@@ -284,30 +397,46 @@ def main():
             break
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
         try:
-            fns = list_f17(c, y)
+            fns, f04s = list_files(c, y)
         except Blocked as e:
             print("被擋，先停：", e, flush=True)
             stopped = True
             break
         recs = []
-        if not fns:
+        if not fns and not f04s:
             recs.append({"代號": c, "民國年": y, "檔名": "", "狀態": "nofile", "筆數": 0, "時間": now})
-        for fn in fns[-1:]:                      # 同年多份取最後一份（更正版）
-            try:
-                b = download(c, fn)
-            except Blocked as e:
-                print("被擋，先停：", e, flush=True)
-                stopped = True
+        for fn in (fns[-1:] or f04s[-1:]):        # 同年多份取最後一份（更正版）
+            date, rows, src = "", [], "text"
+            tries = [(fn, False)] + ([(f04s[-1], True)] if f04s and fn != f04s[-1] else [])
+            if fn in f04s:
+                tries = [(fn, True)]
+            for tfn, annual in tries:
+                try:
+                    b = download(c, tfn)
+                except Blocked as e:
+                    print("被擋，先停：", e, flush=True)
+                    stopped = True
+                    break
+                if not b:
+                    continue
+                try:
+                    d2, r2, s2 = parse_pdf(b, annual=annual)
+                except Exception as e:
+                    print(f"   {tfn} 解析錯誤 {type(e).__name__} {e}")
+                    d2, r2, s2 = "", [], "text"
+                r2 = [r for r in r2 if r[1]]
+                if s2 == "text" and len(r2) >= 5:
+                    date, rows, src, fn = d2, r2, "text", tfn
+                    break
+                if len(r2) > len(rows) or (len(r2) == len(rows) and s2 == "text"):
+                    date, rows, src, fn = d2 or date, r2, s2, tfn
+                date = date or d2
+            if stopped:
                 break
-            if not b:
-                recs.append({"代號": c, "民國年": y, "檔名": fn, "狀態": "dlfail", "筆數": 0, "時間": now})
+            if not rows and src == "text" and not date:
+                recs.append({"代號": c, "民國年": y, "檔名": fn, "狀態": "dlfail" if not b else "noparse", "筆數": 0, "時間": now})
                 continue
-            try:
-                date, rows, src = parse_pdf(b)
-            except Exception as e:
-                print(f"   {fn} 解析錯誤 {type(e).__name__} {e}")
-                date, rows, src = "", [], "text"
-            rows = [r for r in rows if r[1]][:12]
+            rows = rows[:10]
             st = ("ok" if src == "text" else "ocr") if len(rows) >= 5 else "noparse"
             recs.append({"代號": c, "民國年": y, "檔名": fn, "狀態": st, "筆數": len(rows), "時間": now})
             agm = 1911 + y
