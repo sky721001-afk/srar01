@@ -317,7 +317,7 @@ async function loadViewBr(){
   if(!ds.length)return;await Promise.all(ds.map(branchFor));if(my===seq)draw();
 }
 let all=[],code='',view=0,sel=[0,0],drag=null,hover=-1,brMap=new Map(),seq=0;
-let zm=null;   // 滾輪放大後畫面看的範圍 {a,b}（all 的索引）；null＝照「顯示」的長度看到最新一天
+let zm=null,geoDef=0;   // 滾輪放大後畫面看的範圍 {a,b}（all 的索引）；null＝照「顯示」的長度看到最新一天
 let span=0;try{span=+localStorage.getItem('chipk_span')||0}catch(e){}   // 圖上顯示幾根K棒：0＝依畫面寬度自動
 let recent=['3617','6213','6865','2471','4903'];
 try{const r=JSON.parse(localStorage.getItem('chipk_recent'));if(Array.isArray(r)&&r.length)recent=r}catch(e){}
@@ -733,7 +733,6 @@ cv.addEventListener('pointermove',e=>{if(!geo)return;hover=idx(e);if(drag!==null
 cv.addEventListener('pointerup',e=>{if(drag===null)return;sel=[drag,view+idx(e)].sort((p,q)=>p-q);drag=null;draw();calc()});
 cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
 // 滾輪放大縮小：游標停在哪根K棒，就以那根為中心；放大後底下有細捲軸可以左右拖，右上「還原」回到原本範圍
-let geoDef=0;
 function zUI(){const on=!!zm,bar=$('zbar');$('zreset').hidden=!on;bar.hidden=!on;if(!on)return;
   const L=all.length,th=$('zth');th.style.left=zm.a/L*100+'%';th.style.width=(zm.b-zm.a+1)/L*100+'%'}
 function setZoom(z){zm=z;zUI();draw();if(subs.includes('br'))loadViewBr()}
