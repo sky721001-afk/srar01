@@ -220,7 +220,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null)return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
-// counts 每列：[日期, 100日新高, 100日新低, 52週新高, 52週新低, 有成交檔數]
+// counts 每列：[日期, 100日新高, 100日新低, 52週新高, 52週新低, 有成交檔數, 成交金額(億美元), 量比(÷前20日均)]
 const LISTS=[
  {k:'Y',i:3,name:'創52週新高',c:'--hy',w:'52'},
  {k:'H',i:1,name:'創100日新高',c:'--up',w:'100'},
