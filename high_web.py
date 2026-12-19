@@ -207,6 +207,8 @@ def main():
     if os.path.exists("data/cb_summary.csv"):
         b = pd.read_csv("data/cb_summary.csv", dtype={"債券代號": str, "股票代號": str}, encoding="utf-8-sig")
         b = b[b["到期剩餘天數"].fillna(0) > 0] if "到期剩餘天數" in b else b
+        # 12/19 準備下市（強制贖回）的那檔 CB 不標
+        b = b[b["強制贖回日"].fillna("").astype(str).str.strip() == ""] if "強制贖回日" in b else b
         cb = b.groupby("股票代號")["債券名稱"].apply(lambda x: "、".join(sorted(set(x)))).to_dict()
 
     # 處置股：處置中（至MM/DD）或已公告即將處置（MM/DD起）

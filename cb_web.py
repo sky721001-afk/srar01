@@ -107,7 +107,9 @@ def main():
     b["conf"] = s.map(lambda c: conf.get(c))
 
     live = b["CB行情日"] == day
-    pin = live & b["價內外"].between(PIN_LO, PIN_HI)
+    # 12/19 使用者：準備下市的 CB（公司公告強制贖回、提前收回）任何策略都不要標；只排除那一檔 CB，同公司其他 CB 照常
+    called = b["強制贖回日"].fillna("").astype(str).str.strip() != "" if "強制贖回日" in b else False
+    pin = live & ~called & b["價內外"].between(PIN_LO, PIN_HI)
     new20 = b[pin & (b["創20日新高"] == 1) & (b["CB成交量"] > 30)].sort_values("量比", ascending=False)
     volup = b[pin & (b["CB成交量"] > b["近5日均量"]) & (b["近5日均量"] >= 50)].sort_values("量比", ascending=False)
 

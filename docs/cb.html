@@ -211,7 +211,7 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
 </main>
 <script src="marks.js?v=4"></script>
 <script src="cls.js?v=13"></script>
-<script src="cbtag.js?v=8"></script>
+<script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=4"></script>
 <script src="flytag.js?v=1"></script>
 <script>
@@ -478,6 +478,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
   D=d;d.rows.forEach(r=>byId[r.id]=r);
   const md=s=>s?s.slice(5):'';
   $('upd').textContent=`盤後 ${d.date}　主力 ${md(d.netbuy_date)}　每天收盤後自動更新`;
+  {const cl=new Set(d.rows.filter(r=>r.call).map(r=>r.id));d.new20=d.new20.filter(i=>!cl.has(i));d.volup=d.volup.filter(i=>!cl.has(i));} // 12/19 準備下市的 CB 不進策略清單
   const both=new Set(d.new20.filter(i=>d.volup.includes(i)));
   $('c-st').textContent=new Set([...d.new20,...d.volup]).size;
   $('c-all').textContent=d.rows.length;

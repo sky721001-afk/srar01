@@ -66,7 +66,8 @@
   }
   function build(J){
     REF=J.date||'';const m={};
-    (J.rows||[]).forEach(b=>{(m[b.code]=m[b.code]||[]).push(b);});
+    // 12/19 使用者：準備下市的 CB（有強制贖回日）任何策略都不要標；只排除那一檔，同公司其他 CB 照常
+    (J.rows||[]).forEach(b=>{if(b.call)return;(m[b.code]=m[b.code]||[]).push(b);});
     const out={};
     for(const c in m){
       const L=m[c].slice().sort((x,y)=>RANK[stageOf(y)]-RANK[stageOf(x)]||(x.days??9e9)-(y.days??9e9));
