@@ -1,6 +1,11 @@
 name: 月營收（公開資訊觀測站）
 
 on:
+  schedule:
+    # 每天台灣 18:37 補最近 3 個月（公司會更正）；1~15 號公布期再加 10:07、14:07、22:37
+    - cron: "37 10 * * *"
+    - cron: "7 2,6 1-15 * *"
+    - cron: "37 14 1-15 * *"
   workflow_dispatch:
     inputs:
       start:
@@ -37,6 +42,9 @@ jobs:
       - run: pip install -q requests pandas
       - name: 抓公開資訊觀測站月營收
         run: python -u mops_revenue.py --start "${{ github.event.inputs.start || '2013-01' }}" --out "${{ github.event.inputs.out || 'data/mops_revenue' }}"
+      - name: 算創高月數摘要
+        if: always()
+        run: python -u revenue_summary.py --src "${{ github.event.inputs.out || 'data/mops_revenue' }}" --out "${{ github.event.inputs.out || 'data/mops_revenue' }}/revenue_summary.csv"
       - name: 存回 GitHub
         if: always()
         run: |
