@@ -6,7 +6,7 @@ const tabs=document.getElementById('tabs');if(!tabs)return;
 const gbtn=document.createElement('button');gbtn.dataset.t='geo';gbtn.innerHTML='<img class="ti" src="img/ic_geo.png" alt="" width="20" height="20">在地伏龍';
 tabs.appendChild(gbtn);
 const lbtn=document.createElement('button');lbtn.dataset.t='lm';lbtn.title='這檔做過 2 次以上、多數高賣的分點（潛龍鏡分點旁標盾牌），這一次偷吃還抱著';lbtn.innerHTML='<img class="ti" src="img/ic_bz.svg" alt="" width="20" height="20">百戰之師';tabs.appendChild(lbtn);
-if(!document.getElementById('geoSec')){const sec=document.createElement('div');sec.id='geoSec';sec.hidden=true;sec.innerHTML="<section class=\"list\">\n    <div class=\"bar\">\n      <h2 id=\"gH2\">在地伏龍排行</h2><button id=\"gSp\" hidden></button><span class=\"n\" id=\"gn\"></span>\n      <span class=\"grp\">期間 <div class=\"seg\" id=\"gW\"><button data-w=\"20\">20日</button><button data-w=\"40\" class=\"on\">40日</button><button data-w=\"60\">60日</button></div></span>\n      <button class=\"lnk\" id=\"gGrp\" title=\"同一個細產業或題材有 2 檔以上老手在買，排前面\" hidden>同族群</button>\n      <span id=\"gFlt\" style=\"display:contents\"><button class=\"lnk ny\" id=\"gQuiet\" title=\"還沒漲：期間漲跌在 ±10 以內，收盤離 20MA 乖離 ≤ 10（和飛龍策的還沒漲一樣）\">還沒漲</button>\n      <button class=\"lnk\" id=\"gTrack\" title=\"群組分點過去的偷吃至少有 5 次結果\">有低買高賣紀錄</button>\n      <button class=\"lnk\" id=\"gDh\" title=\"公司附近的分點，又是高勝率或飆股手（筆數少也算）\">只看地緣高手</button>\n      <button class=\"lnk\" id=\"gKnown\" title=\"和你命名過的分點組合一樣，或在同集團的股票出現\">已命名組合</button></span>\n      <input id=\"gq\" type=\"search\" placeholder=\"代號、名稱、分點\" aria-label=\"搜尋\">\n    </div>\n    <div class=\"tw\"><table id=\"gtb\"></table></div>\n  </section>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gKnownCard\"></div><div class=\"card2\" id=\"gBtCard\"></div></div>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gFpCard\" style=\"grid-column:1/-1\"></div></div>\n  <p class=\"note\" id=\"gNote\"></p>";
+if(!document.getElementById('geoSec')){const sec=document.createElement('div');sec.id='geoSec';sec.hidden=true;sec.innerHTML="<section class=\"list\">\n    <div class=\"bar\">\n      <h2 id=\"gH2\">在地伏龍排行</h2><button id=\"gSp\" hidden></button><span class=\"n\" id=\"gn\"></span>\n      <span class=\"grp\">期間 <div class=\"seg\" id=\"gW\"><button data-w=\"20\">20日</button><button data-w=\"40\" class=\"on\">40日</button><button data-w=\"60\">60日</button></div></span>\n      <button class=\"lnk\" id=\"gGrp\" title=\"同一個細產業或題材有 2 檔以上老手在買，排前面\" hidden>同族群</button><button class=\"lnk ny\" id=\"gSpCold\" title=\"還沒漲：現價比這次偷吃成本在 ±10 以內，收盤離 20MA 乖離 ≤ 10\" hidden>還沒漲</button>\n      <span id=\"gFlt\" style=\"display:contents\"><button class=\"lnk ny\" id=\"gQuiet\" title=\"還沒漲：期間漲跌在 ±10 以內，收盤離 20MA 乖離 ≤ 10（和飛龍策的還沒漲一樣）\">還沒漲</button>\n      <button class=\"lnk\" id=\"gTrack\" title=\"群組分點過去的偷吃至少有 5 次結果\">有低買高賣紀錄</button>\n      <button class=\"lnk\" id=\"gDh\" title=\"公司附近的分點，又是高勝率或飆股手（筆數少也算）\">只看地緣高手</button>\n      <button class=\"lnk\" id=\"gKnown\" title=\"和你命名過的分點組合一樣，或在同集團的股票出現\">已命名組合</button></span>\n      <input id=\"gq\" type=\"search\" placeholder=\"代號、名稱、分點\" aria-label=\"搜尋\">\n    </div>\n    <div class=\"tw\"><table id=\"gtb\"></table></div>\n  </section>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gKnownCard\"></div><div class=\"card2\" id=\"gBtCard\"></div></div>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gFpCard\" style=\"grid-column:1/-1\"></div></div>\n  <p class=\"note\" id=\"gNote\"></p>";
   const after=document.getElementById('flySec')||document.getElementById('hwSec')||document.getElementById('zlSec');after.after(sec);}
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/geo/';
 const $=id=>document.getElementById(id);
@@ -51,7 +51,7 @@ function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
   return r.dh.slice(0,3).map(x=>{const t=[];if(x[7]||(x[3]>=3&&x[4]/x[3]>=2/3))t.push('高');if(x[8]||(x[5]>=2&&x[6]>=1))t.push('飆');const few=!(x[7]||x[8]);
     return `<span style="color:#ff5d52;font-weight:700" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}；大買後 20 日 ${x[4]}/${x[3]} 次賺、布局後大噴 ${x[6]}/${x[5]} 次${few?'（筆數少）':''}">${esc(x[0])}</span> <small style="display:inline;color:#c78a85">${f1(x[1])}km ${t.join('')}${few?' 少':''}</small>`}).join('<br>')}
 function render(){
-  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
+  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
   document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display=S.sp?'none':'');
   if(S.sp)return renderSp();
   if(!R){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
@@ -89,6 +89,8 @@ function spGroups(){if(SP._g||!window.Cls||!Cls.S)return;const cnt={};
 function spRows(){spGroups();let a=(SP&&SP.rows||[]).slice();
   if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.grp){a=a.filter(r=>r.g>=2);if(!S.spk)a.sort((x,y)=>(y.g-x.g)||(x.gl<y.gl?-1:x.gl>y.gl?1:0)||(+y.d.replace(/\D/g,'')-+x.d.replace(/\D/g,'')))}
+  if(S.spCold){const zb={};try{if(typeof D!=='undefined'&&D&&D.rows)D.rows.forEach(z=>zb[z.c]=z.b)}catch(e){}
+    a=a.filter(r=>r.now!=null&&Math.abs(r.now)<=10&&zb[r.c]!=null&&zb[r.c]<=10)}
   if(Q){const q=Q.toLowerCase();a=a.filter(r=>(r.c+r.n+r.b).toLowerCase().includes(q))}
   if(S.spk&&SPK[S.spk]){const f=SPK[S.spk];a.sort((x,y)=>{const u=f(x),v=f(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*S.spd})}
   return a}
@@ -104,7 +106,7 @@ function renderSp(){
     <td>${r.lot.toLocaleString()}<small class="dim" style="display:block;font-size:11px">${r.cost}</small></td>
     <td>${sg(r.now,1)}</td><td>${r.n20==null?'<span class="dim">—</span>':sg(r.n20)}</td>
     <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}">${f1(r.km)}</span>`}</td></tr>`).join(''):'<tr><td colspan="12" class="empty">沒有符合的</td></tr>')+'</tbody>';
-  $('gNote').innerHTML=`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標盾牌），而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>同族群 = 這檔的細產業或題材裡，有幾檔不同股票有老手在買（取最多的那個）；按「同族群」只看 2 檔以上、同族群的排在一起。點細產業或題材小圓標只看那一群。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。預設照成立日新到舊排，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標盾牌。。`;
+  $('gNote').innerHTML=`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標盾牌），而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>同族群 = 這檔的細產業或題材裡，有幾檔不同股票有老手在買（取最多的那個）；按「同族群」只看 2 檔以上、同族群的排在一起。點細產業或題材小圓標只看那一群。<br>還沒漲 = 現價比這次偷吃的成本在 ±10 以內，而且收盤離 20MA 乖離 ≤ 10（乖離和飛龍策一樣）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。預設照成立日新到舊排，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標盾牌。。`;
 }
 function detail(r){
   return `<tr class="gx"><td colspan="13"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 群組分點（大小＝買超張數，虛線連到公司）</div></div>
@@ -126,6 +128,7 @@ $('gTrack').addEventListener('click',()=>{S.track=!S.track;save();render()});
 $('gKnown').addEventListener('click',()=>{S.known=!S.known;save();render()});
 $('gDh').addEventListener('click',()=>{S.dh=!S.dh;save();render()});
 $('gGrp').addEventListener('click',()=>{S.grp=!S.grp;save();render()});
+$('gSpCold').addEventListener('click',()=>{S.spCold=!S.spCold;save();render()});
 if(window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);if(S.sp&&!$('geoSec').hidden)render()}}
 $('gSp').addEventListener('click',()=>{S.sp=!S.sp;open=null;save();render();if(!S.sp)cards()});
 $('gq').addEventListener('input',e=>{Q=e.target.value.trim();render()});
