@@ -48,6 +48,12 @@ section{background:var(--pan);padding:16px 18px}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
 .mas span{letter-spacing:0}
+.pk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px;font-size:12px;color:var(--mute)}
+.pk span{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(255,176,32,.5);color:#ffb020;border-radius:999px;padding:1px 2px 1px 10px}
+.pk span.out{opacity:.5}
+.pk button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0 6px;line-height:1.6}
+.pk button.clr{color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.pk button:hover{color:#fff}
 #subinfo{display:block;font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}
 #subinfo b{font-family:var(--mono)}
 canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
@@ -152,6 +158,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <p class="range" id="range"></p>
     <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
+    <div class="pk" id="pkbar" hidden></div>
     <div class="buy"><h2>買超前15 <small>張</small></h2>
       <table><thead><tr><th>#</th><th>分點</th><th>買進</th><th>賣出</th><th>買超</th><th>佔量比</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="sell"><h2>賣超前15 <small>張</small></h2>
@@ -220,6 +227,10 @@ try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.
 try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isArray(v))subs=v.filter(m=>SUBN[m]).slice(0,4);else{const m=localStorage.getItem('chipk_mode');if(SUBN[m])subs=[m]}}catch(e){}
 try{picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
 const picks=()=>new Set(picksAll[code]||[]);
+// 勾過的分點列在買超表上方：換期間後就算不在這段前15，也看得到、可以按 ✕ 拿掉，副圖和表格對得起來
+function renderPicks(){const pk=[...picks()],bar=$('pkbar');if(!bar)return;bar.hidden=!pk.length;if(!pk.length){bar.innerHTML='';return}
+  const shown=new Set([...document.querySelectorAll('#tb input[data-b],#ts input[data-b]')].map(i=>i.dataset.b));
+  bar.innerHTML='已勾選'+pk.map(n=>`<span class="${shown.has(n)?'':'out'}" title="${shown.has(n)?'':'這段期間不在前15'}">${esc(n)}<button type="button" data-x="${esc(n)}" aria-label="拿掉${esc(n)}">✕</button></span>`).join('')+(pk.length>1?'<button type="button" class="clr" data-x="">全部清除</button>':'')}
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
 // 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
 const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>mob()?330:420,CH=()=>mob()?200:260;
@@ -325,6 +336,7 @@ async function calc(){
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;
+  renderPicks();
 }
 
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -568,10 +580,14 @@ document.querySelectorAll('.sub button[data-m]').forEach(b=>b.addEventListener('
 document.querySelectorAll('.sub button.q').forEach(b=>b.addEventListener('click',()=>loadCmp(b.dataset.q)));
 $('cmpc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadCmp(e.target.value)}});
 $('cmpc').addEventListener('change',e=>loadCmp(e.target.value));
+$('pkbar').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;
+  const set=picks(),n=b.dataset.x;if(n)set.delete(n);else set.clear();savePicks(set);
+  document.querySelectorAll('#tb input[data-b],#ts input[data-b]').forEach(i=>{if(!set.has(i.dataset.b)){i.checked=false;i.closest('tr').classList.remove('pick')}});
+  renderPicks();draw()});
 for(const id of['tb','ts'])$(id).addEventListener('change',e=>{
   const cb=e.target.closest('input[type=checkbox]');if(!cb)return;
   const set=picks();cb.checked?set.add(cb.dataset.b):set.delete(cb.dataset.b);savePicks(set);
-  cb.closest('tr').classList.toggle('pick',cb.checked);
+  cb.closest('tr').classList.toggle('pick',cb.checked);renderPicks();
   if(cb.checked&&!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}
 });
 $('f').addEventListener('submit',e=>{e.preventDefault();const c=window.StockPick?StockPick.resolve($('code').value):$('code').value;$('code').value=c;load(c)});
