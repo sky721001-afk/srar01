@@ -76,6 +76,7 @@ G.drawMap=function(cv,opt){
   const pts=[];if(co)pts.push(co);
   const focus=(opt.groups&&opt.groups.length)?[...inG.keys()]:(opt.buy||[]).slice(0,8).map(r=>r.n);
   for(const n of focus)if(G.br[n])pts.push(G.br[n]);
+  const picks=[...(opt.picks||[])].filter(n=>G.br[n]);for(const n of picks)pts.push(G.br[n]);   // 勾選的分點一定要在畫面裡
   let bx=opt.full?{la0:21.85,la1:25.35,lo0:119.95,lo1:122.05}:fitBox(pts,0.25);
   // 保持比例：經度一度比緯度短
   const k=Math.cos((bx.la0+bx.la1)/2*R);
@@ -122,6 +123,15 @@ G.drawMap=function(cv,opt){
   const placed=[];
   for(const h of G._hit){if(!inG.has(h.r.n))continue;let ty=h.v+4;for(const p of placed)if(Math.abs(p[0]-h.u)<70&&Math.abs(p[1]-ty)<13)ty=p[1]+13;placed.push([h.u,ty]);
     x.fillStyle=GROUP_COLORS[inG.get(h.r.n)%4];x.fillText(h.r.n,h.u+h.s+4,ty)}
+  // 勾選的分點：金色圈＋名字（不在這段前15也畫）
+  if(picks.length){const all=[...(opt.buy||[]),...(opt.sell||[])];
+    for(const n of picks){const b=G.br[n];const[u,v]=px(b);if(u<-20||u>W+20||v<-20||v>H+20)continue;
+      const r=all.find(t=>t.n===n),s=r?rad(r.net):4;
+      if(!r){x.beginPath();x.arc(u,v,s,0,7);x.fillStyle='rgba(197,204,214,.5)';x.fill();G._hit.push({u,v,s:6,r:{n,net:0}})}
+      x.beginPath();x.arc(u,v,s+5,0,7);x.lineWidth=2;x.strokeStyle='#f3c35b';x.stroke();
+      x.font='600 12px "Noto Sans TC",sans-serif';x.textAlign='left';
+      const tw=x.measureText(n).width;let tx=u+s+8;if(tx+tw>W-4)tx=u-s-8-tw;
+      x.fillStyle='rgba(13,16,20,.75)';x.fillRect(tx-3,v-16,tw+6,16);x.fillStyle='#f3c35b';x.fillText(n,tx,v-4)}}
   // 比例尺
   const sk=[1,2,5,10,20,50,100].find(v=>v*kmPx>50)||100;x.strokeStyle='#5d6672';x.lineWidth=1;x.beginPath();x.moveTo(10,H-12);x.lineTo(10+sk*kmPx,H-12);x.stroke();
   x.fillStyle='#5d6672';x.font='10.5px sans-serif';x.fillText(sk+' km',14+sk*kmPx,H-8);

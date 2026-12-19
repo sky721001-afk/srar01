@@ -600,6 +600,8 @@ def main():
     os.makedirs(st_dir, exist_ok=True)
     per = {}
     for (code, b), s_ in ep.sort_values("日期").groupby(["代號", "分點"]):
+        if b in dt_:          # 隔日衝分點（高勝率那邊的名單）不算這檔的老手
+            continue
         dec = s_[s_["結果"].notna()]
         if len(s_) < 2 and not len(dec):
             continue

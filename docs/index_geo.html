@@ -224,7 +224,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
-<script src="geomap.js?v=5"></script>
+<script src="geomap.js?v=6"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -281,7 +281,7 @@ try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isAr
 try{picksAll=JSON.parse(localStorage.getItem('chipk_picks'))||{}}catch(e){}
 const picks=()=>new Set(picksAll[code]||[]);
 // 勾過的分點列在買超表上方：換期間後就算不在這段前15，也看得到、可以按 ✕ 拿掉，副圖和表格對得起來
-function renderPicks(){const pk=[...picks()],bar=$('pkbar');if(!bar)return;bar.hidden=!pk.length;if(!pk.length){bar.innerHTML='';return}
+function renderPicks(){try{geoMap()}catch(e){}const pk=[...picks()],bar=$('pkbar');if(!bar)return;bar.hidden=!pk.length;if(!pk.length){bar.innerHTML='';return}
   const shown=new Set([...document.querySelectorAll('#tb input[data-b],#ts input[data-b]')].map(i=>i.dataset.b));
   bar.innerHTML='已勾選'+pk.map(n=>`<span class="${shown.has(n)?'':'out'}" title="${shown.has(n)?'':'這段期間不在前15'}">${esc(n)}<button type="button" data-x="${esc(n)}" aria-label="拿掉${esc(n)}">✕</button></span>`).join('')+(pk.length>1?'<button type="button" class="clr" data-x="">全部清除</button>':'')}
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
@@ -449,6 +449,7 @@ function knownOf(g){
   for(const k of KNOWN){const hit=k.br.filter(b=>names.has(b)).length;if(hit>=3&&hit>=k.br.length*.5&&(!best||hit>best.hit))best={...k,hit}}
   return best;
 }
+function geoMap(){if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;const r=GEO.r;GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:nearKm(),full:GEO.full,picks:picks()})}
 function geoPanel(){
   if(!window.GeoBr||!GeoBr.ready||!GEO.r)return;
   const r=GEO.r,co=GeoBr.co[code];
@@ -457,7 +458,7 @@ function geoPanel(){
   const near=[...r.buy,...r.sell].filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK});
   const dhs=r.buy.filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK&&x.n.includes('-')&&GeoBr.skillOf(x.n)});
   $('gsum').innerHTML=co?`${d1(NK)} km 內 ${near.length} 家${dhs.length?` · <span style="color:#ff5d52;font-weight:700">地緣高手 ${dhs.map(x=>esc(x.n)).join('、')}</span>`:''}${GEO.nearU?'':'（這家公司附近最近 10 家分點的距離，可以自己改）'}`:'';
-  GeoBr.drawMap($('gmap'),{code,buy:r.buy,sell:r.sell,groups:GEO.groups,near:NK,full:GEO.full});
+  geoMap();
   const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;
   if(!GEO.groups.length){$('gcards').innerHTML=`<p class="gnone">這段期間沒有找到「同一組人」：要 3 家以上、彼此 ${GeoBr.rule.radius} 公里內、只買不賣（賣出 ≤ 買進的 ${GeoBr.rule.maxSell}%）、各自買超 ≥ ${GeoBr.rule.minLot} 張且 ≥ 成交量 ${GeoBr.rule.minShare}%、買超 ≥ ${GeoBr.rule.minDays} 天。</p>`}
   else{
