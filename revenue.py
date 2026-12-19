@@ -1,4 +1,4 @@
-"""月營收：全市場批次抓取（富邦 zch 頁，一檔一頁，含近 48 個月歷史），存成年度檔 data/revenue_YYYY.csv。
+"""（舊版備份，已改用 mops_revenue.py 公開資訊觀測站）月營收：全市場批次抓取（富邦 zch 頁，一檔一頁，含近 48 個月歷史），存成年度檔 data/revenue_YYYY.csv。
 用法：
   python revenue.py                 抓全部股票（已有 40 個月以上歷史的跳過，可續跑）
   python revenue.py --limit 20      只抽 20 檔（均勻分布）先試跑
@@ -90,12 +90,12 @@ def fetch(code):
 
 
 def out_path(year):
-    return f"data/revenue_{year}.csv"
+    return f"data/revenue_fubon/revenue_{year}.csv"
 
 
 def load_all():
     frames = []
-    for p in glob.glob("data/revenue_*.csv"):
+    for p in glob.glob("data/revenue_fubon/revenue_*.csv"):
         if re.fullmatch(r"revenue_\d{4}\.csv", os.path.basename(p)):
             frames.append(pd.read_csv(p, dtype={"資料年月": str, "代號": str}, encoding="utf-8-sig"))
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLS)
@@ -106,7 +106,7 @@ def save(new_rows):
         return
     allr = pd.concat([load_all(), pd.DataFrame(new_rows, columns=COLS)], ignore_index=True)
     allr = allr.drop_duplicates(["資料年月", "代號"], keep="last").sort_values(["資料年月", "代號"])
-    os.makedirs("data", exist_ok=True)
+    os.makedirs("data/revenue_fubon", exist_ok=True)
     allr["年"] = allr["資料年月"].str[:-2].astype(int) + 1911
     for y, g in allr.groupby("年"):
         g.drop(columns="年").to_csv(out_path(y), index=False, encoding="utf-8-sig")

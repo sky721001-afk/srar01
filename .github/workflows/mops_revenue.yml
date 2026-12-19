@@ -13,9 +13,9 @@ on:
         required: false
         default: "2013-01"
       out:
-        description: "寫到哪個資料夾（試跑用 data/mops_revenue）"
+        description: "寫到哪個資料夾（預設 data）"
         required: false
-        default: "data/mops_revenue"
+        default: "data"
 
 permissions:
   contents: write
@@ -41,10 +41,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -q requests pandas
       - name: 抓公開資訊觀測站月營收
-        run: python -u mops_revenue.py --start "${{ github.event.inputs.start || '2013-01' }}" --out "${{ github.event.inputs.out || 'data/mops_revenue' }}"
+        run: python -u mops_revenue.py --start "${{ github.event.inputs.start || '2013-01' }}" --out "${{ github.event.inputs.out || 'data' }}"
       - name: 算創高月數摘要
         if: always()
-        run: python -u revenue_summary.py --src "${{ github.event.inputs.out || 'data/mops_revenue' }}" --out "${{ github.event.inputs.out || 'data/mops_revenue' }}/revenue_summary.csv"
+        run: python -u revenue_summary.py --src "${{ github.event.inputs.out || 'data' }}" --out "${{ github.event.inputs.out || 'data' }}/revenue_summary.csv"
       - name: 存回 GitHub
         if: always()
         run: |
