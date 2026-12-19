@@ -438,6 +438,11 @@ def main():
                    "br": skill}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點本事：大買 {len(sk):,} 筆，高勝率或飆股手 {len(skill)} 個（排行上的 {len(off_hw | off_fly)}）")
 
+    # 大眾分點：最近 120 個交易日進過前15大的股票檔數排前 10% 的分點（像大券商的總部型分點，台北每家公司附近都有），不算地緣高手
+    recent_days = set(bdays[-120:])
+    breadth = br[br["日期"].isin(recent_days)].groupby("分點")["代號"].nunique()
+    wide = set(breadth[breadth >= breadth.quantile(0.9)].index)
+    log(f"大眾分點（不算地緣）：{len(wide)} 個，門檻 {breadth.quantile(0.9):.0f} 檔，例：{list(breadth.sort_values(ascending=False).index[:5])}")
     # 每家公司的地緣半徑
     bxy = np.array(list(bc.values()))
     near_r = {}
@@ -445,7 +450,7 @@ def main():
         dd = km(la, lo, bxy[:, 0], bxy[:, 1])
         near_r[c_] = float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
     with open(f"{OUT}/near_r.json", "w", encoding="utf-8") as f:
-        json.dump({c_: round(v, 1) for c_, v in near_r.items()}, f, separators=(",", ":"))
+        json.dump({**{c_: round(v, 1) for c_, v in near_r.items()}, "_wide": sorted(wide)}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 最新一天排行 ----------
     rank = {}
@@ -466,7 +471,7 @@ def main():
                 vv = info["vol"] if info else 0
                 for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
                     bnm = d["bn"][i]
-                    if bnm in skill and bnm in bc and "-" in bnm:
+                    if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
                         dk = km1(bc[bnm], cpos)
                         if dk <= near_r[code]:
                             sk_ = skill[bnm]
