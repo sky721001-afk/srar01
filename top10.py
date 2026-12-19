@@ -410,6 +410,15 @@ def save_csv(path, cols, rows):
     os.replace(tmp, path)
 
 
+def push_partial():
+    import subprocess
+    cmd = ("git add data/top10 && (git diff --cached --quiet || (git -c user.name=bot -c user.email=bot@users.noreply.github.com "
+           "commit -qm 'top10 shareholders (partial)' && for i in 1 2 3 4; do git pull -q --rebase -X theirs && git push -q && break; "
+           "git rebase --abort 2>/dev/null; sleep 15; done))")
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    print("  途中存回 GitHub：", "好" if r.returncode == 0 else r.stderr[-300:], flush=True)
+
+
 def universe():
     codes = []
     with open("data/disp_sector.csv", encoding="utf-8-sig") as f:
@@ -426,6 +435,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=300)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--push", action="store_true", help="跑的途中每 25 分鐘先存回 GitHub 一次")
     ap.add_argument("--retry", default="", help="重做這些狀態的檔，例如 noparse,dlfail")
     a = ap.parse_args()
     global DEBUG
@@ -440,7 +450,7 @@ def main():
     todo = [(c, y) for c in codes for y in YEARS if (c, str(y)) not in done or a.dry]
     print(f"股票 {len(codes)} 檔，待處理 {len(todo)} 個（代號×年）", flush=True)
     n_ok = n = 0
-    last_save = time.time()
+    last_save = last_push = time.time()
     stopped = False
     for c, y in todo:
         if time.time() > t_end:
@@ -511,6 +521,9 @@ def main():
                 save_csv(f"{OUT}/files.csv", FILE_COLS, files)
                 last_save = time.time()
                 print(f"  已存：處理 {n}，成功 {n_ok}；最後 {c} {y}", flush=True)
+                if a.push and time.time() - last_push > 1500:
+                    push_partial()
+                    last_push = time.time()
     if not a.dry:
         tops.sort(key=lambda r: (r["代號"], -int(r["股東會年"]), int(r["序"])))
         files.sort(key=lambda r: (r["代號"], -int(r["民國年"])))

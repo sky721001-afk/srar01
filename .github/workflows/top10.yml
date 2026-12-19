@@ -52,7 +52,7 @@ jobs:
             python -u top10.py --dry $([ "${{ inputs.debug }}" = 是 ] && echo --debug) --codes ${{ inputs.codes }}
             echo "left=0" >> "$GITHUB_OUTPUT"
           else
-            python -u top10.py --minutes "${{ inputs.minutes }}" --retry "${{ inputs.retry }}"
+            python -u top10.py --push --minutes "${{ inputs.minutes }}" --retry "${{ inputs.retry }}"
           fi
       - name: 存回 GitHub
         if: always() && inputs.codes == ''
