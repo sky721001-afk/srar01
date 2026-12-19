@@ -136,6 +136,7 @@ td.b{font-weight:700}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
 .lnall{color:var(--mute);font-weight:400;margin-left:2px}
 
+.rvA{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:14px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#fff2b0,#f3c35b 45%,#e39a1c);color:#2a1700;box-shadow:0 0 8px rgba(243,195,91,.75);vertical-align:1px}
 </style>
 </head>
 <body>
@@ -179,7 +180,7 @@ td.b{font-weight:700}
   </section>
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
-  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（數字越大越強，10 天以上粗體；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外（和金翠榜同一套）。處置欄 = 證交所／櫃買公告的處置股，紅字寫幾分盤和出關日（「12/18起」= 明天起處置），黃字是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
+  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。近20日創高 = 最近 20 個交易日裡有幾天創 100 日新高（數字越大越強，10 天以上粗體；新低清單改成近20日創低）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>（公開資訊觀測站，資料從 2002 年起；金色「歷史」= 上市櫃以來最高，低於 12 灰色）。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外（和金翠榜同一套）。處置欄 = 證交所／櫃買公告的處置股，紅字寫幾分盤和出關日（「12/18起」= 明天起處置），黃字是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   產業欄是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄的小圓標是 FinLab 公開概念股清單的題材（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：灰色「1年」「2年」「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
@@ -431,7 +432,7 @@ function cell(r,c){
   if(d==='cb'&&CB_TAG&&window.CBTag){const t=CBTag.html(r.c);if(t)return `<td class="cb cbn">${t}</td>`;}
   if(d==='cb'||d==='dp'||d==='inv')return `<td class="${d}">${v??''}</td>`;
   if(k==='h20'){const lo=ST.list==='L'||ST.list==='W',n=lo?r.l20:v;return `<td class="${lo?'dn':'hl'}${n>=10?' b':''}" title="近 20 個交易日有 ${n} 天">${n||''}</td>`;}   // 12/17 晚：圓點改數字（舊版 high_dots.html）
-  if(k==='rev')return `<td class="hl">${v??''}</td>`;
+  if(k==='rev'){if(revA(r.c))return `<td class="hl"><span class="rvA" title="月營收創歷史新高：上市櫃（含興櫃）以來每個月都比過（${v} 個月）">歷史</span></td>`;return `<td class="${v!=null&&v<12?'dim':'hl'}">${v??''}</td>`;}   // 12/19 營收創高：歷史新高 → 金色「歷史」；低於 12 個月灰色（舊版 high_prerevh.html）
   // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
   // 漲停：漲幅欄紅色圓角底＋白色粗體（盤中用即時價對漲停價判斷；收盤資料用收盤價反推昨收）
   if(k==='chg'&&isLU(r))return `<td><span class="lu" title="漲停">${fmt(v,d)}</span></td>`;
@@ -520,6 +521,8 @@ function load(src='close'){
 // 收盤後當天的 high_web.json 做好之前都用盤中資料；平日 09:00 前、假日、或報價不是今天的，就顯示收盤資料。
 const FORCE_LIVE=new URLSearchParams(location.search).has('live');
 let REF=null,CLOSE=null,LIVE=false,liveFirst=true;
+let RA_SRC=null,RA=new Set();
+function revA(c){const a=(CLOSE&&CLOSE.rev_ath)||(D&&D.rev_ath)||(REF&&REF.rev_ath)||[];if(a!==RA_SRC){RA_SRC=a;RA=new Set(a);}return RA.has(c);}
 const r2=(v,d)=>v==null||!isFinite(v)?null:Math.round(v*10**d)/10**d;
 function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}:${p.second}`};}

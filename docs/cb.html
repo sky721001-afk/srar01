@@ -118,6 +118,7 @@ body.wide main,body.wide .wrap{max-width:none}
 .pop .row button.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pop .done{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
 td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{color:var(--gold)}td.dp.nx{color:#ff8f86;font-weight:600}td.dp[title]{cursor:help}
+.rvA{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:14px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#fff2b0,#f3c35b 45%,#e39a1c);color:#2a1700;box-shadow:0 0 8px rgba(243,195,91,.75);vertical-align:1px}
 </style>
 </head>
 <body>
@@ -148,7 +149,7 @@ td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{co
       <div class="tools" id="tools"></div>
       <div class="tw tall" id="tw-all"><table id="t-all"></table></div></section>
     <p class="note">點欄位名稱排序，再點一次反過來；點欄位旁的 ▾ 篩選，篩選可以疊好幾個，會記在這台裝置上。點一列打開那檔股票的潛龍鏡；灰色的列是今天沒有行情的 CB。<br>
-    轉換餘額 = 還沒轉換的比例。閉鎖日 = 離閉鎖期結束還有幾天（0 = 已過）。一年後 = 發行已滿一年。剩一年 = 離到期 365 天內。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。營收創高 = 月營收創幾個月新高<span id="revm"></span>，來源公開資訊觀測站，資料從 2013 年 1 月起。設質(12) = 最近 12 個月內部人設質增減（張）。被投資 = 投資這家公司的上市櫃公司。<br>股名下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
+    轉換餘額 = 還沒轉換的比例。閉鎖日 = 離閉鎖期結束還有幾天（0 = 已過）。一年後 = 發行已滿一年。剩一年 = 離到期 365 天內。內部人 = 最近 3 個月內部人買賣超（張）<span id="insm"></span>。營收創高 = 月營收創幾個月新高<span id="revm"></span>，來源公開資訊觀測站，資料從 2002 年起；金色「歷史」= 上市櫃以來最高，低於 12 灰色。設質(12) = 最近 12 個月內部人設質增減（張）。被投資 = 投資這家公司的上市櫃公司。<br>股名下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
     <div class="pop" id="pop" hidden></div>
   </div>
 </main>
@@ -269,7 +270,7 @@ function allCell(r,c){
     case 'z20':return `<td class="${v>=3?'up':'dim'}">${fmt(v,1)}</td>`;
     case 'off100':return `<td class="${v!=null&&v>=-5?'up':'dim'}">${fmt(v,1)}</td>`;
     case 'ins3':return `<td class="${v>0?'up':v<0?'dn':''}">${plus(v)}</td>`;
-    case 'revhi':return `<td class="${v>=12?'up':'dim'}">${fmt(v,0)}</td>`;
+    case 'revhi':if(D&&D.rev_ath&&(D._ra||(D._ra=new Set(D.rev_ath))).has(r.code))return `<td><span class="rvA" title="月營收創歷史新高：上市櫃（含興櫃）以來每個月都比過（${v} 個月）">歷史</span></td>`;return `<td class="${v>=12?'up':'dim'}">${fmt(v,0)}</td>`;   // 12/19 歷史新高金色（舊版 cb_prerevh.html）
     case 'pl12':return `<td class="dim">${plus(v)}</td>`;
     case 'inv':return `<td class="inv">${v||''}</td>`;
     default:return `<td>${v??''}</td>`;
