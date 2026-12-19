@@ -587,7 +587,7 @@ function drawIns(data,n,bw,hk){
   g.font='11px JetBrains Mono,ui-monospace,monospace';g.strokeStyle='#1a1c20';g.fillStyle='#7d828c';
   for(let q=0;q<=3;q++){const p=lo+(hi-lo)*q/3,yy=Math.round(y(p))+.5;g.beginPath();g.moveTo(PAD.l,yy);g.lineTo(W-PAD.r,yy);g.stroke();g.fillText(px(Math.round(p*10)/10),W-PAD.r+6,yy+4)}
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;if(a>n-1)b=-1;b=Math.min(b,n-1);
-  if(b>=0){a=Math.max(0,a);g.fillStyle='rgba(255,176,32,.08)';g.fillRect(PAD.l+a*bw,T-6,(b-a+1)*bw,h+12)}
+  if(b>=0){a=Math.max(0,a);g.fillStyle='rgba(170,176,186,.06)';g.fillRect(PAD.l+a*bw,T-6,(b-a+1)*bw,h+12)}
   g.strokeStyle='#8fd3e8';g.lineWidth=1.4;g.beginPath();data.forEach((k,i)=>{i?g.lineTo(x(i),y(k.c)):g.moveTo(x(i),y(k.c))});g.stroke();g.lineWidth=1;
   // 每月最後一個交易日
   const lastI=new Map();data.forEach((k,i)=>lastI.set(k.d.slice(0,7),i));
@@ -663,7 +663,7 @@ function draw(){
   ctx.font='11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#7d828c';ctx.strokeStyle='#1a1c20';ctx.lineWidth=1;
   for(let g=0;g<=4;g++){const p=lo+(hi-lo)*g/4,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(p),W-PAD.r+6,yy+4)}
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;if(a>n-1)b=-1;b=Math.min(b,n-1);
-  if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(255,176,32,.10)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='#ffb020';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
+  if(b>=0){a=Math.max(0,a);ctx.fillStyle='rgba(170,176,186,.07)';ctx.fillRect(PAD.l+a*bw,PAD.t,(b-a+1)*bw,ph);ctx.strokeStyle='rgba(170,176,186,.35)';ctx.strokeRect(PAD.l+a*bw+.5,PAD.t+.5,(b-a+1)*bw-1,ph-1)}
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
   // 副圖：每排 0 軸在中間，紅買綠賣
   const pk=picks(),hasBr=subs.includes('br');
