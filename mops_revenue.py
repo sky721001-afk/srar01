@@ -8,6 +8,8 @@
 輸出 {out}/revenue_YYYY.csv，欄位和舊的富邦版相同：
   資料年月(民國,如11511), 代號, 營收, 月增率, 去年同期營收, 年增率, 累計營收, 累計年增率
   單位：營收仟元；增率為百分比數字（例 -4.26 代表 -4.26%），四捨五入到小數 2 位。
+  包含上市、上櫃、興櫃（興櫃是為了新上市股票有上市前的營收可以比）。
+  公司事後更正的營收，用隔年同月檔的「去年當月營收」蓋掉（見 fix()）。
 另存 {out}/revenue_note.csv：最近 3 個月公司自己寫的營收增減說明（備註），以及 {out}/revenue_status.json（每個月抓到幾家、出表日期）。
 """
 import argparse, glob, io, json, os, re, time
@@ -22,7 +24,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 COLS = ["資料年月", "代號", "營收", "月增率", "去年同期營收", "年增率", "累計營收", "累計年增率"]
 SRC = {"營業收入-當月營收": "營收", "營業收入-上月比較增減(%)": "月增率", "營業收入-去年當月營收": "去年同期營收",
        "營業收入-去年同月增減(%)": "年增率", "累計營業收入-當月累計營收": "累計營收", "累計營業收入-前期比較增減(%)": "累計年增率"}
-MARKETS = {"sii": "上市", "otc": "上櫃"}
+MARKETS = {"sii": "上市", "otc": "上櫃", "rotc": "興櫃"}   # 興櫃：補新上市股票上市前的營收
+NEED = ("sii", "otc")                                         # 這兩個沒抓到就算這個月沒補完
 TW = timezone(timedelta(hours=8))
 DELAY = 1.5
 
@@ -39,10 +42,7 @@ def fetch(mk, y, m):
         txt = r.content.decode("utf-8-sig", errors="ignore")
         if r.status_code == 200 and txt.startswith("出表日期"):
             return pd.read_csv(io.StringIO(txt), dtype=str)
-        if "忙碌" in txt or r.status_code >= 500:
-            time.sleep(5 + i * 8)
-            continue
-        return pd.DataFrame()            # 沒有這個月的檔
+        time.sleep(5 + i * 8)            # 伺服器忙碌、或還沒有這個月的檔：等一下再試
     return None
 
 
@@ -71,9 +71,30 @@ def load(out):
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLS)
 
 
+def fix(allr):
+    """公司事後更正的營收：隔年同月檔的「去年當月營收」是更正後的數字，用它蓋掉原本的，再重算月增率、年增率。
+    （富邦等網站顯示的也是更正後的數字。）"""
+    allr = allr.copy()
+    allr["ym"] = allr["資料年月"].astype(int)
+    nxt = allr[["代號", "ym", "去年同期營收"]].dropna().copy()
+    nxt["ym"] -= 100
+    allr = allr.merge(nxt.rename(columns={"去年同期營收": "_更正"}), on=["代號", "ym"], how="left")
+    allr["營收"] = allr["_更正"].where(allr["_更正"].notna(), allr["營收"])
+    allr = allr.sort_values(["代號", "ym"])
+    # 上個月：同一檔、資料年月剛好是上個月才算
+    prev_ym = (allr["ym"] - 1).where(allr["ym"] % 100 != 1, allr["ym"] - 100 + 11)
+    prev = allr.groupby("代號")["營收"].shift(1).where(allr.groupby("代號")["ym"].shift(1) == prev_ym)
+    mom = (allr["營收"] / prev - 1) * 100
+    allr["月增率"] = mom.where(prev > 0, allr["月增率"]).round(2)
+    yoy = (allr["營收"] / allr["去年同期營收"] - 1) * 100
+    allr["年增率"] = yoy.where(allr["去年同期營收"] > 0, allr["年增率"]).round(2)
+    return allr.drop(columns=["ym", "_更正"])
+
+
 def save(out, rows):
     allr = pd.concat([load(out)] + rows, ignore_index=True)
-    allr = allr.drop_duplicates(["資料年月", "代號"], keep="last").sort_values(["資料年月", "代號"])
+    allr = allr.drop_duplicates(["資料年月", "代號"], keep="last")
+    allr = fix(allr).sort_values(["資料年月", "代號"])
     allr["年"] = allr["資料年月"].str[:-2].astype(int) + 1911
     for y, g in allr.groupby("年"):
         g.drop(columns="年").to_csv(os.path.join(out, f"revenue_{y}.csv"), index=False, encoding="utf-8-sig")
@@ -92,6 +113,7 @@ def main():
     ap.add_argument("--start", default="2013-01")
     ap.add_argument("--out", default="data")
     ap.add_argument("--recent", type=int, default=3, help="最近幾個月每次都重抓（公司會更正）")
+    ap.add_argument("--rotc-tries", type=int, default=2)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     now = datetime.now(TW)
@@ -99,13 +121,15 @@ def main():
     sy, sm = map(int, a.start.split("-"))
     allm = list(months((sy, sm), end))
     recent = set(allm[-a.recent:])
-    have = load(a.out)
-    cnt = have.groupby("資料年月").size() if len(have) else pd.Series(dtype=int)
-    todo = [(y, m) for (y, m) in allm if (y, m) in recent or cnt.get(f"{y - 1911}{m:02d}", 0) < 1000]
-    print(f"本次要抓 {len(todo)} 個月（{todo[0] if todo else '-'} ~ {todo[-1] if todo else '-'}）")
-
     stp = os.path.join(a.out, "revenue_status.json")
     status = json.load(open(stp, encoding="utf-8")) if os.path.exists(stp) else {}
+
+    def done(y, m, mk):
+        return status.get(f"{y - 1911}{m:02d}", {}).get(mk, {}).get("家數", 0) > 0
+    # 最近幾個月每次重抓；更早的：上市、上櫃沒抓到的重抓；興櫃只試到 --rotc-tries 次（舊月份可能沒有檔）
+    todo = [(y, m) for (y, m) in allm if (y, m) in recent or not all(done(y, m, k) for k in NEED)
+            or (not done(y, m, "rotc") and status.get(f"{y - 1911}{m:02d}", {}).get("rotc", {}).get("試過", 0) < a.rotc_tries)]
+    print(f"本次要抓 {len(todo)} 個月（{todo[0] if todo else '-'} ~ {todo[-1] if todo else '-'}）")
     notep = os.path.join(a.out, "revenue_note.csv")
     notes = [pd.read_csv(notep, dtype=str, encoding="utf-8-sig").fillna("")] if os.path.exists(notep) else []
     rows, fail = [], []
@@ -114,13 +138,18 @@ def main():
         key = f"{ry}{m:02d}"
         st = status.get(key, {})
         for mk in MARKETS:
+            if (y, m) not in recent and done(y, m, mk):
+                continue
+            if mk == "rotc" and (y, m) not in recent and st.get(mk, {}).get("試過", 0) >= a.rotc_tries:
+                continue
             df = fetch(mk, ry, m)
             time.sleep(DELAY)
-            if df is None:
-                fail.append(f"{key}{mk}")
-                continue
-            if df.empty:
-                st[mk] = {"家數": 0}
+            if df is None or df.empty:
+                old = st.get(mk, {})
+                if not old.get("家數"):
+                    st[mk] = {"家數": 0, "試過": old.get("試過", 0) + 1}
+                if mk in NEED:
+                    fail.append(f"{key}{mk}")
                 continue
             r, n, issued = tidy(df, mk)
             rows.append(r)
