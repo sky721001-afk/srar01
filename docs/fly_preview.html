@@ -94,6 +94,9 @@ tr.ex a{color:var(--ink);text-decoration:none}tr.ex a.jd{text-decoration:underli
 .mode a.on{background:#1d1910;color:var(--gold);box-shadow:inset 0 0 0 1px #5a4a22}
 .mode a:hover{color:var(--ink)}
 td.br .fl{font-size:11.5px;font-weight:800;color:var(--up);margin-left:6px}
+.ftg{margin-top:14px}.ftg .grp{font-size:13.5px;color:var(--mute)}
+.ni2{font:inherit;font-size:14px;width:4em;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:3px 8px;text-align:right}.ni2.w{width:5.5em}.ni2:focus{outline:none;border-color:var(--gold)}
+.ftl{padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}.ftl a{color:var(--ink);text-decoration:none}.ftl a:hover{color:var(--gold)}.ftl .dim{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -107,6 +110,15 @@ td.br .fl{font-size:11.5px;font-weight:800;color:var(--up);margin-left:6px}
 
   <details class="how"><summary>怎麼算的</summary><ol id="how"></ol></details>
 
+  <section class="list ftg" id="ftg">
+    <div class="bar"><h2>「飆」標籤門檻</h2><span class="n" id="ftgN"></span>
+      <span class="grp">前 <input class="ni2" id="ftgn" type="number" min="1" max="30" step="1"> 名飆股手</span>
+      <span class="grp">最近 <input class="ni2" id="ftgd" type="number" min="1" max="20" step="1"> 個交易日布局</span>
+      <span class="grp">布局至少 <input class="ni2 w" id="ftgv" type="number" min="0" step="500"> 萬</span>
+      <span class="dim" style="font-size:12.5px">還抱著才亮，賣到庫存剩一半就消失；週期跟著上面選的。設定存在這台裝置，各頁的「飆」都照這個門檻。</span>
+    </div>
+    <div class="ftl" id="ftgL"></div>
+  </section>
   <div class="grid2">
     <section class="list">
       <div class="bar">
@@ -219,6 +231,17 @@ function drawRecent(){
   tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
   tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
 }
+</script>
+<script src="flytag.js?v=1"></script>
+<script>
+(function(){const $=id=>document.getElementById(id),c=FlyTag.cfg();$("ftgn").value=c.n;$("ftgd").value=c.d;$("ftgv").value=c.v;
+const esc=s=>String(s).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+function show(){const L=FlyTag.list(),by={};L.forEach(e=>(by[e[1]]=by[e[1]]||[]).push(e));const ks=Object.keys(by);
+  $("ftgN").textContent=`今天會亮 ${ks.length} 檔`;
+  $("ftgL").innerHTML=ks.length?ks.map(k=>{const a=by[k],e=a[0];return `<span><a href="./#${k}&d=${e[0].replace(/\//g,"-")}&br=${encodeURIComponent(e[3])}" target="_blank" rel="noopener"><b>${k}</b> ${esc(e[2])}</a> <span class="dim">${a.map(x=>esc(x[3])+" "+x[0].slice(5)).join("、")}</span></span>`}).join(""):'<span class="dim">照這個門檻，今天沒有股票會亮「飆」</span>'}
+["ftgn","ftgd","ftgv"].forEach(id=>$(id).addEventListener("input",()=>{FlyTag.setCfg({n:Math.max(1,+$("ftgn").value||10),d:Math.max(1,+$("ftgd").value||10),v:Math.max(0,+$("ftgv").value||0)});show()}));
+document.getElementById("segP").addEventListener("click",()=>setTimeout(show,0));
+FlyTag.load().then(show);})();
 </script>
 </body>
 </html>
