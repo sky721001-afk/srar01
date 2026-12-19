@@ -366,6 +366,9 @@ def index_k():
 DESC_FILE = "data/us/desc.csv.gz"
 DESC_MINUTES = float(os.environ.get("DESC_MINUTES", "3"))
 THEME_HEAD = 350
+# 這幾個題材只算這些 Yahoo 產業（大藥廠、通路什麼都做，不標）
+THEME_IND_ONLY = {"抗癌藥": ("Biotechnology",), "罕見疾病": ("Biotechnology", "Drug Manufacturers - Specialty"),
+                  "雲端軟體": ("Software",), "腦神經": ("Biotechnology", "Drug Manufacturers - Specialty", "Medical", "Medical Care")}
 THEME_MANUAL = "data/us/theme_manual.csv"   # 代號,題材,動作(加/拿掉)
 NOT_HC = ("Healthcare",)
 # (題材, 關鍵字, 只算這些大類 None=不限, 排除這些大類)
@@ -375,7 +378,7 @@ THEME_RULES = [
     ("資料中心", r"data cent(er|re)", None, ()),
     ("AI算力", r"ai infrastructure|infrastructure for ai|service the global ai|gpu cluster|gpu cloud|ai cloud|accelerated computing|ai compute|\(ai\) infrastructure|ai factor(y|ies)|ai data cent", None, NOT_HC),
     ("核能", r"nuclear (power|energy|reactor|fuel|plant|generation)|uranium|small modular reactor|\bsmrs?\b|microreactor|fusion (energy|power)", None, NOT_HC),
-    ("太空", r"spacecraft|launch vehicle|launch service|space-based|space station|lunar|in-orbit|satellite constellation|low earth orbit|space systems|space exploration|space infrastructure|space economy|satellite-to-|direct-to-device|constellation of|constellations of", None, ()),
+    ("太空", r"spacecraft|launch vehicle|launch service|space-based|space station|lunar|in-orbit|satellite constellation|low earth orbit|space systems|space exploration|space infrastructure|space economy|satellite-to-|direct-to-device|constellation of|constellations of|satellite (services|communications?|broadband|connectivity|network)", None, ()),
     ("機器人", r"robot|humanoid", None, ()),
     ("無人機", r"\bdrones?\b|unmanned aerial|unmanned aircraft|\bc?-?uas\b|counter-uas|loitering munition|unmanned systems", None, ()),
     ("加密貨幣", r"bitcoin|digital asset|cryptocurrenc|crypto asset|blockchain|stablecoin|ethereum", None, ()),
@@ -393,6 +396,21 @@ THEME_RULES = [
     ("飛行車", r"evtol|air taxi|advanced air mobility|vertical take-?off", None, ()),
     ("3D列印", r"3d print|additive manufacturing", None, ()),
     ("大麻", r"cannabis|marijuana", None, ()),
+    # 範圍較大的題材（排在後面，同一檔最多顯示 2 個，前面的熱門題材優先）
+    ("AI應用", r"ai-powered|artificial intelligence-powered|ai-driven|ai-native|agentic|generative ai|enterprise artificial intelligence|ai platform", ("Technology", "Communication Services", "Industrials", "Consumer Cyclical", "Financial Services"), ()),
+    ("國防", r"\bdefense\b|military|missile|munition|warfighter|national security", ("Industrials", "Technology"), ()),
+    ("雲端軟體", r"cloud-native|cloud-based|software-as-a-service|\bsaas\b|cloud platform|subscription software", ("Technology",), ()),
+    ("網通", r"network(ing)? (infrastructure|equipment)|ethernet|wi-fi|switches and routers|wireless (network|access)", ("Technology",), ()),
+    ("金融科技", r"payments? (company|platform|solution|processing|network)|fintech|digital wallet|buy now, pay later|neobank|digital bank|online brokerage", ("Technology", "Financial Services", "Industrials"), ()),
+    ("電商", r"e-commerce|online marketplace|internet websites|online retail", ("Consumer Cyclical", "Consumer Defensive", "Communication Services"), ()),
+    ("社群交友", r"social network|online dating|dating app", ("Communication Services", "Technology"), ()),
+    ("串流影音", r"streaming", ("Communication Services",), ()),
+    ("寬頻電信", r"broadband|fiber-to|5g network|wireless carrier|mobile network operator", ("Communication Services",), ()),
+    ("旅遊", r"cruise (line|ship|vacation|compan)|cruise operations|travel (services|company|platform)|online travel|hotels? and resorts|vacation ownership|vacation rental", ("Consumer Cyclical",), ()),
+    ("數位醫療", r"telehealth|virtual care|digital health|digital clinic|remote patient monitoring|digital musculoskeletal", ("Healthcare",), ()),
+    ("抗癌藥", r"oncology|cancer|tumor", ("Healthcare",), ()),
+    ("罕見疾病", r"rare disease|orphan drug|rare (genetic|neurological|metabolic)", ("Healthcare",), ()),
+    ("腦神經", r"neurostimulation|neuromodulation|neurolog|\beeg\b|brain|psychiatr|mental health|depression|alzheimer|parkinson", ("Healthcare",), ()),
 ]
 
 
@@ -448,6 +466,7 @@ def themes_of(desc, ind):
         yind = ind.at[s, "industry"] if s in ind.index else ""
         # 主業才算：關鍵字出現在簡介開頭（前 THEME_HEAD 字，通常是公司在做什麼），或整篇出現 3 次以上
         tg = [n for n, rx, only, excl in rules if (only is None or sec in only) and sec not in excl
+              and (n not in THEME_IND_ONLY or any(yind.startswith(x) for x in THEME_IND_ONLY[n]))
               and (rx.search(txt[:THEME_HEAD]) or len(rx.findall(txt)) >= 3)]
         for n, iname in (("太陽能", "Solar"), ("核能", "Uranium")):
             if yind == iname and n not in tg:
