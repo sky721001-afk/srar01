@@ -162,6 +162,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js?v=4"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=8"></script>
+<script src="hiwin.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
 <script>
@@ -262,10 +263,11 @@ const CB_TAG=true;
 // 股名旁的細產業＋題材（共用 cls.js）；點下去跳到題材表，只看那個
 function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
 if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{Cls.flt=null;if(f)location.href='themes.html?'+(f.k==='題材'?'t=':'i=')+encodeURIComponent(f.v)}}
-function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
+function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.HiWin?HiWin.html(code):'')+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
 if(window.Cls)Cls.load().then(setTitle);
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
+if(window.HiWin)HiWin.load().then(setTitle);   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 
 async function load(c){resetSteady();
   c=c.trim().toUpperCase();if(!c)return;

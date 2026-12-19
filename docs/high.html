@@ -186,6 +186,7 @@ td.b{font-weight:700}
 <script src="marks.js?v=4"></script>
 <script src="cls.js?v=13"></script>
 <script src="cbtag.js?v=8"></script>
+<script src="hiwin.js?v=1"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -419,7 +420,7 @@ function cell(r,c){
   const [k,,d,signed]=c,v=r[k];
   if(k==='c')return `<td class="l cd">${r.c}</td>`;
   if(k==='n'){const bd=hiBadge(r.f)+(ST.list!=='W'&&r.f.includes('W')?'<span class="bd bW">1年</span>':''); 
-    return `<td class="l nm"><b>${r.n}</b>${bd}${CB_TAG&&window.CBTag?CBTag.html(r.c):''}</td>`;}
+    return `<td class="l nm"><b>${r.n}</b>${window.HiWin?HiWin.html(r.c):''}${bd}${CB_TAG&&window.CBTag?CBTag.html(r.c):''}</td>`;}
   if(d==='ind')return `<td class="l tg">${CL()&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`;
   if(d==='blank')return '<td class="blank">·</td>';
   if(d==='dpm')return dispCell(r.c);
@@ -500,6 +501,7 @@ const SOURCES={close:()=>BASE+'high_web.json?t='+Math.floor(Date.now()/60000)};
 function marks(){if(D&&window.DispMarks&&DispMarks.data())D.rows.forEach(r=>{r.disp=DispMarks.short(r.c)||null;});}
 if(window.DispMarks)DispMarks.load().then(()=>{if(D){marks();table();}});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
+if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 if(window.Cls)Cls.load().then(m=>{if(!m)return;const n=$('thd');if(n)n.textContent='（'+Cls.label()+'）';if(D)all();});
 function setData(d){
   D=d;D.tagmap=d.tagmap||{};D.index=withFx(D.index||[]);marks();

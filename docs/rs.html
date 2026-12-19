@@ -126,6 +126,7 @@ td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{co
 </main>
 <script src="marks.js?v=4"></script>
 <script src="cbtag.js?v=8"></script>
+<script src="hiwin.js?v=1"></script>
 <script src="cls.js?v=13"></script>
 <script>
 {
@@ -240,7 +241,7 @@ function table(){
   const show=R.slice(0,SHOW);
   const body=show.length?show.map((r,j)=>`<tr tabindex="0" data-c="${r.c}" title="打開 ${r.c} ${r.n} 的潛龍鏡">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:''}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${window.HiWin?HiWin.html(r.c):''}${window.CBTag&&CBTag.html(r.c)?`<div class="cbl">${CBTag.html(r.c)}</div>`:''}</td>`+
     `<td class="tg">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="l" style="white-space:nowrap">${window.Cls?Cls.pills(r.c,3):''}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td><td class="dim">${fmt(r.a5,0)}</td>`+
@@ -293,6 +294,7 @@ window.setLive=function(L){
   D.mode='live';D.time=L.time||'';render();
 };
 if(window.DispMarks)DispMarks.load().then(()=>{if(D)table();});
+if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});   // CB 標籤（和金翠榜、飛龍策同一套）
 Promise.all([fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),window.Cls?Cls.load():null]).then(([d])=>{setData(d);const n=document.getElementById('thd');if(n&&window.Cls)n.textContent=Cls.label();})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});

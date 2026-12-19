@@ -155,6 +155,7 @@ td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{co
 <script src="marks.js?v=4"></script>
 <script src="cls.js?v=13"></script>
 <script src="cbtag.js?v=8"></script>
+<script src="hiwin.js?v=1"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -198,7 +199,7 @@ const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},J
 let D=null,byId={};
 function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
-  if(k==='name')return `<td><b>${r.name}</b>${cbt(r)}<small>${tags(r)}</small></td>`;
+  if(k==='name')return `<td><b>${r.name}</b>${window.HiWin?HiWin.html(r.code):''}${cbt(r)}<small>${tags(r)}</small></td>`;
   if(k==='_dp')return dpTd(r);
   if(k==='code')return `<td>${r.code}</td>`;
   if(signed)return `<td>${sgn(v,d)}</td>`;
@@ -253,7 +254,7 @@ function allCell(r,c){
   const k=c[0],v=r[k];
   switch(k){
     case 'name':{const t=cbt(r);return `<td>${v??''}${t?`<small class="sub cbs">${t}</small>`:''}</td>`;}
-    case 'stock':return `<td><b>${r.stock||''}</b><small class="sub">${tags(r)}</small></td>`;
+    case 'stock':return `<td><b>${r.stock||''}</b>${window.HiWin?HiWin.html(r.code):''}<small class="sub">${tags(r)}</small></td>`;
     case '_dp':return dpTd(r);
     case 'y1':return `<td class="v1">${v?'V':''}</td>`;
     case 'left1':return `<td class="v2">${v?'V':''}</td>`;
@@ -395,7 +396,8 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
     `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
   draw('new20');draw('volup');drawAll();
-  if(window.DispMarks)DispMarks.load().then(m=>{if(m){D.rows.forEach(r=>r._dp=dpOf(r).txt||null);draw('new20');draw('volup');drawAll();}});   // _dp 給總表的處置欄篩選、排序用
+  if(window.DispMarks)DispMarks.load().then(m=>{if(m){D.rows.forEach(r=>r._dp=dpOf(r).txt||null);draw('new20');draw('volup');drawAll();}});
+  if(window.HiWin)HiWin.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();}});   // 股名旁「高」標籤（hiwin.js，高勝率分點）   // _dp 給總表的處置欄篩選、排序用
   if(window.Cls)Cls.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();document.querySelectorAll(".thd").forEach(n=>n.textContent="（"+Cls.label()+"）");}});
   const ym=v=>v?`${Math.floor(v/100)+1911}/${String(v%100).padStart(2,'0')}`:'';
   $('insm').textContent=d.insider_month?`，資料到 ${ym(d.insider_month)}`:'';
