@@ -25,7 +25,7 @@
   }
   function brHtml(b){   // 潛龍鏡分點表：高勝率分點名稱旁的「高」（跟著選的週期）
     const x=T&&T.br&&T.br[b];
-    if((!x||!x[h()])&&window.HiWinDT&&T&&(T.dt||[]).includes(b))   // 隔日衝／短沖分點：灰色小「隔」，不標「高」
+    if((!x||!x[h()])&&window.HiWinDT&&T&&b.includes('-')&&(T.dt||[]).includes(b))   // 隔日衝／短沖分點：灰色小「隔」，不標「高」
       return `<a class="hwt hwg" href="zl.html#hw" target="_blank" rel="noopener" title="隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出，不算高勝率" onclick="event.stopPropagation()">隔</a>`;
     if(!x||!x[h()])return '';
     const N=T.HN||{},p=x[h()],L=N[h()]||h()+'日';
