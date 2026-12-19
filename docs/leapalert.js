@@ -11,7 +11,7 @@ const LeapAlert = (() => {
   const DBG = new URLSearchParams(location.search).has("alertdebug");
   function dbg(t) { if (!DBG) return; let e = document.getElementById("la-dbg");
     if (!e) { e = document.createElement("div"); e.id = "la-dbg"; e.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;background:#111;color:#9f9;font:12px monospace;padding:6px 9px;border-radius:8px;max-width:60vw;white-space:pre-wrap"; document.body.appendChild(e); }
-    e.textContent = new Date().toISOString().slice(11, 19) + " " + t; }
+    e.textContent = (e.textContent.split("\n").slice(-7).join("\n") + "\n" + new Date().toISOString().slice(11, 19) + " " + t).trim(); }
   const CURVE = [[0,0],[5,.07],[15,.15],[30,.24],[60,.37],[90,.47],[120,.56],[150,.64],[180,.72],[210,.80],[240,.87],[265,.91],[270,1]];
   const PRE_FROM = 13 * 60 + 20, PRE_TO = 13 * 60 + 30;
   const ch = "BroadcastChannel" in window ? new BroadcastChannel("leap_alert") : null;
@@ -190,7 +190,8 @@ const LeapAlert = (() => {
       }
       if (out.length) markSent(S);
     });
-    out.forEach((m, i) => setTimeout(() => deliver(m), i * 1800));
+    dbg(`evaluate out=${out.length}`);
+    out.forEach((m, i) => setTimeout(() => { try { deliver(m); } catch (e) { console.warn(e); dbg("deliver error " + e.message); } }, i * 1800));
   }
 
   // ---------- 其他頁自己抓報價算 ----------
@@ -211,7 +212,7 @@ const LeapAlert = (() => {
     return (D = await r.json());
   }
   async function tick() {
-    dbg(`tick ext=${external} busy=${busy} notify=${!!st().notify} win=${inWindow()} vis=${document.visibilityState} lock=${bgLock}`);
+    dbg(`tick vis=${document.visibilityState} focus=${document.hasFocus()} ext=${external} busy=${busy} notify=${!!st().notify} win=${inWindow()} vis=${document.visibilityState} lock=${bgLock}`);
     if (external || busy || !st().notify || !inWindow()) return;
     if (document.visibilityState !== "visible" && !bgLock) return;   // 背景分頁只留一個在算
     busy = true;
