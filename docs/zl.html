@@ -137,6 +137,10 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;line-height:1.75}
 .zlo{font-size:12px;color:var(--mute);border:1px dashed #3a424d;border-radius:20px;padding:0 8px}
 
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+.tabs button{font:inherit;font-size:14.5px;font-weight:700;letter-spacing:.06em;background:transparent;border:1px solid var(--line);border-radius:22px;color:var(--mute);padding:5px 18px;cursor:pointer}
+.tabs button:hover{color:var(--ink);border-color:#3a424d}
+.tabs button.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
 </style>
 </head>
 <body>
@@ -145,6 +149,8 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html" class="on"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
 </div></header>
 <main>
+  <div class="tabs" id="tabs"><button data-t="zl" class="on"><img class="ti" src="img/ic_zl.png" alt="" width="20" height="20">主力排行</button></div>
+  <div id="zlSec">
   <div class="pers" id="pers"></div>
 
   <section class="list">
@@ -166,6 +172,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
   籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和飛龍策同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
   CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的潛龍鏡。</p>
+  </div>
 </main>
 <script src="marks.js?v=4"></script>
 <script src="cls.js?v=13"></script>
@@ -470,5 +477,6 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
+<script src="zl_hw.js?v=3"></script>
 </body>
 </html>

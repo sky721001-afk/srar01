@@ -1,22 +1,27 @@
-/* 金翠榜「高勝率分點」切換：每個分點大買後的勝率排行（資料 data/hiwin/hiwin.json，hiwin.py 每晚算好）。
-   放在金翠榜上方的切換裡（和主力排行、地緣偷吃同一排）。只要 HTML 裡有 #tabs 和 #zlSec，這支會自己加按鈕和區塊。
-   網址加 #hw 直接打開這個切換。 */
+/* 金翠榜上方切換：「高勝率」（分點大買後的勝率排行，data/hiwin/hiwin.json）和「飆股手」（短期布局後波段漲 30%／50%／一倍的比例，data/hiwin/fly.json），兩個都是 hiwin.yml 每晚算好。
+   只要 HTML 裡有 #tabs 和 #zlSec，這支會自己加兩個按鈕和區塊（排在第一個按鈕「主力排行」後面）。網址加 #hw 或 #fly 直接打開。 */
 (function(){
 const tabs=document.getElementById('tabs');if(!tabs)return;
-const st=document.createElement('style');st.textContent='#hwQ{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}#hwQ:focus{outline:none;border-color:var(--gold)}\n#hwSec .hbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 2px 12px}\n#hwSec .hbar .hl{font-size:14px;color:var(--mute)}\n#hwSec .hbar .hn{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}\n#hwSec .seg.big button{font-size:14px;padding:4px 16px}\n#hwSec .seg.big button.on{background:#1d1910;color:var(--gold);box-shadow:inset 0 0 0 1px #5a4a22}\n#hwSec td.hz{text-align:left}\n#hwSec .hc{display:inline-block;min-width:2.4em;text-align:right;font-size:12px;color:#5d6672;margin-right:2px}\n#hwSec .hc.y{color:#c5ccd6}.hc.m{color:var(--gold);font-weight:700}.hc.cur{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5a4a22}\n#hwSec .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}\n@media(max-width:900px){#hwSec .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n#hwSec .card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px}\n#hwSec .card .lb{font-size:13px;color:var(--mute)}\n#hwSec .card .num{font-size:28px;font-weight:800;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}\n#hwSec .card .num small{font-size:14px;font-weight:500;color:var(--mute);margin-left:6px}\n#hwSec .card .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:2px}\n#hwSec .card .sub b{color:var(--ink);font-weight:600}\n#hwSec details.how{margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 14px}\n#hwSec details.how summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:700;font-size:14.5px}\n#hwSec details.how ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:#c5ccd6;line-height:1.85}\n#hwSec details.how b{color:var(--ink)}\n#hwSec .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}\n@media(max-width:1100px){#hwSec .grid2{grid-template-columns:minmax(0,1fr)}}\n#hwSec td.br b{font-weight:700}\n#hwSec td.br .fx{font-size:11px;color:#6c7684;margin-left:5px}\n#hwSec td.br .hi{font-size:11.5px;font-weight:800;color:var(--gold);margin-left:6px}\n#hwSec tbody tr.r{cursor:pointer}\n#hwSec tbody tr.r.open td{background:#191e25}\n#hwSec tr.ex td{background:#101317;padding:6px 10px 10px 3.6em;text-align:left;white-space:normal}\n#hwSec tr.ex table{width:auto;font-size:13px}\n#hwSec tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3px 10px 3px 0;text-align:right}\n#hwSec tr.ex th.l{text-align:left}\n#hwSec tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}\n#hwSec tr.ex td.e.l{text-align:left}\n#hwSec tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}\n#hwSec .tag{font-size:12px}\n#hwSec .tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}\n#hwSec .up{color:var(--up)}#hwSec .dn{color:var(--dn)}#hwSec .dim{color:var(--mute)}#hwSec .gd{color:var(--gold);font-weight:700}\n#hwSec tbody tr.r{cursor:pointer}#hwSec tbody tr.r:hover td{background:#1b2027}#hwRc tbody tr{cursor:pointer}#hwRc tbody tr:hover td{background:#1b2027}\n#hwSec .list{margin-top:0}#hwSec .tw{max-height:calc(100vh - 120px)}#hwSec .bar h2{color:var(--gold)}';document.head.appendChild(st);
-const btn=document.createElement('button');btn.dataset.t='hw';btn.textContent='高勝率分點';
-const first=tabs.querySelector('button');first.after(btn);
-const sec=document.createElement('div');sec.id='hwSec';sec.hidden=true;sec.innerHTML='<div class="hbar"><span class="hl">週期</span><div class="seg big" id="hwSegP"></div><span class="hn" id="hwHn"></span></div>\n  <div class="cards" id="hwCards"></div>\n\n  <details class="how"><summary>怎麼算的</summary><ol id="hwHow"></ol></details>\n\n  <div class="grid2">\n    <section class="list">\n      <div class="bar">\n        <h2>分點勝率排行</h2><span class="n" id="hwRn"></span>\n        <div class="seg" id="hwSegF"><button data-f="br" class="on">只看分點</button><button data-f="all">含外資・總公司</button></div>\n        <div class="seg" id="hwSegH"><button data-h="" class="on">全部</button><button data-h="1">只看高勝率</button></div>\n        <input id="hwQ" type="search" placeholder="找分點" aria-label="找分點">\n      </div>\n      <div class="tw"><table id="hwRk"><thead></thead><tbody></tbody></table></div>\n      <button class="more" id="hwMore" hidden>再顯示 50 個</button>\n    </section>\n\n    <section class="list">\n      <div class="bar"><h2>最近 20 天高勝率分點買進</h2><span class="n" id="hwCn"></span></div>\n      <div class="tw"><table id="hwRc"><thead><tr><th class="l nos">日期</th><th class="l nos">股票</th><th class="l nos">分點</th><th class="nos">買超<small>張</small></th><th class="nos">進場價</th><th class="nos">至今<small>漲跌</small></th><th class="nos">分點勝率<small id="hwRcH">1月</small></th></tr></thead><tbody></tbody></table></div>\n    </section>\n  </div>\n  <p class="note">這裡選的週期也會用在各頁股名旁的「高」標籤（同一台裝置記得住）。分點資料還在往前補（目標 3 年），補完會重算一次，排名會變。進場價用大買當天收盤價估，不是分點真正成本。</p>\n';
-document.getElementById('zlSec').after(sec);
-let started=false;
-function show(on){sec.hidden=!on;if(on){tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
-  ['zlSec','geoSec'].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=true;});localStorage.setItem('zl_tab','hw');if(!started){started=true;start();}}}
-btn.addEventListener('click',()=>show(true));
-tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn){sec.hidden=true;localStorage.setItem('zl_tab',b.dataset.t);
-  const z=document.getElementById('zlSec');if(b.dataset.t==='zl'&&z){z.hidden=false;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));}}});
+const st=document.createElement('style');st.textContent='#hwQ,#flQ{font:inherit;font-size:14px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:4px 10px;width:9.5em;margin-left:auto}#hwQ:focus,#flQ:focus{outline:none;border-color:var(--gold)}\n:is(#hwSec,#flySec) .hbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 2px 12px}\n:is(#hwSec,#flySec) .hbar .hl{font-size:14px;color:var(--mute)}\n:is(#hwSec,#flySec) .hbar .hn{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .seg.big button{font-size:14px;padding:4px 16px}\n:is(#hwSec,#flySec) .seg.big button.on{background:#1d1910;color:var(--gold);box-shadow:inset 0 0 0 1px #5a4a22}\n:is(#hwSec,#flySec) td.hz{text-align:left}\n:is(#hwSec,#flySec) .hc{display:inline-block;min-width:2.4em;text-align:right;font-size:12px;color:#5d6672;margin-right:2px}\n:is(#hwSec,#flySec) .hc.y{color:#c5ccd6}.hc.m{color:var(--gold);font-weight:700}.hc.cur{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5a4a22}\n:is(#hwSec,#flySec) .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}\n@media(max-width:900px){:is(#hwSec,#flySec) .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}\n:is(#hwSec,#flySec) .card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px}\n:is(#hwSec,#flySec) .card .lb{font-size:13px;color:var(--mute)}\n:is(#hwSec,#flySec) .card .num{font-size:28px;font-weight:800;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}\n:is(#hwSec,#flySec) .card .num small{font-size:14px;font-weight:500;color:var(--mute);margin-left:6px}\n:is(#hwSec,#flySec) .card .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:2px}\n:is(#hwSec,#flySec) .card .sub b{color:var(--ink);font-weight:600}\n:is(#hwSec,#flySec) details.how{margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 14px}\n:is(#hwSec,#flySec) details.how summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:700;font-size:14.5px}\n:is(#hwSec,#flySec) details.how ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:#c5ccd6;line-height:1.85}\n:is(#hwSec,#flySec) details.how b{color:var(--ink)}\n:is(#hwSec,#flySec) .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}\n@media(max-width:1100px){:is(#hwSec,#flySec) .grid2{grid-template-columns:minmax(0,1fr)}}\n:is(#hwSec,#flySec) td.br b{font-weight:700}\n:is(#hwSec,#flySec) td.br .fx{font-size:11px;color:#6c7684;margin-left:5px}\n:is(#hwSec,#flySec) td.br .hi{font-size:11.5px;font-weight:800;color:var(--gold);margin-left:6px}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}\n:is(#hwSec,#flySec) tbody tr.r.open td{background:#191e25}\n:is(#hwSec,#flySec) tr.ex td{background:#101317;padding:6px 10px 10px 3.6em;text-align:left;white-space:normal}\n:is(#hwSec,#flySec) tr.ex table{width:auto;font-size:13px}\n:is(#hwSec,#flySec) tr.ex th{position:static;background:none;cursor:default;font-size:12px;padding:3px 10px 3px 0;text-align:right}\n:is(#hwSec,#flySec) tr.ex th.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex td.e{background:none;border-bottom:1px solid #1a1f26;padding:3px 10px 3px 0;text-align:right;white-space:nowrap}\n:is(#hwSec,#flySec) tr.ex td.e.l{text-align:left}\n:is(#hwSec,#flySec) tr.ex a{color:var(--ink);text-decoration:none}tr.ex a:hover{color:var(--gold)}\n:is(#hwSec,#flySec) .tag{font-size:12px}\n:is(#hwSec,#flySec) .tag.h{color:var(--up)}.tag.l{color:var(--dn)}.tag.k{color:var(--mute)}\n:is(#hwSec,#flySec) .up{color:var(--up)}:is(#hwSec,#flySec) .dn{color:var(--dn)}:is(#hwSec,#flySec) .dim{color:var(--mute)}:is(#hwSec,#flySec) .gd{color:var(--gold);font-weight:700}\n:is(#hwSec,#flySec) tbody tr.r{cursor:pointer}:is(#hwSec,#flySec) tbody tr.r:hover td{background:#1b2027}#hwRc tbody tr,#flRc tbody tr{cursor:pointer}#hwRc tbody tr:hover td,#flRc tbody tr:hover td{background:#1b2027}\n:is(#hwSec,#flySec) .list{margin-top:0}:is(#hwSec,#flySec) .tw{max-height:calc(100vh - 120px)}:is(#hwSec,#flySec) .bar h2{color:var(--gold)}\n.tabs button .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}\n.tabs button:hover .ti,.tabs button.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}\n.tabs button[data-t=fly]:hover .ti,.tabs button[data-t=fly].on .ti{filter:drop-shadow(0 0 3px rgba(255,90,50,.55))}\n#flySec td.br .fl{font-size:11.5px;font-weight:800;color:var(--up);margin-left:6px}\n:is(#hwSec,#flySec) .upd2{font-size:12.5px;color:var(--mute);margin:-6px 2px 10px}';document.head.appendChild(st);
+const mk=(t,ic,lb)=>{const b=document.createElement('button');b.dataset.t=t;b.innerHTML=`<img class="ti" src="img/${ic}.png" alt="" width="20" height="20">${lb}`;return b};
+const btn=mk('hw','ic_hiwin','高勝率'),btn2=mk('fly','ic_fly','飆股手');
+const first=tabs.querySelector('button');first.after(btn);btn.after(btn2);
+const sec=document.createElement('div');sec.id='hwSec';sec.hidden=true;sec.innerHTML='<div class="hbar"><span class="hl">週期</span><div class="seg big" id="hwSegP"></div><span class="hn" id="hwHn"></span></div>\n  <div class="hn upd2" id="hwUpd"></div>\n  <div class="cards" id="hwCards"></div>\n\n  <details class="how"><summary>怎麼算的</summary><ol id="hwHow"></ol></details>\n\n  <div class="grid2">\n    <section class="list">\n      <div class="bar">\n        <h2>分點勝率排行</h2><span class="n" id="hwRn"></span>\n        <div class="seg" id="hwSegF"><button data-f="br" class="on">只看分點</button><button data-f="all">含外資・總公司</button></div>\n        <div class="seg" id="hwSegH"><button data-h="" class="on">全部</button><button data-h="1">只看高勝率</button></div>\n        <input id="hwQ" type="search" placeholder="找分點" aria-label="找分點">\n      </div>\n      <div class="tw"><table id="hwRk"><thead></thead><tbody></tbody></table></div>\n      <button class="more" id="hwMore" hidden>再顯示 50 個</button>\n    </section>\n\n    <section class="list">\n      <div class="bar"><h2>最近 20 天高勝率分點買進</h2><span class="n" id="hwCn"></span></div>\n      <div class="tw"><table id="hwRc"><thead><tr><th class="l nos">日期</th><th class="l nos">股票</th><th class="l nos">分點</th><th class="nos">買超<small>張</small></th><th class="nos">進場價</th><th class="nos">至今<small>漲跌</small></th><th class="nos">分點勝率<small id="hwRcH">1月</small></th></tr></thead><tbody></tbody></table></div>\n    </section>\n  </div>\n  <p class="note">這裡選的週期也會用在各頁股名旁的「高」標籤（同一台裝置記得住）。分點資料還在往前補（目標 3 年），補完會重算一次，排名會變。進場價用大買當天收盤價估，不是分點真正成本。</p>\n';
+const sec2=document.createElement('div');sec2.id='flySec';sec2.hidden=true;sec2.innerHTML='<div class="hbar"><span class="hl">波段</span><div class="seg big" id="flSegP"></div><span class="hn" id="flHn"></span></div>\n  <div class="hn upd2" id="flUpd"></div>\n  <div class="cards" id="flCards"></div>\n  <details class="how"><summary>怎麼算的</summary><ol id="flHow"></ol></details>\n  <div class="grid2">\n    <section class="list">\n      <div class="bar">\n        <h2>分點大噴率排行</h2><span class="n" id="flRn"></span>\n        <div class="seg" id="flSegF"><button data-f="br" class="on">只看分點</button><button data-f="all">含外資・總公司</button></div>\n        <div class="seg" id="flSegH"><button data-h="" class="on">全部</button><button data-h="1">只看飆股手</button></div>\n        <input id="flQ" type="search" placeholder="找分點" aria-label="找分點">\n      </div>\n      <div class="tw"><table id="flRk"><thead></thead><tbody></tbody></table></div>\n      <button class="more" id="flMore" hidden>再顯示 50 個</button>\n    </section>\n    <section class="list">\n      <div class="bar"><h2>最近 20 天飆股手布局</h2><span class="n" id="flCn"></span></div>\n      <div class="tw"><table id="flRc"><thead><tr><th class="l nos">日期</th><th class="l nos">股票</th><th class="l nos">分點</th><th class="nos">布局<small>張</small></th><th class="nos">布局均價</th><th class="nos">至今<small>漲跌</small></th><th class="nos">大噴率<small id="flRcH">1月</small></th></tr></thead><tbody></tbody></table></div>\n    </section>\n  </div>\n  <p class="note">大噴是少數事件：就算是排第一的分點，大多數布局也不會漲到 30%，這裡看的是它比一般分點多出多少機會。分點資料還在往前補（目標 3 年），補完會重算，排名會變。布局均價用買超那幾天的收盤價估，不是分點真正成本。</p>\n';
+document.getElementById('zlSec').after(sec);sec.after(sec2);
+const mine={hw:[btn,sec,()=>start()],fly:[btn2,sec2,()=>startFly()]},started={};
+function show(t){const m=mine[t];if(!m)return;
+  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===m[0]));
+  ['zlSec','geoSec','hwSec','flySec'].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=(e!==m[1]);});
+  localStorage.setItem('zl_tab',t);if(!started[t]){started[t]=true;m[2]();}}
+btn.addEventListener('click',()=>show('hw'));btn2.addEventListener('click',()=>show('fly'));
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||mine[b.dataset.t])return;sec.hidden=true;sec2.hidden=true;localStorage.setItem('zl_tab',b.dataset.t);
+  const z=document.getElementById('zlSec');if(b.dataset.t==='zl'&&z){z.hidden=false;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));}});
+const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 function start(){
 
-const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+
+
 let D,rows=[],shown=50,sortK='lo',asc=false,flt='br',onlyHi=false,q='',H=20,HI=2;
 const COLS=[
   ['rk','#','rk'],['b','分點','l'],['n','筆數'],['k','檔數'],
@@ -27,11 +32,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const HL=h=>(D.HN||{})[h]||h+'日';
 function winCls(v){const b=D.base[H].w;return v==null?'dim':v>=60?'gd':v<b?'dim':''}
 
-fetch(BASE+'hiwin/hiwin.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('upd').textContent='讀不到資料';});
+fetch(BASE+'hiwin/hiwin.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('hwUpd').textContent='讀不到資料';});
 
 function init(){
   const saved=+localStorage.getItem('hiwin_h');H=D.H.includes(saved)?saved:(D.H.includes(20)?20:D.H[0]);
-  document.getElementById('upd').textContent=`分點資料 ${D.range[0]} ～ ${D.range[1]}（${D.days} 天）・算好 ${D.updated}`;
+  document.getElementById('hwUpd').textContent=`分點資料 ${D.range[0]} ～ ${D.range[1]}（${D.days} 天）・算好 ${D.updated}`;
   const sp=document.getElementById('hwSegP');
   sp.innerHTML=D.H.map(h=>`<button data-h="${h}">${HL(h)}</button>`).join('');
   seg('hwSegP',b=>{H=+b.dataset.h;localStorage.setItem('hiwin_h',H);shown=50;setH()});
@@ -114,5 +119,100 @@ function drawRecent(){
 }
 
 }
-if(location.hash==='#hw'||localStorage.getItem('zl_tab')==='hw')show(true);
+function startFly(){
+const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+let D,rows=[],shown=50,sortK='lo',asc=false,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0;
+const COLS=[
+  ['rk','#','rk'],['b','分點','l'],['n','布局','','筆'],['k','檔數'],
+  ['r30','漲30%','','比例'],['r50','漲50%','','比例'],['r100','漲一倍','','比例'],['med','最高漲幅','','中位數'],['tp','幾天到頂','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%']];
+const f1=v=>v==null?'—':(+v).toFixed(1), f2=v=>v==null?'—':(v>0?'+':'')+(+v).toFixed(1);
+const rc=v=>v==null?'dim':v>0?'up':v<0?'dn':'dim';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HL=h=>(D.HN||{})[h]||h+'日';
+const isFly=lo=>lo!=null&&lo>=BR*D.rule.mult;
+
+fetch(BASE+'hiwin/fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
+
+function init(){
+  const saved=+localStorage.getItem('fly_h');H=D.H.includes(saved)?saved:D.H[0];
+  document.getElementById('flUpd').textContent=`分點資料 ${D.range[0]} ～ ${D.range[1]}（${D.days} 天）・算好 ${D.updated}`;
+  document.getElementById('flSegP').innerHTML=D.H.map(h=>`<button data-h="${h}">${HL(h)}</button>`).join('');
+  seg('flSegP',b=>{H=+b.dataset.h;localStorage.setItem('fly_h',H);shown=50;setH()});
+  document.querySelector('#flRk thead').onclick=e=>{const t=e.target.closest('th');if(!t||t.classList.contains('nos'))return;const k=t.dataset.k;if(k===sortK)asc=!asc;else{sortK=k;asc=(k==='b'||k==='rk'||k==='tp')}shown=50;draw()};
+  seg('flSegF',b=>{flt=b.dataset.f;shown=50;draw()});
+  seg('flSegH',b=>{onlyHi=!!b.dataset.h;shown=50;draw()});
+  document.getElementById('flQ').oninput=e=>{q=e.target.value.trim();shown=50;draw()};
+  document.getElementById('flMore').onclick=()=>{shown+=50;draw()};
+  document.querySelector('#flRk tbody').onclick=e=>{const tr=e.target.closest('tr.r');if(tr)toggle(tr)};
+  setH();
+}
+function setH(){
+  HI=D.H.indexOf(H);
+  document.querySelectorAll('#flSegP button').forEach(x=>x.classList.toggle('on',+x.dataset.h===H));
+  const b=D.base[H],v=D.valid[H],ru=D.rule,L=HL(H);BR=b.r30;
+  document.getElementById('flHn').textContent=`${L}＝第一次大買後 ${H} 個交易日內的最高收盤；有完整${L}結果的布局到 ${b.end||'—'}`;
+  rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],fx:a[1],n:p[0],k:p[1],r30:p[2],r50:p[3],r100:p[4],med:p[5],tp:p[6],hs:p[7],lo:p[8]}:null}).filter(Boolean);
+  rows.sort((a,b)=>b.lo-a.lo||b.r50-a.r50).forEach((x,i)=>x.rk=i+1);
+  const mult=ru.mult;
+  document.getElementById('flCards').innerHTML=
+   card(`有${L}結果的布局`,b.n.toLocaleString(),'筆',`總共 <b>${ru.events.toLocaleString()}</b> 筆布局・${D.days} 個交易日`)+
+   card('全部布局的大噴率',f1(b.r30),`漲30%`,`漲50% <b>${f1(b.r50)}</b>・漲一倍 <b>${f1(b.r100)}</b>`)+
+   card('飆股手',D.fly[H],'個',`排名 <b>${D.ranked[H]}</b> 個（至少 ${ru.min_n} 筆、${ru.min_stocks} 檔）・信心下限 ≥ 平均 × ${mult}`)+
+   card('驗證：前半選、後半看',!v||v.r==null?'—':f1(v.r),'漲30%',!v||v.r==null?'前半段挑不出達標的分點':`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_r)}</b>`);
+  document.getElementById('flHow').innerHTML=[
+   `<b>布局</b>：某分點在某檔第一次「大買」（買超 ≥ 前 20 日均量 ${ru.ratio*100}% 而且 ≥ ${ru.value/1e4} 萬）起算 ${ru.w} 個交易日，這段裡它在前 15 大的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。同一分點同一檔，布局結束前不再算新的一筆。`,
+   `<b>最高漲幅</b>：布局均價到第一次大買後 ${H} 個交易日（${L}）內的最高收盤價。<b>大噴率</b>＝最高漲幅 ≥ 30 的比例，也列出 ≥ 50、≥ 100（漲一倍）的比例。<b>幾天到頂</b>＝第幾天出現那個最高收盤。`,
+   `<b>高檔賣</b>：${L}內，這個分點賣掉布局張數的一半，賣出那幾天的收盤均價 ≥ 布局均價 × 1.2 的比例。`,
+   `<b>排名</b>：用漲30% 比例的 95% 信心下限排，筆數少的會被往下拉。至少 ${ru.min_n} 筆、${ru.min_stocks} 檔不同股票才排名。信心下限 ≥ 全部布局平均（${f1(b.r30)}）× ${mult} 算<b>飆股手</b>。`,
+   !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
+   `<b>外資・總公司</b>：名稱沒有「-」的是很多客戶加在一起，預設不看。`
+  ].map(s=>`<li>${s}</li>`).join('');
+  document.querySelector('#flRk thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
+  document.getElementById('flRcH').textContent=L+' 漲30%';
+  draw();drawRecent();
+}
+function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
+function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
+function list(){
+  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||isFly(x.lo))&&(!q||x.b.includes(q)));
+  r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
+  return r;
+}
+const rCls=v=>v==null?'dim':v>=BR*2?'gd':v<BR?'dim':'';
+function draw(){
+  const r=list(),tb=document.querySelector('#flRk tbody');
+  document.getElementById('flRn').textContent=`${r.length} 個`;
+  document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
+  tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
+   <td class="rk">${x.rk}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)?'<span class="fl">飆</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td>${x.n}</td><td class="cd">${x.k}</td>
+   <td class="${rCls(x.r30)}">${f1(x.r30)}</td><td class="${x.r50?'':'dim'}">${f1(x.r50)}</td><td class="${x.r100?'':'dim'}">${f1(x.r100)}</td>
+   <td class="${rc(x.med)}">${f2(x.med)}</td><td class="cd">${x.tp??'—'}</td>
+   <td class="${x.hs>=30?'gd':''}">${f1(x.hs)}</td>
+   <td class="${isFly(x.lo)?'gd':'dim'}">${f1(x.lo)}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的分點</td></tr>';
+  document.getElementById('flMore').hidden=r.length<=shown;
+}
+function toggle(tr){
+  const nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('ex')){nx.remove();tr.classList.remove('open');return}
+  const ex=(D.examples||{})[tr.dataset.b]||[],nh=D.H.length;
+  const row=document.createElement('tr');row.className='ex';
+  row.innerHTML=`<td colspan="11">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th><th>買幾天</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th></tr></thead><tbody>${
+    ex.map(e=>{const sd=e[6+nh],sp=e[7+nh];const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
+      return `<tr><td class="e l">${e[0]}</td><td class="e l"><a href="./#${e[1]}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e cd">${e[5]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">這個分點漲最多的 8 筆布局：布局均價到各波段內最高收盤的漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
+  tr.after(row);tr.classList.add('open');
+}
+function drawRecent(){
+  const all=D.recent||[],tb=document.querySelector('#flRc tbody'),by={};
+  D.br.forEach(a=>by[a[0]]=a[2+HI]);
+  const r=all.filter(e=>e[7].includes(H));
+  document.getElementById('flCn').textContent=`${r.length} 筆`;
+  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
+  tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
+}
+
+}
+const want=location.hash.slice(1)||localStorage.getItem('zl_tab');if(mine[want])show(want);
 })();
