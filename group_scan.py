@@ -312,6 +312,7 @@ def main():
             wS = cS[W + 1:] - cS[1:nd + 1 - W]
             wD = cBD[W + 1:] - cBD[1:nd + 1 - W]
             wV = (vol[W:] - vol[:nd + 1 - W])[1:, None]
+            wV = np.maximum(wV, wB.sum(1, keepdims=True))
             wN = wB - wS
             ok = (wN >= np.maximum(MIN_LOT, wV * MIN_SHARE / 100)) & (wS <= wB * MAX_SELL / 100) & (wD >= MIN_DAYS)
             ts, bs = np.nonzero(ok)
@@ -372,6 +373,8 @@ def main():
         wS = d["cS"][T + 1] - d["cS"][T + 1 - W]
         wD = d["cBD"][T + 1] - d["cBD"][T + 1 - W]
         wV = d["vol"][T + 1] - d["vol"][T + 1 - W]
+        # 鉅額、盤後交易不算在一般成交量，但會出現在分點裡：成交量取兩者大的，佔量比才不會超過 100
+        wV = max(float(wV), float(wB.sum()))
         wN = wB - wS
         ok = (wN >= max(MIN_LOT, wV * MIN_SHARE / 100)) & (wS <= wB * MAX_SELL / 100) & (wD >= MIN_DAYS)
         idx = np.nonzero(ok)[0].tolist()
@@ -624,17 +627,18 @@ def main():
     # ---------- 分點指紋：同一組分點在不同股票重複出現 ----------
     eps = []      # 每檔股票一段期間（相隔 60 個交易日內的群組合併）的分點集合
     day_ix = {d_: i for i, d_ in enumerate(bdays)}
+    # 大眾分點（大券商總部、外資）到處都有，不算指紋
     for code, s_ in pd.DataFrame(hist_groups, columns=["c", "d", "m", "sh", "net"]).groupby("c") if hist_groups else []:
         cur = None
         for r in s_.sort_values("d").itertuples():
             if cur and day_ix[r.d] - day_ix[cur["d1"]] <= 60:
-                cur["m"] |= set(r.m)
+                cur["m"] |= set(r.m) - wide
                 cur["d1"] = r.d
                 cur["net"] = max(cur["net"], r.net)
             else:
                 if cur:
                     eps.append(cur)
-                cur = {"c": code, "d0": r.d, "d1": r.d, "m": set(r.m), "net": r.net}
+                cur = {"c": code, "d0": r.d, "d1": r.d, "m": set(r.m) - wide, "net": r.net}
         if cur:
             eps.append(cur)
     n = len(eps)
