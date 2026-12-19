@@ -8,6 +8,9 @@ on:
       codes:
         description: "只測這幾檔（空白分隔，不存檔）；空白＝全部"
         default: ""
+      save:
+        description: "測試模式也存回對照結果（是／否）"
+        default: "否"
 
 permissions:
   contents: write
@@ -28,6 +31,7 @@ jobs:
             /data/index.csv
             /data/index_k.csv
             /data/top10/
+            /data/k/names.csv
             /data/branch/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
@@ -42,7 +46,7 @@ jobs:
           python -u top10.py --codes ${{ inputs.codes }} --minutes 30
       - run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - name: 存回 GitHub
-        if: inputs.codes == ''
+        if: inputs.codes == '' || inputs.save == '是'
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"

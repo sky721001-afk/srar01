@@ -1,0 +1,37 @@
+/* 大股東分點標籤：年報十大股東張數變化 × 同期分點累計買超對出來的「這個分點 ≈ 某大股東」。
+   潛龍鏡分點表：分點名稱後面加「（元太）」這樣的淡紫色文字，滑過去看依據（哪檔、哪年年報、增加幾張、分點同期買幾張）。
+   資料：data/top10/holder_branch.json（top10_match.py 算好）。只放信心 確認／高／中 的對照。
+   用法：
+     <script src="holder.js"></script>
+     HolderBr.load().then(()=>重畫);
+     HolderBr.brHtml('兆豐-南京')   // → '<span class="hbt" title="...">（元太）</span>'，沒有就是 ''
+*/
+(function(){
+  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/top10/holder_branch.json';
+  let T=null,P=null;
+  const css=`.hbt{margin-left:3px;color:#b9a7ff;font-size:12px;font-weight:600;cursor:help;white-space:nowrap}
+.hbt.mid{color:#8f84b8;font-weight:500}
+.hbt:hover{color:#d6ccff;text-shadow:0 0 6px rgba(185,167,255,.45)}`;
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const RANK={'確認':0,'高':1,'中':2};
+  const fmt=n=>Number(n).toLocaleString();
+  function list(b){const a=T&&T.branches&&T.branches[b];if(!a||!a.length)return null;return a.slice().sort((x,y)=>RANK[x.conf]-RANK[y.conf]||Math.abs(1-x.ratio)-Math.abs(1-y.ratio));}
+  function brHtml(b){
+    const a=list(b);if(!a)return '';
+    // 同一位股東合併；最有把握的那位放括號裡
+    const top=a[0],names=[...new Set(a.map(x=>x.short))];
+    const lab=names.slice(0,2).join('、')+(names.length>2?'…':'');
+    const ev=a.slice(0,6).map(x=>{
+      const yr=x.to.slice(0,4),inc=x.inc>0?`多 ${fmt(x.inc)} 張`:`少 ${fmt(-x.inc)} 張`,net=x.net>0?`買超 ${fmt(x.net)}`:`賣超 ${fmt(-x.net)}`;
+      return `${x.code} ${yr} 年報：${x.holder} ${x.from.slice(2).replace(/-/g,'/')}→${x.to.slice(2).replace(/-/g,'/')} ${inc}，這個分點同期${net} 張（${x.ratio} 倍，分點資料涵蓋 ${Math.round(x.cov*100)}%，${x.conf}）`;
+    }).join('\n');
+    const tip=`可能是 ${names.join('、')} 在用的分點\n${ev}${a.length>6?`\n…共 ${a.length} 筆`:''}\n依據：年報前十大股東張數變化 × 同期分點累計買超（分點只有每天前 15 名，張數是估計）`;
+    return `<span class="hbt${RANK[top.conf]>=2?' mid':''}" title="${esc(tip)}">（${esc(lab)}）</span>`;
+  }
+  function load(){
+    if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);
+    return P;
+  }
+  window.HolderBr={load,brHtml,list,data:()=>T};
+})();

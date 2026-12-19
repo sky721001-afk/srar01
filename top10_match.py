@@ -101,6 +101,24 @@ def load_branch(codes, days):
     return data
 
 
+def short_names():
+    try:
+        return [r["名稱"] for r in csv.DictReader(open("data/k/names.csv", encoding="utf-8-sig")) if len(r["名稱"]) >= 2]
+    except Exception:
+        return []
+
+
+def short(holder, names):
+    """元太科技工業股份有限公司 → 元太（上市櫃公司用股票簡稱）；中外古今股份有限公司 → 中外古今；個人名字不動。"""
+    h = re.sub(r"\s", "", holder)
+    if re.search(r"公司|銀行|基金", h):
+        best = max((n for n in names if h.startswith(n)), key=len, default="")
+        if best:
+            return best
+        h = re.sub(r"(股份有限公司|\(股\)公司|（股）公司|有限公司|股份公司|公司)$", "", h)
+    return h
+
+
 def lots(r):
     return int(r["股數"]) / 1000
 
@@ -208,9 +226,10 @@ def main():
 
     # 4. 給網頁：分點 → 股東（只放確認／高／中）
     hb = defaultdict(list)
+    sn = short_names()
     for m in matches:
         if m["信心"] in ("確認", "高", "中"):
-            hb[m["分點"]].append({"holder": m["股東"], "code": m["代號"], "from": m["起"], "to": m["迄"],
+            hb[m["分點"]].append({"holder": m["股東"], "short": short(m["股東"], sn), "code": m["代號"], "from": m["起"], "to": m["迄"],
                                  "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
                                  "conf": m["信心"], "cov": m["涵蓋率"]})
     json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "branches": hb},
