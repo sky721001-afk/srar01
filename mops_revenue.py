@@ -170,7 +170,7 @@ def main():
     last = allr["資料年月"].max() if len(allr) else "-"
     print(f"完成：共 {allr['資料年月'].nunique() if len(allr) else 0} 個月、{len(allr)} 筆；最新 {last} 有 {int((allr['資料年月'] == last).sum()) if len(allr) else 0} 家")
     if fail:
-        print("伺服器忙沒抓到：", ",".join(fail), "（下次會再補）")
+        print("還沒公布或伺服器忙、沒抓到：", ",".join(fail), "（下次會再補）")
 
 
 if __name__ == "__main__":
