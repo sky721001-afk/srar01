@@ -149,21 +149,24 @@ td.stk b{color:var(--gold);font-weight:700}
 #mtb td.hi{text-align:left;font-size:12px;white-space:nowrap}
 #mtb td.hi .y{color:var(--hy)}#mtb td.hi .h{color:var(--up)}
 
-h1.ust{display:flex;align-items:baseline;gap:0}
-h1.ust a{color:var(--mute);text-decoration:none;padding:0 2px 3px;border-bottom:2px solid transparent;font-weight:700}
-h1.ust a+a{margin-left:16px;position:relative}
-h1.ust a+a::before{content:"";position:absolute;left:-9px;top:20%;bottom:25%;border-left:1px solid #3a424d}
-h1.ust a:hover{color:var(--ink)}
-h1.ust a.on{color:var(--ink);font-weight:800;border-bottom-color:var(--gold)}
 .nav a .ni{width:19px;height:19px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}.nav a:hover .ni,.nav a.on .ni{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}.nav{gap:4px}.nav a{padding:4px 8px}
+
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+.tabs a{font-size:14.5px;font-weight:700;letter-spacing:.06em;text-decoration:none;border:1px solid var(--line);border-radius:22px;color:var(--mute);padding:5px 18px}
+.tabs a:hover{color:var(--ink);border-color:#3a424d}
+.tabs a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+.tabs a .ti{width:20px;height:20px;vertical-align:-4px;margin-right:6px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}
+.tabs a:hover .ti,.tabs a.on .ti{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}
+.tabs a[data-t=rs]:hover .ti,.tabs a[data-t=rs].on .ti{filter:drop-shadow(0 0 3px rgba(240,68,58,.5))}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><h1 class="ust"><img src="img/ic_us.png" alt="" width="34" height="34" style="vertical-align:middle;margin-right:8px"><a href="us.html" class="on">美股創高</a><a href="us_rs.html">美股相對強勢</a></h1><span class="upd" id="upd">讀取資料中…</span>
+  <div class="top"><h1><img src="img/ic_us.png" alt="" width="34" height="34" style="vertical-align:middle;margin-right:8px">美股</h1><span class="upd" id="upd">讀取資料中…</span>
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html" class="on"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
 </div></header>
 <main>
+  <div class="tabs" id="ustabs"><a href="us.html" data-t="hi" class="on"><img class="ti" src="img/ic_wing.png" alt="" width="20" height="20">美股創高</a><a href="us_rs.html" data-t="rs"><img class="ti" src="img/ic_rs.png" alt="" width="20" height="20">美股相對強勢</a></div>
   <div class="dash">
     <div class="card">
       <div class="tiles" id="tiles"></div>
@@ -226,7 +229,7 @@ const LISTS=[
 const ST=Object.assign({list:'Y',w:'52',r:120,ix:'S&P 500',m:'',lv:5,sort:{},mp:'6',mc:'10',msort:{}},JSON.parse(localStorage.getItem('us_state')||'{}'));
 const save=()=>localStorage.setItem('us_state',JSON.stringify(ST));
 let D=null,IND=null,TG=null,HOT={},Q='';
-const VER='12/19-3';
+const VER='12/19-4';
 const CVH={'cv-br':300,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
