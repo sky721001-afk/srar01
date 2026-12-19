@@ -325,8 +325,8 @@ function breadth(){
   g.save();g.beginPath();g.rect(L,T-2,pw,ph+4);g.clip();
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
   C.forEach((r,i)=>{const x=L+i*bw,a=r[hi]*k,b=r[lo]*k;
-    g.fillStyle=css('--up')+'8c';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
-    g.fillStyle=css('--dn')+'8c';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
+    g.fillStyle=css('--up')+'66';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
+    g.fillStyle=css('--dn')+'66';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
   const ix=C.map(r=>ixm.get(r[0])??null),iv=ix.filter(x=>x!=null);
   if(iv.length){const a=Math.min(...iv),b=Math.max(...iv),y=v=>T+ph-(v-a)/(b-a||1)*ph;
     g.strokeStyle=css('--gold')+'a6';g.lineWidth=1.6;g.beginPath();let st=false;
