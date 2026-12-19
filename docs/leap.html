@@ -175,7 +175,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
         <span class="chip hot">恐慌度 <b>≥ 50%</b></span><span class="and">＋</span><span class="chip hot">創100日新低 <b>≥ 300</b> 家</span><span class="and">兩個都到才算強訊號</span>
       </div>
       <div class="rules"><span class="chip plus">加分 <b>深</b> 乖離 ≤ −25%</span><span class="chip plus">加分 <b>量</b> 3～5 倍</span></div>
-      <div class="exit">進出：<b>訊號當天收盤買，抱 5 天，第 5 天收盤賣</b>。只抱 1 天不夠，恐慌常會再殺一天；到 +10% 就賣回測反而少賺。<br>只到一個條件的（例如恐慌度還高、但創低只剩幾十家，代表已經在反彈）照樣列出，但是灰色，旁邊寫原因。</div>
+      <div data-fold class="exit">進出：<b>訊號當天收盤買，抱 5 天，第 5 天收盤賣</b>。只抱 1 天不夠，恐慌常會再殺一天；到 +10% 就賣回測反而少賺。<br>只到一個條件的（例如恐慌度還高、但創低只剩幾十家，代表已經在反彈）照樣列出，但是灰色，旁邊寫原因。</div>
       <div class="al">
         <button class="btn" id="bn">開啟盤中通知</button>
         <button class="btn sm" id="bw" title="大盤條件沒到的弱訊號也通知">弱訊號也通知</button>
@@ -522,7 +522,7 @@ fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
-<script src="notefold.js?v=3"></script>
+<script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
 </body>
 </html>
