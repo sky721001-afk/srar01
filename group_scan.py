@@ -145,6 +145,46 @@ def main():
     log(f"載入：分點 {len(br):,} 列 {len(bdays)} 天（{bdays[0]}～{bdays[-1]}），K {len(k):,} 列，"
         f"分點座標 {len(bc)}，公司座標 {len(cc)}，{time.time()-t0:.0f}s")
 
+    known = []
+    if os.path.exists(f"{OUT}/known_groups.json"):
+        known = json.load(open(f"{OUT}/known_groups.json", encoding="utf-8"))
+
+    def known_of(names_):
+        s_ = set(names_)
+        best = None
+        for kg in known:
+            hit = len(s_ & set(kg["br"]))
+            if hit >= 3 and hit >= len(kg["br"]) * 0.5 and (not best or hit > best[1]):
+                best = (kg, hit)
+        return best[0] if best else None
+
+    # 集團：data/geo/conglomerates.csv（集團,代號,來源，來源寫出處）優先；
+    # 沒寫在裡面的股票，用富邦「公司互動」的直接被投資關係（data/relations.csv）當「相關公司」。
+    nb = {}
+    if os.path.exists("data/relations.csv"):
+        rel = pd.read_csv("data/relations.csv", dtype=str, encoding="utf-8-sig")
+        for r in rel[rel["類型"] == "台股"].itertuples():
+            nb.setdefault(r.代號, set()).add(r.對象代號)
+            nb.setdefault(r.對象代號, set()).add(r.代號)
+    manual = {}
+    msrc = {}
+    if os.path.exists(f"{OUT}/conglomerates.csv"):
+        for r in pd.read_csv(f"{OUT}/conglomerates.csv", dtype=str, encoding="utf-8-sig").itertuples():
+            manual.setdefault(r.集團, []).append(r.代號)
+            msrc[(r.集團, r.代號)] = r.來源
+    conglom = {}      # 代號 → (集團名稱, 成員, 來源)；手動檔優先，其他只看直接的投資關係（不一路連下去，免得連成一大串）
+    for c_, ns in nb.items():
+        conglom[c_] = ("", sorted(ns | {c_}), "公司互動")
+    for nm, cs in manual.items():
+        for c_ in cs:
+            conglom[c_] = (nm, sorted(set(cs)), msrc.get((nm, c_), "手動"))
+    with open(f"{OUT}/conglom.json", "w", encoding="utf-8") as f:
+        json.dump({c_: [v[0], v[1], v[2]] for c_, v in conglom.items()}, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"集團：{len(conglom)} 檔有同集團股票")
+
+    def same_cg(a, b):
+        return a in conglom and b in conglom.get(a, ("", []))[1]
+
     bdset = set(bdays)
     kg = {c: s for c, s in k.groupby("代號", sort=False)}
     episodes = []          # (分點, 代號, 偷吃日, 結果日, 結果, 張, 成本, r20, r60)
@@ -245,7 +285,7 @@ def main():
         wN = wB - wS
         ok = (wN >= max(MIN_LOT, wV * MIN_SHARE / 100)) & (wS <= wB * MAX_SELL / 100) & (wD >= MIN_DAYS)
         idx = np.nonzero(ok)[0].tolist()
-        info = dict(vol=wV)
+        info = dict(vol=wV, cand=[d["bn"][i] for i in idx])
         if len(idx) < MIN_SIZE:
             return [], info
         co = [bc.get(d["bn"][i]) for i in idx]
@@ -315,6 +355,9 @@ def main():
                     "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
                     "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
                     "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
+                    "kn": (lambda kg: kg["name"] if kg else None)(known_of([m[0] for m in mem])),
+                    "same": (lambda kg: bool(kg and kg.get("c") and kg["c"] != code and same_cg(code, kg["c"])))(known_of([m[0] for m in mem])),
+                    "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
                     "cum": [int(x) for x in np.cumsum(daily)],
                     "px": [round(float(x), 2) for x in cl[T + 1 - W:T + 1]],
                 })
@@ -343,7 +386,7 @@ def main():
     log(f"分點紀錄 {len(bt)} 個，{time.time()-t0:.0f}s")
 
     # ---------- 回測 ----------
-    res = []
+    res, hist_groups, known_hits = [], [], {}
     for code, d in stock_data.items():
         nd = len(d["days"])
         cl, hg = d["close"], d["high"]
@@ -356,7 +399,15 @@ def main():
             chg = (cl[T] / cl[T - 40] - 1) * 100
             ma = d["ma20"][T]
             mad = (cl[T] / ma - 1) * 100 if ma == ma and ma else np.nan
-            gs, _ = groups_at(code, T, 40, before=d["days"][T])
+            gs, info_ = groups_at(code, T, 40, before=d["days"][T])
+            for g in gs:
+                hist_groups.append((code, d["days"][T], tuple(sorted(d["bn"][i] for i in g["g"])), g["share"], g["net"]))
+            if info_ and known:
+                cs = set(info_["cand"])
+                for kg in known:
+                    hit = sorted(cs & set(kg["br"]))
+                    if len(hit) >= 3:
+                        known_hits.setdefault(kg["name"], []).append((code, d["days"][T], hit, r60 if r60 == r60 else None, mx60 if mx60 == mx60 else None))
             best = max(gs, key=lambda g: g["share"]) if gs else None
             res.append((code, d["days"][T], r20, r60, mx60, brk, chg, mad,
                         len(gs), best["share"] if best else 0, len(best["g"]) if best else 0,
@@ -399,6 +450,82 @@ def main():
                    "examples": [[r.代號, names.get(r.代號, ""), r.日期, round(r.share, 1), int(r.size), round(r.mx60, 1),
                                  None if pd.isna(r.r60) else round(r.r60, 1)] for r in ex.itertuples()]},
                   f, ensure_ascii=False, separators=(",", ":"))
+    # ---------- 分點指紋：同一組分點在不同股票重複出現 ----------
+    eps = []      # 每檔股票一段期間（相隔 60 個交易日內的群組合併）的分點集合
+    day_ix = {d_: i for i, d_ in enumerate(bdays)}
+    for code, s_ in pd.DataFrame(hist_groups, columns=["c", "d", "m", "sh", "net"]).groupby("c") if hist_groups else []:
+        cur = None
+        for r in s_.sort_values("d").itertuples():
+            if cur and day_ix[r.d] - day_ix[cur["d1"]] <= 60:
+                cur["m"] |= set(r.m)
+                cur["d1"] = r.d
+                cur["net"] = max(cur["net"], r.net)
+            else:
+                if cur:
+                    eps.append(cur)
+                cur = {"c": code, "d0": r.d, "d1": r.d, "m": set(r.m), "net": r.net}
+        if cur:
+            eps.append(cur)
+    n = len(eps)
+    par = list(range(n))
+
+    def fp(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    inv = {}
+    for i, e in enumerate(eps):
+        for b in e["m"]:
+            inv.setdefault(b, []).append(i)
+    for i, e in enumerate(eps):
+        cnt = {}
+        for b in e["m"]:
+            for j in inv[b]:
+                if j > i and eps[j]["c"] != e["c"]:
+                    cnt[j] = cnt.get(j, 0) + 1
+        for j, c_ in cnt.items():
+            if c_ >= 3 and c_ / len(e["m"] | eps[j]["m"]) >= 0.4:
+                par[fp(i)] = fp(j)
+    fam = {}
+    for i in range(n):
+        fam.setdefault(fp(i), []).append(eps[i])
+    fams = []
+    for lst in fam.values():
+        stocks = {e["c"] for e in lst}
+        if len(stocks) < 3:
+            continue
+        freq = {}
+        for e in lst:
+            for b in e["m"]:
+                freq[b] = freq.get(b, 0) + 1
+        core = sorted([b for b, f_ in freq.items() if f_ >= max(2, len(lst) * 0.5)], key=lambda b: -freq[b])
+        if len(core) < 3:
+            continue
+        la = np.mean([bc[b][0] for b in core if b in bc])
+        lo = np.mean([bc[b][1] for b in core if b in bc])
+        fams.append({"core": core, "area": area(la, lo), "n": len(stocks),
+                     "eps": sorted([[e["c"], names.get(e["c"], ""), e["d0"], e["d1"], len(e["m"] & set(core))] for e in lst],
+                                   key=lambda x: x[2], reverse=True)[:40]})
+    fams.sort(key=lambda f_: -f_["n"])
+    kh = {}
+    for nm, lst in known_hits.items():
+        by = {}
+        for c_, d_, hit, r60, mx in lst:
+            x = by.setdefault(c_, {"c": c_, "n": names.get(c_, ""), "d0": d_, "d1": d_, "hit": set(), "mx": mx})
+            x["d1"] = d_
+            x["hit"] |= set(hit)
+            if mx is not None and (x["mx"] is None or mx > x["mx"]):
+                x["mx"] = mx
+        org = next((kg.get("c") for kg in known if kg["name"] == nm), None)
+        kh[nm] = sorted([[v["c"], v["n"], v["d0"], v["d1"], sorted(v["hit"]), None if v["mx"] is None else round(v["mx"], 1),
+                          bool(org and v["c"] != org and same_cg(v["c"], org))]
+                         for v in by.values()], key=lambda x: x[3], reverse=True)
+    with open(f"{OUT}/fingerprints.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [bdays[0], bdays[-1]],
+                   "families": fams[:80], "known": kh}, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"分點指紋：{len(eps)} 段群組，重複出現的組合 {len(fams)} 個；已命名組合出現："
+        + "；".join(f"{k_} {len(v)} 檔" for k_, v in kh.items()))
     log(f"完成 {time.time()-t0:.0f}s")
 
 
