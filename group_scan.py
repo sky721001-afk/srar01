@@ -487,6 +487,15 @@ def main():
         json.dump({**{c_: round(v, 1) for c_, v in near_r.items()}, "_wide": sorted(wide),
                    "_bv": {b_: round(float(v), 1) for b_, v in bv.iloc[:, -120:].mean(1).items() if v > 0}}, f, ensure_ascii=False, separators=(",", ":"))
 
+    def grp_ret(d, ix, T, W):
+        """這組人的報酬：最新收盤 ÷ 他們在期間內的買進均價（每天收盤 × 買進張數加權，還原價）− 1"""
+        ix = list(ix)
+        bb = float((d["cB"][T + 1, ix] - d["cB"][T + 1 - W, ix]).sum())
+        if bb <= 0:
+            return None
+        cost = float((d["cBV"][T + 1, ix] - d["cBV"][T + 1 - W, ix]).sum()) / bb
+        return round((float(d["close"][T]) / cost - 1) * 100, 1) if cost > 0 else None
+
     # ---------- 最新一天排行 ----------
     rank = {}
     latest = bdays[-1]
@@ -535,7 +544,7 @@ def main():
                 # 只有地緣高手、沒有群組：也列出來（最強一級看的是地緣高手）
                 i_ = [d["bn"].index(x[0]) for x in dh[:5]]
                 daily = d["NET"][T + 2 - W:T + 2, i_].sum(1)
-                rows.append({**base, "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
+                rows.append({**base, "gr": grp_ret(d, i_, T, W), "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
                              "share": round(sum(x[2] for x in dh[:5]) / info["vol"] * 100, 1) if info and info["vol"] else 0,
                              "sync": 0, "dmin": dh[0][1], "davg": None, "tn": 0, "tw": 0, "lo": 0, "tr": None,
                              "kn": None, "same": False, "cum": [int(x) for x in np.cumsum(daily)]})
@@ -557,7 +566,7 @@ def main():
                 dists = [m[4] for m in mem if m[4] is not None]
                 daily = d["NET"][T + 2 - W:T + 2, g["g"]].sum(1)      # 群組每天合計買超（畫小圖用）
                 kg_ = known_of([m[0] for m in mem])
-                rows.append({**base,
+                rows.append({**base, "gr": grp_ret(d, g["g"], T, W),
                     "area": area(float(np.mean(lats)), float(np.mean(lngs))),
                     "m": mem, "net": int(g["net"]), "share": round(g["share"], 1), "sync": g["sync"],
                     "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
