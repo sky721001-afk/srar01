@@ -48,7 +48,9 @@ def clean(v, nd=2):
 def load_price():
     paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
     parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
-    return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
+    df = pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last").reset_index(drop=True)
+    import adjust  # 還原減資、配股（現金配息不還原；成交量不動）
+    return adjust.adj_k(df, price_cols=("收",), lot_cols=(), cash=False)
 
 
 def main():
