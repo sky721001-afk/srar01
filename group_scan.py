@@ -369,7 +369,7 @@ def main():
         i = bisect_left(h[0], before)
         return (int(h[2][i - 1]), int(h[1][i - 1]), float(h[3][i - 1])) if i else (0, 0, 0.0)
 
-    def groups_at(code, T, W, before=None):
+    def groups_at(code, T, W, before=None, excl=False):
         d = stock_data[code]
         if T + 1 - W < 0:
             return [], None
@@ -382,6 +382,8 @@ def main():
         wN = wB - wS
         ok = (wN >= max(MIN_LOT, wV * MIN_SHARE / 100)) & (wS <= wB * MAX_SELL / 100) & (wD >= MIN_DAYS)
         idx = np.nonzero(ok)[0].tolist()
+        if excl:   # 總公司（名字沒有「-」）、法人專戶、隔日衝分點不算
+            idx = [i for i in idx if "-" in d["bn"][i] and "法人" not in d["bn"][i] and d["bn"][i] not in dt_]
         info = dict(vol=wV, cand=[d["bn"][i] for i in idx])
         if len(idx) < MIN_SIZE:
             return [], info
@@ -497,94 +499,99 @@ def main():
         return round((float(d["close"][T]) / cost - 1) * 100, 1) if cost > 0 else None
 
     # ---------- 最新一天排行 ----------
-    rank = {}
     latest = bdays[-1]
-    conc_log = []
-    for W in WS:
-        rows = []
-        for code, d in stock_data.items():
-            if d["days"][-1] != latest:
-                continue
-            T = len(d["days"]) - 1
-            gs, info = groups_at(code, T, W)
-            cpos = cc.get(code)
-            # 整檔的地緣高手（不限群組）：期間買超、離公司 ≤ NEAR_HI 公里、又是高勝率或飆股手（筆數少也算）
-            dh = []
-            if cpos and code in near_r:
-                wB_ = d["cB"][T + 1] - d["cB"][T + 1 - W]
-                wS_ = d["cS"][T + 1] - d["cS"][T + 1 - W]
-                vv = info["vol"] if info else 0
-                for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
-                    bnm = d["bn"][i]
-                    if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
-                        dk = km1(bc[bnm], cpos)
-                        cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
-                        if dk <= near_r[code] and W == 40:
-                            conc_log.append(cn_)
-                        if dk <= near_r[code] and cn_ >= MIN_CONC:
-                            sk_ = skill[bnm]
-                            dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
-                dh.sort(key=lambda x: -x[2])
-            if not gs and not dh:
-                continue
-            cl = d["close"]
-            chg = (cl[T] / cl[T - W] - 1) * 100 if T - W >= 0 else None
-            ma = d["ma20"][T]
-            hi = float(np.nanmax(d["high"][T + 1 - W:T + 1]))
-            base = {
-                "dh": dh[:5], "c": code, "n": names.get(code, ""),
-                "chg": round(chg, 1) if chg is not None else None,
-                "ma": round((cl[T] / ma - 1) * 100, 1) if ma == ma and ma else None,
-                "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
-                "d0": d["days"][T + 1 - W], "d1": d["days"][T],
-                "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
-                "px": [round(float(x), 2) for x in cl[T + 1 - W:T + 1]],
-            }
-            if not gs:
-                # 只有地緣高手、沒有群組：也列出來（最強一級看的是地緣高手）
-                i_ = [d["bn"].index(x[0]) for x in dh[:5]]
-                daily = d["NET"][T + 2 - W:T + 2, i_].sum(1)
-                rows.append({**base, "gr": grp_ret(d, i_, T, W), "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
-                             "share": round(sum(x[2] for x in dh[:5]) / info["vol"] * 100, 1) if info and info["vol"] else 0,
-                             "sync": 0, "dmin": dh[0][1], "davg": None, "tn": 0, "tw": 0, "lo": 0, "tr": None,
-                             "kn": None, "same": False, "cum": [int(x) for x in np.cumsum(daily)]})
-                continue
-            for g in gs:
-                mem = []
-                for i in sorted(g["g"], key=lambda i: -(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i] - d["cS"][T + 1, i] + d["cS"][T + 1 - W, i])):
-                    bnm = d["bn"][i]
-                    bb = float(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i])
-                    ss = float(d["cS"][T + 1, i] - d["cS"][T + 1 - W, i])
-                    la, lo = bc[bnm]
-                    dk = round(km1(bc[bnm], cpos), 1) if cpos else None
-                    tn, tw, _ = track(bnm)
-                    sk_ = skill.get(bnm)
-                    mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw,
-                                (1 if sk_ and (sk_[5] or (sk_[0] and sk_[1] / sk_[0] >= .6)) else 0) + (2 if sk_ and (sk_[6] or sk_[4]) else 0)])
-                lats = [m[5] for m in mem]
-                lngs = [m[6] for m in mem]
-                dists = [m[4] for m in mem if m[4] is not None]
-                daily = d["NET"][T + 2 - W:T + 2, g["g"]].sum(1)      # 群組每天合計買超（畫小圖用）
-                kg_ = known_of([m[0] for m in mem])
-                rows.append({**base, "gr": grp_ret(d, g["g"], T, W),
-                    "area": area(float(np.mean(lats)), float(np.mean(lngs))),
-                    "m": mem, "net": int(g["net"]), "share": round(g["share"], 1), "sync": g["sync"],
-                    "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
-                    "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
-                    "tr": None if g["tr"] is None else round(g["tr"], 1),
-                    "kn": kg_["name"] if kg_ else None,
-                    "same": bool(kg_ and kg_.get("c") and kg_["c"] != code and same_cg(code, kg_["c"])),
-                    "cum": [int(x) for x in np.cumsum(daily)],
-                })
-        for r in rows:
-            dset = {x[0] for x in r["dh"]}
-            r["tier"] = 3 if any(m[0] in dset for m in r["m"]) else 2 if r["dh"] else 1
-        rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
-        rank[str(W)] = rows
-        log(f"排行 {W} 日：{len(rows)} 組")
-        if W == 40 and conc_log:
-            q_ = np.percentile(conc_log, [25, 50, 75, 90])
-            log(f"  地緣＋高手候選 {len(conc_log)} 個，買超佔該分點總買進 %：25/50/75/90 分位 {q_.round(2).tolist()}")
+    def build_rank(excl=False):
+        rank = {}
+        conc_log = []
+        for W in WS:
+            rows = []
+            for code, d in stock_data.items():
+                if d["days"][-1] != latest:
+                    continue
+                T = len(d["days"]) - 1
+                gs, info = groups_at(code, T, W, excl=excl)
+                cpos = cc.get(code)
+                # 整檔的地緣高手（不限群組）：期間買超、離公司 ≤ NEAR_HI 公里、又是高勝率或飆股手（筆數少也算）
+                dh = []
+                if cpos and code in near_r:
+                    wB_ = d["cB"][T + 1] - d["cB"][T + 1 - W]
+                    wS_ = d["cS"][T + 1] - d["cS"][T + 1 - W]
+                    vv = info["vol"] if info else 0
+                    for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
+                        bnm = d["bn"][i]
+                        if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
+                            dk = km1(bc[bnm], cpos)
+                            cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
+                            if dk <= near_r[code] and W == 40:
+                                conc_log.append(cn_)
+                            if dk <= near_r[code] and cn_ >= MIN_CONC:
+                                sk_ = skill[bnm]
+                                dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
+                    dh.sort(key=lambda x: -x[2])
+                if not gs and not dh:
+                    continue
+                cl = d["close"]
+                chg = (cl[T] / cl[T - W] - 1) * 100 if T - W >= 0 else None
+                ma = d["ma20"][T]
+                hi = float(np.nanmax(d["high"][T + 1 - W:T + 1]))
+                base = {
+                    "dh": dh[:5], "c": code, "n": names.get(code, ""),
+                    "chg": round(chg, 1) if chg is not None else None,
+                    "ma": round((cl[T] / ma - 1) * 100, 1) if ma == ma and ma else None,
+                    "hi": round((cl[T] / hi - 1) * 100, 1), "close": round(float(cl[T]), 2),
+                    "d0": d["days"][T + 1 - W], "d1": d["days"][T],
+                    "jt": [conglom[code][0], [c_ for c_ in conglom[code][1] if c_ != code][:8]] if code in conglom else None,
+                    "px": [round(float(x), 2) for x in cl[T + 1 - W:T + 1]],
+                }
+                if not gs:
+                    # 只有地緣高手、沒有群組：也列出來（最強一級看的是地緣高手）
+                    i_ = [d["bn"].index(x[0]) for x in dh[:5]]
+                    daily = d["NET"][T + 2 - W:T + 2, i_].sum(1)
+                    rows.append({**base, "gr": grp_ret(d, i_, T, W), "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
+                                 "share": round(sum(x[2] for x in dh[:5]) / info["vol"] * 100, 1) if info and info["vol"] else 0,
+                                 "sync": 0, "dmin": dh[0][1], "davg": None, "tn": 0, "tw": 0, "lo": 0, "tr": None,
+                                 "kn": None, "same": False, "cum": [int(x) for x in np.cumsum(daily)]})
+                    continue
+                for g in gs:
+                    mem = []
+                    for i in sorted(g["g"], key=lambda i: -(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i] - d["cS"][T + 1, i] + d["cS"][T + 1 - W, i])):
+                        bnm = d["bn"][i]
+                        bb = float(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i])
+                        ss = float(d["cS"][T + 1, i] - d["cS"][T + 1 - W, i])
+                        la, lo = bc[bnm]
+                        dk = round(km1(bc[bnm], cpos), 1) if cpos else None
+                        tn, tw, _ = track(bnm)
+                        sk_ = skill.get(bnm)
+                        mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw,
+                                    (1 if sk_ and (sk_[5] or (sk_[0] and sk_[1] / sk_[0] >= .6)) else 0) + (2 if sk_ and (sk_[6] or sk_[4]) else 0)])
+                    lats = [m[5] for m in mem]
+                    lngs = [m[6] for m in mem]
+                    dists = [m[4] for m in mem if m[4] is not None]
+                    daily = d["NET"][T + 2 - W:T + 2, g["g"]].sum(1)      # 群組每天合計買超（畫小圖用）
+                    kg_ = known_of([m[0] for m in mem])
+                    rows.append({**base, "gr": grp_ret(d, g["g"], T, W),
+                        "area": area(float(np.mean(lats)), float(np.mean(lngs))),
+                        "m": mem, "net": int(g["net"]), "share": round(g["share"], 1), "sync": g["sync"],
+                        "dmin": min(dists) if dists else None, "davg": round(float(np.mean(dists)), 1) if dists else None,
+                        "tn": g["tn"], "tw": g["tw"], "lo": round(g["lo"], 1),
+                        "tr": None if g["tr"] is None else round(g["tr"], 1),
+                        "kn": kg_["name"] if kg_ else None,
+                        "same": bool(kg_ and kg_.get("c") and kg_["c"] != code and same_cg(code, kg_["c"])),
+                        "cum": [int(x) for x in np.cumsum(daily)],
+                    })
+            for r in rows:
+                dset = {x[0] for x in r["dh"]}
+                r["tier"] = 3 if any(m[0] in dset for m in r["m"]) else 2 if r["dh"] else 1
+            rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
+            rank[str(W)] = rows
+            log(f"排行 {W} 日：{len(rows)} 組")
+            if W == 40 and conc_log:
+                q_ = np.percentile(conc_log, [25, 50, 75, 90])
+                log(f"  地緣＋高手候選 {len(conc_log)} 個，買超佔該分點總買進 %：25/50/75/90 分位 {q_.round(2).tolist()}")
+        return rank
+
+    rank = build_rank()
+    rank_pre = build_rank(True)   # 預覽：成員排除總公司・法人・隔日衝分點
 
     os.makedirs(OUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}
@@ -593,6 +600,11 @@ def main():
                    "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
                             "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H},
                    "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
+    with open(f"{OUT}/group_rank_pre.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
+                   "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
+                            "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H, "excl": 1},
+                   "rank": rank_pre}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}
