@@ -33,7 +33,7 @@
   function brHtml(b){   // 潛龍鏡分點表：高勝率分點名稱旁的「高」（跟著選的週期）
     const x=T&&T.br&&T.br[b];
     if((NOHI||!x||!x[h()])&&T&&b.includes('-')&&(T.dt||[]).includes(b))   // 隔日衝／短沖分點：灰色小「隔」，不標「高」
-      return `<a class="hwt hwg" href="zl.html#hw" target="_blank" rel="noopener" title="隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出，不算高勝率" onclick="event.stopPropagation()">隔</a>`;
+      return `<a class="hwt hwg" title="隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出，不算高勝率" onclick="event.stopPropagation()">隔</a>`;
     if(NOHI||!x||!x[h()])return '';
     const N=T.HN||{},p=x[h()],L=N[h()]||h()+'日';
     const tip=`高勝率分點（${L}）：大買後${L}勝率 ${p[0]}，${p[1]} 筆，信心下限 ${p[2]}`+`\n達標的週期：`+Object.keys(x).sort((a,b)=>a-b).map(k=>`${N[k]||k+'日'} ${x[k][0]}`).join('、')+`\n點開看高勝率分點排行`;
