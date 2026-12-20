@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四種分點標籤績效比較</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#d9dde3;--mute:#8a93a0;--dim:#6c7684;--up:#e8584f;--dn:#2bb673;--gold:#e8bd5c;--cyan:#56b8cc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{padding:16px 18px 12px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap{max-width:1280px;margin-inline:auto}
+h1{font-size:21px;margin:0;font-weight:800;letter-spacing:.05em;color:var(--gold)}
+.sub{font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
+main{padding:16px 18px 40px}
+.lead{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14.5px}
+.lead b{color:var(--gold);font-weight:700}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--pan)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12.5px;font-weight:600;color:var(--mute);text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);background:#11151a;white-space:nowrap;vertical-align:bottom}
+th small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+th.l,td.l{text-align:left}
+td{padding:11px 10px;border-bottom:1px solid #1c2128;text-align:right;vertical-align:top;font-size:14px}
+tr:last-child td{border-bottom:0}
+td.nm{white-space:nowrap}
+td.nm b{font-size:15px}
+td.nm .how{display:block;font-size:12px;color:var(--dim);font-weight:400;white-space:normal;max-width:15em;margin-top:2px}
+.v{display:block;white-space:nowrap}
+.v .s{color:var(--ink);font-weight:700}
+.v .b{color:var(--dim);font-size:12.5px;margin-left:4px}
+.e{display:block;font-size:12.5px;white-space:nowrap}
+.e.p{color:var(--up)}.e.z{color:var(--mute)}.e.n{color:var(--dn)}
+.vd{font-weight:800;font-size:15px;white-space:nowrap}
+.vd.keep{color:var(--gold)}.vd.chg{color:var(--cyan)}.vd.drop{color:var(--mute)}
+td.why{text-align:left;font-size:13px;color:#b6bcc5;min-width:15em;max-width:22em}
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:900px){.recs{grid-template-columns:minmax(0,1fr)}}
+.rec{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.rec h3{margin:0 0 6px;font-size:15.5px}
+.rec h3 .vd{margin-left:8px;font-size:13.5px}
+.rec p{margin:0;font-size:14px;color:#b6bcc5}
+details{margin-top:16px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:0 16px}
+summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
+details ol{margin:0 0 12px;padding-left:20px;font-size:13px;color:var(--dim);line-height:1.8}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>四種分點標籤績效比較</h1>
+<div class="sub" id="sub"></div>
+</div></header>
+<main class="wrap">
+<div class="lead" id="lead"></div>
+<div class="tw"><table>
+<thead><tr>
+<th class="l">標籤</th><th>後半段樣本<small>筆數／分點</small></th>
+<th>自己的指標 1月<small>訊號／全部同類</small></th><th>自己的指標 3月<small>訊號／全部同類</small></th><th>自己的指標 半年<small>訊號／全部同類</small></th>
+<th>買進後股價 3月<small>勝率／平均報酬</small></th><th class="l">結論</th><th class="l">理由</th>
+</tr></thead><tbody id="tb"></tbody></table></div>
+<div class="recs" id="recs"></div>
+<details><summary>怎麼比的</summary><ol id="how"></ol></details>
+</main>
+<script>
+const D={"mid": "2025/06/25", "range": ["2023/12/19", "2026/12/18"], "market": {"20": [43.7, 0.76], "60": [44.6, 3.91], "120": [47.8, 11.23]}, "hw": {"20": {"pick": 10, "n": 473, "own": [50.5, 49.0], "stock": [[49.5, 1.65, 473], [49.7, 3.0, 115913]]}, "60": {"pick": 11, "n": 563, "own": [51.0, 51.3], "stock": [[52.8, 10.95, 563], [51.9, 10.02, 102885]]}, "120": {"pick": 10, "n": 398, "own": [58.3, 53.0], "stock": [[58.5, 15.73, 398], [56.7, 23.93, 82900]]}}, "fly": {"20": {"pick": 44, "n": 2377, "own": [6.1, 3.5], "stock": [[46.5, 3.12, 2377], [49.8, 2.99, 119222]]}, "60": {"pick": 37, "n": 2429, "own": [14.0, 7.8], "stock": [[49.5, 9.56, 2429], [51.9, 9.98, 105762]]}, "120": {"pick": 45, "n": 3638, "own": [22.2, 10.4], "stock": [[58.0, 22.35, 3638], [56.8, 23.94, 85161]]}}, "pro": {"pairs": 1346, "n": 1012, "own": [36.5, 32.6], "stock": {"20": [[46.0, 0.28, 978], [42.3, 0.51, 65796]], "60": [[43.8, 1.1, 884], [42.8, 1.9, 57276]], "120": [[45.5, 3.25, 743], [44.6, 5.57, 46372]]}, "quiet": {"20": [[46.2, 0.03, 734], [41.5, 0.26, 46028]], "60": [[43.8, 1.34, 660], [42.9, 1.64, 40073]], "120": [[46.4, 2.1, 573], [45.6, 5.19, 32945]]}, "nq": 755}};
+const f1=v=>v==null?'—':(+v).toFixed(1), sg=v=>v==null?'—':(v>=0?'+':'')+(+v).toFixed(1);
+const H=['20','60','120'];
+function own(a,b,unit){const d=a-b;const cls=d>=2?'p':d<=-2?'n':'z';const rel=b?` ・${(a/b).toFixed(1)} 倍`:'';return `<span class="v"><span class="s">${f1(a)}</span><span class="b">/ ${f1(b)}</span></span><span class="e ${cls}">${sg(d)}${unit==='x'?rel:''}</span>`}
+function stk(p){const [s,b]=p;const d=s[0]-b[0];const cls=d>=2?'p':d<=-2?'n':'z';return `<span class="v"><span class="s">${f1(s[0])}</span><span class="b">/ ${f1(b[0])}</span></span><span class="e ${cls}">勝率 ${sg(d)}・報酬 ${sg(s[1])} 對 ${sg(b[1])}</span>`}
+const hw=D.hw,fl=D.fly,pr=D.pro;
+document.getElementById('sub').textContent=`資料 ${D.range[0]} ～ ${D.range[1]}（3 年，已還原除權息、減資）・前半段（${D.mid} 以前）選分點、後半段驗證`;
+document.getElementById('lead').innerHTML=`只有<b>飆股手</b>在三個週期都穩定比一般布局多出約 2 倍的大噴機會；<b>高勝率</b>只有半年有優勢；<b>百戰之師和專</b>其實是同一個訊號，和一般偷吃差不多，建議拿掉。後半段市場平均：每檔每天買進抱 3 個月，勝率 ${f1(D.market['60'][0])}、平均 ${sg(D.market['60'][1])}。`;
+const rows=[
+ {n:'高勝率',how:'分點單日大買後，抱著期間（賣掉一半就結算）的勝率',smp:`${hw['120'].n}／${hw['120'].pick}`,o:H.map(h=>own(hw[h].own[0],hw[h].own[1])),st:stk(hw['60'].stock),vd:['chg','改'],why:'只有半年 58.3 對 53.0（+5.3）站得住；1月、3月和全部大買一樣。半年的平均報酬還比全部低，只能當參考。'},
+ {n:'飆股手',how:'10 天布局後、分點還抱著時，股價漲 30% 以上的比例',smp:`${fl['60'].n}／${fl['60'].pick}`,o:H.map(h=>own(fl[h].own[0],fl[h].own[1],'x')),st:stk(fl['60'].stock),vd:['keep','留'],why:'三個週期大噴率都是一般布局的約 2 倍（3月 14.0 對 7.8）。但平均報酬沒比較好，是「機會大、波動也大」，不是勝率高。'},
+ {n:'百戰之師',how:'「專」分點在這檔又開始偷吃的清單（加「還沒漲」篩選）',smp:`${pr.nq}／—`,o:['—',own(pr.own[0],pr.own[1]),'—'],st:stk(pr.quiet['60']),vd:['drop','拿掉'],why:'和「專」是同一個訊號。3月股價勝率 43.8 對 42.9，平均報酬反而較低，篩「還沒漲」也沒幫助。'},
+ {n:'專',how:'這家分點在這檔偷吃過 2 次以上、多數高賣',smp:`${pr.n}／${pr.pairs} 組`,o:['—',own(pr.own[0],pr.own[1]),'—'],st:stk(pr.stock['60']),vd:['drop','拿掉'],why:`高賣率只多 ${sg(pr.own[0]-pr.own[1])}（${f1(pr.own[0])} 對 ${f1(pr.own[1])}）；3月股價勝率 43.8 對 42.8，平均報酬 +1.1 對 +1.9，看不出優勢。`},
+];
+document.getElementById('tb').innerHTML=rows.map(r=>`<tr><td class="l nm"><b>${r.n}</b><span class="how">${r.how}</span></td><td>${r.smp}</td>${r.o.map(x=>`<td>${x}</td>`).join('')}<td>${r.st}</td><td class="l"><span class="vd ${r.vd[0]}">${r.vd[1]}</span></td><td class="why">${r.why}</td></tr>`).join('');
+const recs=[
+ ['飆股手','keep','留','繼續當主力標籤，「飆」標籤照現在的嚴格門檻。說明文字寫成「大噴機會約 2 倍」，不要寫成勝率。'],
+ ['高勝率','chg','改','股名旁的「高」改看半年；1月、3月、5日、10日只留在金翠榜排行裡當參考。'],
+ ['百戰之師','drop','拿掉','拿掉金翠榜的「百戰之師」頁籤，或改成只列清單、不標好壞，等資料更多再驗一次。'],
+ ['專','drop','拿掉','潛龍鏡分點旁的「專」先拿掉，避免看起來像高手；這家分點在這檔的歷次紀錄可以留在滑鼠提示裡。'],
+];
+document.getElementById('recs').innerHTML=recs.map(r=>`<div class="rec"><h3>${r[0]}<span class="vd ${r[1]}">${r[2]}</span></h3><p>${r[3]}</p></div>`).join('');
+document.getElementById('how').innerHTML=[
+ `全部用 ${D.range[0]}～${D.range[1]} 的分點和日K，價格與張數都用證交所、櫃買中心的除權息、減資參考價還原。`,
+ `前半段（${D.mid} 以前）的紀錄選出達標的分點，只看後半段它們的表現，避免拿同一段資料又選又驗。隔日衝分點四種都排除。`,
+ `「自己的指標」是每個標籤原本的算法：高勝率＝抱著期間的勝率；飆股手＝漲 30% 的比例；專、百戰之師＝偷吃後賣掉一半時賣在成本以上（高賣）的比例（專只有一個結果，不分週期，放在 3月 欄）。`,
+ `「買進後股價 3月」是四種共用的比較：訊號那天收盤買進、抱 60 個交易日的漲跌，和同一類全部事件比。`,
+ `綠色差距＝比全部差、紅色＝比全部好（台股紅漲綠跌的習慣），差不到 2 個百分點是灰色。`,
+].map(s=>`<li>${s}</li>`).join('');
+</script>
+</body>
+</html>
