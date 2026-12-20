@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 import adjust
 MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 EP_W, EP_GAP, EP_H = 40, 40, 120
-Z_N, Z_AVG, Z_KM = 3, 10.0, 15.0
+Z_N, Z_AVG, Z_KM, Z_MIN = 3, 10.0, 15.0, 5.0   # 每一趟都要賺 ≥5%（不要小勝）
 OUT = "data/hiwin/zhan.json"
 t0 = time.time()
 parts = []
@@ -118,7 +118,7 @@ for (code, b), s in ep.sort_values("日期").groupby(["代號", "分點"]):
     n, w = len(dec), int((dec["結果"] == "高賣").sum())
     avg = float(dec["報酬"].mean()) if n else None
     d_km = km(bc[b], cc[code]) if b in bc and code in cc else None
-    z = int("-" in b and n >= Z_N and w == n and avg is not None and avg >= Z_AVG and d_km is not None and d_km <= Z_KM)
+    z = int("-" in b and n >= Z_N and w == n and avg is not None and avg >= Z_AVG and float(dec["報酬"].min()) >= Z_MIN and d_km is not None and d_km <= Z_KM)
     nz += z
     e8 = [[r.日期, r.結果 if isinstance(r.結果, str) else "", r1(r.報酬), int(round(r.張)), round(float(r.成本), 2)] for r in s.itertuples()][-8:]
     if z:      # 只存戰分點（潛龍鏡標「戰」用），檔案才小
@@ -135,6 +135,6 @@ latest = max(v[2] for v in LAST.values()) if LAST else None
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest,
-               "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "ep_w": EP_W, "ep_h": EP_H},
+               "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "min": Z_MIN, "ep_w": EP_W, "ep_h": EP_H},
                "st": st, "rows": now}, f, ensure_ascii=False, separators=(",", ":"))
 print(f"戰分點 {nz} 組，還抱著 {len(now)} 組，{time.time()-t0:.0f}s → {OUT}")

@@ -424,7 +424,7 @@ const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
 // ---------- 這檔的低買高賣紀錄（每家分點在這一檔自己的成績）----------
 const STC=new Map();
 const ZPRE=location.search.includes('pre');let ZH=null;   // 預覽：「專」換成「戰」（hiwin/zhan.json，每晚 zhan.py 算）
-if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這家分點在這檔「偷吃」過 3 次以上、每次都賣在成本上面（高賣），平均報酬 ≥ 10%，而且分點離公司 ≤ 15 公里（外資、總公司、隔日衝不算），像是對這家公司很熟的人。偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束，賣出均價高於成本＝高賣。價格和張數都已還原除權息、減資。滑過一列看每次的紀錄。';const h=document.querySelector('#stp h2');if(h)h.firstChild.textContent='這檔的百戰之師 ';}
+if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這家分點在這檔「偷吃」過 3 次以上、每次都賣在成本上面（高賣），每一趟都賺 ≥ 5%、平均報酬 ≥ 10%，而且分點離公司 ≤ 15 公里（外資、總公司、隔日衝不算），像是對這家公司很熟的人。偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束，賣出均價高於成本＝高賣。價格和張數都已還原除權息、減資。滑過一列看每次的紀錄。';const h=document.querySelector('#stp h2');if(h)h.firstChild.textContent='這檔的百戰之師 ';}
 async function loadSt(c){
   GEO.st={};
   if(ZPRE){if(!ZH){const t=await get('hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
@@ -436,7 +436,7 @@ async function loadSt(c){
 }
 const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
-  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${ZPRE?'\n曾經百戰過：3 次以上全部高賣、平均 ≥ 10%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
+  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${ZPRE?'\n曾經百戰過：3 次以上全部高賣、每趟 ≥ 5%、平均 ≥ 10%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
