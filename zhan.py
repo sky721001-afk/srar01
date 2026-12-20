@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 import adjust
 MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 EP_W, EP_GAP, EP_H = 40, 40, 120
-Z_N, Z_AVG, Z_KM, Z_MIN = 3, 10.0, 15.0, 5.0   # 3 趟以上全部高賣、都不虧、最多一趟賺不到 5%、平均 ≥10%
+Z_N, Z_AVG, Z_KM = 3, 15.0, 15.0   # 3 趟以上全部高賣、平均 ≥15%（使用者：勝率高、不用多）
 Z_BN, Z_BAVG = 4, 15.0                          # 或「大將」：4 趟以上、最多輸 1 趟、平均 ≥15%
 OUT = "data/hiwin/zhan.json"
 t0 = time.time()
@@ -120,7 +120,7 @@ for (code, b), s in ep.sort_values("日期").groupby(["代號", "分點"]):
     avg = float(dec["報酬"].mean()) if n else None
     d_km = km(bc[b], cc[code]) if b in bc and code in cc else None
     rr = dec["報酬"]
-    win = n >= Z_N and w == n and avg is not None and avg >= Z_AVG and float(rr.min()) > 0 and int((rr < Z_MIN).sum()) <= 1
+    win = n >= Z_N and w == n and avg is not None and avg >= Z_AVG
     gen = n >= Z_BN and w >= n - 1 and avg is not None and avg >= Z_BAVG
     z = int("-" in b and (win or gen) and d_km is not None and d_km <= Z_KM)
     nz += z
@@ -139,6 +139,6 @@ latest = max(v[2] for v in LAST.values()) if LAST else None
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest,
-               "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "min": Z_MIN, "bn": Z_BN, "bavg": Z_BAVG, "ep_w": EP_W, "ep_h": EP_H},
+               "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "bn": Z_BN, "bavg": Z_BAVG, "ep_w": EP_W, "ep_h": EP_H},
                "st": st, "rows": now}, f, ensure_ascii=False, separators=(",", ":"))
 print(f"戰分點 {nz} 組，還抱著 {len(now)} 組，{time.time()-t0:.0f}s → {OUT}")

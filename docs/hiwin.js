@@ -13,12 +13,18 @@
   const NOHI=location.search.includes('pre');   // 預覽：拿掉「高」（只留灰色「隔」）
   const css=`.hwt{text-decoration:none;display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(243,195,91,.5);border-radius:4px;color:#f3c35b;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help;white-space:nowrap}
 .hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}
+.hwt.hwz{border-color:rgba(111,199,192,.45);color:#6fc7c0}.hwt.hwz:hover{border-color:#6fc7c0;box-shadow:0 0 6px -1px rgba(111,199,192,.4)}
 .hwt.hwg{border-color:#3a414b;color:#7d8794;font-weight:600}.hwt.hwg:hover{border-color:#5d6672;box-shadow:none}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function h(){const v=localStorage.getItem('hiwin_h');return T&&T.tags[v]?v:'20';}
   function get(c){if(!T||!c||NOHI)return null;const t=T.tags[h()];return t&&t[String(c)]||null;}
+  let Z=null;const LENS=/\/(index\.html)?$/.test(location.pathname);   // 預覽：股名旁改標「戰」（戰分點這一次偷吃還抱著），潛龍鏡股名不標
+  function zhan(c){if(!Z||LENS)return '';const a=(Z.rows||[]).filter(r=>r.c===String(c));if(!a.length)return '';
+    const tip='戰分點這一次偷吃還抱著（曾經百戰過的分點）\n'+a.map(r=>`${r.b} 這檔 ${r.w}/${r.t} 次高賣、平均 +${r.avg}%，這次 ${r.d.slice(5)} 起買 ${r.lot} 張、成本 ${r.cost}`).join('\n')+'\n點開看百戰之師';
+    return `<a class="hwt hwz" href="zl.html?pre#lm" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">戰</a>`;}
   function html(c){
+    if(NOHI)return zhan(c);
     const a=get(c);if(!a)return '';
     const L=(T.HN||{})[h()]||h()+'日';
     const tip=`高勝率分點最近 ${T.recent} 天有大買（${L}週期）\n`+a.slice(0,6).map(x=>`${x[0].slice(5)} ${x[1]} 買超 ${x[2].toLocaleString()} 張（${L}勝率 ${x[3]}，${x[4]} 筆）`).join('\n')+(a.length>6?`\n…共 ${a.length} 筆`:'')+`\n點開高勝率分點頁看排行`;
@@ -34,7 +40,8 @@
     return `<a class="hwt" href="zl.html#hw" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">高</a>`;
   }
   function load(){
-    if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);
+    if(!P)P=Promise.all([fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      NOHI?fetch(URL.replace(/hiwin_pre\/tags\.json$/,'hiwin/zhan.json')+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):null]).then(([d,z])=>{T=d;Z=z;return d});
     return P;
   }
   window.HiWin={load,html,get,brHtml,data:()=>T};
