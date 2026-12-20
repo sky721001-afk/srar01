@@ -776,27 +776,45 @@ def main():
     fams.sort(key=lambda f_: -f_["n"])
 
     # ---------- 戰績簿：同一組人偷吃完、之後 60 日最高漲幅 ≥ HALL_MIN 的，記下來（只加不刪） ----------
-    mxd = {(r.代號, r.日期): r.mx60 for r in bt_df[["代號", "日期", "mx60"]].itertuples(index=False)}
+    # 一段＝同一檔相隔 60 個交易日內的群組合併；名單只留出現在一半以上那幾天的分點（核心）。
+    # 漲幅＝最後一次出現那天收盤（還原價）→ 之後 60 個交易日內最高價。還沒滿 60 天的先不收。
     hall_p = f"{OUT}/hall.json"
     try:
-        hall_old = json.load(open(hall_p, encoding="utf-8")).get("rows", [])
+        hj = json.load(open(hall_p, encoding="utf-8"))
+        hall_old = hj.get("rows", []) if hj.get("v") == 2 else []
     except Exception:
         hall_old = []
     hall = {(h[0], h[2]): h for h in hall_old}
     today_ = datetime.now().strftime("%Y/%m/%d")
-    for e in eps:
-        if len(e["m"]) < MIN_SIZE:
+    hg_df = pd.DataFrame(hist_groups, columns=["c", "d", "m", "sh", "net"]) if hist_groups else None
+    for code, s_ in (hg_df.groupby("c") if hg_df is not None else []):
+        d = stock_data.get(code)
+        if d is None:
             continue
-        ds = [d_ for d_ in bdays[day_ix[e["d0"]]:day_ix[e["d1"]] + 1] if (e["c"], d_) in mxd]
-        vals = [mxd[(e["c"], d_)] for d_ in ds]
-        if not vals or any(v != v for v in vals):      # 還沒滿 60 天的先不收
-            continue
-        mx = max(vals)
-        if mx >= HALL_MIN and (e["c"], e["d0"]) not in hall:
-            hall[(e["c"], e["d0"])] = [e["c"], names.get(e["c"], ""), e["d0"], e["d1"], sorted(e["m"]), round(float(mx), 1), today_]
+        segs, cur = [], None
+        for r in s_.sort_values("d").itertuples():
+            if cur and day_ix[r.d] - day_ix[cur["d1"]] <= 60:
+                cur["d1"] = r.d
+                cur["days"].add(r.d)
+                for b in set(r.m) - wide:
+                    cur["f"][b] = cur["f"].get(b, 0) + 1
+            else:
+                cur = {"d0": r.d, "d1": r.d, "days": {r.d}, "f": {b: 1 for b in set(r.m) - wide}}
+                segs.append(cur)
+        for sg_ in segs:
+            nd_ = len(sg_["days"])
+            core = sorted(b for b, f_ in sg_["f"].items() if f_ >= max(1, nd_ / 2))
+            if len(core) < MIN_SIZE or sg_["d1"] not in d["days"]:
+                continue
+            T = d["days"].index(sg_["d1"])
+            if T + 60 >= len(d["days"]):
+                continue
+            mx = (float(np.max(d["high"][T + 1:T + 61])) / float(d["close"][T]) - 1) * 100
+            if mx >= HALL_MIN and (code, sg_["d0"]) not in hall:
+                hall[(code, sg_["d0"])] = [code, names.get(code, ""), sg_["d0"], sg_["d1"], core, round(mx, 1), today_]
     hall_rows = sorted(hall.values(), key=lambda h: -h[5])
     with open(hall_p, "w", encoding="utf-8") as f:
-        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"v": 2, "updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"戰績簿：{len(hall_rows)} 組（之後 60 日最高 ≥ {HALL_MIN}%）")
     kh = {}
     for nm, lst in known_hits.items():
