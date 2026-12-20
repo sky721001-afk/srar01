@@ -115,7 +115,8 @@ base = ep[ep["日期"] >= SPLIT]
 last = anchor_pts.snap_at()
 res = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "split": SPLIT, "snap": anc.get("snap", []),
        "cover": {"stocks": sum(1 for v in anc.get("s", {}).values() if last in v),
-                 "groups": len(anc.get("groups", {}).get(last, [])), "gstocks": sum(len(g["m"]) for g in anc.get("groups", {}).get(last, []))},
+                 "groups": len(anc.get("groups", {}).get(last, [])), "gstocks": sum(len(g["m"]) for g in anc.get("groups", {}).get(last, [])),
+                 "linked": sum(1 for v in anc.get("s", {}).values() if (v.get(last) or {}).get("g"))},
        "groups": [{"n": g["n"], "m": [[c, names.get(c, "")] for c in g["m"]], "pts": g["pts"], "city": g["city"]} for g in anc.get("groups", {}).get(last, [])[:15]],
        "base": stats(base["r60"]), "zhan": {}, "local": {}}
 pairs_all = {}
@@ -160,7 +161,7 @@ for code, bs in CHECK:
                     "near0": n0, "near1": n1, "eps": int(len(s)), "t": int(len(dec)), "w": int((dec["結果"] == "高賣").sum()),
                     "avg": round(float(dec["報酬"].mean()), 1) if len(dec) else None, "zhan": (code, b) in pairs_all[2]})
     xx = anc.get("s", {}).get(code, {}).get(last) or {}
-    gg = next((g for g in anc.get("groups", {}).get(last, []) if g["id"] == xx.get("g")), None)
+    gg = next((g for g in anc.get("groups", {}).get(last, []) if code in g["m"]), None)
     res["checks"].append({"c": code, "n": names.get(code, ""), "anchors": [h[0] for h in xx.get("h", [])], "group": gg and gg["n"], "rows": chk})
 res["check"] = res["checks"][0]
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

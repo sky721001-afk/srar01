@@ -171,7 +171,8 @@ def main():
 
 
 # ---------- 每年一份快照 + 自動找集團 ----------
-BROAD = 8          # 同一個法人在超過 8 檔當大股東＝投資型（像大型投資公司），不拿來連集團、也不當基準點
+BROAD = 25         # 同一個法人在超過 25 檔當大股東＝投資型，不拿來連集團、也不當基準點（集團的投資公司常持有 10 幾檔，要留）
+FIN = re.compile(r"證券|金控|金融控股|創業投資|創投|票券|保險|銀行")   # 金融業自營／投資部位，不算集團
 GMAX = 30          # 集團超過 30 檔就不合併據點（太大，等於全台都近）
 SHRINK = 1 / 3     # 這年持股不到以前最多時的 1/3（例如元太出清亞電）就不算了
 
@@ -260,7 +261,8 @@ def build(t, leg, hc, cache, cg):
             for b in {h[0] for h in hs}:
                 cnt[b] = cnt.get(b, 0) + 1
         pban = {pt(nm)[0] for v in par.values() for nm in v if pt(nm)}          # 集團母公司不算投資型
-        broad = {b for b, n in cnt.items() if n > BROAD and b not in ban2code and b not in pban}
+        fin = {h[0] for hs in rows.values() for h in hs if FIN.search(h[1])}
+        broad = ({b for b, n in cnt.items() if n > BROAD} | fin) - set(ban2code) - pban
         rows = {c: [h for h in hs if h[0] not in broad] for c, hs in rows.items()}
         # 集團：上市櫃公司當大股東 → 連在一起；兩檔共同法人大股東 ≥2 家 → 連在一起
         up = {}
@@ -288,44 +290,63 @@ def build(t, leg, hc, cache, cg):
                 u(v[0], c)
         cs = list(rows)
         sets = {c: {h[0] for h in rows[c]} for c in cs}
+        nb = {}
+        def link(x, y):
+            nb.setdefault(x, set()).add(y); nb.setdefault(y, set()).add(x)
+        for c, hs in rows.items():
+            for h in hs:
+                lc = ban2code.get(h[0])
+                if lc and lc != c:
+                    link(c, lc)
         for i, c1 in enumerate(cs):
             for c2 in cs[i + 1:]:
                 if len(sets[c1] & sets[c2]) >= 2:
-                    u(c1, c2)
+                    link(c1, c2); u(c1, c2)
+        for v in pc.values():
+            for x in v:
+                for y in v:
+                    if x != y:
+                        link(x, y)
+        # 據點只拿「直接相連」的公司（自己的上市櫃大股東、被自己持有的、共同大股東 ≥2 家、同集團母公司）
+        # 和它們的法人大股東，不一路串下去（串下去會變成上百檔的大集團）
+        gp, gid_of = {}, {}
+        for c in set(nb):
+            pts = {}
+            for n_ in sorted(nb[c]):
+                if n_ in cxy:
+                    pts["c" + n_] = [cxy[n_][0], cxy[n_][1], cxy[n_][2], cxy[n_][3]]
+                for h in rows.get(n_, []):
+                    pts[h[0]] = [h[1], h[2], h[3], h[4]]
+            if pts:
+                gp["n" + c] = list(pts.values()); gid_of[c] = "n" + c
         comps = {}
         for c in set(up):
             comps.setdefault(f(c), set()).add(c)
-        gp, gid_of, info = {}, {}, []
-        for k, (root, mem) in enumerate(sorted(comps.items(), key=lambda kv: -len(kv[1]))):
+        info = []
+        for root, mem in sorted(comps.items(), key=lambda kv: -len(kv[1])):
             if len(mem) < 2 or len(mem) > GMAX:
                 if len(mem) > GMAX:
-                    print(f"  {snap} 集團太大不合併：{len(mem)} 檔")
+                    print(f"  {snap} 串成一大群不列：{len(mem)} 檔")
                 continue
-            pts = {}
-            for c in mem:
-                if c in cxy:
-                    pts["c" + c] = [cxy[c][0], cxy[c][1], cxy[c][2], cxy[c][3]]
-                for h in rows.get(c, []):
-                    pts[h[0]] = [h[1], h[2], h[3], h[4]]
             names_ = {}
             for c in mem:
                 for h in rows.get(c, []):
                     names_[h[1]] = names_.get(h[1], 0) + 1
             lab = max(names_, key=names_.get) if names_ else cxy.get(sorted(mem)[0], ("",))[0]
-            gid = f"g{k}"
-            gp[gid] = list(pts.values())
+            cities = set()
             for c in mem:
-                gid_of[c] = gid
-            info.append({"id": gid, "n": lab, "m": sorted(mem), "pts": len(pts),
-                         "city": sorted({p[3] for p in pts.values() if p[3]})})
+                if c in cxy and cxy[c][3]:
+                    cities.add(cxy[c][3])
+                cities |= {h[4] for h in rows.get(c, []) if h[4]}
+            info.append({"n": lab, "m": sorted(mem), "pts": 0, "city": sorted(cities)})
         out["snap"].append(snap)
         out["gp"][snap] = gp
         out["groups"][snap] = info
         for c in set(rows) | set(gid_of):
             out["s"].setdefault(c, {})[snap] = {"h": [[h[1], h[5], h[2], h[3]] for h in rows.get(c, [])], "g": gid_of.get(c, "")}
-        print(f"  快照 {snap}：有大股東座標 {len(rows)} 檔，集團 {len(info)} 個（{sum(len(i['m']) for i in info)} 檔），投資型法人 {len(broad)} 個不算")
+        print(f"  快照 {snap}：有大股東座標 {len(rows)} 檔，有相連公司 {len(gid_of)} 檔，集團 {len(info)} 個（{sum(len(i['m']) for i in info)} 檔），投資型／金融法人 {len(broad)} 個不算")
         for i in info[:8]:
-            print(f"    {i['n']}：{len(i['m'])} 檔 {','.join(i['m'][:10])}  據點 {i['pts']} 個 {'、'.join(i['city'])}")
+            print(f"    {i['n']}：{len(i['m'])} 檔 {','.join(i['m'][:10])}  {'、'.join(i['city'])}")
     with open(f"{OUT}/anchors.json", "w", encoding="utf-8") as fo:
         json.dump(out, fo, ensure_ascii=False, separators=(",", ":"))
     last = out["snap"][-1] if out["snap"] else None
