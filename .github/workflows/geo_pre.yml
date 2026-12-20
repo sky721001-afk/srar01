@@ -1,0 +1,40 @@
+name: 在地伏龍預覽（大股東地址當地緣基準點）
+
+# ANCHOR=1：地緣距離取「離公司或任一十大法人股東／相連公司登記地址最近」（data/geo/anchors.json）。
+# 只寫 data/geo_pre/（金翠榜網址加 ?pre 看），正式頁讀的 data/geo 不動。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: group-scan
+  cancel-in-progress: false
+
+jobs:
+  pre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ANCHOR=1 GEO_OUT=data/geo_pre python -u group_scan.py
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          [ -e data/geo_pre/group_rank.json ] && git add data/geo_pre/group_rank.json data/geo_pre/near_r.json
+          git diff --cached --quiet && exit 0
+          git commit -m "在地伏龍預覽：大股東地址當地緣基準點"
+          git stash -u -q || true
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 20
+          done
+          exit 1

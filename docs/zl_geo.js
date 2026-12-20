@@ -29,7 +29,7 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==g
   if(b.dataset.t==='zl'){const z=document.getElementById('zlSec');if(z)z.hidden=false;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}}});
 let loaded=null;
 function load(){if(loaded)return loaded;$('gn').textContent='讀取中…';
-  loaded=Promise.all([get('group_rank.json'),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/',location.search.includes('pre')?'/hiwin_pre/':'/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
+  loaded=Promise.all([(location.search.includes('pre')?fetch(BASE.replace('/geo/','/geo_pre/')+'group_rank.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(x=>x||get('group_rank.json')):get('group_rank.json')),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/',location.search.includes('pre')?'/hiwin_pre/':'/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
 
 function rows(){
   if(!R)return [];let a=(R.rank[S.w]||[]).slice();

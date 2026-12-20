@@ -40,6 +40,8 @@ NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 �
 EP_W, EP_GAP, EP_H = 40, 40, 120
 HALL_MIN = 30.0     # 戰績簿門檻：之後 60 日最高漲幅（使用者 12/20 定 30%）
 OUT = "data/geo"
+WOUT = os.environ.get("GEO_OUT", OUT)        # 預覽：寫到別的資料夾（讀還是 data/geo）
+ANCHOR = os.environ.get("ANCHOR") == "1"     # 1＝地緣也算離十大法人股東／相連公司登記地址最近的（data/geo/anchors.json，最新年報）
 
 
 def log(*a):
@@ -194,7 +196,7 @@ def main():
     for nm, cs in manual.items():
         for c_ in cs:
             conglom[c_] = (nm, sorted(set(cs)), msrc.get((nm, c_), "手動"))
-    with open(f"{OUT}/conglom.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/conglom.json", "w", encoding="utf-8") as f:
         json.dump({c_: [v[0], v[1], v[2]] for c_, v in conglom.items()}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"集團：{len(conglom)} 檔有同集團股票")
 
@@ -455,7 +457,7 @@ def main():
                         int(b in off_hw), int(b in off_fly)]
     for b in off_hw | off_fly:
         skill.setdefault(b, [0, 0, None, 0, 0, int(b in off_hw), int(b in off_fly)])
-    with open(f"{OUT}/branch_skill.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/branch_skill.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"),
                    "cols": ["大買次數", "20日賺（只算抱著期間）", "20日平均", "布局次數", "大噴（≥30%）", "高勝率排行上", "飆股手排行上"],
                    "br": skill}, f, ensure_ascii=False, separators=(",", ":"))
@@ -490,7 +492,30 @@ def main():
     for c_, (la, lo) in cc.items():
         dd = km(la, lo, bxy[:, 0], bxy[:, 1])
         near_r[c_] = float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
-    with open(f"{OUT}/near_r.json", "w", encoding="utf-8") as f:
+    APTS = {}
+    if ANCHOR:
+        import anchor_pts
+        for c_ in cc:
+            pts = []
+            for nm_, la, lo in anchor_pts.points(c_):
+                dd = km(la, lo, bxy[:, 0], bxy[:, 1])
+                pts.append((la, lo, float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))))
+            if pts:
+                APTS[c_] = pts
+        log(f"大股東／相連公司基準點：{len(APTS)} 檔")
+
+    def geo_d(bnm, code):
+        """(最近距離, 是否在任一基準點的地緣半徑內)：公司本身＋（ANCHOR 時）大股東、相連公司"""
+        cp = cc.get(code)
+        d0 = km1(bc[bnm], cp) if cp else None
+        best, ok = d0, (d0 is not None and code in near_r and d0 <= near_r[code])
+        for la, lo, r in APTS.get(code, []):
+            d = km1(bc[bnm], (la, lo))
+            ok = ok or d <= r
+            best = d if best is None or d < best else best
+        return best, ok
+
+    with open(f"{WOUT}/near_r.json", "w", encoding="utf-8") as f:
         json.dump({**{c_: round(v, 1) for c_, v in near_r.items()}, "_wide": sorted(wide),
                    "_bv": {b_: round(float(v), 1) for b_, v in bv.iloc[:, -120:].mean(1).items() if v > 0}}, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -525,11 +550,11 @@ def main():
                     for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
                         bnm = d["bn"][i]
                         if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
-                            dk = km1(bc[bnm], cpos)
+                            dk, ok_ = geo_d(bnm, code)
                             cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
-                            if dk <= near_r[code] and W == 40:
+                            if ok_ and W == 40:
                                 conc_log.append(cn_)
-                            if dk <= near_r[code] and cn_ >= MIN_CONC:
+                            if ok_ and cn_ >= MIN_CONC:
                                 sk_ = skill[bnm]
                                 dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
                     dh.sort(key=lambda x: -x[2])
@@ -564,7 +589,8 @@ def main():
                         bb = float(d["cB"][T + 1, i] - d["cB"][T + 1 - W, i])
                         ss = float(d["cS"][T + 1, i] - d["cS"][T + 1 - W, i])
                         la, lo = bc[bnm]
-                        dk = round(km1(bc[bnm], cpos), 1) if cpos else None
+                        dk = geo_d(bnm, code)[0]
+                        dk = round(dk, 1) if dk is not None else None
                         tn, tw, _ = track(bnm)
                         sk_ = skill.get(bnm)
                         mem.append([bnm, int(bb - ss), int(bb), int(ss), dk, round(la, 4), round(lo, 4), tn, tw,
@@ -598,9 +624,9 @@ def main():
 
     rank = build_rank(True)   # 12-20 上線：成員排除總公司・法人・隔日衝分點（舊版全部分點都算）
 
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(WOUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}
-    with open(f"{OUT}/group_rank.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/group_rank.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
                    "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
                             "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H},
@@ -613,14 +639,14 @@ def main():
         n_, w_ = len(dec), int((dec["結果"] == "高賣").sum())
         hr = dec["報酬"].dropna()
         bt[b] = [n_, w_, round(wilson_low(w_, n_) * 100, 1), round(float(hr.mean()), 1) if len(hr) else None, len(s)]
-    with open(f"{OUT}/branch_track.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/branch_track.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "cols": ["次數", "高賣", "信心下限", "平均報酬（只算抱著期間）", "全部含未定"],
                    "br": bt}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點紀錄 {len(bt)} 個，{time.time()-t0:.0f}s")
 
     # ---------- 每檔股票裡每家分點自己的紀錄（使用者 12/19：兆豐-東門 只是 6913 很會低買高賣）----------
     # data/geo/st/NN.json：{代號: {分點: [有結果次數, 高賣, 平均報酬, 還沒結果, [[偷吃日, 結果, 報酬, 張, 成本]...]]}}
-    st_dir = f"{OUT}/st"
+    st_dir = f"{WOUT}/st"
     os.makedirs(st_dir, exist_ok=True)
     per = {}
     for (code, b), s_ in ep.sort_values("日期").groupby(["代號", "分點"]):
@@ -666,7 +692,7 @@ def main():
                              "now": round((cl / last[4] - 1) * 100, 1) if last[4] else None, "n20": n20,
                              "km": round(km1(bc[b], cpos), 1) if (cpos and b in bc) else None})
     spec.sort(key=lambda r: r["d"], reverse=True)
-    with open(f"{OUT}/spec_now.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/spec_now.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "rows": spec}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"專在買：{len(spec)} 組")
 
@@ -730,7 +756,7 @@ def main():
         log(f"  {k_}：{v}")
     # 範例：橫盤＋群組，之後 60 日最大漲幅最多的幾個
     ex = bt_df[quiet & has & bt_df["mx60"].notna()].sort_values("mx60", ascending=False).head(15)
-    with open(f"{OUT}/group_bt.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/group_bt.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [bdays[0], bdays[-1]], "step": args.bt_step,
                    "window": 40, "cases": out,
                    "examples": [[r.代號, names.get(r.代號, ""), r.日期, round(r.share, 1), int(r.size), round(r.mx60, 1),
@@ -836,7 +862,7 @@ def main():
             if mx >= HALL_MIN and (code, sg_["d0"]) not in hall:
                 hall[(code, sg_["d0"])] = [code, names.get(code, ""), sg_["d0"], sg_["d1"], core, round(mx, 1), today_]
     hall_rows = sorted(hall.values(), key=lambda h: -h[5])
-    with open(hall_p, "w", encoding="utf-8") as f:
+    with open(hall_p if WOUT == OUT else f"{WOUT}/hall.json", "w", encoding="utf-8") as f:
         json.dump({"v": 2, "updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
     # 研究：之後出現的一段，跟「更早已結束」的大賺紀錄有 3 家以上相同核心分點 → 這一段之後 60 日最高漲幅
     study = []
@@ -851,7 +877,7 @@ def main():
         if best:
             h, hit = best
             study.append([sg[0], names.get(sg[0], ""), sg[1], sg[2], sg[4], h[0], h[1], h[2], h[3], h[5], hit])
-    with open(f"{OUT}/hall_study.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/hall_study.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "all_segments": len(allseg),
                    "all_avg": round(float(np.mean([a[4] for a in allseg])), 1) if allseg else None,
                    "all_hit30": round(float(np.mean([a[4] >= 30 for a in allseg])) * 100, 1) if allseg else None,
@@ -889,7 +915,7 @@ def main():
         kh[nm] = sorted([[v["c"], v["n"], v["d0"], v["d1"], sorted(v["hit"]), None if v["mx"] is None else round(v["mx"], 1),
                           bool(org and v["c"] != org and same_cg(v["c"], org)), now_ret(v)]
                          for v in by.values()], key=lambda x: x[3], reverse=True)
-    with open(f"{OUT}/fingerprints.json", "w", encoding="utf-8") as f:
+    with open(f"{WOUT}/fingerprints.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [bdays[0], bdays[-1]],
                    "families": fams[:80], "known": kh}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"分點指紋：{len(eps)} 段群組，重複出現的組合 {len(fams)} 個；已命名組合出現："
