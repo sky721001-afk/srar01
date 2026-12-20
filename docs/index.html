@@ -423,7 +423,7 @@ const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
 // ---------- 這檔的低買高賣紀錄（每家分點在這一檔自己的成績）----------
 const STC=new Map();
-const ZPRE=location.search.includes('pre');let ZH=null;   // 預覽：「專」換成「戰」（hiwin/zhan.json，每晚 zhan.py 算）
+const ZPRE=true;let ZH=null;   // 12-20 上線：「專」換成「戰」（舊版 index_prezhan.html）（hiwin/zhan.json，每晚 zhan.py 算）
 if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這家分點在這檔「偷吃」3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，而且分點離公司 ≤ 15 公里（外資、總公司、隔日衝不算），像是對這家公司很熟的人。偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束，賣出均價高於成本＝高賣。價格和張數都已還原除權息、減資。滑過一列看每次的紀錄。';const h=document.querySelector('#stp h2');if(h)h.firstChild.textContent='這檔的百戰之師 ';}
 async function loadSt(c){
   GEO.st={};
