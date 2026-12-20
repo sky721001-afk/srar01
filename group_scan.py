@@ -781,8 +781,27 @@ def main():
             if mx is not None and (x["mx"] is None or mx > x["mx"]):
                 x["mx"] = mx
         org = next((kg.get("c") for kg in known if kg["name"] == nm), None)
+
+        def now_ret(v):
+            # 還沒滿 60 天：這組分點在期間（第一次出現往前 40 個交易日到最後一次）的買進均價 → 最新收盤
+            if v["mx"] is not None:
+                return None
+            d = stock_data.get(v["c"])
+            if not d or v["d0"] not in d["days"] or v["d1"] not in d["days"]:
+                return None
+            i0 = max(0, d["days"].index(v["d0"]) - (EP_W - 1))
+            i1 = d["days"].index(v["d1"])
+            ix = [d["bn"].index(b) for b in v["hit"] if b in d["bn"]]
+            if not ix:
+                return None
+            bb = float((d["cB"][i1 + 1, ix] - d["cB"][i0, ix]).sum())
+            vv = float((d["cBV"][i1 + 1, ix] - d["cBV"][i0, ix]).sum())
+            if bb <= 0:
+                return None
+            return round((float(d["close"][-1]) / (vv / bb) - 1) * 100, 1)
+
         kh[nm] = sorted([[v["c"], v["n"], v["d0"], v["d1"], sorted(v["hit"]), None if v["mx"] is None else round(v["mx"], 1),
-                          bool(org and v["c"] != org and same_cg(v["c"], org))]
+                          bool(org and v["c"] != org and same_cg(v["c"], org)), now_ret(v)]
                          for v in by.values()], key=lambda x: x[3], reverse=True)
     with open(f"{OUT}/fingerprints.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [bdays[0], bdays[-1]],
