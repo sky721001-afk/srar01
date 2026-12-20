@@ -145,6 +145,7 @@ def clusters(idx, coords):
 
 
 def main():
+    os.makedirs(WOUT, exist_ok=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("--bt-step", type=int, default=5, help="回測每隔幾個交易日看一次")
     ap.add_argument("--probe", default="", help="只印某檔某天的群組，例如 6241:2026/12/10:44")
