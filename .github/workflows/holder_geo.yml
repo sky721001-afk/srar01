@@ -17,6 +17,9 @@ on:
       bt:
         description: "查完後跑回測（是／否）"
         default: "是"
+      prefetch:
+        description: "先補抓這幾檔的十大股東（只在這次用，不存 data/top10；全市場回補還沒到的例子）"
+        default: "6248 8039 4939 8069 5011 5009 6142 6241"
 
 permissions:
   contents: write
@@ -36,6 +39,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt opencc-python-reimplemented
+      - name: 補抓例子的十大股東
+        if: inputs.prefetch != ''
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-chi-tra >/dev/null
+          pip install -q pdfplumber pytesseract rapidocr_onnxruntime
+          python -u top10.py --codes ${{ inputs.prefetch }} --minutes 30 || echo "補抓失敗，照現有的跑"
       - id: go
         run: |
           python -u holder_geo.py --minutes "${{ inputs.minutes }}" ${{ inputs.codes != '' && format('--codes "{0}"', inputs.codes) || '' }} $([ "${{ inputs.debug }}" = 是 ] && echo --debug)
@@ -65,4 +74,4 @@ jobs:
         if: success() && inputs.codes == '' && steps.go.outputs.more == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run holder_geo.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f bt="${{ inputs.bt }}"
+        run: gh workflow run holder_geo.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f bt="${{ inputs.bt }}" -f prefetch="${{ inputs.prefetch }}"

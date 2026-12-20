@@ -109,13 +109,13 @@ def km(a, z):
     la1, lo1, la2, lo2 = map(math.radians, (*a, *z))
     h = math.sin((la2-la1)/2)**2 + math.cos(la1)*math.cos(la2)*math.sin((lo2-lo1)/2)**2
     return 6371*2*math.asin(math.sqrt(h))
-ANC = json.load(open("data/geo/anchors.json", encoding="utf-8")) if ANCHOR and os.path.exists("data/geo/anchors.json") else {}
+import anchor_pts
 def dist(b, code):
-    """(km, 基準點)：基準點空字串＝公司本身"""
+    """(km, 基準點)：基準點空字串＝公司本身；ANCHOR=1 時也算大股東／集團據點（最新一份年報）"""
     if b not in bc:
         return None, ""
     best = (km(bc[b], cc[code]), "") if code in cc else (None, "")
-    for nm, _, la, lo in ANC.get(code, []):
+    for nm, la, lo in (anchor_pts.points(code) if ANCHOR else []):
         d = km(bc[b], (la, lo))
         if best[0] is None or d < best[0]:
             best = (d, nm)
