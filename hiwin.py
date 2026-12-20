@@ -33,9 +33,8 @@ MIN_STOCKS = 5        # 排名最少幾檔不同股票
 HIGH_LO = 50          # 信心下限 ≥ 這個％ 才算「高勝率分點」（全部大買平均約 47%）
 RECENT = 20           # 「最近高手買進」看最近幾個交易日
 DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5   # 隔日衝／短沖：至少 5 筆大買、一半以上在 6 個交易日內就賣掉一半（中位數 ≤ 6 天，少數長抱拉不過關）→ 不標「高」，分點旁標「隔」
-OUT = "data/hiwin"
-
-
+OUT = os.environ.get("HIWIN_OUT", "data/hiwin")   # 預覽時改寫到 data/hiwin_pre
+ADJ = os.environ.get("ADJ", "0") == "1"           # 1＝還原除權息、減資（adjust.py，讀 data/k/corpact.csv）
 def wilson_low(w, n, z=1.96):
     if n == 0:
         return 0.0
@@ -51,6 +50,9 @@ def load_k():
     df = pd.concat((pd.read_csv(f, usecols=["代號", "日期", "收", "張"], dtype={"代號": str}, encoding="utf-8-sig") for f in fs),
                    ignore_index=True)
     df = df[df["代號"].str.fullmatch(r"[1-9]\d{3}")].drop_duplicates(["代號", "日期"]).sort_values(["代號", "日期"])
+    if ADJ:
+        import adjust
+        df = adjust.adj_k(df.reset_index(drop=True))
     g = df.groupby("代號", sort=False)
     df["ix"] = g.cumcount()
     df["avg20"] = g["張"].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
@@ -99,6 +101,10 @@ def main():
     idx = load_index()
     mkt = load_market()
     br, bdays = load_branch()
+    if ADJ:
+        import adjust
+        br = adjust.adj_lots(br)
+        print("已還原除權息、減資（價格與張數）")
     print(f"載入：K {len(k):,} 列，分點 {len(br):,} 列，{len(bdays)} 天（{bdays[0]}～{bdays[-1]}），{time.time()-t0:.0f}s")
 
     m = br.merge(k, on=["代號", "日期"], how="inner")

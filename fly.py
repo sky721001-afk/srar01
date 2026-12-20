@@ -19,8 +19,8 @@ HN = {"20": "1月", "60": "3月", "120": "半年"}
 TH = [30, 50, 100]
 MIN_N, MIN_STOCKS = 10, 5
 DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5   # 隔日衝／短沖：一半以上的布局 6 個交易日內就賣掉一半 → 不算飆股手、不標「飆」
-OUT = "data/hiwin"
-
+OUT = os.environ.get("HIWIN_OUT", "data/hiwin")   # 預覽時改寫到 data/hiwin_pre
+ADJ = os.environ.get("ADJ", "0") == "1"           # 1＝還原除權息、減資（adjust.py，讀 data/k/corpact.csv）
 def wl(w, n, z=1.96):
     if n == 0: return 0.0
     p = w / n; d = 1 + z*z/n; c = p + z*z/(2*n)
@@ -30,6 +30,9 @@ def load_k():
     fs = sorted(glob.glob("data/k/20[0-9][0-9]/*.csv"))
     df = pd.concat((pd.read_csv(f, usecols=["代號","日期","收","張"], dtype={"代號": str}, encoding="utf-8-sig") for f in fs), ignore_index=True)
     df = df[df["代號"].str.fullmatch(r"[1-9]\d{3}")].drop_duplicates(["代號","日期"]).sort_values(["代號","日期"]).reset_index(drop=True)
+    if ADJ:
+        import adjust
+        df = adjust.adj_k(df)
     g = df.groupby("代號", sort=False)
     df["ix"] = g.cumcount()
     df["avg20"] = g["張"].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
@@ -50,6 +53,10 @@ def load_branch():
 def main():
     t0 = time.time()
     k = load_k(); br = load_branch()
+    if ADJ:
+        import adjust
+        br = adjust.adj_lots(br)
+        print("已還原除權息、減資（價格與張數）")
     days = sorted(br["日期"].unique())
     m = br.merge(k, on=["代號","日期"], how="inner")
     m["big"] = (m["淨"] >= MIN_RATIO*m["avg20"]) & (m["淨"]*m["收"]*1000 >= MIN_VALUE) & m["avg20"].notna()

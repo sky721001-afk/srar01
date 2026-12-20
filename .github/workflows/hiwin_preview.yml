@@ -1,0 +1,46 @@
+name: 高勝率／飆股手 預覽重算（還原除權息、減資）
+
+# 只寫 data/hiwin_pre（預覽）和 data/k/corpact.csv，不動正式頁用的 data/hiwin。
+# 另外算一份「沒還原」的版本只印驗證數字（不存），方便比較。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hiwin
+  cancel-in-progress: false
+
+jobs:
+  pre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -u corpact.py
+      - name: 沒還原（只印，不存）
+        run: |
+          HIWIN_OUT=/tmp/raw python -u hiwin.py
+          HIWIN_OUT=/tmp/raw python -u fly.py
+      - name: 還原後（存到預覽）
+        run: |
+          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u hiwin.py
+          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u fly.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/k/corpact.csv data/hiwin_pre
+          git diff --cached --quiet && exit 0
+          git commit -m "high-win-rate preview with ex-right / capital-reduction adjustment"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
