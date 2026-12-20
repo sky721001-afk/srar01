@@ -38,6 +38,7 @@ RADIUS, MIN_SIZE = 70.0, 3
 MIN_CONC = 1.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 1%（大券商總部型分點買什麼都很分散，自然排掉）
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
 EP_W, EP_GAP, EP_H = 40, 40, 120
+HALL_MIN = 30.0     # 戰績簿門檻：之後 60 日最高漲幅（使用者 12/20 定 30%）
 OUT = "data/geo"
 
 
@@ -771,6 +772,30 @@ def main():
                      "eps": sorted([[e["c"], names.get(e["c"], ""), e["d0"], e["d1"], len(e["m"] & set(core))] for e in lst],
                                    key=lambda x: x[2], reverse=True)[:40]})
     fams.sort(key=lambda f_: -f_["n"])
+
+    # ---------- 戰績簿：同一組人偷吃完、之後 60 日最高漲幅 ≥ HALL_MIN 的，記下來（只加不刪） ----------
+    mxd = {(r.代號, r.日期): r.mx60 for r in bt_df[["代號", "日期", "mx60"]].itertuples(index=False)}
+    hall_p = f"{OUT}/hall.json"
+    try:
+        hall_old = json.load(open(hall_p, encoding="utf-8")).get("rows", [])
+    except Exception:
+        hall_old = []
+    hall = {(h[0], h[2]): h for h in hall_old}
+    today_ = datetime.now().strftime("%Y/%m/%d")
+    for e in eps:
+        if len(e["m"]) < MIN_SIZE:
+            continue
+        ds = [d_ for d_ in bdays[day_ix[e["d0"]]:day_ix[e["d1"]] + 1] if (e["c"], d_) in mxd]
+        vals = [mxd[(e["c"], d_)] for d_ in ds]
+        if not vals or any(v != v for v in vals):      # 還沒滿 60 天的先不收
+            continue
+        mx = max(vals)
+        if mx >= HALL_MIN and (e["c"], e["d0"]) not in hall:
+            hall[(e["c"], e["d0"])] = [e["c"], names.get(e["c"], ""), e["d0"], e["d1"], sorted(e["m"]), round(float(mx), 1), today_]
+    hall_rows = sorted(hall.values(), key=lambda h: -h[5])
+    with open(hall_p, "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
+    log(f"戰績簿：{len(hall_rows)} 組（之後 60 日最高 ≥ {HALL_MIN}%）")
     kh = {}
     for nm, lst in known_hits.items():
         by = {}
