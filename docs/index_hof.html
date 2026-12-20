@@ -147,6 +147,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .gcard .t .v{font-family:var(--mono);color:var(--ink)}
 .gcard .m{font-size:12.5px;color:#aeb4bd;margin:4px 0 2px;line-height:1.6}
 .gcard .kn{color:#c792ea;font-weight:700}
+.hofb{color:#d4b06a}
 .hof{font-size:12px;color:#b89a5a;border:1px solid #4a3d22;border-radius:5px;padding:1px 6px;font-weight:500}
 .gcard canvas{height:86px;cursor:default;margin-top:6px;touch-action:auto}
 .gcard .ft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#5d636d;margin-top:2px}
@@ -177,7 +178,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </style>
 </head>
 <body>
-<div style="background:#f3c35b;color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px">預覽：同一組人裡有 2 家以上以前一起大賺過（60 天內最高 ≥30%）會標「曾大賺」，正式頁還沒換 · <a href="./" style="color:#1a1200">回正式頁</a></div>
+<div style="background:#f3c35b;color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px">預覽：同一組人裡有 3 家以上以前一起大賺過（金色字）（60 天內最高 ≥30%）會標「曾大賺」，正式頁還沒換 · <a href="./" style="color:#1a1200">回正式頁</a></div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -480,9 +481,9 @@ function gName(n,net){
       if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
   return dot+esc(n)+km+tag+stTag(n);
 }
-function hallOf(g,c){const names=new Set(g.mem.map(t=>t.n));let best=null;
-  for(const h of HALL){if(h[0]===c)continue;const hit=h[4].filter(b=>names.has(b)).length;if(hit>=2&&(!best||h[5]>best[5]))best=h}return best}
-function hallTag(h){return h?`<span class="hof" title="這組人之前在 ${esc(h[0])} ${esc(h[1])}（${esc(h[2])}～${esc(h[3].slice(5))}）一起偷吃，之後 60 天內最高 +${h[5]}">曾大賺 +${Math.round(h[5])}　${esc(h[1])}</span>`:''}
+function hallOf(g,c,d0){const names=new Set(g.mem.map(t=>t.n));let best=null,hs=null;
+  for(const h of HALL){if(h[0]===c||(d0&&h[3]>=d0))continue;const hit=h[4].filter(b=>names.has(b));if(hit.length>=3&&(!best||h[5]>best[5])){best=h;hs=new Set(hit)}}return best?{h:best,s:hs}:null}
+function hallTag(m){if(!m)return '';const h=m.h;return `<span class="hof" title="金色字這 ${m.s.size} 家之前在 ${esc(h[0])} ${esc(h[1])}（${esc(h[2])}～${esc(h[3].slice(5))}）一起偷吃，之後 60 天內最高 +${h[5]}">曾大賺 +${Math.round(h[5])}　${esc(h[1])}</span>`}
 function knownOf(g){
   const names=new Set(g.mem.map(t=>t.n));let best=null;
   for(const k of KNOWN){const hit=k.br.filter(b=>names.has(b)).length;if(hit>=3&&hit>=k.br.length*.5&&(!best||hit>best.hit))best={...k,hit}}
@@ -501,13 +502,13 @@ function geoPanel(){
   const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;
   if(!GEO.groups.length){$('gcards').innerHTML=`<p class="gnone">這段期間沒有找到「同一組人」：要 3 家以上、彼此 ${GeoBr.rule.radius} 公里內、只買不賣（賣出 ≤ 買進的 ${GeoBr.rule.maxSell}%）、各自買超 ≥ ${GeoBr.rule.minLot} 張且 ≥ 成交量 ${GeoBr.rule.minShare}%、買超 ≥ ${GeoBr.rule.minDays} 天。</p>`}
   else{
-    $('gcards').innerHTML=GEO.groups.map((g,gi)=>{const col=GeoBr.colors[gi%4],kn=knownOf(g);
+    $('gcards').innerHTML=GEO.groups.map((g,gi)=>{const col=GeoBr.colors[gi%4],kn=knownOf(g),hm=hallOf(g,code,ks.length?ks[0].d:null);
       const dists=g.mem.map(t=>GeoBr.dist(code,t.n)).filter(d=>d!=null);
       const tr=g.tn?`低買高賣 <span class="v">${g.tw}/${g.tn}</span>（${d1(g.tw/g.tn*100)}）`:'低買高賣 還沒有紀錄';
-      return `<div class="gcard" data-g="${gi}"><div class="t"><b style="color:${col}">● ${g.area} ${g.mem.length} 家</b>${kn?`<span class="kn">${esc(kn.name)}</span>`:''}${hallTag(hallOf(g,code))}
+      return `<div class="gcard" data-g="${gi}"><div class="t"><b style="color:${col}">● ${g.area} ${g.mem.length} 家</b>${kn?`<span class="kn">${esc(kn.name)}</span>`:''}${hallTag(hm)}
         <span>合計 <span class="v up">${sgn(g.net)}</span> 張</span><span>佔量 <span class="v">${d1(g.share)}</span></span><span>同步 <span class="v">${g.sync}</span> 天</span>
         ${dists.length?`<span>離公司 <span class="v">${GeoBr.kmTxt(Math.min(...dists))}～${GeoBr.kmTxt(Math.max(...dists))}</span></span>`:''}<span>${tr}</span></div>
-        <div class="m">${g.mem.map(t=>`${esc(t.n)} <span class="up">${sgn(t.b-t.s)}</span>`).join('、')}</div>
+        <div class="m">${g.mem.map(t=>`${hm&&hm.s.has(t.n)?`<span class="hofb">${esc(t.n)}</span>`:esc(t.n)} <span class="up">${sgn(t.b-t.s)}</span>`).join('、')}</div>
         <canvas data-c="${gi}"></canvas>
         <div class="ft"><span><span style="color:${col}">━</span> 這組累計買超　<span style="color:#c5ccd6">━</span> 股價</span><button type="button" data-pick="${gi}">勾選這組看副圖</button></div></div>`}).join('');
     document.querySelectorAll('#gcards canvas').forEach(cv2=>{const g=GEO.groups[+cv2.dataset.c];GeoBr.drawCurve(cv2,g.cum,ks.map(k=>k.c),lab,GeoBr.colors[+cv2.dataset.c%4])});
