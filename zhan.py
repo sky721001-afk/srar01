@@ -16,7 +16,8 @@ MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 EP_W, EP_GAP, EP_H = 40, 40, 120
 Z_N, Z_AVG, Z_KM = 3, 15.0, 15.0   # 3 趟以上全部高賣、平均 ≥15%（使用者：勝率高、不用多）
 Z_BN, Z_BAVG = 4, 15.0                          # 或「大將」：4 趟以上、最多輸 1 趟、平均 ≥15%
-OUT = "data/hiwin/zhan.json"
+OUT = os.environ.get("ZHAN_OUT", "data/hiwin/zhan.json")
+ANCHOR = os.environ.get("ANCHOR") == "1"   # 1＝距離也算離十大法人股東／集團母公司登記地址（data/geo/anchors.json）最近的那個
 t0 = time.time()
 parts = []
 for d in sorted(glob.glob("data/branch/20[0-9][0-9]/[0-9][0-9][0-9][0-9]")):
@@ -99,6 +100,8 @@ for code, s0 in br.groupby("代號", sort=False):
         eps.append((bn[b], code, days[T], rday, res, q, cost, r20, r60, hret, c40, (close[T] / ma - 1) * 100))
 ep = pd.DataFrame(eps, columns=["分點", "代號", "日期", "結果日", "結果", "張", "成本", "r20", "r60", "報酬", "c40", "ma20d"])
 print("偷吃紀錄", len(ep), f"{time.time()-t0:.0f}s")
+if os.environ.get("EP_DUMP"):
+    ep.to_pickle(os.environ["EP_DUMP"])
 b_ = pd.read_csv("data/geo/branch.csv", dtype=str); b_ = b_[b_["lat"].notna() & (b_["lat"] != "")]
 c_ = pd.read_csv("data/geo/company.csv", dtype=str); c_ = c_[c_["lat"].notna() & (c_["lat"] != "")]
 bc = {r.分點: (float(r.lat), float(r.lng)) for r in b_.itertuples()}; cc = {r.代號: (float(r.lat), float(r.lng)) for r in c_.itertuples()}
@@ -106,6 +109,17 @@ def km(a, z):
     la1, lo1, la2, lo2 = map(math.radians, (*a, *z))
     h = math.sin((la2-la1)/2)**2 + math.cos(la1)*math.cos(la2)*math.sin((lo2-lo1)/2)**2
     return 6371*2*math.asin(math.sqrt(h))
+ANC = json.load(open("data/geo/anchors.json", encoding="utf-8")) if ANCHOR and os.path.exists("data/geo/anchors.json") else {}
+def dist(b, code):
+    """(km, 基準點)：基準點空字串＝公司本身"""
+    if b not in bc:
+        return None, ""
+    best = (km(bc[b], cc[code]), "") if code in cc else (None, "")
+    for nm, _, la, lo in ANC.get(code, []):
+        d = km(bc[b], (la, lo))
+        if best[0] is None or d < best[0]:
+            best = (d, nm)
+    return best
 dt = set()
 if os.path.exists("data/hiwin/tags.json"):
     dt = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("dt", []))
@@ -118,7 +132,7 @@ for (code, b), s in ep.sort_values("日期").groupby(["代號", "分點"]):
     dec = s[s["結果"].notna()]
     n, w = len(dec), int((dec["結果"] == "高賣").sum())
     avg = float(dec["報酬"].mean()) if n else None
-    d_km = km(bc[b], cc[code]) if b in bc and code in cc else None
+    d_km, via = dist(b, code)
     rr = dec["報酬"]
     win = n >= Z_N and w == n and avg is not None and avg >= Z_AVG
     gen = n >= Z_BN and w >= n - 1 and avg is not None and avg >= Z_BAVG
@@ -126,19 +140,19 @@ for (code, b), s in ep.sort_values("日期").groupby(["代號", "分點"]):
     nz += z
     e8 = [[r.日期, r.結果 if isinstance(r.結果, str) else "", r1(r.報酬), int(round(r.張)), round(float(r.成本), 2)] for r in s.itertuples()][-8:]
     if z:      # 只存戰分點（潛龍鏡標「戰」用），檔案才小
-        st.setdefault(code, {})[b] = [n, w, r1(avg), int(s["結果"].isna().sum()), r1(d_km), z, e8]
+        st.setdefault(code, {})[b] = [n, w, r1(avg), int(s["結果"].isna().sum()), r1(d_km), z, e8] + ([via] if via else [])
     last = s.iloc[-1]
     if z and not isinstance(last["結果"], str) and code in LAST:
         cl, n20, _ = LAST[code]
         now.append({"c": code, "n": names.get(code, ""), "b": b, "t": n, "w": w, "avg": r1(avg), "d": last["日期"],
                     "lot": int(round(last["張"])), "cost": round(float(last["成本"]), 2), "close": round(cl, 2),
                     "now": r1((cl / last["成本"] - 1) * 100) if last["成本"] else None,
-                    "n20": int(round(n20.get(b, 0))), "km": r1(d_km)})
+                    "n20": int(round(n20.get(b, 0))), "km": r1(d_km), **({"via": via} if via else {})})
 now.sort(key=lambda r: r["d"], reverse=True)
 latest = max(v[2] for v in LAST.values()) if LAST else None
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest,
-               "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "bn": Z_BN, "bavg": Z_BAVG, "ep_w": EP_W, "ep_h": EP_H},
+               "anchor": int(ANCHOR), "rule": {"n": Z_N, "avg": Z_AVG, "km": Z_KM, "bn": Z_BN, "bavg": Z_BAVG, "ep_w": EP_W, "ep_h": EP_H},
                "st": st, "rows": now}, f, ensure_ascii=False, separators=(",", ":"))
 print(f"戰分點 {nz} 組，還抱著 {len(now)} 組，{time.time()-t0:.0f}s → {OUT}")

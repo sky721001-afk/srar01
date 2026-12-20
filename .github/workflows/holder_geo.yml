@@ -1,0 +1,68 @@
+name: 大股東登記地址（地緣第二基準點）
+
+# 十大股東裡的法人股東 + 集團母公司 → 經濟部商工登記地址 → 座標，寫 data/geo/anchors.json（holder_geo.py）。
+# 接著用新基準點重算「戰」預覽（data/hiwin_pre/zhan.json）和新舊距離回測（data/hiwin_pre/anchor_bt.json），正式頁不動。
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "查地址最多跑幾分鐘"
+        default: "200"
+      codes:
+        description: "只測這幾檔（空白分隔，不存檔）；空白＝全部"
+        default: ""
+      debug:
+        description: "印出商工 API 原文（是／否）"
+        default: "否"
+      bt:
+        description: "查完後跑回測（是／否）"
+        default: "是"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: geo-write
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt opencc-python-reimplemented
+      - id: go
+        run: |
+          python -u holder_geo.py --minutes "${{ inputs.minutes }}" ${{ inputs.codes != '' && format('--codes "{0}"', inputs.codes) || '' }} $([ "${{ inputs.debug }}" = 是 ] && echo --debug)
+          [ -f /tmp/holder_geo_more ] && echo "more=1" >> "$GITHUB_OUTPUT" || echo "more=0" >> "$GITHUB_OUTPUT"
+      - name: 回測（新舊距離比較，寫預覽）
+        if: success() && inputs.codes == '' && inputs.bt == '是' && steps.go.outputs.more == '0'
+        run: |
+          python -u corpact.py || echo "除權息表用舊的"
+          EP_DUMP=/tmp/ep.pkl ZHAN_OUT=/tmp/zhan_old.json python -u zhan.py
+          ANCHOR=1 ZHAN_OUT=data/hiwin_pre/zhan.json python -u zhan.py
+          python -u anchor_bt.py
+      - name: 存回 GitHub
+        if: always() && inputs.codes == ''
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/geo/holder_cache.csv data/geo/geocode_cache.csv data/geo/anchors.json data/hiwin_pre/zhan.json data/hiwin_pre/anchor_bt.json 2>/dev/null
+          git diff --cached --quiet && exit 0
+          git commit -m "major-shareholder addresses as geo anchors (preview)"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
+      - name: 還沒查完就接著跑
+        if: success() && inputs.codes == '' && steps.go.outputs.more == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run holder_geo.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f bt="${{ inputs.bt }}"
