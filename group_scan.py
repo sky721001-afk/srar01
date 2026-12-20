@@ -153,6 +153,11 @@ def main():
     k = load_k(bdays[0])
     bc, cc = load_geo()
     names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig").values)
+    try:   # 發行張數（佔股本% 用）
+        _cp = pd.read_csv("data/capital.csv", dtype={"代號": str}, encoding="utf-8-sig")
+        cap_lots = {r.代號: float(r.發行張數) for r in _cp.itertuples() if r.發行張數 == r.發行張數 and float(r.發行張數) > 0}
+    except Exception:
+        cap_lots = {}
     log(f"載入：分點 {len(br):,} 列 {len(bdays)} 天（{bdays[0]}～{bdays[-1]}），K {len(k):,} 列，"
         f"分點座標 {len(bc)}，公司座標 {len(cc)}，{time.time()-t0:.0f}s")
 
@@ -582,6 +587,7 @@ def main():
             for r in rows:
                 dset = {x[0] for x in r["dh"]}
                 r["tier"] = 3 if any(m[0] in dset for m in r["m"]) else 2 if r["dh"] else 1
+                r["cap"] = round(r["net"] / cap_lots[r["c"]] * 100, 2) if r["c"] in cap_lots else None
             rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
             rank[str(W)] = rows
             log(f"排行 {W} 日：{len(rows)} 組")
