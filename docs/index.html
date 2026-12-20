@@ -214,7 +214,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <p class="range" id="range"></p>
     <div class="geo" id="stp"><h2>這檔的低買高賣老手 <small id="stsum"></small></h2>
       <div id="stl"></div>
-      <p data-fold class="gnone" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
+      <p data-fold class="gnone" id="stHow" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
     </div>
     <div class="gauge" id="gauge"><div class="top"><small>籌碼集中</small><em id="gdir">—</em><strong id="gval">—</strong></div><div class="track"><b id="gmark" style="left:50%"></b></div><div class="scale"><span>-20</span><span>-5</span><span>0</span><span>+5</span><span>+20</span></div></div>
     <div class="stats" id="stats"></div>
@@ -423,20 +423,25 @@ const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[];   // 已命名的分點組合（data/geo/known_groups.json）
 // ---------- 這檔的低買高賣紀錄（每家分點在這一檔自己的成績）----------
 const STC=new Map();
+const ZPRE=location.search.includes('pre');let ZH=null;   // 預覽：「專」換成「戰」（hiwin/zhan.json，每晚 zhan.py 算）
+if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這家分點在這檔「偷吃」過 3 次以上、每次都賣在成本上面（高賣），平均報酬 ≥ 10%，而且分點離公司 ≤ 15 公里（外資、總公司、隔日衝不算），像是對這家公司很熟的人。偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束，賣出均價高於成本＝高賣。價格和張數都已還原除權息、減資。滑過一列看每次的紀錄。';const h=document.querySelector('#stp h2');if(h)h.firstChild.textContent='這檔的百戰之師 ';}
 async function loadSt(c){
-  GEO.st={};const k=c.slice(0,2);
+  GEO.st={};
+  if(ZPRE){if(!ZH){const t=await get('hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
+    if(c!==code)return;const s=(ZH.st||{})[c]||{};for(const n in s){const x=s[n];GEO.st[n]=[x[0],x[1],x[2],x[3],x[6]]}
+    if(GEO.r)calc();else stPanel();return}const k=c.slice(0,2);
   if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}
   if(c!==code)return;GEO.st=STC.get(k)[c]||{};
   if(GEO.r)calc();else stPanel();
 }
-const stGood=x=>x&&x[0]>=2&&x[1]*2>x[0];
+const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
-  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}">專</span>`}
+  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${ZPRE?'\n曾經百戰過：3 次以上全部高賣、平均 ≥ 10%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
   $('stsum').textContent=L.length?`${L.length} 家`:'';
-  if(!L.length){$('stl').innerHTML='<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
+  if(!L.length){$('stl').innerHTML=ZPRE?'<p class="gnone">這檔還沒有曾經百戰過的分點。</p>':'<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
   const netOf=n=>{if(!r)return null;const x=[...r.buy,...r.sell].find(y=>y.n===n);return x?x.net:null};
   const TOP=3,all=localStorage.getItem('chipk_st_all')==='1';
   $('stl').innerHTML=L.map(([n,x],i)=>{
