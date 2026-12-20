@@ -145,7 +145,7 @@ addEventListener('resize',()=>{if(open&&R){const r=rows().find(x=>x.c+S.w===open
 
 let HALL=[];
 function hallOf(r){const names=new Set(r.m.map(m=>m[0]));let best=null;
-  for(const h of HALL){if(h[0]===r.c)continue;const hit=h[4].filter(b=>names.has(b)).length;if(hit>=3&&(!best||h[5]>best[5]))best=h}return best}
+  for(const h of HALL){if(h[0]===r.c)continue;const hit=h[4].filter(b=>names.has(b)).length;if(hit>=2&&(!best||h[5]>best[5]))best=h}return best}
 function cards(){
   // 已命名組合出現在哪些股票
   const kh=FP&&FP.known||{};
@@ -163,7 +163,7 @@ function cards(){
   const fam=FP&&FP.families||[];
   $('gFpCard').innerHTML=`<h3>重複出現的分點組合<small>同一組分點（3 家以上）在不同股票都一起偷吃過，像是同一批人換股操作；共 ${fam.length} 組</small></h3>`+(fam.length?
     `<table><thead><tr><th class="nos">#</th><th class="l nos">核心分點</th><th class="nos">地區</th><th class="nos">股票數</th><th class="l nos">出現過的股票（新到舊）</th></tr></thead><tbody>${fam.slice(0,20).map((f,i)=>`<tr style="cursor:default"><td class="rk">${i+1}</td><td class="l" style="white-space:normal;font-size:12.5px;color:#f3c35b">${f.core.slice(0,7).map(esc).join('、')}${f.core.length>7?` 等 ${f.core.length} 家`:''}</td><td>${esc(f.area)}</td><td>${f.n}</td><td class="l" style="white-space:normal;font-size:12.5px">${f.eps.slice(0,8).map(e=>`<a href="./#${esc(e[0])}" style="color:#c5ccd6;text-decoration:none">${esc(e[0])} ${esc(e[1])}</a> <small class="dim">${esc(e[2].slice(2,7))}</small>`).join('、')}</td></tr>`).join('')}</tbody></table>`:'<p>還沒有找到。</p>');
-  if(!S.sp)$('gNote').innerHTML=R?`千軍共進・節奏同步 = 3 家以上分點，彼此 ${R.rule.radius} 公里內，同一段期間各自買超 ≥ ${R.rule.min_lot} 張且 ≥ 成交量 ${R.rule.min_share}%、賣出 ≤ 買進的 ${R.rule.max_sell}%、買超 ≥ ${R.rule.min_days} 天。同步 = 群組裡 2 家以上同一天都買超的天數。離公司 = 群組分點到公司登記地址最近的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap，大多準到同一條路。<br>
+  if(!S.sp)$('gNote').innerHTML=R?`曾大賺 = 這組人裡有 2 家以上，以前在別檔一起偷吃完，之後 60 天內最高漲幅 ≥ 30%（取最大的那次，用還原價；滑過看是哪一檔）。<br>千軍共進・節奏同步 = 3 家以上分點，彼此 ${R.rule.radius} 公里內，同一段期間各自買超 ≥ ${R.rule.min_lot} 張且 ≥ 成交量 ${R.rule.min_share}%、賣出 ≤ 買進的 ${R.rule.max_sell}%、買超 ≥ ${R.rule.min_days} 天。同步 = 群組裡 2 家以上同一天都買超的天數。離公司 = 群組分點到公司登記地址最近的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap，大多準到同一條路。<br>
     低買高賣 = 群組分點過去每次「偷吃」（只算它還抱著的期間，賣到一半就用它的賣出均價，之後的漲跌不算）（40 日、同樣條件）之後 ${R.rule.ep_h} 個交易日內，賣超累計到一半時賣出均價比偷吃成本高 = 高賣；和高勝率分點同一套「賣一半、比價格」的規則，起點換成偷吃，因為地方分點單日很少到 1,000 萬大買門檻。紅字 = 信心下限 ≥ 50、金字 = 高賣過半。<br>
     集團：手動清單（data/geo/conglomerates.csv，每檔寫出處）優先，其他用公司互動的直接投資關係。紫字「同集團＋同組分點」= 你命名過的分點組合，出現在同集團的另一檔。點一列打開地圖和累計買超圖。<br>地緣高手 = 公司附近（最近 10 家分點那個距離，3～15 公里）的分點，期間買超、幾乎不賣，又是高勝率（大買後 20 日多半賺，只算它抱著的期間）或飆股手（布局後大噴 30% 以上）；在高勝率、飆股手排行上的直接算，不在排行上的筆數少也列出來、標「少」。排序：群組裡有地緣高手的（最強）→ 有地緣高手 → 其他群組。`:'';
 }

@@ -177,7 +177,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </style>
 </head>
 <body>
-<div style="background:#f3c35b;color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px">預覽：同一組人以前大賺過（60 天內最高 ≥30%）會標「曾大賺」，正式頁還沒換 · <a href="./" style="color:#1a1200">回正式頁</a></div>
+<div style="background:#f3c35b;color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px">預覽：同一組人裡有 2 家以上以前一起大賺過（60 天內最高 ≥30%）會標「曾大賺」，正式頁還沒換 · <a href="./" style="color:#1a1200">回正式頁</a></div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -188,7 +188,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <div class="bar"><b id="title"></b>
       <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
+      <span class="spn"><button type="button" id="adjb" title="除權息、減資以前的價格換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
@@ -271,6 +271,15 @@ function get(path){
   if(!cache.has(path))cache.set(path,fetch(BASE+path).then(r=>r.ok?r.text():null).catch(()=>null));
   return cache.get(path);
 }
+// 還原權息：除權息日／減資恢復日以前的價格乘「參考價÷前收」（同 adjust.py），選擇記在這台電腦
+let adjOn=true;try{adjOn=localStorage.getItem('chipk_adj')!=='0'}catch(e){}
+const ADJ={};
+const adjLoad=get('k/corpact.csv').then(t=>{if(!t)return;const m={};for(const r of parseCSV(t)){const p=+r['前收'],q=+r['參考價'];if(!(p>0&&q>0))continue;const k=r['代號']+'|'+r['日期'];m[k]=(m[k]||1)*q/p}
+  for(const k in m){const[c,d]=k.split('|');(ADJ[c]=ADJ[c]||[]).push([d,m[k]])}for(const c in ADJ)ADJ[c].sort((a,b)=>a[0]<b[0]?-1:1)});
+function applyAdj(){const ev=adjOn?(ADJ[code]||[]):[];let j=ev.length,f=1;
+  for(let i=all.length-1;i>=0;i--){const k=all[i];while(j>0&&ev[j-1][0]>k.d){f*=ev[j-1][1];j--}
+    k.o=k.o0*f;k.h=k.h0*f;k.l=k.l0*f;k.c=k.c0*f}
+  const b=$('adjb');if(b){b.textContent=adjOn?'還原':'原始';b.classList.toggle('on',adjOn)}}
 let names={},shares={},brDays=new Set(),lastBr='',firstBr='';
 const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.csv')]).then(([n,c,b])=>{
   if(n)for(const r of parseCSV(n))names[r['代號']]=r['名稱'];
@@ -362,8 +371,9 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   const [texts]=await Promise.all([Promise.all([y-3,y-2,y-1,y].map(yr=>get(`k/${yr}/${nn}.csv`))),loadZL(c)]);
   if(my!==seq)return;
   all=[];
-  for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信'],mg:nz(r['資增']),mgb:nz(r['資餘']),shb:nz(r['券餘']),sh:nz(r['券增'])})}
+  for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],o0:+r['開'],h0:+r['高'],l0:+r['低'],c0:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信'],mg:nz(r['資增']),mgb:nz(r['資餘']),shb:nz(r['券餘']),sh:nz(r['券增'])})}
   all=all.filter(k=>k.c>0&&k.h>0);
+  await adjLoad;if(my!==seq)return;applyAdj();
   setTitle();
   if(!all.length){msg('找不到這檔股票的K線資料，請確認代號');$('stats').innerHTML=$('tb').innerHTML=$('ts').innerHTML=$('range').textContent='';return}
   msg('');
@@ -423,7 +433,7 @@ const GEO={groups:[],ks:[],r:null,nearU:+(localStorage.getItem('chipk_geo_near')
 // 地緣距離：自己設過就用自己的，沒設用這家公司「最近 10 家分點」的距離（3～15 公里，台北密集區自然變小）
 const nearKm=()=>GEO.nearU||(window.GeoBr&&GeoBr.nearR[code])||10;
 const KNOWN=[],HALL=[];   // HALL：戰績簿 data/geo/hall.json（同一組人偷吃後 60 日最高 ≥30%）
-const KNOWN0=null;   // 已命名的分點組合（data/geo/known_groups.json）
+//   // 已命名的分點組合（data/geo/known_groups.json）
 // ---------- 這檔的低買高賣紀錄（每家分點在這一檔自己的成績）----------
 const STC=new Map();
 const ZPRE=true;let ZH=null;   // 12-20 上線：「專」換成「戰」（舊版 index_prezhan.html）（hiwin/zhan.json，每晚 zhan.py 算）
@@ -471,7 +481,7 @@ function gName(n,net){
   return dot+esc(n)+km+tag+stTag(n);
 }
 function hallOf(g,c){const names=new Set(g.mem.map(t=>t.n));let best=null;
-  for(const h of HALL){if(h[0]===c)continue;const hit=h[4].filter(b=>names.has(b)).length;if(hit>=3&&(!best||h[5]>best[5]))best=h}return best}
+  for(const h of HALL){if(h[0]===c)continue;const hit=h[4].filter(b=>names.has(b)).length;if(hit>=2&&(!best||h[5]>best[5]))best=h}return best}
 function hallTag(h){return h?`<span class="hof" title="這組人之前在 ${esc(h[0])} ${esc(h[1])}（${esc(h[2])}～${esc(h[3].slice(5))}）一起偷吃，之後 60 天內最高 +${h[5]}">曾大賺 +${Math.round(h[5])}　${esc(h[1])}</span>`:''}
 function knownOf(g){
   const names=new Set(g.mem.map(t=>t.n));let best=null;
@@ -830,6 +840,7 @@ addEventListener('resize',()=>{if(GEO.r)geoPanel()});}
 const ro=new ResizeObserver(()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
 document.querySelector('.chip[data-n="20"]').classList.add('on');
 const spUI=()=>document.querySelectorAll('#spn button').forEach(b=>b.classList.toggle('on',+b.dataset.s===span));
+$('adjb').addEventListener('click',()=>{adjOn=!adjOn;try{localStorage.setItem('chipk_adj',adjOn?'1':'0')}catch(e){}if(all.length){applyAdj();draw();calc()}});
 $('spn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='zreset'){setZoom(null);return}
   zm=null;zUI();
