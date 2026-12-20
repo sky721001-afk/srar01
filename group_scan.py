@@ -786,6 +786,7 @@ def main():
         hall_old = []
     hall = {(h[0], h[2]): h for h in hall_old}
     today_ = datetime.now().strftime("%Y/%m/%d")
+    allseg = []
     hg_df = pd.DataFrame(hist_groups, columns=["c", "d", "m", "sh", "net"]) if hist_groups else None
     for code, s_ in (hg_df.groupby("c") if hg_df is not None else []):
         d = stock_data.get(code)
@@ -810,11 +811,30 @@ def main():
             if T + 60 >= len(d["days"]):
                 continue
             mx = (float(np.max(d["high"][T + 1:T + 61])) / float(d["close"][T]) - 1) * 100
+            allseg.append([code, sg_["d0"], sg_["d1"], core, round(mx, 1)])
             if mx >= HALL_MIN and (code, sg_["d0"]) not in hall:
                 hall[(code, sg_["d0"])] = [code, names.get(code, ""), sg_["d0"], sg_["d1"], core, round(mx, 1), today_]
     hall_rows = sorted(hall.values(), key=lambda h: -h[5])
     with open(hall_p, "w", encoding="utf-8") as f:
         json.dump({"v": 2, "updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
+    # 研究：之後出現的一段，跟「更早已結束」的大賺紀錄有 3 家以上相同核心分點 → 這一段之後 60 日最高漲幅
+    study = []
+    for sg in allseg:
+        best = None
+        for h in hall_rows:
+            if h[0] == sg[0] or h[3] >= sg[1]:
+                continue
+            hit = sorted(set(h[4]) & set(sg[3]))
+            if len(hit) >= 3 and (not best or h[5] > best[0][5]):
+                best = (h, hit)
+        if best:
+            h, hit = best
+            study.append([sg[0], names.get(sg[0], ""), sg[1], sg[2], sg[4], h[0], h[1], h[2], h[3], h[5], hit])
+    with open(f"{OUT}/hall_study.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "all_segments": len(allseg),
+                   "all_avg": round(float(np.mean([a[4] for a in allseg])), 1) if allseg else None,
+                   "all_hit30": round(float(np.mean([a[4] >= 30 for a in allseg])) * 100, 1) if allseg else None,
+                   "rows": study}, f, ensure_ascii=False, separators=(",", ":"))
     log(f"戰績簿：{len(hall_rows)} 組（之後 60 日最高 ≥ {HALL_MIN}%）")
     kh = {}
     for nm, lst in known_hits.items():
