@@ -75,14 +75,13 @@ fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin_pr
   ['附近分點偷吃：加大股東',`高賣 ${f(l1.hi)}`,S(l1.r60)],
   ['附近分點偷吃：只有大股東才算附近',`高賣 ${f(lo.hi)}`,S(lo.r60)],
   ['全部偷吃（對照）',`高賣 ${f(A.local.base_hi)}`,S(A.base)]];
- const C=A.check;
- const ck=C.rows.map(r=>`<li>${r.b}：離公司 ${f(r.km0)} 公里 → ${r.via?`離${r.via} `:''}${f(r.km1)} 公里，偷吃 ${r.eps} 次（有結果 ${r.t}、高賣 ${r.w}${r.avg!=null?`、平均 ${g(r.avg)}%`:''}）${r.near1?'，算附近':'，還不算附近'}${r.zhan?'，<b style="color:var(--gold)">是戰</b>':'，不是戰'}</li>`).join('');
+ const CK=(A.checks||[A.check]).map(C=>`<div class="rec"><h3>${C.c} ${C.n} 使用者舉的分點</h3><p>大股東基準點：${(C.anchors||[]).map(a=>a[0]).join('、')||'沒有'}</p><ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#b6bcc5">${C.rows.map(r=>`<li>${r.b}：離公司 ${f(r.km0)} 公里 → ${r.via?`離${r.via} `:''}${f(r.km1)} 公里，偷吃 ${r.eps} 次（有結果 ${r.t}、高賣 ${r.w}${r.avg!=null?`、平均 ${g(r.avg)}%`:''}）${r.near1?'，算附近':'，還不算附近'}${r.zhan?'，<b style="color:var(--gold)">是戰</b>':'，不是戰'}</li>`).join('')}</ul></div>`).join('');
  const np=A.zhan.new_pairs.map(r=>`<li>${r.c} ${r.n}・${r.b}：${r.t} 趟 ${r.w} 勝、平均 ${g(r.avg)}%，離公司 ${f(r.old_km)} → 離${r.via} ${f(r.km)} 公里</li>`).join('')||'<li>沒有</li>';
  el.innerHTML=`<h2 style="font-size:17px;color:var(--gold);margin:0 0 6px">大股東登記地址當地緣基準點（預覽）</h2>
  <div class="sub" style="margin-bottom:8px">十大股東裡的法人股東和集團母公司，用經濟部商工登記地址轉座標；分點距離取「離公司或任一大股東最近」。目前有大股東座標的股票 ${A.cover.stocks} 檔（十大股東還在抓），算於 ${A.updated}。後半段＝${A.split} 以後，戰用前半段選。</div>
  <div class="tw"><table><thead><tr><th class="l">比較</th><th>組數／高賣率</th><th>後半段筆數</th><th>3月勝率</th><th>平均報酬</th><th>贏的平均 / 輸的平均</th><th>賺賠比</th></tr></thead>
  <tbody>${rows.map(r=>`<tr><td class="l">${r[0]}</td><td>${r[1]}</td>${r[2]}</tr>`).join('')}</tbody></table></div>
- <div class="recs"><div class="rec"><h3>${C.c} ${C.n} 那三家台南分點</h3><p>大股東基準點：${(C.anchors||[]).map(a=>a[0]).join('、')||'沒有'}</p><ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#b6bcc5">${ck}</ul></div>
+ <div class="recs">${CK}
  <div class="rec"><h3>只有大股東地址才變成戰的</h3><ul style="margin:0;padding-left:18px;font-size:13.5px;color:#b6bcc5">${np}</ul></div></div>
  <p class="sub" style="margin-top:8px">附近＝和在地伏龍一樣，離基準點最近 10 家分點那個距離（至少 3、最多 15 公里）以內。3月＝偷吃成立那天收盤買進、抱 60 個交易日。預覽頁加 ?pre 看：潛龍鏡「戰」、百戰之師距離後面的小「股」＝離大股東算的。</p>`;
 });

@@ -12,7 +12,8 @@ SPLIT = "2025/06/25"
 Z_N, Z_AVG, Z_KM, Z_BN, Z_BAVG = 3, 15.0, 15.0, 4, 15.0
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10
 OUT = "data/hiwin_pre/anchor_bt.json"
-CHECK = ("6248", ["玉山-台南", "永豐金-台南", "凱基-台南"])
+CHECK = [("6248", ["玉山-台南", "永豐金-台南", "凱基-台南"]),          # 使用者的例子：台鋼集團
+         ("3085", ["台新-左楠", "元大-東港", "元大-三民", "群益金鼎-高雄", "凱基-永康"])]
 
 ep = pd.read_pickle(os.environ.get("EP_DUMP", "/tmp/ep.pkl"))
 dt = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("dt", [])) if os.path.exists("data/hiwin/tags.json") else set()
@@ -128,17 +129,19 @@ res["zhan"]["new_pairs"] = [{"c": c, "n": names.get(c, ""), "b": b, "t": v[0], "
                             for (c, b), v in ((k, pairs_all[1][k]) for k in newz)]
 oz = ep[ep.set_index(["代號", "分點"]).index.isin(newz) & (ep["日期"] >= SPLIT)]
 res["zhan"]["new_only_oos"] = stats(oz["r60"])
-# 沛波那三家台南分點
-code, bs = CHECK
-chk = []
-for b in bs:
-    s = ep[(ep["代號"] == code) & (ep["分點"] == b)]
-    k0, n0, _ = look(code, b, 0); k1, n1, v1 = look(code, b, 1)
-    dec = s[s["結果"].notna()]
-    chk.append({"b": b, "km0": None if k0 is None else round(k0, 1), "km1": None if k1 is None else round(k1, 1), "via": v1,
-                "near0": n0, "near1": n1, "eps": int(len(s)), "t": int(len(dec)), "w": int((dec["結果"] == "高賣").sum()),
-                "avg": round(float(dec["報酬"].mean()), 1) if len(dec) else None, "zhan": (code, b) in pairs_all[1]})
-res["check"] = {"c": code, "n": names.get(code, ""), "anchors": anc.get(code, []), "rows": chk}
+# 使用者舉的例子（沛波、新零售）
+res["checks"] = []
+for code, bs in CHECK:
+    chk = []
+    for b in bs:
+        s = ep[(ep["代號"] == code) & (ep["分點"] == b)]
+        k0, n0, _ = look(code, b, 0); k1, n1, v1 = look(code, b, 1)
+        dec = s[s["結果"].notna()]
+        chk.append({"b": b, "km0": None if k0 is None else round(k0, 1), "km1": None if k1 is None else round(k1, 1), "via": v1,
+                    "near0": n0, "near1": n1, "eps": int(len(s)), "t": int(len(dec)), "w": int((dec["結果"] == "高賣").sum()),
+                    "avg": round(float(dec["報酬"].mean()), 1) if len(dec) else None, "zhan": (code, b) in pairs_all[1]})
+    res["checks"].append({"c": code, "n": names.get(code, ""), "anchors": anc.get(code, []), "rows": chk})
+res["check"] = res["checks"][0]
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(res, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-print(json.dumps({k: res[k] for k in ("cover", "base", "zhan", "local", "check")}, ensure_ascii=False)[:4000])
+print(json.dumps({k: res[k] for k in ("cover", "base", "zhan", "local", "checks")}, ensure_ascii=False)[:4000])
