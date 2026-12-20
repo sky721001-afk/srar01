@@ -596,8 +596,7 @@ def main():
                 log(f"  地緣＋高手候選 {len(conc_log)} 個，買超佔該分點總買進 %：25/50/75/90 分位 {q_.round(2).tolist()}")
         return rank
 
-    rank = build_rank()
-    rank_pre = build_rank(True)   # 預覽：成員排除總公司・法人・隔日衝分點
+    rank = build_rank(True)   # 12-20 上線：成員排除總公司・法人・隔日衝分點（舊版全部分點都算）
 
     os.makedirs(OUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}
@@ -606,11 +605,6 @@ def main():
                    "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
                             "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H},
                    "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
-    with open(f"{OUT}/group_rank_pre.json", "w", encoding="utf-8") as f:
-        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
-                   "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
-                            "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H, "excl": 1},
-                   "rank": rank_pre}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}

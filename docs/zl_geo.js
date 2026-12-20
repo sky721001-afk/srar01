@@ -44,7 +44,7 @@ function rows(){
   return a;
 }
 // 排序：點欄位標題，第一次大到小（離公司小到大），再點反過來，第三次回到原本的排名
-const SK={net:r=>r.net,share:r=>r.share,sync:r=>r.sync,dmin:r=>r.dmin,trk:r=>r.tn?r.tw/r.tn:null,chg:r=>r.chg,gr:r=>r.gr,ma:r=>r.ma,hi:r=>r.hi};
+const SK={net:r=>r.cap!=null?r.cap:-1e9,share:r=>r.share,sync:r=>r.sync,dmin:r=>r.dmin,trk:r=>r.tn?r.tw/r.tn:null,chg:r=>r.chg,gr:r=>r.gr,ma:r=>r.ma,hi:r=>r.hi};
 const SK0={dmin:1};
 function th(k,label,sub){const on=S.sk===k;return `<th class="nos srt${on?' on':''}" data-k="${k}">${label}${on?(S.sd<0?' ▼':' ▲'):''}${sub?`<small>${sub}</small>`:''}</th>`}
 function spark(cum,px){const w=108,h=28,n=cum.length;if(n<2)return '';
@@ -63,7 +63,7 @@ function render(){
   $('gQuiet').classList.toggle('on',S.quiet);$('gTrack').classList.toggle('on',S.track);$('gKnown').classList.toggle('on',S.known);$('gDh').classList.toggle('on',S.dh);document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===(S.ar||'')));
   const a=rows();
   $('gn').textContent=`${R.date} · ${a.length} 組`;
-  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos"><span class="qjh"><img src="img/ic_qj.png?v=2" alt="" width="18" height="18">千軍共進<i>・</i>節奏同步</span></th><th class="l nos">地緣高手<small>公司附近＋高勝率／飆股手</small></th>${th('net','群組買超','張')}${th('share','佔量比')}${th('sync','同步','天')}${th('dmin','離公司','km')}${th('trk','低買高賣','高賣/次數')}${th('gr','這組人報酬','現價比他們買進均價')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
+  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos"><span class="qjh"><img src="img/ic_qj.png?v=2" alt="" width="18" height="18">千軍共進<i>・</i>節奏同步</span></th><th class="l nos">地緣高手<small>公司附近＋高勝率／飆股手</small></th>${th('net','群組買超','佔股本 %')}${th('share','佔量比')}${th('sync','同步','天')}${th('dmin','離公司','km')}${th('trk','低買高賣','高賣/次數')}${th('gr','這組人報酬','現價比他們買進均價')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+a.map((r,i)=>{
     const jt=r.jt?`<small class="${r.same?'same':''}" title="${esc((r.jt[1]||[]).join('、'))}">${r.same?'同集團＋同組分點 · ':''}${esc(r.jt[0]||'相關：'+(r.jt[1]||[]).slice(0,3).join('、'))}</small>`:'';
     const tier=r.tier===3?'<small class="same" style="color:#ff5d52">最強：群組裡有地緣高手</small>':'';
@@ -72,7 +72,7 @@ function render(){
     return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.HiWin?HiWin.html(r.c):''}${tier}${kn}${jt}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td>
       <td class="gm" title="${esc(mem)}">${r.m.length?`<b style="color:#a8894a;font-weight:500">${esc(r.area)} ${r.m.length} 家</b>${esc(mem)}`:'<span class="dim">沒有群組</span>'}</td>
       <td class="gm dh">${dhCell(r)}</td>
-      <td class="up" style="font-weight:600">${sg(r.net)}</td><td>${f1(r.share)}</td><td>${r.sync}</td>
+      <td class="up" style="font-weight:600">${r.cap!=null?`<span class="${r.cap>0?'up':r.cap<0?'dn':'dim'}">${r.cap>0?'+':''}${r.cap.toFixed(2)}</span>`:'<span class="dim">—</span>'}<small style="display:block;color:#8a929c;font-weight:400">${r.net.toLocaleString()} 張</small></td><td>${f1(r.share)}</td><td>${r.sync}</td>
       <td>${r.dmin==null?'<span class="dim">—</span>':`<span style="color:${r.dmin<=10?'#f3c35b':'#c5ccd6'}">${f1(r.dmin)}</span><small class="dim" style="display:block;font-size:11px">平均 ${f1(r.davg)}</small>`}</td>
       <td class="tr">${r.tn?`<span style="color:${r.lo>=50?'#ff5d52':r.tw/r.tn>=.5?'#f3c35b':'#8a93a0'};font-weight:600">${r.tw}/${r.tn}</span><small>${f1(r.tw/r.tn*100)}${r.tr!=null?` · 平均 ${r.tr>0?'+':''}${f1(r.tr)}`:''}</small>`:'<span class="dim">還沒有</span>'}</td>
       <td title="同期間股價 ${r.chg!=null?(r.chg>0?'+':'')+r.chg+'%':'—'}">${sg(r.gr,1)}</td><td>${sg(r.ma,1)}</td><td>${sg(r.hi,1)}</td><td class="sp">${spark(r.cum,r.px)}</td></tr>`+
@@ -160,7 +160,7 @@ function cards(){
   const fam=FP&&FP.families||[];
   $('gFpCard').innerHTML=`<h3>重複出現的分點組合<small>同一組分點（3 家以上）在不同股票都一起偷吃過，像是同一批人換股操作；共 ${fam.length} 組</small></h3>`+(fam.length?
     `<table><thead><tr><th class="nos">#</th><th class="l nos">核心分點</th><th class="nos">地區</th><th class="nos">股票數</th><th class="l nos">出現過的股票（新到舊）</th></tr></thead><tbody>${fam.slice(0,20).map((f,i)=>`<tr style="cursor:default"><td class="rk">${i+1}</td><td class="l" style="white-space:normal;font-size:12.5px;color:#f3c35b">${f.core.slice(0,7).map(esc).join('、')}${f.core.length>7?` 等 ${f.core.length} 家`:''}</td><td>${esc(f.area)}</td><td>${f.n}</td><td class="l" style="white-space:normal;font-size:12.5px">${f.eps.slice(0,8).map(e=>`<a href="./#${esc(e[0])}" style="color:#c5ccd6;text-decoration:none">${esc(e[0])} ${esc(e[1])}</a> <small class="dim">${esc(e[2].slice(2,7))}</small>`).join('、')}</td></tr>`).join('')}</tbody></table>`:'<p>還沒有找到。</p>');
-  if(!S.sp)$('gNote').innerHTML=R?`千軍共進・節奏同步 = 3 家以上分點，彼此 ${R.rule.radius} 公里內，同一段期間各自買超 ≥ ${R.rule.min_lot} 張且 ≥ 成交量 ${R.rule.min_share}%、賣出 ≤ 買進的 ${R.rule.max_sell}%、買超 ≥ ${R.rule.min_days} 天。同步 = 群組裡 2 家以上同一天都買超的天數。這組人報酬 = 最新收盤比這組人在期間內的買進均價（每天收盤 × 買進張數加權，價格已還原），看他們自己賺多少，不是股價期間漲跌；滑過數字看同期間股價漲跌。離公司 = 群組分點到公司登記地址最近的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap，大多準到同一條路。<br>
+  if(!S.sp)$('gNote').innerHTML=R?`千軍共進・節奏同步 = 3 家以上分點，彼此 ${R.rule.radius} 公里內，同一段期間各自買超 ≥ ${R.rule.min_lot} 張且 ≥ 成交量 ${R.rule.min_share}%、賣出 ≤ 買進的 ${R.rule.max_sell}%、買超 ≥ ${R.rule.min_days} 天。同步 = 群組裡 2 家以上同一天都買超的天數。群組買超 = 這組人期間合計買超佔公司發行張數的 %，大股本的股票不會因為張數多就排前面。總公司分點（名字沒有「-」的，像國泰證券、富邦證券、凱基）、法人專戶和隔日衝分點不算在組合裡。這組人報酬 = 最新收盤比這組人在期間內的買進均價（每天收盤 × 買進張數加權，價格已還原），看他們自己賺多少，不是股價期間漲跌；滑過數字看同期間股價漲跌。離公司 = 群組分點到公司登記地址最近的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap，大多準到同一條路。<br>
     低買高賣 = 群組分點過去每次「偷吃」（只算它還抱著的期間，賣到一半就用它的賣出均價，之後的漲跌不算）（40 日、同樣條件）之後 ${R.rule.ep_h} 個交易日內，賣超累計到一半時賣出均價比偷吃成本高 = 高賣；和高勝率分點同一套「賣一半、比價格」的規則，起點換成偷吃，因為地方分點單日很少到 1,000 萬大買門檻。紅字 = 信心下限 ≥ 50、金字 = 高賣過半。<br>
     集團：手動清單（data/geo/conglomerates.csv，每檔寫出處）優先，其他用公司互動的直接投資關係。紫字「同集團＋同組分點」= 你命名過的分點組合，出現在同集團的另一檔。點一列打開地圖和累計買超圖。<br>地緣高手 = 公司附近（最近 10 家分點那個距離，3～15 公里）的分點，期間買超、幾乎不賣，又是高勝率（大買後 20 日多半賺，只算它抱著的期間）或飆股手（布局後大噴 30% 以上）；在高勝率、飆股手排行上的直接算，不在排行上的筆數少也列出來、標「少」。排序：群組裡有地緣高手的（最強）→ 有地緣高手 → 其他群組。`:'';
 }
