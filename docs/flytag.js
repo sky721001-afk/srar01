@@ -8,7 +8,7 @@
    放在 hiwin.js 後面載入就好：會接在「高」標籤後面一起畫，不用改各頁程式。
      FlyTag.load() / FlyTag.html('3617') / FlyTag.list() / FlyTag.cfg() / FlyTag.setCfg({n,d,v}) */
 (function(){
-  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/fly_tags.json';
+  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/'+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'fly_tags.json';
   const DEF={n:10,d:10,v:3000};
   let T=null,P=null;
   const st=document.createElement('style');

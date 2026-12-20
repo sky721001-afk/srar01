@@ -32,7 +32,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const HL=h=>(D.HN||{})[h]||h+'日';
 function winCls(v){const b=D.base[H].w;return v==null?'dim':v>=60?'gd':v<b?'dim':''}
 
-fetch(BASE+'hiwin/hiwin.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('hwUpd').textContent='讀不到資料';});
+fetch(BASE+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'hiwin.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('hwUpd').textContent='讀不到資料';});
 
 function init(){
   const saved=+localStorage.getItem('hiwin_h');H=D.H.includes(saved)?saved:(D.H.includes(20)?20:D.H[0]);
@@ -132,7 +132,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const HL=h=>(D.HN||{})[h]||h+'日';
 const isFly=lo=>lo!=null&&lo>=BR*D.rule.mult;
 
-fetch(BASE+'hiwin/fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
+fetch(BASE+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
 
 function init(){
   const saved=+localStorage.getItem('fly_h');H=D.H.includes(saved)?saved:D.H[0];

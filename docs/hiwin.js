@@ -8,7 +8,7 @@
      HiWin.brHtml('康和-嘉義')       // 潛龍鏡分點表：高勝率分點名稱旁的「高」，不是就是 ''（window.HiWinDT 時隔日衝分點標灰色「隔」）
 */
 (function(){
-  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/tags.json';
+  const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/'+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'tags.json';
   let T=null,P=null;
   const css=`.hwt{text-decoration:none;display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(243,195,91,.5);border-radius:4px;color:#f3c35b;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help;white-space:nowrap}
 .hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}
