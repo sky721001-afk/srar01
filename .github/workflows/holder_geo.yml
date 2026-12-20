@@ -64,6 +64,7 @@ jobs:
           for f in data/geo/holder_cache.csv data/geo/geocode_cache.csv data/geo/anchors.json data/hiwin_pre/zhan.json data/hiwin_pre/anchor_bt.json; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "major-shareholder addresses as geo anchors (preview)"
+          git stash -u -q || true      # 補抓的 data/top10、corpact 等不存
           for i in 1 2 3 4 5 6; do
             git pull --rebase -X theirs && git push && exit 0
             git rebase --abort 2>/dev/null || true

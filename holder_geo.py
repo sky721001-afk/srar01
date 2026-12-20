@@ -169,9 +169,6 @@ def main():
         open("/tmp/holder_geo_more", "w").write("1")
 
 
-if __name__ == "__main__":
-    main()
-
 
 # ---------- 每年一份快照 + 自動找集團 ----------
 BROAD = 8          # 同一個法人在超過 8 檔當大股東＝投資型（像大型投資公司），不拿來連集團、也不當基準點
@@ -334,3 +331,7 @@ def build(t, leg, hc, cache, cg):
     last = out["snap"][-1] if out["snap"] else None
     for c in ("6248", "3085", "8039", "4939"):
         print("   ", c, json.dumps(out["s"].get(c, {}).get(last), ensure_ascii=False)[:300])
+
+
+if __name__ == "__main__":
+    main()
