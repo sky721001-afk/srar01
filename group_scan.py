@@ -90,7 +90,9 @@ def load_k(first):
     fs = [f for f in fs if int(f.split("/")[2]) >= int(first[:4]) - 1]
     df = pd.concat((pd.read_csv(f, usecols=["代號", "日期", "高", "收", "張"], dtype={"代號": str}, encoding="utf-8-sig")
                     for f in fs), ignore_index=True)
-    df = df[df["代號"].str.fullmatch(r"[1-9]\d{3}")].drop_duplicates(["代號", "日期"]).sort_values(["代號", "日期"])
+    df = df[df["代號"].str.fullmatch(r"[1-9]\d{3}")].drop_duplicates(["代號", "日期"]).sort_values(["代號", "日期"]).reset_index(drop=True)
+    import adjust  # 還原除權息、減資：期間漲跌、離月線、離高點用還原價（張數不動）
+    df = adjust.adj_k(df, price_cols=("高", "收"), lot_cols=())
     df["ma20"] = df.groupby("代號")["收"].transform(lambda s: s.rolling(20, min_periods=15).mean())
     return df
 
