@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: group-scan
+  group: geo-pre
   cancel-in-progress: false
 
 jobs:
