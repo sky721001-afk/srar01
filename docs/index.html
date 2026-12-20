@@ -427,8 +427,8 @@ const ZPRE=true;let ZH=null;   // 12-20 上線：「專」換成「戰」（舊�
 if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這家分點在這檔「偷吃」3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，而且分點離公司 ≤ 15 公里（外資、總公司、隔日衝不算），像是對這家公司很熟的人。偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束，賣出均價高於成本＝高賣。價格和張數都已還原除權息、減資。滑過一列看每次的紀錄。';const h=document.querySelector('#stp h2');if(h)h.firstChild.textContent='這檔的百戰之師 ';}
 async function loadSt(c){
   GEO.st={};
-  if(ZPRE){if(!ZH){const t=await get('hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
-    if(c!==code)return;const s=(ZH.st||{})[c]||{};for(const n in s){const x=s[n];GEO.st[n]=[x[0],x[1],x[2],x[3],x[6]]}
+  if(ZPRE){if(!ZH){const t=await get(location.search.includes('pre')?'hiwin_pre/zhan.json':'hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
+    if(c!==code)return;const s=(ZH.st||{})[c]||{};for(const n in s){const x=s[n];GEO.st[n]=[x[0],x[1],x[2],x[3],x[6],x[7]||'']}
     if(GEO.r)calc();else stPanel();return}const k=c.slice(0,2);
   if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}
   if(c!==code)return;GEO.st=STC.get(k)[c]||{};
@@ -436,7 +436,7 @@ async function loadSt(c){
 }
 const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
-  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
+  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${x[5]?`\n地緣算的是離大股東「${esc(x[5])}」登記地址的距離`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));

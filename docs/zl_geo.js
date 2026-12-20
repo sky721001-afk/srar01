@@ -29,7 +29,7 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==g
   if(b.dataset.t==='zl'){const z=document.getElementById('zlSec');if(z)z.hidden=false;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}}});
 let loaded=null;
 function load(){if(loaded)return loaded;$('gn').textContent='讀取中…';
-  loaded=Promise.all([get('group_rank.json'),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/','/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
+  loaded=Promise.all([get('group_rank.json'),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/',location.search.includes('pre')?'/hiwin_pre/':'/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
 
 function rows(){
   if(!R)return [];let a=(R.rank[S.w]||[]).slice();
@@ -113,7 +113,7 @@ function renderSp(){
     <td>${sg(r.avg,1)}</td><td>${esc(r.d)}</td>
     <td>${r.lot.toLocaleString()}<small class="dim" style="display:block;font-size:11px">${r.cost}</small></td>
     <td>${sg(r.now,1)}</td><td>${r.n20==null?'<span class="dim">—</span>':sg(r.n20)}</td>
-    <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}">${f1(r.km)}</span>`}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的</td></tr>')+'</tbody>';
+    <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}"${r.via?` title="離大股東 ${r.via} 登記地址"`:''}>${f1(r.km)}${r.via?'<small class="dim">股</small>':''}</span>`}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的</td></tr>')+'</tbody>';
   $('gNote').innerHTML=(ZPRE?`百戰之師 = 潛龍鏡標「戰」的分點：在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，分點離公司 ≤ 15 公里（外資、總公司不算），價格已還原除權息、減資`:`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」）`)+`，而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>同族群 = 這檔的細產業或題材裡，有幾檔不同股票有老手在買（取最多的那個）；按「同族群」只看 2 檔以上、同族群的排在一起。點細產業或題材小圓標只看那一群。<br>還沒漲 = 現價比這次偷吃的成本在 ±10 以內，而且收盤離 20MA 乖離 ≤ 10（乖離和飛龍策一樣）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。${ZPRE?'預設照平均報酬高到低排':'預設照成立日新到舊排'}，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「${ZW}」。`;
 }
 function detail(r){

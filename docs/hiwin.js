@@ -41,7 +41,7 @@
   }
   function load(){
     if(!P)P=Promise.all([fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),
-      NOHI?fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/hiwin/zhan.json'+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):null]).then(([d,z])=>{T=d;Z=z;return d});
+      NOHI?fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/'+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'zhan.json'+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):null]).then(([d,z])=>{T=d;Z=z;return d});
     return P;
   }
   window.HiWin={load,html,get,brHtml,data:()=>T};
