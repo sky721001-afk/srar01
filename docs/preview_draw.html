@@ -196,7 +196,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
-      <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="pl" title="平行線：先點兩點畫底線，第三點拉出平行的通道">平行線</button><button type="button" data-t="eq" title="等幅滿足：點兩個頭（或兩個底），再點頸線，畫出一倍、二倍滿足價">等幅</button><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
+      <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="pl" title="平行線：先點兩點畫底線，第三點拉出平行的通道">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離（例如 105 和 80＝25），再點頸線：頸線在下面就往下畫、在上面就往上畫，一倍、二倍、三倍滿足價">等幅</button><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
     </div>
     <span id="subinfo"></span>
@@ -893,11 +893,14 @@ function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
           ctx.fillStyle='rgba(155,160,168,.06)';ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s2[2],s2[3]);ctx.lineTo(s2[0],s2[1]);ctx.closePath();ctx.fill();
           seg(s2,G,1.3);segs.push(s2);seg([s[0],s[1]+dy/2,s[2],s[3]+dy/2],'rgba(155,160,168,.45)',1,[4,4])}
         dot(A[0],A[1],G);dot(B[0],B[1],G)}else dot(A[0],A[1],G)}
-    else if(o.t==='eq'){dot(A[0],A[1],G);if(B){dot(B[0],B[1],G);const s=[A[0],A[1],B[0],B[1]];seg(s,'rgba(155,160,168,.55)',1,[2,3]);segs.push(s)}
-      if(B&&P[2]){const h1=pv(P[0]),h2=pv(P[1]),nk=pv(P[2]),mid=(h1+h2)/2,dd=mid-nk,ny=y(nk),x0=Math.min(A[0],B[0],sx(P[2]));
+    else if(o.t==='eq'){dot(A[0],A[1],G);if(B){dot(B[0],B[1],G);const s=[A[0],A[1],B[0],B[1]];seg(s,'rgba(155,160,168,.55)',1,[2,3]);segs.push(s);
+        const p1=pv(P[0]),p2=pv(P[1]),t='距離 '+px(Math.abs(p2-p1))+(p1?'（'+(p2>=p1?'+':'')+d1((p2-p1)/p1*100)+'%）':''),tw=ctx.measureText(t).width,tx=Math.min(B[0]+8,xr-tw-6),tyy=(A[1]+B[1])/2+4;
+        ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,tyy-11,tw+6,14);ctx.fillStyle=G;ctx.fillText(t,tx,tyy)}
+      if(B&&P[2]){const q1=pv(P[0]),q2=pv(P[1]),nk=pv(P[2]),dd=Math.abs(q2-q1)*(nk<(q1+q2)/2?-1:1),ny=y(nk),x0=sx(P[2]);
         const sn=[x0,ny,xr,ny];seg(sn,G,1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
-        [1,2].forEach(m=>{const tp=nk-dd*m,ty=y(tp),st=[sx(P[2]),ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
-          const ch=last?(tp-last)/last*100:0;const ly=Math.min(Math.max(ty,y0+14),y1-2),ar=ty<y0+14?'↑ ':ty>y1-2?'↓ ':'';lab(ar+(m===1?'一倍 ':'二倍 ')+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly+(ar&&m===2?(ty>y1?-16:16):0),Au)})}}
+        let up=0,dn=0;[1,2,3].forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
+          const ch=last?(tp-last)/last*100:0,hiO=ty<y0+14,loO=ty>y1-2,ly=hiO?y0+14+16*(up++):loO?y1-2-16*(dn++):ty,ar=hiO?'↑ ':loO?'↓ ':'';
+          lab(ar+['','一倍 ','二倍 ','三倍 '][m]+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly,Au)})}}
     ctx.globalAlpha=1;if(ix>=0)DT.hit.push(segs)};
   DT.list.forEach((o,i)=>one(o,i,false));
   if(DT.t&&DT.t!=='er'&&DT.pts.length){const ps=DT.mv?[...DT.pts,DT.mv]:DT.pts;one({t:DT.t,p:ps},-1,true)}
