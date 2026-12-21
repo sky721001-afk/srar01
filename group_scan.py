@@ -536,6 +536,18 @@ def main():
     except Exception:
         zst = {}
 
+    lbst = {}   # 每檔每家分點自己的紀錄（上一次 group_scan 寫的 data/geo/st/*.json）：[有結果次數, 高賣, 平均報酬, ...]
+    for f_ in glob.glob("data/geo/st/*.json"):
+        try:
+            lbst.update(json.load(open(f_, encoding="utf-8")))
+        except Exception:
+            pass
+
+    def lb_of(code, b):
+        """地緣低買高賣：在這檔至少 2 趟有結果、高賣趟數多過其他、平均報酬 ≥ 10%"""
+        x = lbst.get(code, {}).get(b)
+        return [x[0], x[1], x[2]] if x and x[0] >= 2 and x[1] * 2 > x[0] and x[2] is not None and x[2] >= 10 else None
+
     def is_fly(b):
         k = skill.get(b)
         return bool(k and (k[6] or (k[3] >= 2 and k[4] >= 1 and k[4] / k[3] >= 0.5)))
@@ -560,7 +572,8 @@ def main():
                     for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
                         bnm = d["bn"][i]
                         zh_ = zst.get(code, {}).get(bnm) if dh2 else None
-                        if (((zh_ or is_fly(bnm)) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
+                        lb_ = lb_of(code, bnm) if dh2 else None
+                        if (((zh_ or lb_) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
                             dk, ok_ = geo_d(bnm, code)
                             cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
                             if ok_ and W == 40:
@@ -568,7 +581,7 @@ def main():
                             if ok_ and cn_ >= MIN_CONC:
                                 sk_ = skill.get(bnm, [0, 0, None, 0, 0, 0, 0])
                                 dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)]
-                                          + ([[zh_[0], zh_[1], zh_[2]] if zh_ else None, int(is_fly(bnm))] if dh2 else []))
+                                          + ([[zh_[0], zh_[1], zh_[2]] if zh_ else None, lb_] if dh2 else []))
                     dh.sort(key=lambda x: -x[2])
                 if not gs and not dh:
                     continue
@@ -635,7 +648,7 @@ def main():
         return rank
 
     rank = build_rank(True)   # 12-20 上線：成員排除總公司・法人・隔日衝分點（舊版全部分點都算）
-    rank_pre = build_rank(True, True)   # 預覽：地緣高手 = 公司附近＋戰或飆股手（不再看高勝率）
+    rank_pre = build_rank(True, True)   # 預覽：地緣高手 = 公司附近＋（戰 或 在這檔低買高賣 2 趟以上）
 
     os.makedirs(WOUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}

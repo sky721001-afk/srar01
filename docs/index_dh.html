@@ -176,7 +176,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .pk{margin-top:6px}
 </style>
 </head>
-<body><div style="background:#2a2410;color:#d8c67a;padding:6px 12px;font-size:13px">預覽：地緣高手改成公司附近＋戰／飆股手，正式頁還沒換 · <a href="./" style="color:#d8c67a">回正式頁</a></div>
+<body><div style="background:#2a2410;color:#d8c67a;padding:6px 12px;font-size:13px">預覽：地緣高手改成公司附近＋戰／在這檔低買高賣，正式頁還沒換 · <a href="./" style="color:#d8c67a">回正式頁</a></div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -469,6 +469,7 @@ if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這�
 async function loadSt(c){
   GEO.st={};
   if(ZPRE){if(!ZH){const t=await get(location.search.includes('pre')?'hiwin_pre/zhan.json':'hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
+    {const k=c.slice(0,2);if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}GEO.lb=STC.get(k)[c]||{};}
     if(c!==code)return;const s=(ZH.st||{})[c]||{};for(const n in s){const x=s[n];GEO.st[n]=[x[0],x[1],x[2],x[3],x[6],x[7]||'']}
     if(GEO.r)calc();else stPanel();return}const k=c.slice(0,2);
   if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}
@@ -476,7 +477,7 @@ async function loadSt(c){
   if(GEO.r)calc();else stPanel();
 }
 const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
-function dhOf(n){const zh=stGood((GEO.st||{})[n]),k=window.GeoBr&&GeoBr.skillOf(n),fy=!!(k&&k.fly);return zh||fy?{zh,fy}:null}
+function dhOf(n){const zh=stGood((GEO.st||{})[n]),x=(GEO.lb||{})[n],lb=x&&x[0]>=2&&x[1]*2>x[0]&&x[2]!=null&&x[2]>=10?x:null;return zh||lb?{zh,lb}:null}
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
   return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${x[5]?`\n地緣算的是離大股東「${esc(x[5])}」登記地址的距離`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
@@ -506,7 +507,7 @@ function gName(n,net){
       km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
       const sk=near&&n.includes('-')&&cn>=1?dhOf(n):null;
-      if(sk)tag=`<span class="dhk" title="地緣＋${sk.zh?'戰':''}${sk.zh&&sk.fy?'、':''}${sk.fy?'飆股手':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手</span>${sk.fy?'<span class="fyk" title="飆股手：布局後大噴 30% 以上">飆</span>':''}`}}
+      if(sk)tag=`<span class="dhk" title="地緣＋${sk.zh?'戰':''}${sk.zh&&sk.lb?'、':''}${sk.lb?'在這檔低買高賣':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手</span>${sk.lb&&!sk.zh?`<span class="fyk" title="在這檔低買高賣：${sk.lb[0]} 趟有結果、${sk.lb[1]} 趟賣在成本上面，平均 ${sk.lb[2]>0?'+':''}${sk.lb[2]}%">${sk.lb[0]}趟 ${sk.lb[2]>0?'+':''}${Math.round(sk.lb[2])}%</span>`:''}`}}
   return dot+esc(n)+km+tag+stTag(n);
 }
 function knownOf(g){
