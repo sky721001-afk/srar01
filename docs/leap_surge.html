@@ -69,7 +69,7 @@ tr.weak .tg{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px #3a424d
 .btt td.na{color:var(--mute);text-align:left;font-size:12px}
 .sgt td.k{color:var(--ink)}.sgt tr.hit td{color:var(--ink)}.sgt tr.hit td.k b{color:#e0a060}
 .sgt tr[data-k]{cursor:pointer}.sgt tr[data-k]:hover td{background:#141a20}.sgt tr.sel td{background:#161c23}
-.sgm{margin-top:8px;font-size:12.5px;color:var(--mute)}
+.sgm{margin-top:8px;font-size:12.5px;color:var(--mute);line-height:1.8}
 .rules{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chip{font-size:13px;border:1px solid var(--line);background:#11151a;border-radius:7px;padding:3px 10px;font-variant-numeric:tabular-nums}
 .chip b{color:var(--gold);font-weight:700}
@@ -711,7 +711,7 @@ function sgRender(){
   $('sgtb').innerHTML=`<tr><th class="l">產業</th><th>檔數</th><th>今天平均</th><th>${SG.min} 分鐘內拉了</th><th>一起漲</th></tr>`+
     r.list.slice(0,15).map(x=>`<tr data-k="${esc(x.k)}" class="${hit.has(x.k)?'hit':''}${SGSEL===x.k?' sel':''}"><td class="l k">${hit.has(x.k)?'<b>':''}${esc(x.k)}${hit.has(x.k)?'</b>':''}</td><td>${x.m}</td><td>${sg(x.now)}</td><td>${x.d==null?'<span class="dim">—</span>':sg(x.d)}</td><td>${x.up==null?'<span class="dim">—</span>':Math.round(x.up)+'%'}</td></tr>`).join('');
   const k=SGSEL||(r.hits[0]&&r.hits[0].k)||(r.list[0]&&r.list[0].k),mm=k&&r.G[k];
-  $('sgmem').innerHTML=mm?`<b style="color:var(--ink)">${esc(k)}</b> 成分股（點上面的產業換）：`+mm.slice().sort((a,b)=>(b.dd??b.ch)-(a.dd??a.ch)).map(m=>`<span style="margin-left:10px;white-space:nowrap">${m.c} ${esc(m.n)} ${sgn(m.ch,2)}${m.dd!=null?`<span class="dim">（這段 ${m.dd>0?'+':''}${fmt(m.dd,2)}）</span>`:''}</span>`).join(''):'';
+  $('sgmem').innerHTML=mm?`<b style="color:var(--ink)">${esc(k)}</b> 成分股（點上面的產業換）：`+mm.slice().sort((a,b)=>(b.dd??b.ch)-(a.dd??a.ch)).map(m=>`<span style="margin-left:10px;white-space:nowrap">${m.c} ${esc(m.n)} ${sgn(m.ch,2)}${m.dd!=null?`<span class="dim">（這段 ${m.dd>0?'+':''}${fmt(m.dd,2)}）</span>`:''}</span>`).join(' '):'';
 }
 let SGNOTE='';
 async function sgTick(){if(ST.m!=='surge'||!SG)return;const r=await LeapAlert.surgeRun(true);SGNOTE=r?'':'盤中（09:00～13:35）才會算；網址加 ?live 可以用最後一筆報價試算';sgRes=r;sgRender();}
