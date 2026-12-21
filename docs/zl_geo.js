@@ -16,6 +16,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const f1=v=>v==null?'':(Math.round(v*10)/10).toFixed(1);
 const sg=(v,d)=>v==null?'<span class="dim">—</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${v>0?'+':''}${d?f1(v):Math.round(v).toLocaleString()}</span>`;
 const S=Object.assign({w:'40',quiet:false,track:false,known:false,dh:false,all:false,sk:null,sd:-1,sp:false,spk:null,spd:-1,grp:false},JSON.parse(localStorage.getItem('zl_geo')||'{}'));
+if(!['20','40','60'].includes(S.w))S.w='40';   // 預覽頁的「共表」存的設定，正式頁還沒有
 const save=()=>localStorage.setItem('zl_geo',JSON.stringify(S));
 let SP=null,R=null,FP=null,BT=null,Q='',open=null,NAMES={};
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
