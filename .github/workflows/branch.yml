@@ -4,6 +4,7 @@ name: 抓取分點資料（籌碼K）
 # 只寫 data/branch，不碰其他資料，所以不跟主力流程排隊，各跑各的
 on:
   schedule:
+    - cron: "5 10 * * 1-5"    # 台灣 18:05 第一輪：先等富邦更新到今天（最多 45 分鐘）再抓
     - cron: "47 12 * * 1-5"   # 台灣 20:47，富邦通常已更新
     - cron: "47 14 * * 1-5"   # 台灣 22:47，最晚更新（22:00）之後再抓一次，同日重抓會覆蓋
     - cron: "17 0 * * 2-6"    # 台灣隔天 08:17，補前一天漏掉的
@@ -43,6 +44,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: 等富邦更新到今天（只有 19:00 前的第一輪會等；手動指定日期就不等）
+        if: github.event.inputs.date == ''
+        run: python -u wait_fubon.py --max 45
+        continue-on-error: true
       - name: 抓分點
         run: |
           ARGS=""
@@ -59,7 +64,7 @@ jobs:
           git add data
           git diff --cached --quiet && exit 0
           git commit -m "update branch data"
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5 6; do
             git pull --rebase -X theirs && python branch.py --index && git add data/branch/index.csv && { git diff --cached --quiet || git commit -m "update branch index"; } && git push && exit 0
             git rebase --abort 2>/dev/null || true
             sleep 15

@@ -2,6 +2,7 @@ name: 每日抓取主力買賣超
 
 on:
   schedule:
+    - cron: "5 10 * * 1-5"    # 台灣 18:05 第一輪：先等富邦更新到今天（最多 45 分鐘）再抓
     - cron: "23 11 * * 1-5"   # 台灣 19:23,富邦通常已更新
     - cron: "7 12 * * 1-5"    # 台灣 20:07(測試)
     - cron: "23 14 * * 1-5"   # 台灣 22:23,最晚更新(22:00)之後再補一次
@@ -31,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: 等富邦更新到今天（只有 19:00 前的第一輪會等）
+        run: python -u wait_fubon.py --max 45
+        continue-on-error: true
       - run: python -u scraper.py
       - run: python -u price.py
         continue-on-error: true   # 價量抓不到也不要影響主力資料存檔
@@ -99,7 +103,7 @@ jobs:
           git add data
           git diff --cached --quiet && exit 0
           git commit -m "update data"
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5 6; do
             git pull --rebase -X theirs && git push && exit 0
             git rebase --abort 2>/dev/null || true
             sleep 15
