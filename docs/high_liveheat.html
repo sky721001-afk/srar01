@@ -385,7 +385,7 @@ function heat(){
   const k=ST.hk||'產業',on=b=>INDK===k&&IND===b;
   document.querySelectorAll('#segH button').forEach(b=>b.classList.toggle('on',b.dataset.h===k));
   $('heatttl').textContent=k==='題材'?'題材熱度':'熱門產業';
-  $('heatlab').textContent=`${D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)} `:'今天'}創100日新高家數最多的${k==='題材'?'題材':'細產業'}（≥2 檔才列），點一下只看那個${k}`;
+  $('heatlab').textContent=D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)} 創100日新高最多的${k==='題材'?'題材':'細產業'}（≥2 檔），點一下只看`:`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}（≥2 檔才列），點一下只看那個${k}`;
   const hk=k+'|'+(INDK===k?IND:'')+'|'+heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>h.join(',')).join(';');if(hk===HEATK)return;HEATK=hk;
   $('heat').innerHTML=heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${on(h[1])?'on':''}"><i>${h[0]}</i>${k==='題材'?'🔥':''}${h[1]}<em>${h[2]}</em></button>`).join('')||`<span class="sm">今天沒有 2 檔含以上創新高的${k}</span>`;
 }
