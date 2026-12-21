@@ -30,6 +30,9 @@ jobs:
             /*
             !/data/
             /data/us/
+            /data/themes.csv
+            /data/theme_user.csv
+            /data/price_20*.csv
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -39,6 +42,7 @@ jobs:
         env:
           INFO_MINUTES: ${{ inputs.info_minutes || '8' }}
           DESC_MINUTES: ${{ inputs.desc_minutes || '3' }}
+      - run: python -u us_tw_auto.py
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
