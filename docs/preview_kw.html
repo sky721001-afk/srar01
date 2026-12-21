@@ -283,6 +283,7 @@ function regroup(){BARD=new Map();if(PER==='d'){all=allD;return}
   const fin=()=>{if(!cur)return;const a=cur,f=a[0],l=a.at(-1);const b={d:l.d,d0:f.d,o:f.o,h:Math.max(...a.map(k=>k.h)),l:Math.min(...a.map(k=>k.l)),c:l.c,v:a.reduce((s,k)=>s+(k.v||0),0),
     fx:sum(a,'fx'),it:sum(a,'it'),mg:sum(a,'mg'),sh:sum(a,'sh'),mgb:lastOf(a,'mgb'),shb:lastOf(a,'shb'),live:l.live};b.o0=b.o;b.h0=b.h;b.l0=b.l;b.c0=b.c;out.push(b);BARD.set(b.d,a.map(k=>k.d))};
   for(const k of allD){const kk=perKey(k.d);if(kk!==key){fin();cur=[];key=kk}cur.push(k)}fin();all=out}
+function cmpBar(k){const ds=BARD.get(k.d);if(!ds)return cmpMap.get(k.d);const a=ds.map(x=>cmpMap.get(x)).filter(Boolean);if(!a.length)return undefined;return{o:a[0].o,h:Math.max(...a.map(x=>x.h)),l:Math.min(...a.map(x=>x.l)),c:a.at(-1).c}}
 function zlv(d){const ds=BARD.get(d);if(!ds)return zl.get(d);let s=0,h=false;for(const x of ds)if(zl.has(x)){s+=zl.get(x);h=true}return h?s:undefined}
 async function brOf(k){const ds=BARD.get(k.d);if(!ds)return branchFor(k.d);const rs=await Promise.all(ds.map(branchFor));const m=new Map();let any=false;
   for(const r of rs)if(r){any=true;for(const[n,b,s]of r){const o=m.get(n)||[0,0];o[0]+=b;o[1]+=s;m.set(n,o)}}return any?[...m].map(([n,[b,s]])=>[n,b,s]):null}
@@ -693,7 +694,7 @@ function drawIns(data,n,bw,hk){
 }
 function drawCmp(R,data,x,w,W,sa,sb2,hk){
   // 比對K線那一排：自己的價格刻度、紅漲綠跌K棒、上方一行開高低收、最高最低標示；回傳區間漲跌的比較
-  const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(k=>cmpMap.get(k.d));
+  const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(cmpBar);
   ctx.fillStyle='#7d828c';
   if(!cmpMap.size){ctx.fillText(cmpErr||'讀取中…',PAD.l+6,R.zt+12);return cmpErr?'比對K線：'+esc(cmpErr):''}
   let hi=-Infinity,lo=Infinity;for(const q of ks)if(q){hi=Math.max(hi,q.h);lo=Math.min(lo,q.l)}
@@ -709,7 +710,7 @@ function drawCmp(R,data,x,w,W,sa,sb2,hk){
   ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#90949b';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
   ctx.fillText(px(ks[hI].h),cl(x(hI)),y(ks[hI].h)-4);ctx.fillText(px(ks[lI].l),cl(x(lI)),y(ks[lI].l)+12);ctx.textAlign='left';
   // 上方一行：游標那天（沒有游標就是選取區間最後一天）的開高低收
-  const dI=all.findIndex(k=>k===hk),q=cmpMap.get(hk.d);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
+  const dI=all.findIndex(k=>k===hk),q=cmpBar(hk);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
   ctx.fillStyle='#ffb020';ctx.fillText(cmpName,PAD.l+6,R.zt+11);let tx=PAD.l+12+ctx.measureText(cmpName).width;ctx.font='11px JetBrains Mono,ui-monospace,monospace';
   if(q){const ch=pq?(q.c-pq.c)/pq.c*100:0;
     for(const[t,c]of[[`開 ${px(q.o)}`,'#b7bec8'],[`高 ${px(q.h)}`,'#b7bec8'],[`低 ${px(q.l)}`,'#b7bec8'],[`收 ${px(q.c)}（${ch>=0?'+':''}${d1(ch)}%）`,ch>=0?'#f0443a':'#1fbf6b']]){ctx.fillStyle=c;ctx.fillText(t,tx,R.zt+11);tx+=ctx.measureText(t).width+10}}
