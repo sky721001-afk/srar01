@@ -578,7 +578,7 @@ def main():
                         bnm = d["bn"][i]
                         zh_ = zst.get(code, {}).get(bnm) if dh2 else None
                         lb_ = lb_of(code, bnm) if dh2 else None
-                        if (True if alln else ((zh_ or lb_) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
+                        if (("法人" not in bnm) if alln else ((zh_ or lb_) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
                             dk, ok_ = geo_d(bnm, code)
                             cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
                             if ok_ and W == 40:
