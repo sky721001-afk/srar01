@@ -75,6 +75,13 @@ def fetch(code, name, now):
     return arts
 
 
+def hit(k, c):
+    """題材字在這句裡；英文字前後不能再接英文字（SiC 不能算進 ASIC、IPC 不能算進 IPCam）。"""
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9\-]*", k):
+        return re.search(r"(?<![A-Za-z])" + re.escape(k) + r"(?![A-Za-z])", c, re.I) is not None
+    return k in c
+
+
 def judge(code, name, arts, have, KW, phr):
     base = name.replace("-KY", "").replace("-創", "").replace("KY創", "")
     cre = re.compile(r"[(（]" + code + r"[)）]|^" + code + r"\s")
@@ -96,7 +103,7 @@ def judge(code, name, arts, have, KW, phr):
         if not clauses:
             continue
         for th, kws in KW.items():
-            if any(k.lower() in c.lower() for k in kws for c in clauses):
+            if any(hit(k, c) for k in kws for c in clauses):
                 hits[th].append(a)
         for m in re.findall(r"([\u4e00-\u9fffA-Za-z]{2,6})(?:題材|概念股|族群)", ti):
             phr[m] += 1
