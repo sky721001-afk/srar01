@@ -327,7 +327,7 @@ const LeapAlert = (() => {
   }
   function kick() { if (Date.now() - lastRun > 4000) tick(); }
   function start() {
-    if (DBG && new URLSearchParams(location.search).has("alertreset")) localStorage.removeItem(dayKey());
+    if (DBG && new URLSearchParams(location.search).has("alertreset")) { localStorage.removeItem(dayKey()); localStorage.removeItem(lagKey()); }
     if (external) return;
     if (navigator.locks) navigator.locks.request("leap_alert_bg", () => new Promise(() => { bgLock = true; }));
     else bgLock = true;
