@@ -897,7 +897,7 @@ function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
       if(B&&P[2]){const h1=pv(P[0]),h2=pv(P[1]),nk=pv(P[2]),mid=(h1+h2)/2,dd=mid-nk,ny=y(nk),x0=Math.min(A[0],B[0],sx(P[2]));
         const sn=[x0,ny,xr,ny];seg(sn,G,1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
         [1,2].forEach(m=>{const tp=nk-dd*m,ty=y(tp),st=[sx(P[2]),ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
-          const ch=last?(tp-last)/last*100:0;lab((m===1?'一倍 ':'二倍 ')+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ty,Au)})}}
+          const ch=last?(tp-last)/last*100:0;const ly=Math.min(Math.max(ty,y0+14),y1-2),ar=ty<y0+14?'↑ ':ty>y1-2?'↓ ':'';lab(ar+(m===1?'一倍 ':'二倍 ')+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly+(ar&&m===2?(ty>y1?-16:16):0),Au)})}}
     ctx.globalAlpha=1;if(ix>=0)DT.hit.push(segs)};
   DT.list.forEach((o,i)=>one(o,i,false));
   if(DT.t&&DT.t!=='er'&&DT.pts.length){const ps=DT.mv?[...DT.pts,DT.mv]:DT.pts;one({t:DT.t,p:ps},-1,true)}
