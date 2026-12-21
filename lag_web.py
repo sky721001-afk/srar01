@@ -45,6 +45,9 @@ def main():
 
     # 今天收盤版
     T = json.load(open("data/theme_site.json", encoding="utf-8"))["s"]
+    # 12/22 可調條件：分類一起放進來（網頁和全站通知都用這份，跟回測同一套分類）
+    for c in s:
+        s[c] += [T[c][1] if c in T and T[c][1] else None, (T[c][2] or []) if c in T else []]
     prev = C.iloc[-2]
     ch = (C.iloc[-1] / prev - 1) * 100
     hi = C.iloc[-1] >= C.iloc[-101:-1].max() - 1e-9
@@ -56,7 +59,7 @@ def main():
     bias = (C.iloc[-1] / ma - 1) * 100
     # 盤中只看得到昨天以前的主力：主力資料日 = 今天就去掉今天那一天，不然（主力還沒更新）直接用
     if zdate == last:
-        zp = {k: pd.Series({c: sum(v[-k - 1:-1]) / cap.get(c) * 100 for c, v in D.items() if len(v) > k and cap.get(c, 0) > 0}) for k in (5, 10, 20, 60)}
+        zp = {k: pd.Series({c: sum(y or 0 for y in v[-k - 1:-1]) / cap.get(c) * 100 for c, v in D.items() if len(v) > k and cap.get(c, 0) > 0}) for k in (5, 10, 20, 60)}
     else:
         zp = zz
     G = {}
@@ -83,13 +86,21 @@ def main():
         if bias[c] <= P["bias"] and z5 is not None and z5 >= P["z5"] and (s[c][8] or 0) >= P["avgvol"]:
             hits.append([c, num(C[c].iloc[-1]), num(ch[c]), num(bias[c], 1), num(z5), num(zp[10].get(c)), num(zp[20].get(c)), num(zp[60].get(c)),
                          "、".join(g[1] for g in mine)])
+    # 12/22 可調條件：收盤版每檔的值（網頁依使用者條件自己算族群和名單）
+    x = {}
+    for c in s:
+        if pd.isna(ch.get(c)):
+            continue
+        x[c] = [num(C[c].iloc[-1]), num(ch[c]), num(bias.get(c), 2), int(bool(hi.get(c, False))), int(bool(lu.get(c, False))),
+                *[num(zp[k].get(c)) for k in (5, 10, 20, 60)]]
     bt = None
     try:
         g = pd.read_csv("data/backtest/lag_web_bt.csv", encoding="utf-8-sig")
         bt = [{k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in r.items()} for r in g.to_dict("records")]
     except Exception:
         pass
-    out = {"date": last, "params": P, "s": s, "today": {"groups": top, "hits": hits}, "bt": bt}
+    out = {"date": last, "params": P, "s": s, "cond": {"z": [P["z5"], None, None, None], "bias": P["bias"], "vol": P["avgvol"], "top": P["top"], "nolu": 1},
+           "today": {"groups": top, "hits": hits, "x": x}, "bt": bt}
     json.dump(out, open("data/lag_web.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(f"已寫入 data/lag_web.json：{last}，{len(s)} 檔；族群 {[g[1] for g in top]}；成立 {len(hits)} 檔", flush=True)
 

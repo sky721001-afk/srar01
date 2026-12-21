@@ -1,0 +1,280 @@
+// 全站：請搜尋引擎不要收錄（每頁 head 也有這行；這裡補給之後新做、忘了加的頁面）
+(function(){try{if(!document.querySelector('meta[name="robots"]')){const m=document.createElement('meta');m.name='robots';m.content='noindex, nofollow';document.head.appendChild(m);}}catch(e){}})();
+// 或躍在淵：每一頁共用的盤中提示（聲音、頁面右下角小卡、桌面通知）
+// 設定跟或躍在淵頁同一份（localStorage 的 leap_state：notify 盤中通知、weak 弱訊號也通知、vol 音量），一個開關管全站。
+// 同一台電腦開好幾個分頁也只響一次：已通知過的存在 leap_sent_日期，用 Web Locks 排隊讀寫；
+// 聲音只在「最後點過、正在看的那個分頁」響，其他分頁只跳小卡；全部分頁都在背景就由背景那頁響，並送桌面通知。
+// 只在平日 09:00–13:35、收盤資料還是前一天、而且盤中通知有開的時候才抓資料。或躍在淵頁自己會算，交給它。
+const LeapAlert = (() => {
+  const BASE = "https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/";
+  const LEAP = "leap.html";
+  const ID = Math.random().toString(36).slice(2);
+  const FORCE = new URLSearchParams(location.search).has("live");
+  const DBG = new URLSearchParams(location.search).has("alertdebug");
+  function dbg(t) { if (!DBG) return; let e = document.getElementById("la-dbg");
+    if (!e) { e = document.createElement("div"); e.id = "la-dbg"; e.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;background:#111;color:#9f9;font:12px monospace;padding:6px 9px;border-radius:8px;max-width:60vw;white-space:pre-wrap"; document.body.appendChild(e); }
+    e.textContent = (e.textContent.split("\n").slice(-7).join("\n") + "\n" + new Date().toISOString().slice(11, 19) + " " + t).trim(); }
+  const CURVE = [[0,0],[5,.07],[15,.15],[30,.24],[60,.37],[90,.47],[120,.56],[150,.64],[180,.72],[210,.80],[240,.87],[265,.91],[270,1]];
+  const PRE_FROM = 13 * 60 + 20, PRE_TO = 13 * 60 + 30;
+  const ch = "BroadcastChannel" in window ? new BroadcastChannel("leap_alert") : null;
+  let external = false, D = null, loading = null, bgLock = false, busy = false, lastRun = 0;
+
+  const st = () => { try { return JSON.parse(localStorage.getItem("leap_state") || "{}"); } catch { return {}; } };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const f1 = v => v == null || isNaN(v) ? "" : Number(v).toFixed(1);
+  function tpe() {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return {d: `${p.year}/${p.month}/${p.day}`, m: (+p.hour % 24) * 60 + +p.minute, wd: p.weekday};
+  }
+  const dayOf = s => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(s * 1000)).replace(/-/g, "/");
+  const frac = m => { if (m <= 0) return 0; if (m >= 270) return 1;
+    for (let i = 1; i < CURVE.length; i++) { const [a, x] = CURVE[i - 1], [b, y] = CURVE[i]; if (m <= b) return x + (y - x) * (m - a) / (b - a); } return 1; };
+  const lock = (name, fn) => navigator.locks ? navigator.locks.request(name, fn) : Promise.resolve().then(fn);
+
+  // ---------- 聲音（自己合成，不用音檔） ----------
+  let AC = null, MASTER = null;
+  const vol = () => (st().vol ?? 70) / 100;
+  function audio() {
+    if (AC) return AC;
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    MASTER = AC.createGain(); MASTER.gain.value = vol();
+    const verb = AC.createConvolver(), len = AC.sampleRate * 2.2, ir = AC.createBuffer(2, len, AC.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    verb.buffer = ir; const wet = AC.createGain(); wet.gain.value = 0.22;
+    MASTER.connect(comp); MASTER.connect(verb); verb.connect(wet).connect(comp); comp.connect(AC.destination);
+    return AC;
+  }
+  function strike(t, f, parts, amp, opt = {}) {
+    for (const [r, a, dec] of parts) {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = opt.type || "sine";
+      o.frequency.setValueAtTime(f * r, t);
+      if (opt.bend) o.frequency.exponentialRampToValueAtTime(f * r * opt.bend, t + dec);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp * a, t + (opt.att || 0.004));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g).connect(MASTER); o.start(t); o.stop(t + dec + 0.05);
+    }
+  }
+  const BELL = [[1,1,1.2],[2.01,.42,.8],[2.76,.28,.55],[5.4,.12,.25],[8.93,.05,.12]];
+  const SOUNDS = {
+    // 強訊號：明亮上行的四音（D–F♯–A–D），最後一音拉長
+    strong(t) { [1175, 1480, 1760, 2349].forEach((f, i) => strike(t + i * 0.095, f, i < 3 ? BELL.map(([r, a, d]) => [r, a, d * 0.6]) : BELL.map(([r, a, d]) => [r, a, d * 1.5]), 0.22)); },
+    // 收盤前：雙響鐘「叮叮、叮叮」
+    pre(t) { for (const [dt, f] of [[0, 784], [0.22, 784], [0.75, 988], [0.97, 988]]) strike(t + dt, f, [[1,1,1.6],[2,.5,1.1],[2.76,.32,.7],[3.0,.22,.6],[4.07,.12,.35],[6.2,.05,.18]], 0.26); },
+    // 恐慌開始：低沉的鑼加一點低頻風聲
+    panic(t) {
+      strike(t, 92, [[1,1,3.6],[1.48,.55,3.0],[2.1,.42,2.4],[2.9,.3,1.8],[4.1,.18,1.2],[5.6,.08,.7]], 0.42, {att: 0.03, bend: 0.96});
+      const n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const lp = AC.createBiquadFilter(), g = AC.createGain(); lp.type = "lowpass"; lp.frequency.value = 220; n.buffer = b;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+      n.connect(lp).connect(g).connect(MASTER); n.start(t); n.stop(t + 2);
+    },
+    // 弱訊號：輕輕一聲「咚」
+    weak(t) { strike(t, 520, [[1,1,.32],[2.02,.25,.12],[3.9,.08,.05]], 0.2, {type: "triangle", att: 0.002}); },
+  };
+  // 回傳 true = 聲音有放出來；false = 瀏覽器擋住（這頁還沒點過）
+  function play(kind) {
+    try {
+      audio(); if (AC.state === "suspended") AC.resume();
+      MASTER.gain.setValueAtTime(vol(), AC.currentTime);
+      (SOUNDS[kind] || SOUNDS.weak)(AC.currentTime + 0.03);
+      return AC.state === "running";
+    } catch (e) { console.warn(e); return false; }
+  }
+  // 點過頁面一次就先把聲音打開，之後通知才響得出來
+  function unlock() { if (!st().notify) return; try { audio(); if (AC.state === "suspended") AC.resume(); } catch {} }
+  addEventListener("pointerdown", unlock, {capture: true});
+  addEventListener("keydown", unlock, {capture: true});
+
+  // ---------- 右下角小卡 ----------
+  function box() {
+    let b = document.getElementById("la-toast");
+    if (b) return b;
+    const css = document.createElement("style");
+    css.textContent = `
+#la-toast{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;width:330px;max-width:calc(100vw - 36px);font-family:inherit}
+#la-toast .la{position:relative;text-align:left;font-weight:400;background:#1b1414;border:1px solid #5a2a27;border-left:4px solid #e5484d;border-radius:12px;padding:10px 30px 10px 14px;
+  color:#e6e8eb;font-size:13px;line-height:1.55;box-shadow:0 10px 28px rgba(0,0,0,.55);cursor:pointer;animation:la-in .25s ease-out}
+#la-toast .la.pre{border-left-color:#d4a74a;border-color:#4d4128;background:#19170f}
+#la-toast .la.weak{border-left-color:#5d6672;border-color:#333b45;background:#15191f}
+#la-toast .la .la-h{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:#f2f3f5}
+#la-toast .la .la-tg{font-size:11.5px;color:#9aa3ad;margin-bottom:2px;letter-spacing:.5px}
+#la-toast .la .la-b{white-space:pre-line;color:#c9ced4}
+#la-toast .la .la-mute{margin-top:5px;font-size:12px;color:#d4a74a}
+#la-toast .la .la-x{position:absolute;right:8px;top:6px;color:#7d8690;font-size:16px;line-height:1;padding:2px 4px;border-radius:6px}
+#la-toast .la .la-x:hover{color:#e6e8eb;background:#2a3038}
+@keyframes la-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`;
+    document.head.appendChild(css);
+    b = document.createElement("div"); b.id = "la-toast"; document.body.appendChild(b);
+    return b;
+  }
+  function toast(msg, muted) {
+    dbg("toast " + msg.title);
+    const b = box(), d = document.createElement("div");
+    d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : "");
+    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">或躍在淵</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
+      (muted ? `<div class="la-mute">這頁還沒點過，瀏覽器先擋了聲音；在頁面上點一下，之後就會響</div>` : "");
+    d.querySelector(".la-x").addEventListener("click", e => { e.stopPropagation(); d.remove(); });
+    d.addEventListener("click", () => { if (!location.pathname.endsWith(LEAP)) location.href = LEAP; else d.remove(); });
+    b.prepend(d);
+    setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "pre" ? 90000 : 45000);
+    while (b.children.length > 4) b.lastChild.remove();
+  }
+  function desk(msg) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const n = new Notification(msg.title, {body: msg.body, tag: "leap-" + msg.key, requireInteraction: msg.kind !== "weak"});
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch {}
+  }
+
+  // ---------- 誰來響：最後點過、正在看的分頁 ----------
+  function beat() {
+    if (document.visibilityState === "visible" && document.hasFocus())
+      localStorage.setItem("leap_alert_front", JSON.stringify({id: ID, ts: Date.now()}));
+  }
+  function front() { try { const v = JSON.parse(localStorage.getItem("leap_alert_front") || "null"); return v && Date.now() - v.ts < 7000 ? v.id : null; } catch { return null; } }
+  setInterval(beat, 3000); addEventListener("focus", beat); addEventListener("pointerdown", beat);
+  document.addEventListener("visibilitychange", () => { beat(); if (document.visibilityState === "visible") kick(); });
+
+  function show(msg, sound) {
+    const ok = sound ? play(msg.kind) : true;
+    if (document.visibilityState === "visible") toast(msg, sound && !ok);
+    if (sound && (!ok || document.visibilityState !== "visible" || !document.hasFocus())) desk(msg);
+  }
+  // 自己算到的新通知：送給其他分頁，再決定自己要不要響
+  function deliver(msg) {
+    if (ch) ch.postMessage(msg);
+    const f = front();
+    dbg(`deliver ${msg.kind} front=${f === ID ? "me" : f || "none"} vis=${document.visibilityState} focus=${document.hasFocus()}`);
+    if (!f || f === ID) show(msg, true);          // 沒有人在看（全在背景）或就是這頁：這頁響
+    else if (document.visibilityState === "visible") toast(msg, false);   // 別頁在響，這頁只跳卡
+  }
+  if (ch) ch.onmessage = e => {
+    const msg = e.data; if (!msg || !msg.title) return;
+    if (front() === ID) show(msg, true);
+    else if (document.visibilityState === "visible") toast(msg, false);
+  };
+
+  // ---------- 判斷要不要通知 ----------
+  const dayKey = () => "leap_sent_" + tpe().d.replace(/\//g, "");
+  function sent() { try { return new Set(JSON.parse(localStorage.getItem(dayKey()) || "[]")); } catch { return new Set(); } }
+  function markSent(s) {
+    localStorage.setItem(dayKey(), JSON.stringify([...s]));
+    for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("leap_sent_") && k !== dayKey()) localStorage.removeItem(k); }
+  }
+  // res = {params, panic, nl, hits:[{c, px, bias, vr}], pre, nm(c)}；或躍在淵頁每輪也呼叫這個
+  async function evaluate(res) {
+    const S0 = st(); if (!S0.notify || !res || !res.params) return;
+    const P = res.params, nm = res.nm || (c => c);
+    const strong = res.panic != null && res.nl != null && res.panic >= P.panic && res.nl >= P.nl;
+    const score = h => (h.bias <= P.deep) + (h.vr >= 3 && h.vr < 5);
+    const line = (h, px) => `${score(h) ? "★ " : ""}${h.c} ${nm(h.c)}${px ? " " + Number(h.px).toFixed(2) : ""} 乖離 ${f1(h.bias)}% 量 ${f1(h.vr)}×`;
+    const out = [];
+    await lock("leap_alert_sent", () => {
+      const S = sent();
+      if (strong && !S.has("panic")) { S.add("panic");
+        out.push({key: "panic", kind: "panic", title: `恐慌度 ${f1(res.panic)}%、創低 ${res.nl} 家，兩個都到了`, body: "從現在起成立的訊號算強訊號"}); }
+      const fresh = res.hits.filter(h => !S.has(h.c) && (strong || S0.weak));
+      if (fresh.length) {
+        fresh.forEach(h => S.add(h.c));
+        fresh.sort((a, b) => score(b) - score(a) || a.bias - b.bias);
+        out.push({key: "hit" + Date.now(), kind: strong ? "strong" : "weak", title: `${strong ? "強訊號" : "弱訊號"}：${fresh.length} 檔盤中成立`,
+          body: fresh.slice(0, 6).map(h => line(h)).join("\n") + (fresh.length > 6 ? `\n…還有 ${fresh.length - 6} 檔` : "")});
+      }
+      if (res.pre && !S.has("pre")) {
+        const list = res.hits.filter(() => strong || S0.weak).sort((a, b) => score(b) - score(a) || a.bias - b.bias);
+        if (list.length) { S.add("pre");
+          out.push({key: "pre", kind: "pre", title: `收盤前成立 ${list.length} 檔（${strong ? "強訊號" : "弱訊號"}）`,
+            body: `恐慌度 ${f1(res.panic)}%・創低 ${res.nl} 家\n` + list.slice(0, 8).map(h => line(h, true)).join("\n") + (list.length > 8 ? `\n…還有 ${list.length - 8} 檔` : "")}); }
+      }
+      if (out.length) markSent(S);
+    });
+    dbg(`evaluate out=${out.length}`);
+    out.forEach((m, i) => setTimeout(() => { try { deliver(m); } catch (e) { console.warn(e); dbg("deliver error " + e.message); } }, i * 1800));
+  }
+
+  // ---------- 其他頁自己抓報價算 ----------
+  function inWindow() {
+    const t = tpe();
+    return FORCE || (!["Sat", "Sun"].includes(t.wd) && t.m >= 9 * 60 && t.m <= 13 * 60 + 35);
+  }
+  function loadFeed() {
+    if (typeof LiveFeed !== "undefined") return Promise.resolve();
+    return loading || (loading = new Promise((ok, no) => {
+      const s = document.createElement("script"); s.src = "live/feed.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+    }));
+  }
+  async function data() {
+    if (D) return D;
+    const r = await fetch(BASE + "leap_live.json?t=" + Math.floor(Date.now() / 1800000), {cache: "no-cache"});
+    if (!r.ok) throw r.status;
+    return (D = await r.json());
+  }
+  async function tick() {
+    dbg(`tick vis=${document.visibilityState} focus=${document.hasFocus()} ext=${external} busy=${busy} notify=${!!st().notify} win=${inWindow()} vis=${document.visibilityState} lock=${bgLock}`);
+    if (external || busy || !st().notify || !inWindow()) return;
+    if (document.visibilityState !== "visible" && !bgLock) return;   // 背景分頁只留一個在算
+    busy = true;
+    try {
+      const d = await data(), t = tpe();
+      if (!FORCE && d.date >= t.d) return;          // 今天收盤資料已經出來了
+      dbg("data " + d.date); await loadFeed(); dbg("feed ok");
+      const codes = Object.keys(d.live), all = [...new Set(codes.concat(Object.keys(d.lo || {})))], Q = {}, bs = [];
+      for (let i = 0; i < all.length; i += 200) bs.push(all.slice(i, i + 200));
+      await Promise.all(bs.map(b => LiveFeed.quotes(b).then(r => { for (const q of r.data) if (q && q.p != null) Q[q.c] = q; }).catch(() => {})));
+      let newest = 0; for (const c in Q) if (Q[c].t > newest) newest = Q[c].t;
+      dbg(`quotes ${Object.keys(Q).length} newest ${newest ? dayOf(newest) : "-"}`);
+      if (!(Object.keys(Q).length > 100 && (FORCE || (newest && dayOf(newest) === t.d)))) return;
+      let m = Math.max(0, Math.min(270, t.m - 9 * 60)); if (FORCE && (t.m < 9 * 60 || t.m > 13 * 60 + 30)) m = 270;   // ?live 測試：盤外當收盤算
+      const f = frac(m), P = d.params;
+      let n = 0, low = 0, nl = 0; const hits = [];
+      for (const c of codes) {
+        const q = Q[c]; if (!q || !(q.p > 0)) continue;
+        const [pc, s19, v20] = d.live[c];
+        if (pc && Math.abs(q.p / pc - 1) > 0.105) continue;
+        const ma = (s19 + q.p) / 20, bias = (q.p / ma - 1) * 100, evr = f > 0 && v20 > 0 && q.v != null ? q.v / f / v20 : null;
+        n++; if (bias <= P.panic_bias) low++;
+        if (bias <= P.bias && evr != null && evr >= P.vr && (m >= 10 || FORCE)) hits.push({c, px: q.p, bias, vr: evr});
+      }
+      for (const c in d.lo) { const q = Q[c]; if (q && q.v > 0 && q.p > 0 && q.p <= d.lo[c] + 1e-9) nl++; }
+      dbg(`n=${n} panic=${f1(n ? low / n * 100 : null)} nl=${nl} hits=${hits.length} sent=${[...sent()].length}`);
+      if (!n) return;
+      await evaluate({params: P, panic: low / n * 100, nl, hits, pre: t.m >= PRE_FROM && t.m < PRE_TO, nm: c => d.names[c] || c});
+    } catch (e) { console.warn("LeapAlert", e); dbg("error " + (e && e.message || e)); }
+    finally { busy = false; lastRun = Date.now(); }
+  }
+  function kick() { if (Date.now() - lastRun > 4000) tick(); }
+  function start() {
+    if (DBG && new URLSearchParams(location.search).has("alertreset")) localStorage.removeItem(dayKey());
+    if (external) return;
+    if (navigator.locks) navigator.locks.request("leap_alert_bg", () => new Promise(() => { bgLock = true; }));
+    else bgLock = true;
+    let hooked = false;
+    (function go() {
+      tick().finally(() => {
+        // 有 RTD 串流就跟著報價更新（背景分頁計時器會被瀏覽器放慢，串流事件不會）
+        if (!hooked && typeof LiveFeed !== "undefined") { hooked = true; LiveFeed.onChange(() => { if (LiveFeed.rtdAlive() && Date.now() - lastRun > 5000) tick(); }); }
+        const rtd = typeof LiveFeed !== "undefined" && LiveFeed.rtdAlive();
+        setTimeout(go, !st().notify || !inWindow() ? 60000 : rtd ? 5000 : 15000);
+      });
+    })();
+  }
+  // 或躍在淵頁：它自己算，這裡不抓
+  function own() { external = true; }
+  function test() {
+    deliver({key: "test" + Date.now(), kind: "strong", title: "測試：強訊號 2 檔盤中成立", body: "★ 8932 智通 乖離 -30.9% 量 3.2×\n6715 嘉基 乖離 -19.9% 量 2.6×\n（這是測試，開著站上任何一頁都會像這樣跳出來）"});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 1500));
+  else setTimeout(start, 1500);
+  return {play, evaluate, own, test, unlock};
+})();
+
+// 選單圖示小動畫（只有目前這頁的圖示會動；打開先動一次，之後每 20 秒）
+(function () {
+  if (window.__navMotionLoad) return; window.__navMotionLoad = 1;
+  var s = document.createElement("script"); s.src = "navmotion.js?v=3"; s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();

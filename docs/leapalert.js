@@ -72,6 +72,7 @@ const LeapAlert = (() => {
       n.connect(lp).connect(g).connect(MASTER); n.start(t); n.stop(t + 2);
     },
     // 弱訊號：輕輕一聲「咚」
+    lag(t) { strike(t, 660, [[1,1,.45],[2.01,.3,.18],[3.9,.08,.06]], 0.2, {type: "triangle", att: 0.003}); strike(t + 0.16, 880, [[1,1,.6],[2.01,.3,.22],[3.9,.08,.08]], 0.2, {type: "triangle", att: 0.003}); },
     weak(t) { strike(t, 520, [[1,1,.32],[2.02,.25,.12],[3.9,.08,.05]], 0.2, {type: "triangle", att: 0.002}); },
   };
   // 回傳 true = 聲音有放出來；false = 瀏覽器擋住（這頁還沒點過）
@@ -98,6 +99,7 @@ const LeapAlert = (() => {
 #la-toast .la{position:relative;text-align:left;font-weight:400;background:#1b1414;border:1px solid #5a2a27;border-left:4px solid #e5484d;border-radius:12px;padding:10px 30px 10px 14px;
   color:#e6e8eb;font-size:13px;line-height:1.55;box-shadow:0 10px 28px rgba(0,0,0,.55);cursor:pointer;animation:la-in .25s ease-out}
 #la-toast .la.pre{border-left-color:#d4a74a;border-color:#4d4128;background:#19170f}
+#la-toast .la.lag{border-left-color:#4f8fb3;border-color:#2b3f4d;background:#131a20}
 #la-toast .la.weak{border-left-color:#5d6672;border-color:#333b45;background:#15191f}
 #la-toast .la .la-h{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:#f2f3f5}
 #la-toast .la .la-tg{font-size:11.5px;color:#9aa3ad;margin-bottom:2px;letter-spacing:.5px}
@@ -113,13 +115,13 @@ const LeapAlert = (() => {
   function toast(msg, muted) {
     dbg("toast " + msg.title);
     const b = box(), d = document.createElement("div");
-    d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : "");
-    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">或躍在淵</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
+    d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : msg.kind === "lag" ? " lag" : "");
+    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">${msg.kind === "lag" ? "或躍在淵・族群補漲" : "或躍在淵"}</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
       (muted ? `<div class="la-mute">這頁還沒點過，瀏覽器先擋了聲音；在頁面上點一下，之後就會響</div>` : "");
     d.querySelector(".la-x").addEventListener("click", e => { e.stopPropagation(); d.remove(); });
-    d.addEventListener("click", () => { if (!location.pathname.endsWith(LEAP)) location.href = LEAP; else d.remove(); });
+    d.addEventListener("click", () => { const to = msg.href || LEAP; if (!location.pathname.endsWith(to)) location.href = to; else d.remove(); });
     b.prepend(d);
-    setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "pre" ? 90000 : 45000);
+    setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "lag" ? 60000 : msg.kind === "pre" ? 90000 : 45000);
     while (b.children.length > 4) b.lastChild.remove();
   }
   function desk(msg) {
@@ -246,6 +248,83 @@ const LeapAlert = (() => {
     } catch (e) { console.warn("LeapAlert", e); dbg("error " + (e && e.message || e)); }
     finally { busy = false; lastRun = Date.now(); }
   }
+
+  // ---------- 族群補漲（12/22）：條件存在這台裝置的 lag_cond，或躍在淵頁和全站通知用同一份 ----------
+  // 只有使用者在族群補漲頁打開過（lag_cond.alert 為 true）才算；跟「盤中通知」同一個總開關和音量。
+  const LAG_DEF = {z: [0.5, null, null, null], bias: 0, vol: 500, top: 3, nolu: 1, alert: 1};
+  function lagCond() {
+    let c = null; try { c = JSON.parse(localStorage.getItem("lag_cond") || "null"); } catch {}
+    return c ? Object.assign({}, LAG_DEF, c, {z: Array.isArray(c.z) && c.z.length === 4 ? c.z : LAG_DEF.z}) : null;
+  }
+  // recs[c] = {p, ch, hi, lu, bias, z:[5,10,20,60], vol}；分類用 lag_web.json 的 s[c][10]（細產業）、s[c][11]（題材）
+  function lagCalc(LGD, recs, C) {
+    const S = LGD.s, G = {};
+    for (const c in recs) { const a = S[c], r = recs[c]; if (!a) continue;
+      const ks = (a[10] ? [["產業", a[10]]] : []).concat((a[11] || []).map(t => ["題材", t]));
+      for (const [k, n] of ks) { const g = G[k + "|" + n] || (G[k + "|" + n] = {k, n, hi: 0, lu: 0, s: 0, m: 0});
+        if (r.hi) g.hi++; if (r.lu) g.lu++; if (r.ch != null) { g.s += r.ch; g.m++; } } }
+    const top = [];
+    for (const k of ["產業", "題材"]) Object.values(G).filter(g => g.k === k && g.hi > 0).map(g => Object.assign(g, {avg: g.m ? g.s / g.m : 0}))
+      .sort((a, b) => b.hi - a.hi || b.lu - a.lu || b.avg - a.avg).slice(0, Math.max(1, Math.min(10, +C.top || 3))).forEach((g, i) => top.push(Object.assign(g, {rk: i + 1})));
+    const hits = [];
+    for (const c in recs) { const r = recs[c], a = S[c]; if (!a || r.bias == null) continue;
+      if (C.nolu && r.lu) continue;
+      if (C.bias != null && r.bias > C.bias) continue;
+      if (C.vol != null && (a[8] || 0) < C.vol) continue;
+      let ok = true; for (let i = 0; i < 4; i++) if (C.z[i] != null && !(r.z[i] != null && r.z[i] >= C.z[i])) { ok = false; break; }
+      if (!ok) continue;
+      const mine = top.filter(g => g.k === "產業" ? a[10] === g.n : (a[11] || []).includes(g.n)); if (!mine.length) continue;
+      hits.push({c, n: a[0], px: r.p, chg: r.ch, bias: r.bias, z: r.z, g: mine.map(g => g.n).join("、")}); }
+    hits.sort((x, y) => (y.z[0] ?? -1e9) - (x.z[0] ?? -1e9));
+    return {top, hits};
+  }
+  // 盤中即時價 → recs（20MA = 前19日收盤合計＋現價）
+  function lagRecs(LGD, Q) {
+    const R = {};
+    for (const c in LGD.s) { const a = LGD.s[c], q = Q[c]; if (!q || !(q.p > 0) || !(q.v > 0) || !a[1]) continue;
+      const p = q.p, tk = x => x < 10 ? .01 : x < 50 ? .05 : x < 100 ? .1 : x < 500 ? .5 : x < 1000 ? 1 : 5, lim = Math.floor(a[1] * 1.1 / tk(a[1] * 1.1) + 1e-6) * tk(a[1] * 1.1);
+      R[c] = {p, ch: q.pc != null ? q.pc : (p / a[1] - 1) * 100, hi: a[3] != null && p >= a[3] - 1e-9, lu: p >= lim - 1e-9,
+        bias: a[2] != null ? (p / ((a[2] + p) / 20) - 1) * 100 : null, z: [a[4], a[5], a[6], a[7]]}; }
+    return R;
+  }
+  const lagKey = () => "lag_sent_" + tpe().d;
+  // 新成立：每檔每天一次，多個分頁只通知一次；或躍在淵頁每輪也呼叫這個
+  async function lagEval(hits) {
+    const C = lagCond(); if (!st().notify || !C || !C.alert || !hits || !hits.length) return;
+    let fresh = [];
+    await lock("leap_alert_sent", () => {
+      let S; try { S = new Set(JSON.parse(localStorage.getItem(lagKey()) || "[]")); } catch { S = new Set(); }
+      fresh = hits.filter(h => !S.has(h.c));
+      if (fresh.length) { fresh.forEach(h => S.add(h.c)); localStorage.setItem(lagKey(), JSON.stringify([...S]));
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("lag_sent_") && k !== lagKey()) localStorage.removeItem(k); } }
+    });
+    if (!fresh.length) return;
+    const z = v => v == null ? "" : Number(v).toFixed(2);
+    deliver({key: "lag" + Date.now(), kind: "lag", href: C.page || LEAP, title: `族群補漲：${fresh.length} 檔盤中成立`,
+      body: fresh.slice(0, 6).map(h => `${h.c} ${h.n} ${Number(h.px).toFixed(2)} 乖離 ${f1(h.bias)}% 主5 ${z(h.z[0])}\n　${h.g}`).join("\n") + (fresh.length > 6 ? `\n…還有 ${fresh.length - 6} 檔` : "")});
+  }
+  let LGD = null, lagBusy = false, lagLoaded = 0;
+  async function lagTick() {
+    const C = lagCond(), t = tpe();
+    if (external || lagBusy || !C || !C.alert || !st().notify || !inWindow()) return;
+    if (document.visibilityState !== "visible" && !bgLock) return;
+    const m = t.m - 9 * 60; if (m < 10 && !FORCE) return;   // 開盤 10 分鐘內不判斷（跟或躍在淵頁一樣）
+    lagBusy = true;
+    try {
+      if (!LGD || Date.now() - lagLoaded > 1800000) { const r = await fetch(BASE + "lag_web.json?t=" + Math.floor(Date.now() / 1800000), {cache: "no-cache"}); if (!r.ok) throw r.status; LGD = await r.json(); lagLoaded = Date.now(); }
+      if (!FORCE && LGD.date >= t.d) return;
+      await loadFeed();
+      const codes = Object.keys(LGD.s), Q = {}, bs = [];
+      for (let i = 0; i < codes.length; i += 200) bs.push(codes.slice(i, i + 200));
+      await Promise.all(bs.map(b => LiveFeed.quotes(b).then(r => { for (const q of r.data) if (q && q.p != null) Q[q.c] = q; }).catch(() => {})));
+      let newest = 0; for (const c in Q) if (Q[c].t > newest) newest = Q[c].t;
+      if (!(Object.keys(Q).length > 100 && (FORCE || (newest && dayOf(newest) === t.d)))) return;
+      const r = lagCalc(LGD, lagRecs(LGD, Q), C);
+      dbg(`lag top=${r.top.length} hits=${r.hits.length}`);
+      await lagEval(r.hits);
+    } catch (e) { console.warn("LeapAlert lag", e); dbg("lag error " + (e && e.message || e)); }
+    finally { lagBusy = false; }
+  }
   function kick() { if (Date.now() - lastRun > 4000) tick(); }
   function start() {
     if (DBG && new URLSearchParams(location.search).has("alertreset")) localStorage.removeItem(dayKey());
@@ -254,7 +333,7 @@ const LeapAlert = (() => {
     else bgLock = true;
     let hooked = false;
     (function go() {
-      tick().finally(() => {
+      tick().then(lagTick).finally(() => {
         // 有 RTD 串流就跟著報價更新（背景分頁計時器會被瀏覽器放慢，串流事件不會）
         if (!hooked && typeof LiveFeed !== "undefined") { hooked = true; LiveFeed.onChange(() => { if (LiveFeed.rtdAlive() && Date.now() - lastRun > 5000) tick(); }); }
         const rtd = typeof LiveFeed !== "undefined" && LiveFeed.rtdAlive();
@@ -269,7 +348,8 @@ const LeapAlert = (() => {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 1500));
   else setTimeout(start, 1500);
-  return {play, evaluate, own, test, unlock};
+  function testLag() { deliver({key: "lagtest" + Date.now(), kind: "lag", href: (lagCond() || {}).page || LEAP, title: "測試：族群補漲 2 檔盤中成立", body: "2464 盟立 195.00 乖離 -0.4% 主5 7.04\n　自動化設備、機器人\n（這是測試，開著站上任何一頁都會像這樣跳出來）"}); }
+  return {play, evaluate, own, test, unlock, lagCond, lagCalc, lagRecs, lagEval, testLag, LAG_DEF};
 })();
 
 // 選單圖示小動畫（只有目前這頁的圖示會動；打開先動一次，之後每 20 秒）
