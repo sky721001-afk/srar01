@@ -72,6 +72,7 @@ jobs:
           python -u index_price.py || true
           python -u market_vol.py || true
           python -u kline.py
+          python -u rs_web.py || true   # 相對強勢只用收盤價和大盤，股價一出來就算（主力欄位用前一天的，晚上大流程會再算一次）
           bash /tmp/save.sh "盤後股價 ${{ steps.day.outputs.d }}（早場）"
 
       - name: 等外資投信公布
