@@ -59,7 +59,7 @@ def main():
     bias = (C.iloc[-1] / ma - 1) * 100
     # 盤中只看得到昨天以前的主力：主力資料日 = 今天就去掉今天那一天，不然（主力還沒更新）直接用
     if zdate == last:
-        zp = {k: pd.Series({c: sum(y or 0 for y in v[-k - 1:-1]) / cap.get(c) * 100 for c, v in D.items() if len(v) > k and cap.get(c, 0) > 0}) for k in (5, 10, 20, 60)}
+        zp = {k: pd.Series({c: sum(y or 0 for y in v[-k - 1:-1]) / cap.get(c) * 100 for c, v in D.items() if len(v) > min(k, len(v) - 1) > 0 and cap.get(c, 0) > 0}) for k in (5, 10, 20, 60)}  # 60 日資料只有 60 天時用前 59 天
     else:
         zp = zz
     G = {}
