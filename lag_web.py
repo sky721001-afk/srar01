@@ -46,7 +46,7 @@ def main():
         if pd.isna(C[c].iloc[-1]):
             continue
         s[c] = [n.at[c, "名稱"], num(C[c].iloc[-1]), num(s19[c]), num(hi100[c]),
-                *[num(zz[k].get(c), 2) for k in (5, 10, 20, 60)], num(n.at[c, "5日均量"], 0), n.at[c, "上市櫃別"]]
+                *[num(zz[k].get(c), 2) for k in (5, 10, 20, 60)], num(n.at[c, "5日均量"], 0), n.at[c, "上市櫃別"] if isinstance(n.at[c, "上市櫃別"], str) else None]
 
     # 今天收盤版
     T = json.load(open("data/theme_site.json", encoding="utf-8"))["s"]
@@ -84,11 +84,11 @@ def main():
     bt = None
     try:
         g = pd.read_csv("data/backtest/lag_web_bt.csv", encoding="utf-8-sig")
-        bt = g.to_dict("records")
+        bt = [{k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in r.items()} for r in g.to_dict("records")]
     except Exception:
         pass
     out = {"date": last, "params": P, "s": s, "today": {"groups": top, "hits": hits}, "bt": bt}
-    json.dump(out, open("data/lag_web.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(out, open("data/lag_web.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(f"已寫入 data/lag_web.json：{last}，{len(s)} 檔；族群 {[g[1] for g in top]}；成立 {len(hits)} 檔", flush=True)
 
 
