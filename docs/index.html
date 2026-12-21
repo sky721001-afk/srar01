@@ -132,6 +132,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 #stl .sr .now{color:#ff5d52;font-weight:700;font-size:12px}#stl .sr .sold{color:#22c55e;font-size:12px}
 #stl .ep{width:100%;color:#8a909a;font-size:11.5px;font-family:var(--mono)}
 .km.near{color:var(--amb);font-weight:600}
+.fyk{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(214,150,90,.45);border-radius:4px;color:#d6965a;font-size:11px;line-height:15px;font-weight:800;vertical-align:1px;cursor:help}
 .dhk{font:700 11px "Noto Sans TC",sans-serif;color:#ff5d52;margin-left:6px;letter-spacing:.04em;cursor:help}.dhk small{font-weight:400;color:#c78a85;margin-left:3px;font-size:10px}
 .gd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .geo h2{color:#e8d7a8}
@@ -468,6 +469,7 @@ if(ZPRE){const p=document.getElementById('stHow');if(p)p.textContent='戰＝這�
 async function loadSt(c){
   GEO.st={};
   if(ZPRE){if(!ZH){const t=await get(location.search.includes('pre')?'hiwin_pre/zhan.json':'hiwin/zhan.json');try{ZH=t?JSON.parse(t):{}}catch(e){ZH={}}}
+    {const k=c.slice(0,2);if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}GEO.lb=STC.get(k)[c]||{};}
     if(c!==code)return;const s=(ZH.st||{})[c]||{};for(const n in s){const x=s[n];GEO.st[n]=[x[0],x[1],x[2],x[3],x[6],x[7]||'']}
     if(GEO.r)calc();else stPanel();return}const k=c.slice(0,2);
   if(!STC.has(k)){const t=await get(`geo/st/${k}.json`);let j={};try{j=t?JSON.parse(t):{}}catch(e){}STC.set(k,j)}
@@ -475,6 +477,7 @@ async function loadSt(c){
   if(GEO.r)calc();else stPanel();
 }
 const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
+function dhOf(n){const zh=stGood((GEO.st||{})[n]),x=(GEO.lb||{})[n],lb=x&&x[0]>=2&&x[1]*2>x[0]&&x[2]!=null&&x[2]>=10?x:null;return zh||lb?{zh,lb}:null}
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
   return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${x[5]?`\n地緣算的是離大股東「${esc(x[5])}」登記地址的距離`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
@@ -503,8 +506,8 @@ function gName(n,net){
     if(d!=null){const near=d<=nearKm();
       km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
-      const sk=near&&n.includes('-')&&cn>=1?GeoBr.skillOf(n):null;
-      if(sk)tag=`<span class="dhk" title="地緣＋${esc(sk.txt)}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手${sk.few?'<small>筆數少</small>':''}</span>`}}
+      const sk=near&&n.includes('-')&&cn>=1?dhOf(n):null;
+      if(sk)tag=`<span class="dhk" title="地緣＋${sk.zh?'戰':''}${sk.zh&&sk.lb?'、':''}${sk.lb?'在這檔低買高賣':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手</span>${sk.lb&&!sk.zh?`<span class="fyk" title="在這檔低買高賣：${sk.lb[0]} 趟有結果、${sk.lb[1]} 趟賣在成本上面，平均 ${sk.lb[2]>0?'+':''}${sk.lb[2]}%">${sk.lb[0]}趟 ${sk.lb[2]>0?'+':''}${Math.round(sk.lb[2])}%</span>`:''}`}}
   return dot+esc(n)+km+tag+stTag(n);
 }
 function knownOf(g){
@@ -519,7 +522,7 @@ function geoPanel(){
   $('gco').innerHTML=co?`公司 <span style="color:#f3c35b">${esc(co.a||'')}</span>`:'這家公司還沒有座標（外國公司或地址查不到）';
   const NK=nearKm();$('gnear').value=GEO.nearU||'';$('gnear').placeholder=String(NK);
   const near=[...r.buy,...r.sell].filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK});
-  const dhs=r.buy.filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK&&x.n.includes('-')&&GeoBr.skillOf(x.n)});
+  const dhs=r.buy.filter(x=>{const d=GeoBr.dist(code,x.n);return d!=null&&d<=NK&&x.n.includes('-')&&dhOf(x.n)});
   $('gsum').innerHTML=co?`${d1(NK)} km 內 ${near.length} 家${dhs.length?` · <span style="color:#ff5d52;font-weight:700">地緣高手 ${dhs.map(x=>esc(x.n)).join('、')}</span>`:''}${GEO.nearU?'':'（這家公司附近最近 10 家分點的距離，可以自己改）'}`:'';
   geoMap();
   const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;

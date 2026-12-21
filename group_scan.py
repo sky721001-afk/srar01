@@ -552,7 +552,7 @@ def main():
         k = skill.get(b)
         return bool(k and (k[6] or (k[3] >= 2 and k[4] >= 1 and k[4] / k[3] >= 0.5)))
 
-    def build_rank(excl=False, dh2=False):
+    def build_rank(excl=False, dh2=False, alln=False):   # alln：全部地緣（公司附近期間買超就列，不看戰／低買高賣、不找群組）
         rank = {}
         conc_log = []
         for W in WS:
@@ -561,7 +561,12 @@ def main():
                 if d["days"][-1] != latest:
                     continue
                 T = len(d["days"]) - 1
-                gs, info = groups_at(code, T, W, excl=excl)
+                if alln:
+                    if T + 1 - W < 0:
+                        continue
+                    gs, info = [], dict(vol=float(d["vol"][T + 1] - d["vol"][T + 1 - W]))
+                else:
+                    gs, info = groups_at(code, T, W, excl=excl)
                 cpos = cc.get(code)
                 # 整檔的地緣高手（不限群組）：期間買超、離公司 ≤ NEAR_HI 公里、又是高勝率或飆股手（筆數少也算）
                 dh = []
@@ -573,12 +578,12 @@ def main():
                         bnm = d["bn"][i]
                         zh_ = zst.get(code, {}).get(bnm) if dh2 else None
                         lb_ = lb_of(code, bnm) if dh2 else None
-                        if (((zh_ or lb_) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
+                        if (True if alln else ((zh_ or lb_) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
                             dk, ok_ = geo_d(bnm, code)
                             cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
                             if ok_ and W == 40:
                                 conc_log.append(cn_)
-                            if ok_ and cn_ >= MIN_CONC:
+                            if ok_ and (alln or cn_ >= MIN_CONC):
                                 sk_ = skill.get(bnm, [0, 0, None, 0, 0, 0, 0])
                                 dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)]
                                           + ([[zh_[0], zh_[1], zh_[2]] if zh_ else None, lb_] if dh2 else []))
@@ -639,7 +644,13 @@ def main():
                 dset = {x[0] for x in r["dh"]}
                 r["tier"] = 3 if any(m[0] in dset for m in r["m"]) else 2 if r["dh"] else 1
                 r["cap"] = round(r["net"] / cap_lots[r["c"]] * 100, 2) if r["c"] in cap_lots else None
-            rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
+            if alln:
+                for r in rows:
+                    r["tier"] = 2 if any(x[10] or x[11] for x in r["dh"]) else 1
+                rows.sort(key=lambda r: -(r["cap"] or 0))
+                rows = rows[:300]
+            else:
+                rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
             rank[str(W)] = rows
             log(f"排行 {W} 日：{len(rows)} 組")
             if W == 40 and conc_log:
@@ -647,21 +658,20 @@ def main():
                 log(f"  地緣＋高手候選 {len(conc_log)} 個，買超佔該分點總買進 %：25/50/75/90 分位 {q_.round(2).tolist()}")
         return rank
 
-    rank = build_rank(True)   # 12-20 上線：成員排除總公司・法人・隔日衝分點（舊版全部分點都算）
-    rank_pre = build_rank(True, True)   # 預覽：地緣高手 = 公司附近＋（戰 或 在這檔低買高賣 2 趟以上）
+    # 12-22 上線：地緣高手 = 公司附近＋（戰 或 在這檔低買高賣 2 趟以上、高賣多、平均 ≥10%），拿掉高勝率／飆股手（舊規則見 git ca6957fd 之前）
+    rank = build_rank(True, True)
+    rank_near = build_rank(True, True, True)   # 全部地緣：公司附近期間買超就列（使用者 12-22「沒有任何條件的地緣分點」）
 
     os.makedirs(WOUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}
     with open(f"{WOUT}/group_rank.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
                    "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
-                            "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H},
-                   "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
-    with open(f"{WOUT}/group_rank_pre.json", "w", encoding="utf-8") as f:
-        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
-                   "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
                             "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H, "dh2": 1},
-                   "rank": rank_pre}, f, ensure_ascii=False, separators=(",", ":"))
+                   "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
+    with open(f"{WOUT}/group_near.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
+                   "rule": {"min_lot": MIN_LOT, "alln": 1, "top": 300}, "rank": rank_near}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}

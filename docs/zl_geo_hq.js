@@ -7,7 +7,7 @@ const gbtn=document.createElement('button');gbtn.dataset.t='geo';gbtn.innerHTML=
 tabs.appendChild(gbtn);
 const ZPRE=true,ZW='戰';   // 12-20 上線：百戰之師只列「戰」（hiwin/zhan.json）；舊版 zl_geo_prezhan.js
 const lbtn=document.createElement('button');lbtn.dataset.t='lm';lbtn.title=ZPRE?'戰＝這家分點在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里（曾經百戰過，對這家公司很熟），這一次偷吃還抱著':'這檔做過 2 次以上、多數高賣的分點（潛龍鏡標「專」），這一次偷吃還抱著';lbtn.innerHTML='<img class="ti" src="img/ic_bz2.png?v=1" alt="" width="20" height="20">百戰之師'+(ZPRE?'':'<span class="zt">專</span>')+'';tabs.appendChild(lbtn);
-if(!document.getElementById('geoSec')){const sec=document.createElement('div');sec.id='geoSec';sec.hidden=true;sec.innerHTML="<section class=\"list\">\n    <div class=\"bar\">\n      <h2 id=\"gH2\">在地伏龍排行</h2><button id=\"gSp\" hidden></button><span class=\"n\" id=\"gn\"></span>\n      <span class=\"grp\">期間 <div class=\"seg\" id=\"gW\"><button data-w=\"20\">20日</button><button data-w=\"40\" class=\"on\">40日</button><button data-w=\"60\">60日</button></div></span>\n      <span class=\"grp\" id=\"gArG\">地區 <div class=\"seg\" id=\"gAr\"><button data-ar=\"\">全部</button><button data-ar=\"北部\">北部</button><button data-ar=\"中部\">中部</button><button data-ar=\"南部\">南部</button></div></span>\n      <button class=\"lnk\" id=\"gGrp\" title=\"同一個細產業或題材有 2 檔以上「專」在買，排前面\" hidden>同族群</button><button class=\"lnk ny\" id=\"gSpCold\" title=\"還沒漲：現價比這次偷吃成本在 ±10 以內，收盤離 20MA 乖離 ≤ 10\" hidden>還沒漲</button>\n      <span id=\"gFlt\" style=\"display:contents\"><button class=\"lnk ny\" id=\"gQuiet\" title=\"還沒漲：股價期間漲跌在 ±10 以內，收盤離 20MA 乖離 ≤ 10（和飛龍策的還沒漲一樣）\">還沒漲</button>\n      <button class=\"lnk\" id=\"gTrack\" title=\"群組分點過去的偷吃至少有 5 次結果\">有低買高賣紀錄</button>\n      <button class=\"lnk\" id=\"gDh\" title=\"公司附近的分點，又在這檔是「戰」或曾經低買高賣\">只看地緣高手</button>\n      <button class=\"lnk\" id=\"gKnown\" title=\"和你命名過的分點組合一樣，或在同集團的股票出現\">已命名組合</button></span>\n      <input id=\"gq\" type=\"search\" placeholder=\"代號、名稱、分點\" aria-label=\"搜尋\">\n    </div>\n    <div class=\"tw\"><table id=\"gtb\"></table></div>\n  </section>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gKnownCard\"></div><div class=\"card2\" id=\"gBtCard\"></div></div>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gFpCard\" style=\"grid-column:1/-1\"></div></div>\n  <p class=\"note\" id=\"gNote\"></p>";
+if(!document.getElementById('geoSec')){const sec=document.createElement('div');sec.id='geoSec';sec.hidden=true;sec.innerHTML="<section class=\"list\">\n    <div class=\"bar\">\n      <h2 id=\"gH2\">在地伏龍排行</h2><button id=\"gSp\" hidden></button><span class=\"n\" id=\"gn\"></span>\n      <span class=\"grp\">期間 <div class=\"seg\" id=\"gW\"><button data-w=\"20\">20日</button><button data-w=\"40\" class=\"on\">40日</button><button data-w=\"60\">60日</button></div></span>\n      <span class=\"grp\" id=\"gArG\">地區 <div class=\"seg\" id=\"gAr\"><button data-ar=\"\">全部</button><button data-ar=\"北部\">北部</button><button data-ar=\"中部\">中部</button><button data-ar=\"南部\">南部</button></div></span>\n      <button class=\"lnk\" id=\"gGrp\" title=\"同一個細產業或題材有 2 檔以上「專」在買，排前面\" hidden>同族群</button><button class=\"lnk ny\" id=\"gSpCold\" title=\"還沒漲：現價比這次偷吃成本在 ±10 以內，收盤離 20MA 乖離 ≤ 10\" hidden>還沒漲</button>\n      <span id=\"gFlt\" style=\"display:contents\"><button class=\"lnk ny\" id=\"gQuiet\" title=\"還沒漲：股價期間漲跌在 ±10 以內，收盤離 20MA 乖離 ≤ 10（和飛龍策的還沒漲一樣）\">還沒漲</button>\n      <button class=\"lnk\" id=\"gTrack\" title=\"群組分點過去的偷吃至少有 5 次結果\">有低買高賣紀錄</button>\n      <button class=\"lnk\" id=\"gDh\" title=\"公司附近的分點，又在這檔是「戰」或曾經低買高賣\">只看地緣高手</button>\n      <button class=\"lnk\" id=\"gAll\" title=\"不看戰／低買高賣，也不用成群：公司附近的分點這段期間有買超（幾乎沒賣）就列出來，照買超佔股本排\">全部地緣</button>\n      <button class=\"lnk\" id=\"gKnown\" title=\"和你命名過的分點組合一樣，或在同集團的股票出現\">已命名組合</button></span>\n      <input id=\"gq\" type=\"search\" placeholder=\"代號、名稱、分點\" aria-label=\"搜尋\">\n    </div>\n    <div class=\"tw\"><table id=\"gtb\"></table></div>\n  </section>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gKnownCard\"></div><div class=\"card2\" id=\"gBtCard\"></div></div>\n  <div class=\"cards2\"><div class=\"card2\" id=\"gFpCard\" style=\"grid-column:1/-1\"></div></div>\n  <p class=\"note\" id=\"gNote\"></p>";
 if(ZPRE){const g=document.getElementById('gGrp');if(g)g.title=g.title.replace('「專」','「戰」')}
   const after=document.getElementById('flySec')||document.getElementById('hwSec')||document.getElementById('zlSec');after.after(sec);}
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/geo/';
@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=v=>v==null?'':(Math.round(v*10)/10).toFixed(1);
 const sg=(v,d)=>v==null?'<span class="dim">—</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${v>0?'+':''}${d?f1(v):Math.round(v).toLocaleString()}</span>`;
-const S=Object.assign({w:'40',quiet:false,track:false,known:false,dh:false,sk:null,sd:-1,sp:false,spk:null,spd:-1,grp:false},JSON.parse(localStorage.getItem('zl_geo')||'{}'));
+const S=Object.assign({w:'40',quiet:false,track:false,known:false,dh:false,all:false,sk:null,sd:-1,sp:false,spk:null,spd:-1,grp:false},JSON.parse(localStorage.getItem('zl_geo')||'{}'));
 const save=()=>localStorage.setItem('zl_geo',JSON.stringify(S));
 let SP=null,R=null,FP=null,BT=null,Q='',open=null,NAMES={};
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -27,12 +27,13 @@ function show(m){m=m==='lm'?'lm':'geo';S.sp=m==='lm';open=null;save();const cur=
 gbtn.addEventListener('click',()=>show('geo'));lbtn.addEventListener('click',()=>show('lm'));
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==gbtn&&b!==lbtn){$('geoSec').hidden=true;
   if(b.dataset.t==='zl'){const z=document.getElementById('zlSec');if(z)z.hidden=false;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}}});
-let loaded=null;
+let loaded=null,RN=null,rnL=null;
+function loadN(){return rnL||(rnL=get('group_near.json').then(x=>{RN=x;render()}))}
 function load(){if(loaded)return loaded;$('gn').textContent='讀取中…';
-  loaded=Promise.all([(location.search.includes('pre')?fetch(BASE.replace('/geo/','/geo_pre/')+'group_rank.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(x=>x||get('group_rank_pre.json')):get('group_rank_pre.json')),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/',location.search.includes('pre')?'/hiwin_pre/':'/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
+  loaded=Promise.all([(location.search.includes('pre')?fetch(BASE.replace('/geo/','/geo_pre/')+'group_rank.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(x=>x||get('group_rank.json')):get('group_rank.json')),get('fingerprints.json'),get('group_bt.json'),(ZPRE?fetch(BASE.replace('/geo/',location.search.includes('pre')?'/hiwin_pre/':'/hiwin/')+'zhan.json?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null):get('spec_now.json')),window.GeoBr?GeoBr.load():null,window.Cls?Cls.load():null]).then(([a,b,c,d])=>{R=a;FP=b;BT=c;SP=d;render();cards()});return loaded}
 
 function rows(){
-  if(!R)return [];let a=(R.rank[S.w]||[]).slice();
+  if(!R)return [];const RR=S.all?RN:R;if(!RR)return [];let a=(RR.rank[S.w]||[]).slice();
   if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.quiet)a=a.filter(r=>r.chg!=null&&Math.abs(r.chg)<=10&&r.ma!=null&&r.ma<=10);
   if(S.track)a=a.filter(r=>r.tn>=5);
@@ -60,10 +61,10 @@ function render(){
   $('gtb').classList.toggle('sp',!!S.sp);if(S.sp)return renderSp();
   if(!R){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
   document.querySelectorAll('#gW button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.w));
-  $('gQuiet').classList.toggle('on',S.quiet);$('gTrack').classList.toggle('on',S.track);$('gKnown').classList.toggle('on',S.known);$('gDh').classList.toggle('on',S.dh);document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===(S.ar||'')));
+  $('gQuiet').classList.toggle('on',S.quiet);$('gTrack').classList.toggle('on',S.track);$('gKnown').classList.toggle('on',S.known);$('gDh').classList.toggle('on',S.dh);$('gAll').classList.toggle('on',S.all);if(S.all&&!RN)loadN();document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===(S.ar||'')));
   const a=rows();
-  $('gn').textContent=`${R.date} · ${a.length} 組`;
-  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos"><span class="qjh"><img src="img/ic_qj.png?v=2" alt="" width="18" height="18">千軍共進<i>・</i>節奏同步</span></th><th class="l nos">地緣高手<small>公司附近＋戰／在這檔低買高賣</small></th>${th('net','群組買超','佔股本 %')}${th('share','佔量比')}${th('sync','同步','天')}${th('dmin','離公司','km')}${th('trk','低買高賣','高賣/次數')}${th('gr','這組人報酬','現價比他們買進均價')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
+  $('gn').textContent=S.all?(RN?`${RN.date} · 全部地緣 ${a.length} 檔`:'讀取中…'):`${R.date} · ${a.length} 組`;
+  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos"><span class="qjh"><img src="img/ic_qj.png?v=2" alt="" width="18" height="18">千軍共進<i>・</i>節奏同步</span></th><th class="l nos">${S.all?'地緣分點<small>公司附近、這段期間買超</small>':'地緣高手<small>公司附近＋戰／在這檔低買高賣</small>'}</th>${th('net','群組買超','佔股本 %')}${th('share','佔量比')}${th('sync','同步','天')}${th('dmin','離公司','km')}${th('trk','低買高賣','高賣/次數')}${th('gr','這組人報酬','現價比他們買進均價')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+a.map((r,i)=>{
     const jt=r.jt?`<small class="${r.same?'same':''}" title="${esc((r.jt[1]||[]).join('、'))}">${r.same?'同集團＋同組分點 · ':''}${esc(r.jt[0]||'相關：'+(r.jt[1]||[]).slice(0,3).join('、'))}</small>`:'';
     const tier=r.tier===3?'<small class="same" style="color:#ff5d52">最強：群組裡有地緣高手</small>':'';
@@ -135,6 +136,7 @@ $('gQuiet').addEventListener('click',()=>{S.quiet=!S.quiet;save();render()});
 $('gTrack').addEventListener('click',()=>{S.track=!S.track;save();render()});
 $('gKnown').addEventListener('click',()=>{S.known=!S.known;save();render()});
 $('gDh').addEventListener('click',()=>{S.dh=!S.dh;save();render()});
+$('gAll').addEventListener('click',()=>{S.all=!S.all;save();render()});
 document.querySelectorAll('#gAr [data-ar]').forEach(b=>b.addEventListener('click',()=>{S.ar=b.dataset.ar;save();render()}));
 $('gGrp').addEventListener('click',()=>{S.grp=!S.grp;save();render()});
 $('gSpCold').addEventListener('click',()=>{S.spCold=!S.spCold;save();render()});
