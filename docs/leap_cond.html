@@ -678,7 +678,7 @@ $('mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('clu').addEventListener('click',()=>{if(!COND)return;COND.nolu=COND.nolu?0:1;condChanged();});
 $('lcdef').addEventListener('click',()=>{if(!COND)return;const a=COND.alert;COND=Object.assign(LDEF(),{alert:a});condChanged();});
 $('cal').addEventListener('click',async()=>{if(!COND)return;
-  if(ST.notify&&COND.alert){COND.alert=0;}else{COND.alert=1;if(!ST.notify){ST.notify=true;save();btns();if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch{}}}play('lag');}
+  if(ST.notify&&COND.alert){COND.alert=0;}else{COND.alert=1;if(!ST.notify){ST.notify=true;save();btns();if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission().catch(()=>{});}catch{}}}play('lag');}
   condSave();condUI();});
 $('ctest').addEventListener('click',()=>LeapAlert.testLag());
 $('lgtb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;});
