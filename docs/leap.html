@@ -260,7 +260,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
     <section class="card">
       <h3><b>訊號條件</b></h3>
       <div class="rules">
-        <span class="chip">在熱門族群裡</span><span class="chip">今天沒創新高、沒漲停</span>
+        <span class="chip">在熱門族群裡</span><span class="chip">今天沒漲停</span>
         <span class="chip hot">現價 <b>≤ 20MA</b>（乖離 ≤ 0）</span><span class="chip hot">主5 <b>≥ 0.5</b></span><span class="chip">5日均量 <b>≥ 500</b> 張</span>
       </div>
       <div class="rules"><span class="chip plus">名字旁 <span class="z4" style="margin:0 4px"><i></i><i></i><i></i><i></i></span> = 主力 5、10、20、60 日都買超</span></div>
@@ -288,7 +288,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/21-1';
+const VER='12/21-2';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -572,7 +572,7 @@ function lgCompute(Q){   // Q = 即時報價；沒有就用 lag_web.json 收盤�
   ['產業','題材'].forEach(k=>Object.values(G).filter(g=>g.k===k&&g.hi>0).map(g=>Object.assign(g,{avg:g.s/g.m}))
     .sort((a,b)=>b.hi-a.hi||b.lu-a.lu||b.avg-a.avg).slice(0,P.top).forEach((g,i)=>top.push(Object.assign(g,{rk:i+1}))));
   const hits=[];
-  for(const c in X){const x=X[c],a=S[c];if(x.hi||x.lu||x.bias==null)continue;
+  for(const c in X){const x=X[c],a=S[c];if(x.lu||x.bias==null)continue;
     const mine=top.filter(g=>g.k==='產業'?Cls.ind(c)===g.n:Cls.thAll(c).includes(g.n));if(!mine.length)continue;
     if(x.bias<=P.bias&&a[4]!=null&&a[4]>=P.z5&&(a[8]||0)>=P.avgvol)
       hits.push({c,n:a[0],px:x.p,chg:x.ch,bias:x.bias,z:[a[4],a[5],a[6],a[7]],g:mine.map(g=>g.n).join('、')});}

@@ -74,7 +74,7 @@ def main():
         top += [[kind, a, b, cc, round(d, 2)] for a, b, cc, d in e[:P["top"]]]
     hits = []
     for c in s:
-        if c not in T or hi.get(c, False) or lu.get(c, False):
+        if c not in T or lu.get(c, False):  # 12/21 使用者：拿掉「沒創新高」（乖離≤0 本來就排掉創高股，回測不變）
             continue
         mine = [g for g in top if (g[0] == "產業" and T[c][1] == g[1]) or (g[0] == "題材" and g[1] in (T[c][2] or []))]
         if not mine or pd.isna(bias.get(c)):
