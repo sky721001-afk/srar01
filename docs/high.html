@@ -181,7 +181,7 @@ td.h20{white-space:nowrap;text-align:right;line-height:1}
       <div class="hd"><h2 id="ixttl">加權指數</h2><span class="sm" id="ixlab"></span>
         <div class="seg" id="segI"><button data-i="加權" class="on">加權</button><button data-i="櫃買">櫃買</button><button data-i="台幣">台幣</button></div></div>
       <div class="chart"><canvas id="cv-ix"></canvas><div class="tip" id="tip-ix" hidden></div></div>
-      <div class="hd" style="margin-top:10px"><h2 id="heatttl">熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業（2 檔以上才列），點一下只看那個產業</span>
+      <div class="hd" style="margin-top:10px"><h2 id="heatttl">熱門產業</h2><span class="sm" id="heatlab">今天創100日新高家數最多的產業（2 檔含以上才列），點一下只看那個產業</span>
         <div class="seg" id="segH"><button data-h="產業" class="on">產業</button><button data-h="題材">題材</button></div></div>
       <div class="heat" id="heat"></div>
       <div class="hd" style="margin-top:14px"><h2>漲停產業</h2><span class="sm" id="limlab"></span>
@@ -229,7 +229,7 @@ const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/21-1 盤中版';
+const VER='12/21-2 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -384,8 +384,8 @@ function heat(){
   const k=ST.hk||'產業',on=b=>INDK===k&&IND===b;
   document.querySelectorAll('#segH button').forEach(b=>b.classList.toggle('on',b.dataset.h===k));
   $('heatttl').textContent=k==='題材'?'題材熱度':'熱門產業';
-  $('heatlab').textContent=`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}（2 檔以上才列），點一下只看那個${k}`;
-  $('heat').innerHTML=heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${on(h[1])?'on':''}"><i>${h[0]}</i>${k==='題材'?'🔥':''}${h[1]}<em>${h[2]}</em></button>`).join('')||`<span class="sm">今天沒有 2 檔以上創新高的${k}</span>`;
+  $('heatlab').textContent=`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}（2 檔含以上才列），點一下只看那個${k}`;
+  $('heat').innerHTML=heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${on(h[1])?'on':''}"><i>${h[0]}</i>${k==='題材'?'🔥':''}${h[1]}<em>${h[2]}</em></button>`).join('')||`<span class="sm">今天沒有 2 檔含以上創新高的${k}</span>`;
 }
 $('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=ST.hk||'產業';if(CL()){Cls.set(k,b.dataset.t);return;}if(INDK===k&&IND===b.dataset.t)IND=null;else{IND=b.dataset.t;INDK=k;}heat();table();});
 $('segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.hk=b.dataset.h;save();heat();});
