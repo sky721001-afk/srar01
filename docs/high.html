@@ -229,7 +229,7 @@ const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/17-27 盤中版';
+const VER='12/21-1 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -457,8 +457,9 @@ function cell(r,c){
   // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
   // 漲停：漲幅欄紅色圓角底＋白色粗體（盤中用即時價對漲停價判斷；收盤資料用收盤價反推昨收）
   if(k==='chg'&&isLU(r))return `<td><span class="lu" title="漲停">${fmt(v,d)}</span></td>`;
-  if(k[0]==='z'&&v!=null&&v>=2)return `<td><span class="zp">${sgn(v,d)}</span></td>`;
-  if(k[0]==='z'&&v!=null&&v>0)return `<td><span class="dim">${fmt(v,d)}</span></td>`;
+  // 12/21 使用者：主5～主20 不管正負，絕對值低於 2 都淺灰；≥2 紅粗、≤-2 綠（舊版 high_prez2.html）
+  if(k[0]==='z'&&v!=null){if(v>=2)return `<td><span class="zp">${sgn(v,d)}</span></td>`;if(v<=-2)return `<td>${sgn(v,d)}</td>`;return `<td><span class="dim">${fmt(v,d)}</span></td>`;}
+  if(k==='off1y'&&(v==null||Math.abs(v)<0.05))return '<td></td>';   // 12/21 使用者：離1年高 = 0（就是今天創1年新高）顯示空白
   if(signed)return `<td>${sgn(v,d)}</td>`;
   if(k==='vr')return `<td class="${v>=2?'hl':''}">${fmt(v,d)}</td>`;
   if(k==='px'||k==='vol')return `<td class="gy">${fmt(v,d)}</td>`;   // 12/17 使用者：收盤、成交量改灰（舊版 high_pxwhite.html）
