@@ -48,8 +48,6 @@ section{background:var(--pan);padding:16px 18px}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
 .mas span{letter-spacing:0}
-.drw .seg button{min-height:28px;padding:0 9px;font-size:12px}.drw .seg button.on{background:#2a2d33;color:#c3c8cf}.drw #dclr{border:1px solid var(--line2);min-height:28px;padding:0 9px;font-size:12px}
-
 .pk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px;font-size:12px;color:var(--mute)}
 .pk span{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(255,176,32,.5);color:#ffb020;border-radius:999px;padding:1px 2px 1px 10px}
 .pk span.out{opacity:.5}
@@ -177,10 +175,9 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stat{padding:5px 8px}.stat small{font-size:11px}.stat strong{font-size:14px}.stat em{font-size:11px;margin-left:3px}
 .pk{margin-top:6px}
-.pv{background:var(--amb);color:#1a1200;font-size:13px;font-weight:700;text-align:center;padding:4px 10px}
 </style>
 </head>
-<body><div class="pv">預覽：畫線工具（趨勢線、平行線、等幅滿足）</div>
+<body>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -196,7 +193,6 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
-      <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="pl" title="平行線：先點兩點畫底線，第三點拉出平行的通道">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離（例如 105 和 80＝25），再點頸線：頸線在下面就往下畫、在上面就往上畫，一倍、二倍、三倍滿足價">等幅</button><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
     </div>
     <span id="subinfo"></span>
@@ -742,7 +738,7 @@ function draw(){
   if(hi===lo){hi+=1;lo-=1}
   {const mg=(hi-lo)*.06;hi+=mg*.5;lo=lo>=0?Math.max(0,lo-mg):lo-mg}
   const y=p=>PAD.t+(hi-p)/(hi-lo)*kh,x=i=>PAD.l+i*bw+bw/2;
-  geo={bw,n,hi,lo,kh,W,x,y};
+  geo={bw,n};
   {const zb=$('zbtn');if(zb){zb.style.top=Math.round(H-PAD.b+1)+'px';zb.style.right='2px'}}
   ctx.font='11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#7d828c';ctx.strokeStyle='#1a1c20';ctx.lineWidth=1;
   for(let g=0;g<=4;g++){const p=lo+(hi-lo)*g/4,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(p),W-PAD.r+6,yy+4)}
@@ -787,7 +783,6 @@ function draw(){
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
     ctx.textAlign='left';ctx.font='11px JetBrains Mono,ui-monospace,monospace'};
   mark(0,n-1,'#a6aab1');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
-  drawLines(W,kh,x,y);
   // 每排畫選取區間的累計線（白線，從區間第一天 0 開始），上方各寫一行累計
   const [sa,sb2]=sel[0]<=sel[1]?sel:[sel[1],sel[0]],infos=[];
   const hk=all[hover>=0?view+hover:view+Math.max(0,b)];
@@ -824,8 +819,8 @@ function draw(){
   $('ohlc').innerHTML=`<span>${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}${k.live?` <b style="color:#b39148;font-weight:400">盤中 ${k.live}</b>`:''}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zlv(k.d)||0)>=0?'up':'dn'}">主力 ${zlv(k.d)!=null?sgn(zlv(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
-cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
-cv.addEventListener('pointermove',e=>{if(!geo)return;if(DT.t)DT.mv=dtPt(e);hover=idx(e);if(drag!==null)sel=[drag,view+hover];draw()});
+cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
+cv.addEventListener('pointermove',e=>{if(!geo)return;hover=idx(e);if(drag!==null)sel=[drag,view+hover];draw()});
 cv.addEventListener('pointerup',e=>{if(drag===null)return;sel=[drag,view+idx(e)].sort((p,q)=>p-q);drag=null;draw();calc()});
 cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
 // 滾輪放大縮小：游標停在哪根K棒，就以那根為中心；放大後底下有細捲軸可以左右拖，右上「還原」回到原本範圍
@@ -859,59 +854,6 @@ $('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!b
 $('perb').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||bt.dataset.p===PER)return;PER=bt.dataset.p;try{localStorage.setItem('chipk_per',PER)}catch(e){}
   perUI();if(!allD.length)return;regroup();zm=null;zUI();brInv=new Map();setLast(+(document.querySelector('.chip.on')?.dataset.n||20));if(subs.includes('br'))loadViewBr()});
 perUI();
-// 畫線工具：趨勢線、平行線、等幅滿足。每檔分開存在這台電腦（localStorage），點存「日期＋不還原的價格」，切日週月、還原都對得上
-const DT={t:null,pts:[],mv:null,list:[],code:null,hit:[],hov:-1};
-function dtKey(){return 'chipk_drw_'+code}
-function dtLoad(){if(DT.code===code)return;DT.code=code;DT.pts=[];DT.mv=null;try{DT.list=JSON.parse(localStorage.getItem(dtKey())||'[]')}catch(e){DT.list=[]}dtUI()}
-function dtSave(){try{DT.list.length?localStorage.setItem(dtKey(),JSON.stringify(DT.list)):localStorage.removeItem(dtKey())}catch(e){}dtUI()}
-function dtUI(){document.querySelectorAll('#drw button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===DT.t));$('dclr').hidden=!DT.list.length;cv.style.cursor=DT.t?(DT.t==='er'?'pointer':'crosshair'):''}
-function dtSet(t){DT.t=DT.t===t?null:t;DT.pts=[];DT.mv=null;DT.hov=-1;dtUI();draw()}
-// 日期 → 現在 all 的第幾根（第一根「最後一天 ≥ 這天」的K棒）；allD 找那天的還原倍數
-function dtIdx(d){let a=0,b=all.length-1;if(!all.length)return 0;if(all[b].d<d)return b;while(a<b){const m=a+b>>1;all[m].d<d?a=m+1:b=m}return a}
-function dtF(d){let a=0,b=allD.length-1;if(b<0)return 1;while(a<b){const m=a+b+1>>1;allD[m].d<=d?a=m:b=m-1}const k=allD[a];return k&&k.c0>0?k.c/k.c0:1}
-// 滑鼠位置 → {d,r}：靠近那根K棒的開高低收 8px 內就吸過去
-function dtPt(e){const r=cv.getBoundingClientRect(),px0=e.clientX-r.left,py0=e.clientY-r.top,g=geo;
-  const i=Math.max(0,Math.min(g.n-1,Math.floor((px0-PAD.l)/g.bw))),k=all[view+i];if(!k)return null;
-  let p=g.hi-(py0-PAD.t)/g.kh*(g.hi-g.lo),best=8;for(const v of[k.h,k.l,k.o,k.c]){const dy=Math.abs(g.y(v)-py0);if(dy<best){best=dy;p=v}}
-  return{d:k.d,r:p/dtF(k.d)}}
-function dtNeed(t){return t==='tr'?2:3}
-function dtDown(e){if(DT.t==='er'){if(DT.hov>=0){DT.list.splice(DT.hov,1);DT.hov=-1;dtSave();draw()}return}
-  const p=dtPt(e);if(!p)return;DT.pts.push(p);
-  if(DT.pts.length>=dtNeed(DT.t)){DT.list.push({t:DT.t,p:DT.pts});DT.pts=[];DT.mv=null;DT.t=null;dtSave()}
-  draw()}
-function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
-  const sx=pt=>x(dtIdx(pt.d)-view),sy=pt=>y(pt.r*dtF(pt.d)),pv=pt=>pt.r*dtF(pt.d),xr=W-PAD.r,y0=PAD.t,y1=PAD.t+kh,last=all.at(-1).c;
-  ctx.save();ctx.beginPath();ctx.rect(PAD.l,y0,xr-PAD.l,kh);ctx.clip();ctx.font='11px JetBrains Mono,ui-monospace,monospace';
-  const ray=(ax,ay,bx,by)=>{if(bx===ax)return[ax,ay,bx,by];const ex=Math.max(xr,bx);return[ax,ay,ex,ay+(by-ay)*(ex-ax)/(bx-ax)]};
-  const seg=(s,col,wd,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke();ctx.setLineDash([])};
-  const dot=(px1,py1,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(px1,py1,2.6,0,7);ctx.fill()};
-  const lab=(t,yy,col)=>{const tw=ctx.measureText(t).width;ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(xr-tw-8,yy-12,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,xr-tw-5,yy-1)};
-  const one=(o,ix,ghost)=>{const P=o.p,on=ix>=0&&ix===DT.hov,G=on?'#d3d7dd':'#9ba0a8',Au=on?'#d8b86a':'#b39148',segs=[];ctx.globalAlpha=ghost?.6:1;
-    const A=[sx(P[0]),sy(P[0])],B=P[1]&&[sx(P[1]),sy(P[1])];
-    if(o.t==='tr'||o.t==='pl'){if(B){const s=ray(A[0],A[1],B[0],B[1]);seg(s,G,1.3);segs.push(s);
-        if(o.t==='pl'&&P[2]){const C=[sx(P[2]),sy(P[2])],k=B[0]===A[0]?0:(B[1]-A[1])/(B[0]-A[0]),dy=C[1]-(A[1]+k*(C[0]-A[0])),s2=[s[0],s[1]+dy,s[2],s[3]+dy];
-          ctx.fillStyle='rgba(155,160,168,.06)';ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s2[2],s2[3]);ctx.lineTo(s2[0],s2[1]);ctx.closePath();ctx.fill();
-          seg(s2,G,1.3);segs.push(s2);seg([s[0],s[1]+dy/2,s[2],s[3]+dy/2],'rgba(155,160,168,.45)',1,[4,4])}
-        dot(A[0],A[1],G);dot(B[0],B[1],G)}else dot(A[0],A[1],G)}
-    else if(o.t==='eq'){dot(A[0],A[1],G);if(B){dot(B[0],B[1],G);const s=[A[0],A[1],B[0],B[1]];seg(s,'rgba(155,160,168,.55)',1,[2,3]);segs.push(s);
-        const p1=pv(P[0]),p2=pv(P[1]),t='距離 '+px(Math.abs(p2-p1))+(p1?'（'+(p2>=p1?'+':'')+d1((p2-p1)/p1*100)+'%）':''),tw=ctx.measureText(t).width,tx=Math.min(B[0]+8,xr-tw-6),tyy=(A[1]+B[1])/2+4;
-        ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,tyy-11,tw+6,14);ctx.fillStyle=G;ctx.fillText(t,tx,tyy)}
-      if(B&&P[2]){const q1=pv(P[0]),q2=pv(P[1]),nk=pv(P[2]),dd=Math.abs(q2-q1)*(nk<(q1+q2)/2?-1:1),ny=y(nk),x0=sx(P[2]);
-        const sn=[x0,ny,xr,ny];seg(sn,G,1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
-        let up=0,dn=0;[1,2,3].forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
-          const ch=last?(tp-last)/last*100:0,hiO=ty<y0+14,loO=ty>y1-2,ly=hiO?y0+14+16*(up++):loO?y1-2-16*(dn++):ty,ar=hiO?'↑ ':loO?'↓ ':'';
-          lab(ar+['','一倍 ','二倍 ','三倍 '][m]+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly,Au)})}}
-    ctx.globalAlpha=1;if(ix>=0)DT.hit.push(segs)};
-  DT.list.forEach((o,i)=>one(o,i,false));
-  if(DT.t&&DT.t!=='er'&&DT.pts.length){const ps=DT.mv?[...DT.pts,DT.mv]:DT.pts;one({t:DT.t,p:ps},-1,true)}
-  ctx.restore()}
-// 擦除模式：滑鼠靠近哪條線（6px 內）就亮起來，點一下刪掉
-cv.addEventListener('pointermove',e=>{if(DT.t!=='er')return;const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let h=-1,bd=6;
-  DT.hit.forEach((ss,i)=>{for(const[a1,b1,a2,b2]of ss){const L=(a2-a1)**2+(b2-b1)**2,t=L?Math.max(0,Math.min(1,((X-a1)*(a2-a1)+(Y-b1)*(b2-b1))/L)):0,dd=Math.hypot(X-a1-t*(a2-a1),Y-b1-t*(b2-b1));if(dd<bd){bd=dd;h=i}}});
-  if(h!==DT.hov){DT.hov=h;draw()}});
-$('drw').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)dtSet(b.dataset.t)});
-$('dclr').addEventListener('click',()=>{if(!DT.list.length||!confirm('清掉 '+code+' 畫的全部線？'))return;DT.list=[];dtSave();draw()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DT.t){DT.t=null;DT.pts=[];DT.mv=null;DT.hov=-1;dtUI();draw()}});
 {const icv=$('icv'),ix=e=>{const r=icv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 icv.addEventListener('pointermove',e=>{if(!geo)return;const[px0]=ix(e);hover=Math.max(0,Math.min(geo.n-1,Math.floor((px0-PAD.l)/geo.bw)));draw()});
 icv.addEventListener('pointerleave',()=>{hover=-1;draw()});
