@@ -132,7 +132,9 @@ body .hwt{color:#b0924c;border-color:rgba(243,195,91,.28)}
 body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 /* 標題調暗（12/19 使用者：美股顏色沒變） */
 .bar h2{color:color-mix(in srgb,var(--gold) 68%,#14181d)}
+td.nm .nmw{display:inline-flex;align-items:center;max-width:11em;vertical-align:bottom}td.nm .nmw b{min-width:0;flex:0 1 auto}td.nm .zh{flex:none;display:inline-block;font-size:11px;line-height:15px;color:#a8957a;border:1px solid #3a3426;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:400;vertical-align:1px;white-space:nowrap}
 </style>
+<script src="us_zh.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -167,7 +169,7 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/19-8';
+const VER='12/21-1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -249,7 +251,7 @@ function rows(){
   ST.th.forEach((t,i)=>{if(t!=null)R=R.filter(r=>r.rs[i]!=null&&r.rs[i]>=t);});
   if(ST.ind)R=R.filter(r=>r.ind===ST.ind);
   if(ST.tg)R=R.filter(r=>r.tg&&r.tg.includes(ST.tg));
-  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
+  if(Q){const q=Q.toLowerCase();R=R.filter(r=>(r.c+' '+r.n+' '+((window.USZH||{})[r.c]||'')+' '+r.ind+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
   const k=ST.sk||'rs'+ST.p,asc=ST.asc;
   return R.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(asc?1:-1);});
@@ -269,7 +271,7 @@ function table(){
   const show=R.slice(0,SHOW),ixn=D.index[ST.ix].name;
   const body=show.length?show.map((r,j)=>`<tr tabindex="0" data-c="${esc(r.c)}" title="打開 ${esc(r.c)} 的 TradingView 線圖">`+
     `<td class="rk">${j+1}</td><td class="l cd">${esc(r.c)}</td>`+
-    `<td class="l nm"><b title="${esc(r.n)}">${esc(r.n)}</b></td>`+
+    `<td class="l nm"><span class="nmw"><b title="${esc(r.n)}">${esc(r.n)}</b>${window.USZH&&USZH[r.c]?`<span class="zh">${USZH[r.c]}</span>`:''}</span></td>`+
     `<td class="tg" data-ind="${esc(r.ind)}" title="只看 ${esc(r.ind)}">${esc(r.ind)}${r.heat?`<i>${r.heat}</i>`:''}<small>${esc(r.sec||'')}${r.x?' · '+esc(r.x):''}</small></td>`+tgCell(r.tg)+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td title="今天 ${fmt(r.dvt,1)}">${fmt(r.dv,1)}</td><td>${r.mc!=null?fmt(r.mc*10,r.mc<1?1:0):''}</td>`+
     `<td class="sp" title="近 ${D.rl_days} 個交易日 個股 ÷ ${ixn}">${spark(r.rlx)}</td>`+

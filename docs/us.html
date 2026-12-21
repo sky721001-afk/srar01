@@ -190,7 +190,9 @@ body .b52{background:none;color:#c0704f;border:1px solid rgba(255,106,61,.3);lin
 body .bN{background:none;color:#6f95c9;border:1px solid rgba(47,124,246,.3);line-height:12px}
 body .bW{background:none;color:#4fa486;border:1px solid rgba(47,214,160,.3);line-height:12px}
 .bar h2{color:color-mix(in srgb,var(--c) 68%,#14181d)}
+td.nm .zh{display:inline-block;font-size:11px;line-height:15px;color:#a8957a;border:1px solid #3a3426;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:400;vertical-align:1px;white-space:nowrap}
 </style>
+<script src="us_zh.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -264,7 +266,7 @@ const LISTS=[
 const ST=Object.assign({list:'Y',w:'52',r:120,ix:'S&P 500',m:'',lv:5,vx:1.3,sort:{},mp:'6',mc:'10',msort:{}},JSON.parse(localStorage.getItem('us_state')||'{}'));
 const save=()=>localStorage.setItem('us_state',JSON.stringify(ST));
 let D=null,IND=null,TG=null,HOT={},Q='';
-const VER='12/19-8';
+const VER='12/21-1';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -434,7 +436,7 @@ function cell(r,c){
     const fresh=(L==='Y'&&r.new52)||(L==='H'&&r.new100)?'<span class="bd bN" title="前 60 個交易日都沒創過這個新高">首次</span>':'';
     const bd=fresh+(L==='H'&&r.f.includes('Y')?'<span class="bd b52">52週</span>':'')+(L==='L'&&r.f.includes('W')?'<span class="bd bW">52週</span>':'');
     const rk=RANK[r.ind];
-    return `<td class="l nm"><b>${esc(r.n)}</b>${bd}<small class="tg">${esc(r.ind)}${rk?`<i>${rk}</i>`:''}${r.isrc?'<span class="nsrc">(Nasdaq分類)</span>':''}${r.sec?`<span class="sec">${esc(r.sec)}${r.x?' · '+esc(r.x):''}</span>`:''}</small></td>`;}
+    return `<td class="l nm"><b>${esc(r.n)}</b>${window.USZH&&USZH[r.c]?`<span class="zh">${USZH[r.c]}</span>`:''}${bd}<small class="tg">${esc(r.ind)}${rk?`<i>${rk}</i>`:''}${r.isrc?'<span class="nsrc">(Nasdaq分類)</span>':''}${r.sec?`<span class="sec">${esc(r.sec)}${r.x?' · '+esc(r.x):''}</span>`:''}</small></td>`;}
   if(k==='tg'){if(!v||!v.length)return '<td class="tgs e">·</td>';
     return '<td class="tgs">'+v.slice(0,2).map(t=>`<a data-tg="${esc(t)}" class="${t===TG?'on':''}" title="只看 ${esc(t)}${HOT[t]?'（今天有 '+HOT[t]+' 檔創新高）':''}">${esc(t)}${HOT[t]>=3?'<i>🔥</i>':''}</a>`).join('')+'</td>';}
   if(k==='x')return `<td class="x">${esc(v||'')}</td>`;
@@ -460,7 +462,7 @@ function table(){
   if(IND)rows=rows.filter(r=>r.ind===IND);
   if(TG)rows=rows.filter(r=>r.tg&&r.tg.includes(TG));
   HOT={};D.rows.forEach(r=>{if((r.f.includes('Y')||r.f.includes('H'))&&(r.dv||0)>=ST.lv&&r.tg)r.tg.forEach(t=>HOT[t]=(HOT[t]||0)+1);});
-  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+' '+r.n+' '+r.ind+' '+(r.ien||'')+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
+  if(Q){const q=Q.toLowerCase();rows=rows.filter(r=>(r.c+' '+r.n+' '+((window.USZH||{})[r.c]||'')+' '+r.ind+' '+(r.ien||'')+' '+(r.sec||'')+' '+(r.tw?r.tw.s+' '+r.tw.t:'')+' '+(r.tg||[]).join(' ')).toLowerCase().includes(q));}
   const st=ST.sort[L.k]||{k:'chg',asc:isLo(L.k)};
   rows=rows.slice().sort((a,b)=>{const x=sortVal(a,st.k),y=sortVal(b,st.k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(st.asc?1:-1);});
@@ -511,7 +513,7 @@ function mom(){
   const td=(r,k)=>{const v=r[k];
     if(k==='rk'){const n=rk.get(r.c);return `<td class="rk${n<=3?' t3':''}">${n}</td>`;}
     if(k==='c')return `<td class="l cd">${esc(r.c)}</td>`;
-    if(k==='n')return `<td class="l nm"><b>${esc(r.n)}</b><small class="tg">${esc(r.ind)}${r.sec?`<span class="sec">${esc(r.sec)}</span>`:''}</small></td>`;
+    if(k==='n')return `<td class="l nm"><b>${esc(r.n)}</b>${window.USZH&&USZH[r.c]?`<span class="zh">${USZH[r.c]}</span>`:''}<small class="tg">${esc(r.ind)}${r.sec?`<span class="sec">${esc(r.sec)}</span>`:''}</small></td>`;
     if(k==='px')return `<td>${fmt(v,2)}</td>`;
     if(k==='chg')return `<td>${sgn(v,2)}</td>`;
     if(k[0]==='r')return `<td class="${k===pk?'pk':''}">${sgn(v,1)}</td>`;
