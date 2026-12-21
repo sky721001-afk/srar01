@@ -175,7 +175,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .pk{margin-top:6px}
 </style>
 </head>
-<body><div class="pv">預覽：盤中今天的K棒即時動（RTD 優先、鉅亨備援）</div>
+<body>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -240,7 +240,6 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="cls.js?v=13"></script>
 <script src="insider.js"></script>
 <script src="geomap.js?v=8"></script>
-<script src="live/feed.js?v=7"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
@@ -382,38 +381,9 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   if(PEND&&PEND.c===c){const i0=all.findIndex(k=>k.d>=PEND.a);let i1=-1;all.forEach((k,j)=>{if(k.d<=PEND.b)i1=j});PEND=null;
     if(i0>=0&&i1>=i0){sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return}}
-  setLast(+(document.querySelector('.chip.on')?.dataset.n||20));setTimeout(liveK,0);
+  setLast(+(document.querySelector('.chip.on')?.dataset.n||20));
   if(jump&&jump.c===c){const j=jump;jump=null;applyJump(j)}
 }
-// 盤中即時K棒：今天還沒有盤後資料時，用 RTD（你電腦的 Excel）優先、鉅亨備援的報價畫今天那根；盤後資料進來就換掉
-// 分點、主力、外資、投信、融資仍是前一天盤後的數字
-const LIVEK=new URLSearchParams(location.search).has('live');
-function tpeNowK(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
-  return{d:`${p.year}/${p.month}/${p.day}`,wd:p.weekday,m:(+p.hour%24)*60+ +p.minute}}
-function dayOfK(ts){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts*1000)).map(x=>[x.type,x.value]));return `${p.year}/${p.month}/${p.day}`}
-let liveBusy=false;
-async function liveK(){
-  if(liveBusy||!code||!all.length||typeof LiveFeed==='undefined')return;
-  const t=tpeNowK();
-  if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60||t.m>15*60))return;
-  const last=all.at(-1);if(!last.live&&last.d>=t.d)return;   // 盤後資料已經有今天
-  liveBusy=true;const c=code;
-  try{
-    const r=await fetch('https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWS:'+c+':STOCK?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
-    const j=await r.json(),x=j&&j.statusCode===200&&j.data&&j.data[0];if(!x||c!==code)return;
-    let o=x['19'],h=x['12'],l=x['13'],p=x['6'],v=x['200013']??x['800001'],ts=x['200007'],src='鉅亨';
-    if(LiveFeed.rtdAlive()){const q=(LiveFeed.rtd.stk||{})[c];if(q&&q.p>0){p=q.p;if(q.tv>0)v=q.tv;ts=Math.round((LiveFeed.rtd.hb.rtd||0)/1000)||ts;src='RTD'}}
-    if(!(p>0)||!ts||(!LIVEK&&dayOfK(ts)!==t.d))return;
-    o=o>0?o:p;h=Math.max(h>0?h:p,p);l=Math.min(l>0?l:p,p);
-    const hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts*1000));
-    const k={d:t.d,o,h,l,c:p,o0:o,h0:h,l0:l,c0:p,v:Math.round(v||0),fx:null,it:null,mg:null,mgb:null,shb:null,sh:null,live:hm+' '+src};
-    if(all.at(-1).live){all[all.length-1]=k;draw();return}
-    const tail=sel[1]===all.length-1;all.push(k);
-    if(tail){const n=+(document.querySelector('.chip.on')?.dataset.n||0);if(n)setLast(n);else{sel[1]=all.length-1;draw();calc()}}else draw();
-  }catch(e){}finally{liveBusy=false}
-}
-setInterval(liveK,5000);let liveQ=0;
-if(typeof LiveFeed!=='undefined')LiveFeed.onChange(()=>{const n=Date.now();if(n-liveQ>1500){liveQ=n;liveK()}});
 function setLast(n){
   if(!all.length)return;
   sel=[Math.max(0,all.length-n),all.length-1];
@@ -793,7 +763,7 @@ function draw(){
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
   newsLine(hk.d);
-  $('ohlc').innerHTML=`<span>${esc(k.d)}${k.live?` <b style="color:#b39148;font-weight:400">盤中 ${k.live}</b>`:''}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
+  $('ohlc').innerHTML=`<span>${esc(k.d)}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
