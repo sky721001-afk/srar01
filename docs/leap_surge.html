@@ -304,9 +304,10 @@ td.gp{font-size:12.5px;color:var(--mute)}
       <div class="cond">
         <label>漲幅 ≥<input class="ci" id="sgp" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="急拉門檻">%</label>
         <label>在<input class="ci s" id="sgm" type="number" step="1" min="1" max="60" inputmode="numeric" aria-label="幾分鐘內">分鐘內</label>
+        <label>一起漲 ≥<input class="ci s" id="sgu" type="number" step="5" min="0" max="100" inputmode="numeric" aria-label="上漲檔數比例">%</label>
         <label>產業至少<input class="ci s" id="sgn" type="number" step="1" min="1" inputmode="numeric" aria-label="至少幾檔有成交">檔有成交</label>
       </div>
-      <div data-fold class="exit">產業用網站的細產業（跟飛龍策同一套）。產業漲幅 = 成分股今天漲幅的平均；跟幾分鐘前的平均比，拉了超過門檻就成立。<br>走勢要記滿你設的分鐘數才比得出來：開盤後、或站上第一次打開網頁，要先等那段時間。站上任何一頁開著都會一起記，同一個產業一天只通知一次。<br>還沒有回測：我們只有日K，沒有盤中分鐘資料，算不出「幾分鐘內拉」之後的表現。</div>
+      <div data-fold class="exit">產業用網站的細產業（跟飛龍策同一套）。這段拉了 = 每檔成分股「現在漲幅 − 幾分鐘前漲幅」的平均（每檔一樣重，不用市值，台積電拉不動整個產業）；一起漲 = 這段時間有漲的檔數比例。兩個都到門檻才成立。走勢每分鐘記一次。<br>走勢要記滿你設的分鐘數才比得出來：開盤後、或站上第一次打開網頁，要先等那段時間。站上任何一頁開著都會一起記，同一個產業一天只通知一次。<br>還沒有回測：我們只有日K，沒有盤中分鐘資料，算不出「幾分鐘內拉」之後的表現。</div>
       <div class="al"><button class="btn sm" id="sgal">全站通知</button><button class="btn sm" id="sgtest">試一下</button><span class="hint" id="sgnh"></span></div>
     </section>
     <section class="card" style="grid-column:span 2">
@@ -694,12 +695,12 @@ function sgLoad(){SG=LeapAlert.surgeCond();if(!SG){SG=SDEF();sgSave();}}
 function sgSave(){SG.page='leap_surge.html';localStorage.setItem('surge_cond',JSON.stringify(SG));}
 function sgUI(){
   const d=SDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
-  put('sgp',SG.pct,d.pct);put('sgm',SG.min,d.min);put('sgn',SG.n,d.n);
+  put('sgp',SG.pct,d.pct);put('sgm',SG.min,d.min);put('sgu',SG.up,d.up);put('sgn',SG.n,d.n);
   const on=ST.notify&&SG.alert;$('sgal').classList.toggle('on',!!on);$('sgal').textContent=on?'全站通知：開':'全站通知：關';
   $('sgnh').textContent=on?'成立時站上任何一頁開著都會響、跳右下角小卡（音量跟恐慌反彈同一個）':'開了以後，成立時站上任何一頁都會響、跳小卡';
 }
 function sgRead(){const n=(id,dv)=>{const x=parseFloat($(id).value);return isNaN(x)?dv:x;};
-  SG.pct=Math.max(0.1,n('sgp',2));SG.min=Math.max(1,Math.min(60,Math.round(n('sgm',10))));SG.n=Math.max(1,Math.round(n('sgn',3)));}
+  SG.pct=Math.max(0.1,n('sgp',2));SG.min=Math.max(1,Math.min(60,Math.round(n('sgm',10))));SG.n=Math.max(1,Math.round(n('sgn',3)));SG.up=Math.max(0,Math.min(100,n('sgu',50)));}
 let sgT=null,sgRes=null;
 function sgRender(){
   const r=sgRes,sg=v=>v==null?'':sgn(v,2);
@@ -707,15 +708,15 @@ function sgRender(){
   $('sgtm').textContent=new Date(r.t).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'});
   $('sgsub').textContent=r.ready?`和 ${SG.min} 分鐘前比`:`已記錄 ${Math.floor(r.have)} 分鐘，滿 ${SG.min} 分鐘才比得出來`;
   const hit=new Set(r.hits.map(h=>h.k));
-  $('sgtb').innerHTML=`<tr><th class="l">產業</th><th>檔數</th><th>現在平均</th><th>${SG.min} 分鐘前</th><th>這段拉了</th></tr>`+
-    r.list.slice(0,15).map(x=>`<tr data-k="${esc(x.k)}" class="${hit.has(x.k)?'hit':''}${SGSEL===x.k?' sel':''}"><td class="l k">${hit.has(x.k)?'<b>':''}${esc(x.k)}${hit.has(x.k)?'</b>':''}</td><td>${x.m}</td><td>${sg(x.now)}</td><td>${x.past==null?'<span class="dim">—</span>':sg(x.past)}</td><td>${x.d==null?'<span class="dim">—</span>':sg(x.d)}</td></tr>`).join('');
+  $('sgtb').innerHTML=`<tr><th class="l">產業</th><th>檔數</th><th>今天平均</th><th>${SG.min} 分鐘內拉了</th><th>一起漲</th></tr>`+
+    r.list.slice(0,15).map(x=>`<tr data-k="${esc(x.k)}" class="${hit.has(x.k)?'hit':''}${SGSEL===x.k?' sel':''}"><td class="l k">${hit.has(x.k)?'<b>':''}${esc(x.k)}${hit.has(x.k)?'</b>':''}</td><td>${x.m}</td><td>${sg(x.now)}</td><td>${x.d==null?'<span class="dim">—</span>':sg(x.d)}</td><td>${x.up==null?'<span class="dim">—</span>':Math.round(x.up)+'%'}</td></tr>`).join('');
   const k=SGSEL||(r.hits[0]&&r.hits[0].k)||(r.list[0]&&r.list[0].k),mm=k&&r.G[k];
-  $('sgmem').innerHTML=mm?`<b style="color:var(--ink)">${esc(k)}</b> 成分股（點上面的產業換）：`+mm.slice().sort((a,b)=>b.ch-a.ch).map(m=>`<span style="margin-left:10px;white-space:nowrap">${m.c} ${esc(m.n)} ${sgn(m.ch,2)}</span>`).join(''):'';
+  $('sgmem').innerHTML=mm?`<b style="color:var(--ink)">${esc(k)}</b> 成分股（點上面的產業換）：`+mm.slice().sort((a,b)=>(b.dd??b.ch)-(a.dd??a.ch)).map(m=>`<span style="margin-left:10px;white-space:nowrap">${m.c} ${esc(m.n)} ${sgn(m.ch,2)}${m.dd!=null?`<span class="dim">（這段 ${m.dd>0?'+':''}${fmt(m.dd,2)}）</span>`:''}</span>`).join(''):'';
 }
 let SGNOTE='';
 async function sgTick(){if(ST.m!=='surge'||!SG)return;const r=await LeapAlert.surgeRun(true);SGNOTE=r?'':'盤中（09:00～13:35）才會算；網址加 ?live 可以用最後一筆報價試算';sgRes=r;sgRender();}
 function sgLoop(){(async function go(){await sgTick().catch(e=>console.warn(e));setTimeout(go,typeof LiveFeed!=='undefined'&&LiveFeed.rtdAlive&&LiveFeed.rtdAlive()?5000:15000);})();}
-['sgp','sgm','sgn'].forEach(id=>$(id).addEventListener('change',()=>{if(!SG)return;sgRead();sgSave();sgUI();sgRender();}));
+['sgp','sgm','sgu','sgn'].forEach(id=>$(id).addEventListener('change',()=>{if(!SG)return;sgRead();sgSave();sgUI();sgRender();}));
 $('sgdef').addEventListener('click',()=>{if(!SG)return;const a=SG.alert;SG=Object.assign(SDEF(),{alert:a});sgSave();sgUI();sgRender();});
 $('sgal').addEventListener('click',()=>{if(!SG)return;
   if(ST.notify&&SG.alert)SG.alert=0;else{SG.alert=1;if(!ST.notify){ST.notify=true;save();btns();if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission().catch(()=>{});}catch{}}}play('surge');}

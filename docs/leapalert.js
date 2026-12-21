@@ -330,9 +330,9 @@ const LeapAlert = (() => {
 
   // ---------- 產業急拉（12/22 預覽）：細產業平均漲幅，X 分鐘內拉超過 Y%；條件存在 surge_cond ----------
   // 產業 = lag_web.json 的細產業（s[c][10]）；產業平均 = 有成交成分股漲幅的簡單平均。
-  // 走勢記錄放 localStorage 的 surge_hist_日期（每 15 秒一筆、留 65 分鐘），站上每一頁、每個分頁共用；
+  // 走勢記錄放 localStorage 的 surge_hist_日期（每 60 秒一筆每檔漲幅、留 65 分鐘），站上每一頁、每個分頁共用；
   // 開盤後或第一次打開，要記滿 X 分鐘才比得出來。同一產業一天只通知一次。
-  const SURGE_DEF = {pct: 2, min: 10, n: 3, alert: 1};
+  const SURGE_DEF = {pct: 2, min: 10, n: 3, up: 50, alert: 1};
   function surgeCond() {
     let c = null; try { c = JSON.parse(localStorage.getItem("surge_cond") || "null"); } catch {}
     return c ? Object.assign({}, SURGE_DEF, c) : null;
@@ -359,23 +359,28 @@ const LeapAlert = (() => {
       const G = {};
       for (const c in L.s) { const a = L.s[c], q = Q[c], ind = a[10]; if (!ind || !q || !(q.p > 0) || !(q.v > 0) || !a[1]) continue;
         const ch = q.pc != null ? q.pc : (q.p / a[1] - 1) * 100; (G[ind] || (G[ind] = [])).push({c, n: a[0], p: q.p, ch}); }
-      const now = Date.now(), cur = {};
-      for (const k in G) cur[k] = +(G[k].reduce((x, y) => x + y.ch, 0) / G[k].length).toFixed(3);
-      const key = "surge_hist_" + t.d; let H = [];
-      try { H = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
-      if (!H.length || now - H[H.length - 1][0] >= 15000) {
-        H.push([now, cur]); H = H.filter(h => now - h[0] <= 65 * 60000);
+      // 走勢記錄：每 60 秒存一次每檔漲幅（×100 整數，對齊 surge_codes 的順序），留 65 分鐘，全站共用
+      const now = Date.now(), key = "surge_hist_" + t.d, ckey = "surge_codes_" + t.d;
+      let CO = null; try { CO = JSON.parse(localStorage.getItem(ckey) || "null"); } catch {}
+      if (!CO) { CO = Object.keys(L.s); try { localStorage.setItem(ckey, JSON.stringify(CO)); } catch {} }
+      const chNow = {}; for (const k in G) for (const m of G[k]) chNow[m.c] = m.ch;
+      let H = []; try { H = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+      if (!H.length || now - H[H.length - 1][0] >= 60000) {
+        H.push([now, CO.map(c => chNow[c] == null ? null : Math.round(chNow[c] * 100))]); H = H.filter(h => now - h[0] <= 65 * 60000);
         try { localStorage.setItem(key, JSON.stringify(H)); } catch {}
-        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("surge_hist_") && k !== key) localStorage.removeItem(k); }
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && (k.startsWith("surge_hist_") || k.startsWith("surge_codes_")) && k !== key && k !== ckey) localStorage.removeItem(k); }
       }
       const W = Math.max(1, +C.min || 10) * 60000;
       let base = null; for (const h of H) if (now - h[0] >= W) base = h;
-      const have = H.length ? (now - H[0][0]) / 60000 : 0;
+      const have = H.length ? (now - H[0][0]) / 60000 : 0, idx = {}; CO.forEach((c, i) => idx[c] = i);
+      // 產業這段拉了 = 成分股（兩個時間都有價）各自這段漲幅的平均（等權）；一起 = 這段有漲的檔數比例
       const list = Object.keys(G).filter(k => G[k].length >= (+C.n || 1)).map(k => {
-        const past = base && base[1][k] != null ? base[1][k] : null;
-        return {k, m: G[k].length, now: cur[k], past, d: past == null ? null : cur[k] - past}; });
+        const now_ = G[k].reduce((x, y) => x + y.ch, 0) / G[k].length;
+        let s = 0, m = 0, up = 0;
+        if (base) for (const x of G[k]) { const v = base[1][idx[x.c]]; if (v == null) continue; const dd = x.ch - v / 100; s += dd; m++; if (dd > 0) up++; x.dd = dd; }
+        return {k, m: G[k].length, now: now_, d: m ? s / m : null, up: m ? up / m * 100 : null}; });
       list.sort((a, b) => (b.d ?? -1e9) - (a.d ?? -1e9) || b.now - a.now);
-      const hits = list.filter(x => x.d != null && x.d >= (+C.pct || 2));
+      const hits = list.filter(x => x.d != null && x.d >= (+C.pct || 2) && x.up != null && x.up >= (+C.up || 0));
       if (C.alert && (t.m - 9 * 60 >= 1 || FORCE)) await surgeEval(hits, C);
       surgeLast = {t: now, have, ready: !!base, list, G, hits};
       return surgeLast;
@@ -395,10 +400,10 @@ const LeapAlert = (() => {
     if (!fresh.length) return;
     const sg = v => (v > 0 ? "+" : "") + Number(v).toFixed(1);
     deliver({key: "surge" + Date.now(), kind: "surge", href: C.page || LEAP, title: `產業急拉：${fresh.map(h => h.k).join("、")}`,
-      body: fresh.slice(0, 6).map(h => `${h.k}（${h.m} 檔）平均 ${sg(h.now)}%，${C.min} 分鐘內拉 ${sg(h.d)}%`).join("\n")});
+      body: fresh.slice(0, 6).map(h => `${h.k}（${h.m} 檔）${C.min} 分鐘內平均拉 ${sg(h.d)}%，${Math.round(h.up)}% 的股票一起漲；今天平均 ${sg(h.now)}%`).join("\n")});
   }
   function testSurge() { deliver({key: "surgetest" + Date.now(), kind: "surge", href: (surgeCond() || {}).page || LEAP, title: "測試：產業急拉：散熱",
-    body: "散熱（14 檔）平均 +3.6%，10 分鐘內拉 +2.3%\n（這是測試，開著站上任何一頁都會像這樣跳出來）"}); }
+    body: "散熱（14 檔）10 分鐘內平均拉 +2.3%，79% 的股票一起漲；今天平均 +3.6%\n（這是測試，開著站上任何一頁都會像這樣跳出來）"}); }
   // 報價：族群補漲和產業急拉共用，4 秒內不重抓
   let QC = null;
   async function quotesAll(L) {
