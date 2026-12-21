@@ -531,7 +531,16 @@ def main():
 
     # ---------- 最新一天排行 ----------
     latest = bdays[-1]
-    def build_rank(excl=False):
+    try:   # 戰（zhan.py 每晚算）：{代號: {分點: [...]}}
+        zst = json.load(open("data/hiwin/zhan.json", encoding="utf-8")).get("st", {})
+    except Exception:
+        zst = {}
+
+    def is_fly(b):
+        k = skill.get(b)
+        return bool(k and (k[6] or (k[3] >= 2 and k[4] >= 1 and k[4] / k[3] >= 0.5)))
+
+    def build_rank(excl=False, dh2=False):
         rank = {}
         conc_log = []
         for W in WS:
@@ -550,14 +559,16 @@ def main():
                     vv = info["vol"] if info else 0
                     for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
                         bnm = d["bn"][i]
-                        if bnm in skill and bnm in bc and "-" in bnm and bnm not in wide:
+                        zh_ = zst.get(code, {}).get(bnm) if dh2 else None
+                        if (((zh_ or is_fly(bnm)) if dh2 else bnm in skill)) and bnm in bc and "-" in bnm and bnm not in wide:
                             dk, ok_ = geo_d(bnm, code)
                             cn_ = conc(bnm, float(d["close"][T]), d["days"][T + 1 - W], d["days"][T], float(wB_[i] - wS_[i]))
                             if ok_ and W == 40:
                                 conc_log.append(cn_)
                             if ok_ and cn_ >= MIN_CONC:
-                                sk_ = skill[bnm]
-                                dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)])
+                                sk_ = skill.get(bnm, [0, 0, None, 0, 0, 0, 0])
+                                dh.append([bnm, round(dk, 1), int(wB_[i] - wS_[i]), sk_[0], sk_[1], sk_[3], sk_[4], sk_[5], sk_[6], round(cn_, 1)]
+                                          + ([[zh_[0], zh_[1], zh_[2]] if zh_ else None, int(is_fly(bnm))] if dh2 else []))
                     dh.sort(key=lambda x: -x[2])
                 if not gs and not dh:
                     continue
@@ -624,6 +635,7 @@ def main():
         return rank
 
     rank = build_rank(True)   # 12-20 上線：成員排除總公司・法人・隔日衝分點（舊版全部分點都算）
+    rank_pre = build_rank(True, True)   # 預覽：地緣高手 = 公司附近＋戰或飆股手（不再看高勝率）
 
     os.makedirs(WOUT, exist_ok=True)
     cpos_out = {c: [round(cc[c][0], 4), round(cc[c][1], 4)] for c in cc}
@@ -632,6 +644,11 @@ def main():
                    "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
                             "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H},
                    "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
+    with open(f"{WOUT}/group_rank_pre.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
+                   "rule": {"min_lot": MIN_LOT, "min_share": MIN_SHARE, "max_sell": MAX_SELL, "min_days": MIN_DAYS,
+                            "radius": RADIUS, "min_size": MIN_SIZE, "ep_w": EP_W, "ep_h": EP_H, "dh2": 1},
+                   "rank": rank_pre}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}
