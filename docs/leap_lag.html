@@ -595,8 +595,9 @@ function lgRender(){
 }
 function lgBt(){
   const b=LG.bt||[];
-  $('lgbt').innerHTML='<tr><th class="l">條件</th><th>筆數</th><th>5日勝率</th><th>5日均報</th><th>10日勝率</th><th>10日均報</th></tr>'+
-    b.map((r,i)=>`<tr class="${i<2?'hot':'ref'}"><td class="l">${esc(r['條件'])}</td><td>${fmt(r['筆數'],0)}</td><td>${i<2?'<b>':''}${fmt(r['5日勝率'],1)}${i<2?'</b>':''}</td><td>${fmt(r['5日均報'],2)}</td><td>${fmt(r['10日勝率'],1)}</td><td>${fmt(r['10日均報'],2)}</td></tr>`).join('');
+  const wr=(w,r,hot)=>`${hot?'<b>':''}${fmt(w,1)}${hot?'</b>':''}<span class="dim"> · </span>${r>0?'+':''}${fmt(r,2)}`;
+  $('lgbt').innerHTML='<tr><th class="l">條件</th><th>筆數</th><th>5 日 勝率 · 均報</th><th>10 日 勝率 · 均報</th></tr>'+
+    b.map((r,i)=>`<tr class="${i<2?'hot':'ref'}"><td class="l">${esc(String(r['條件']).replace('族群裡乖離≤10（網站「還沒漲」）','族群裡乖離≤10（還沒漲）'))}</td><td>${fmt(r['筆數'],0)}</td><td>${wr(r['5日勝率'],r['5日均報'],i<2)}</td><td>${wr(r['10日勝率'],r['10日均報'],i<2)}</td></tr>`).join('');
 }
 function lgClose(){   // 收盤版：拿 lag_web.json 裡今天收盤的族群和名單
   const t=LG.today,top=t.groups.map(g=>({k:g[0],n:g[1],hi:g[2],lu:g[3],avg:g[4]}));
