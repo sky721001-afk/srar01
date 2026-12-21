@@ -72,6 +72,7 @@ const LeapAlert = (() => {
       n.connect(lp).connect(g).connect(MASTER); n.start(t); n.stop(t + 2);
     },
     // 弱訊號：輕輕一聲「咚」
+    surge(t) { [587, 740, 988].forEach((f, i) => strike(t + i * 0.11, f, [[1,1,.5],[2.01,.3,.2],[3.9,.08,.07]], 0.2, {type: "triangle", att: 0.003})); },
     lag(t) { strike(t, 660, [[1,1,.45],[2.01,.3,.18],[3.9,.08,.06]], 0.2, {type: "triangle", att: 0.003}); strike(t + 0.16, 880, [[1,1,.6],[2.01,.3,.22],[3.9,.08,.08]], 0.2, {type: "triangle", att: 0.003}); },
     weak(t) { strike(t, 520, [[1,1,.32],[2.02,.25,.12],[3.9,.08,.05]], 0.2, {type: "triangle", att: 0.002}); },
   };
@@ -100,6 +101,7 @@ const LeapAlert = (() => {
   color:#e6e8eb;font-size:13px;line-height:1.55;box-shadow:0 10px 28px rgba(0,0,0,.55);cursor:pointer;animation:la-in .25s ease-out}
 #la-toast .la.pre{border-left-color:#d4a74a;border-color:#4d4128;background:#19170f}
 #la-toast .la.lag{border-left-color:#4f8fb3;border-color:#2b3f4d;background:#131a20}
+#la-toast .la.surge{border-left-color:#c27a3c;border-color:#4a3524;background:#1a1510}
 #la-toast .la.weak{border-left-color:#5d6672;border-color:#333b45;background:#15191f}
 #la-toast .la .la-h{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:#f2f3f5}
 #la-toast .la .la-tg{font-size:11.5px;color:#9aa3ad;margin-bottom:2px;letter-spacing:.5px}
@@ -115,13 +117,13 @@ const LeapAlert = (() => {
   function toast(msg, muted) {
     dbg("toast " + msg.title);
     const b = box(), d = document.createElement("div");
-    d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : msg.kind === "lag" ? " lag" : "");
-    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">${msg.kind === "lag" ? "或躍在淵・族群補漲" : "或躍在淵"}</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
+    d.className = "la" + (msg.kind === "weak" ? " weak" : msg.kind === "pre" ? " pre" : msg.kind === "lag" ? " lag" : msg.kind === "surge" ? " surge" : "");
+    d.innerHTML = `<span class="la-x" title="關掉">×</span><div class="la-tg">${msg.kind === "lag" ? "或躍在淵・族群補漲" : msg.kind === "surge" ? "或躍在淵・產業急拉" : "或躍在淵"}</div><div class="la-h">${esc(msg.title)}</div><div class="la-b">${esc(msg.body)}</div>` +
       (muted ? `<div class="la-mute">這頁還沒點過，瀏覽器先擋了聲音；在頁面上點一下，之後就會響</div>` : "");
     d.querySelector(".la-x").addEventListener("click", e => { e.stopPropagation(); d.remove(); });
     d.addEventListener("click", () => { const to = msg.href || LEAP; if (!location.pathname.endsWith(to)) location.href = to; else d.remove(); });
     b.prepend(d);
-    setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "lag" ? 60000 : msg.kind === "pre" ? 90000 : 45000);
+    setTimeout(() => d.remove(), msg.kind === "weak" ? 15000 : msg.kind === "lag" || msg.kind === "surge" ? 60000 : msg.kind === "pre" ? 90000 : 45000);
     while (b.children.length > 4) b.lastChild.remove();
   }
   function desk(msg) {
@@ -325,6 +327,87 @@ const LeapAlert = (() => {
     } catch (e) { console.warn("LeapAlert lag", e); dbg("lag error " + (e && e.message || e)); }
     finally { lagBusy = false; }
   }
+
+  // ---------- 產業急拉（12/22 預覽）：細產業平均漲幅，X 分鐘內拉超過 Y%；條件存在 surge_cond ----------
+  // 產業 = lag_web.json 的細產業（s[c][10]）；產業平均 = 有成交成分股漲幅的簡單平均。
+  // 走勢記錄放 localStorage 的 surge_hist_日期（每 15 秒一筆、留 65 分鐘），站上每一頁、每個分頁共用；
+  // 開盤後或第一次打開，要記滿 X 分鐘才比得出來。同一產業一天只通知一次。
+  const SURGE_DEF = {pct: 2, min: 10, n: 3, alert: 1};
+  function surgeCond() {
+    let c = null; try { c = JSON.parse(localStorage.getItem("surge_cond") || "null"); } catch {}
+    return c ? Object.assign({}, SURGE_DEF, c) : null;
+  }
+  let surgeBusy = false, surgeLast = null;
+  async function lgdLoad() {
+    if (!LGD || Date.now() - lagLoaded > 1800000) { const r = await fetch(BASE + "lag_web.json?t=" + Math.floor(Date.now() / 1800000), {cache: "no-cache"}); if (!r.ok) throw r.status; LGD = await r.json(); lagLoaded = Date.now(); }
+    return LGD;
+  }
+  async function surgeRun(view) {
+    const C = surgeCond(), t = tpe();
+    if (!C || (!view && (!C.alert || !st().notify))) return null;
+    if (!FORCE && !inWindow()) return null;
+    if (!view && document.visibilityState !== "visible" && !bgLock) return null;
+    if (surgeBusy) return surgeLast;
+    surgeBusy = true;
+    try {
+      const L = await lgdLoad();
+      if (!FORCE && L.date >= t.d) return null;
+      await loadFeed();
+      const Q = await quotesAll(L);
+      let newest = 0; for (const c in Q) if (Q[c].t > newest) newest = Q[c].t;
+      if (!(Object.keys(Q).length > 100 && (FORCE || (newest && dayOf(newest) === t.d)))) return null;
+      const G = {};
+      for (const c in L.s) { const a = L.s[c], q = Q[c], ind = a[10]; if (!ind || !q || !(q.p > 0) || !(q.v > 0) || !a[1]) continue;
+        const ch = q.pc != null ? q.pc : (q.p / a[1] - 1) * 100; (G[ind] || (G[ind] = [])).push({c, n: a[0], p: q.p, ch}); }
+      const now = Date.now(), cur = {};
+      for (const k in G) cur[k] = +(G[k].reduce((x, y) => x + y.ch, 0) / G[k].length).toFixed(3);
+      const key = "surge_hist_" + t.d; let H = [];
+      try { H = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+      if (!H.length || now - H[H.length - 1][0] >= 15000) {
+        H.push([now, cur]); H = H.filter(h => now - h[0] <= 65 * 60000);
+        try { localStorage.setItem(key, JSON.stringify(H)); } catch {}
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("surge_hist_") && k !== key) localStorage.removeItem(k); }
+      }
+      const W = Math.max(1, +C.min || 10) * 60000;
+      let base = null; for (const h of H) if (now - h[0] >= W) base = h;
+      const have = H.length ? (now - H[0][0]) / 60000 : 0;
+      const list = Object.keys(G).filter(k => G[k].length >= (+C.n || 1)).map(k => {
+        const past = base && base[1][k] != null ? base[1][k] : null;
+        return {k, m: G[k].length, now: cur[k], past, d: past == null ? null : cur[k] - past}; });
+      list.sort((a, b) => (b.d ?? -1e9) - (a.d ?? -1e9) || b.now - a.now);
+      const hits = list.filter(x => x.d != null && x.d >= (+C.pct || 2));
+      if (C.alert && (t.m - 9 * 60 >= 1 || FORCE)) await surgeEval(hits, C);
+      surgeLast = {t: now, have, ready: !!base, list, G, hits};
+      return surgeLast;
+    } catch (e) { console.warn("LeapAlert surge", e); dbg("surge error " + (e && e.message || e)); return surgeLast; }
+    finally { surgeBusy = false; }
+  }
+  async function surgeEval(hits, C) {
+    if (!st().notify || !hits || !hits.length) return;
+    let fresh = [];
+    const key = "surge_sent_" + tpe().d;
+    await lock("leap_alert_sent", () => {
+      let S; try { S = new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { S = new Set(); }
+      fresh = hits.filter(h => !S.has(h.k));
+      if (fresh.length) { fresh.forEach(h => S.add(h.k)); localStorage.setItem(key, JSON.stringify([...S]));
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("surge_sent_") && k !== key) localStorage.removeItem(k); } }
+    });
+    if (!fresh.length) return;
+    const sg = v => (v > 0 ? "+" : "") + Number(v).toFixed(1);
+    deliver({key: "surge" + Date.now(), kind: "surge", href: C.page || LEAP, title: `產業急拉：${fresh.map(h => h.k).join("、")}`,
+      body: fresh.slice(0, 6).map(h => `${h.k}（${h.m} 檔）平均 ${sg(h.now)}%，${C.min} 分鐘內拉 ${sg(h.d)}%`).join("\n")});
+  }
+  function testSurge() { deliver({key: "surgetest" + Date.now(), kind: "surge", href: (surgeCond() || {}).page || LEAP, title: "測試：產業急拉：散熱",
+    body: "散熱（14 檔）平均 +3.6%，10 分鐘內拉 +2.3%\n（這是測試，開著站上任何一頁都會像這樣跳出來）"}); }
+  // 報價：族群補漲和產業急拉共用，4 秒內不重抓
+  let QC = null;
+  async function quotesAll(L) {
+    if (QC && Date.now() - QC.ts < 4000) return QC.Q;
+    const codes = Object.keys(L.s), Q = {}, bs = [];
+    for (let i = 0; i < codes.length; i += 200) bs.push(codes.slice(i, i + 200));
+    await Promise.all(bs.map(b => LiveFeed.quotes(b).then(r => { for (const q of r.data) if (q && q.p != null) Q[q.c] = q; }).catch(() => {})));
+    QC = {ts: Date.now(), Q}; return Q;
+  }
   function kick() { if (Date.now() - lastRun > 4000) tick(); }
   function start() {
     if (DBG && new URLSearchParams(location.search).has("alertreset")) { localStorage.removeItem(dayKey()); localStorage.removeItem(lagKey()); }
@@ -333,7 +416,7 @@ const LeapAlert = (() => {
     else bgLock = true;
     let hooked = false;
     (function go() {
-      tick().then(lagTick).finally(() => {
+      tick().then(lagTick).then(() => surgeRun(false)).finally(() => {
         // 有 RTD 串流就跟著報價更新（背景分頁計時器會被瀏覽器放慢，串流事件不會）
         if (!hooked && typeof LiveFeed !== "undefined") { hooked = true; LiveFeed.onChange(() => { if (LiveFeed.rtdAlive() && Date.now() - lastRun > 5000) tick(); }); }
         const rtd = typeof LiveFeed !== "undefined" && LiveFeed.rtdAlive();
@@ -349,7 +432,7 @@ const LeapAlert = (() => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 1500));
   else setTimeout(start, 1500);
   function testLag() { deliver({key: "lagtest" + Date.now(), kind: "lag", href: (lagCond() || {}).page || LEAP, title: "測試：族群補漲 2 檔盤中成立", body: "2464 盟立 195.00 乖離 -0.4% 主5 7.04\n　自動化設備、機器人\n（這是測試，開著站上任何一頁都會像這樣跳出來）"}); }
-  return {play, evaluate, own, test, unlock, lagCond, lagCalc, lagRecs, lagEval, testLag, LAG_DEF};
+  return {play, evaluate, own, test, unlock, lagCond, lagCalc, lagRecs, lagEval, testLag, LAG_DEF, surgeCond, surgeRun, testSurge, SURGE_DEF};
 })();
 
 // 選單圖示小動畫（只有目前這頁的圖示會動；打開先動一次，之後每 20 秒）
