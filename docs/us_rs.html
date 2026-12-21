@@ -164,12 +164,12 @@ td.nm .nmw{display:inline-flex;align-items:center;max-width:11em;vertical-align:
   股票範圍和美股創高一樣：美國掛牌的普通股，排除 ETF、SPAC、特別股、權證；成交額 = 20 日平均成交金額（百萬美元，滑鼠停上去看今天的），市值單位是億美元，預設只看市值 20 億美元以上。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；比較指數、成交額、市值、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合成交額、市值條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強。<br>
-  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 2 個，點題材只看那個題材；🔥 = 這個題材今天有 3 檔以上創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表。點一列開 TradingView 線圖。</p>
+  產業 = 美股創高同一套細產業（Yahoo 產業，中文名稱固定），後面黃色數字 = 這個產業今天在美股創高的熱度排名（前 10）；點產業只看那個產業。題材 = 從公司的英文簡介（Yahoo）抓關鍵字自動分，例如量子電腦、資安、核能、太空、無人機、資料中心，每檔最多顯示 2 個，點題材只看那個題材；🔥 = 這個題材今天有 3 檔以上創 52週或 100日新高。分錯的可以跟我說，用修正表改。今天創高：黃字 = 52週新高、紅字 = 100日新高（收盤價）。台灣相關和美股創高同一份對照表（同題材沒手動的會自動配，滑鼠停上去看怎麼配的）。點一列開 TradingView 線圖。</p>
 </main>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/us/';
-const VER='12/21-1';
+const VER='12/21-2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -186,6 +186,7 @@ function compute(){
   for(const k in D.index){const x=D.index[k];x.r=W.map((w,i)=>x.now&&x.base[i]?(x.now/x.base[i]-1)*100:null);x.chg=x.now&&x.prev?(x.now/x.prev-1)*100:null;}
   const ir=D.index[ST.ix].r,s=D.index.spx.rl,o=D.index[ST.ix].rl;
   D.rows.forEach(r=>{
+    if(!(r.tw&&r.tw.s)&&r.ta)r.tw=r.ta;
     r.rs=W.map((w,i)=>r.b[i]&&r.px&&ir[i]!=null?(r.px/r.b[i]-1)*100-ir[i]:null);
     r.chg=r.pc&&r.px?(r.px/r.pc-1)*100:null;
     // 強弱線存的是 ÷標普500；切那斯達克時換算：× (標普/標普起點) ÷ (那斯達克/那斯達克起點)
