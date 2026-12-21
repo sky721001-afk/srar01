@@ -110,12 +110,11 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .note{font-size:12px;color:var(--mute);margin-top:14px;line-height:1.8}
 @media(max-width:600px){canvas{height:440px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}th:nth-child(6),td:nth-child(6){display:none}.gauge strong{font-size:32px}}
 /*extra*/
-.cvw{position:relative}.zbtn{position:absolute;display:flex;gap:4px;z-index:2;opacity:.6;transition:opacity .15s}.zbtn:hover{opacity:1}.zbtn button{width:26px;height:22px;display:grid;place-items:center;background:rgba(13,15,18,.78);border:1px solid var(--line2);border-radius:6px;color:#8d939c;padding:0;cursor:pointer}.zbtn button:hover{color:#c3c8cf;border-color:#4a4f57}.zbtn button:focus,.zbtn button:focus-visible{outline:none;box-shadow:none;border-color:#5b6069}.zbtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .spn{display:inline-flex;gap:4px;align-items:center;margin-left:auto;font-size:12px;color:var(--mute)}
 .spn button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:600 12px var(--mono);min-height:30px;padding:0 10px;border-radius:7px}
-.zbar{position:relative;height:8px;margin:2px 58px 6px 8px;background:#1d2025;border-radius:999px;cursor:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAG+0lEQVR4nLWXe2xUZRrGn/c758xMS6HQcrGFYgPUpVig3GoVAVshBDd2W7tEUly56GJ0L1kNLhuCmt2gbjZk/zCLi1rjapZg6Eqiu4LVUrdc1VKwBRYKVCiFTulMh7Yz7UzPnHOe/aNTaBrcMNJ9kpNzP+8vz/t+7/cdICaSiqQadC6xfSkBuXEdEJI6Bl27I5HUYtsMkpMGnSuSJYyW+8irW0mOjAUeVikRsUXEBlAMID92LAAUgLPQx5wG0usAWCJiEUjhkZdXkkwgKYNd+0EimUnyeUaqTfJwM3n8WZLuQfen3zh+LHvp138tO99QXkp+9ItVdxQ4JgWgA8AXcE86AP+pyacr3nizd+fat/hOYR4AiMhZAK6ubStfO1j00Bd5j/5omtsJ2vCO7iQ5lWQ+7sAJISkiQpIrGv9WvHfK/GlRJynNOHH4IpJC0eqcrtaKOs+o1RkL7npwfO69TujYCdbWfKsVPLlzPiZPbgJgiIiPhIiA8QLoMQgNwCF3RPvcX9+wbPx9Y8380oUuBK4WttRHC3PGe+DOyrSDF7tUuLlR2XqCjYyMkIh0xgo3RUQCIAUicUEoEXFExBKRYOb9C98LmZp01n2phdsiQOq9dsbsiZbmpkPJ1PpaL0BDFMpxuiDiJekBsA3AGgBgf0rjkiI5meR0EoKsFw61+JyQy3C0yJl/0Q5HNSdxtq4m5Ck7cAHWtf8A1Bnu6SPksxQRiQDYDOB9ABDAiRsAuLAJOPoyQI+MkCuq2zwphgc6Q47Tsg8CHeJOAU0/kjImijHWjQcKM1L3v779MLetLxaR70QkQCBu+4H+/KcBSBSRJpY/vbrBY707a4ZlmAl3KT01C6KPAZQGJ+yDUoBjdgMhLzWNUnfYixGXI9uzX/n4twB6CYggvkK82WJfeu6+/akdNQ+XZrptlUYYY8S6fgma24BoiYi0noMZ7IElo+CICwpRZ1yqbQV8QdeZ2raGhb+rLILI5dhHbxtCBwCiZFLVKO+epStnu0Lebrvb36xMXzUNdMu4uTNBfRwivlb4zvuhrChcIxMBw6O6zitXb5+Ja77QLODzSQI0k9TQ301vD4Bg0sGtj3zy8EPp6e1fnUKvP6QpKwSBgag4tAJ+UWNT0OkNAw4QYCKvXoggGjX9qxZnlwPJDbMK1taKzGwCIBJH8H4HCE/HxlBS1UeNoYhpwT3KA8Nw9XUHwvqsOWOTo9c7oNwhWGGASUmsrW5xFi/OVOebezV09fmxbluFiNg/JP/AzRrw7MGeESUoAQgXRCJ12ODx/b6lZkm+Z1rQTGCotVtdDITR3RLE5OwUjMjMQNgbQPBw6JdL3q/cTtIlImbcACSViDgkJwKwRaTtRnuu/POj9Zf//cnUdMPqaLP0sxeDl9qaw1fTJqqFdoLL3HVkOtrDidfLFr3+0zWvug6R1EXEigdAiYgTcyIIoJdkAYBNJBNk+Qv/7GzuqTQt6rYZsfPHJ+9Z88GRZ/1BCzv2jnZ1OBNU9rSsCbsObNxXWli1SESseNcM/a2zfybpRn8nW98I/ApAFklZsvatF2uP+dDZGdGSMx7cLyIny7Z+NjfqyvqyL+TTW1qvmLk5c5Ii3PvpnMwPF/evGW4f4mYfuJmKNADZIlJN0hCRKHdveLGu/lLevK2VZRCxBXAIJi174DfVDq0F41PHmdOn3OOqbTgWTksrKynfNb9y4N3bBhiqG3Vwi+oeyDXJcUsX/rraoZMzISXVzM2Z7ao5eqDv2tW8nxxvWl1J0BD8b4hbAwyZVkkoACKCG2OcoCYQmz2ctHTpcwep9MyU5NHReTNyja9OfN3X05tdWnV03acEdcH3F+atp88hk4oInMHB+8nFJqjJCLlS9fc3lztR81pHoMOoP3fSyp+T53a5Gj5eV1RZIhCLpBEfwG1KIDZJXabKuZ1bdjyiiXS2tbfpJ87UW4sWLFLtwcqKZfnvlohI9Psg7mxFC2Bg6E0skuPPFP+lCI4d9gU6tPqz9U7ezDyluU9VlBZUPBaDcHFI2u8YYDDEyk1y8GdFb5fSsR2vzytnms44c7PnqaB1sOL5p/Y+ISLm0IIeFoBBEMZTW2Rf4f3ry3SllNffjvPNjZx1T64621T1wY5Va18hmUFSG3BieH6vBmlg/G/eUPN07end75hWn5M+YYoYEPvny4/rI7sCu3M373+cpCYi9rA5MKCBgnvt7SXlOVOWbFTKo5q/O2mtWPCNdndWsnm6PVLCk1ueFBGbpDbsDgxowIk/PL7qH7PvbitNMHqjPY6uip8pUHt3HPr2x3+smUtSDbsDg+SQ1F768NU/GY7UNV9xjOnpo9hUfUKSoTfGnpH/mwMDAdBf9Z5DW1bsvugPrEDEqX/ivW9WisglAvJf0vC9HO5soCgAAAAASUVORK5CYII=") 4 5,pointer}
-.zbar i{position:absolute;top:0;bottom:0;background:#5b6069;border-radius:999px;cursor:url("data:image/png;base64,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") 4 5,grab;min-width:14px}
-.zbar i:hover,.zbar.drag i{background:#7e848d}
+.zbar{position:relative;height:8px;margin:2px 58px 6px 8px;background:#15171b;border-radius:999px;cursor:url("data:image/png;base64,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") 4 5,pointer}
+.zbar i{position:absolute;top:0;bottom:0;background:rgba(255,176,32,.45);border-radius:999px;cursor:url("data:image/png;base64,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") 4 5,grab;min-width:14px}
+.zbar i:hover,.zbar.drag i{background:rgba(255,176,32,.75)}
 .spn button.zr{border-color:rgba(255,176,32,.55);color:var(--amb)}
 .spn button.on{border-color:var(--amb);color:var(--amb);background:var(--amb2)}
 .sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px var(--mono);margin-left:5px;opacity:.75}
@@ -177,7 +176,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .pk{margin-top:6px}
 </style>
 </head>
-<body><div class="pv">預覽：縮放按鈕移到整張圖最下面（日期軸右邊）＋日／週／月線切換</div>
+<body>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -188,7 +187,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <div class="bar"><b id="title"></b>
       <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="perb" title="K棒週期：日線、週線、月線" style="margin-left:auto"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資以前的價格換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
+      <span class="spn"><button type="button" id="adjb" title="除權息、減資以前的價格換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
@@ -197,7 +196,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     </div>
     <span id="subinfo"></span>
     <span id="newsl"></span>
-    <div class="cvw"><canvas id="cv"></canvas><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
+    <canvas id="cv"></canvas>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
     <p data-fold class="hint">滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
@@ -273,29 +272,13 @@ function get(path){
   return cache.get(path);
 }
 // 還原權息：除權息日／減資恢復日以前的價格乘「參考價÷前收」（同 adjust.py），選擇記在這台電腦
-// 日／週／月線：日K（已還原）合成週、月K。開＝第一天開、高低＝期間最高最低、收＝最後一天收、量和外資投信主力分點加總、融資融券用期末餘額
-let allD=[],PER='d',BARD=new Map();try{PER=localStorage.getItem('chipk_per')||'d'}catch(e){}if(!['d','w','m'].includes(PER))PER='d';
-const UNIT=()=>PER==='w'?'週':PER==='m'?'個月':'個交易日';
-function perKey(d){if(PER==='m')return d.slice(0,7);const t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),w=(new Date(t).getUTCDay()+6)%7;return new Date(t-w*864e5).toISOString().slice(0,10)}
-function regroup(){BARD=new Map();if(PER==='d'){all=allD;return}
-  const out=[];let cur=null,key='';
-  const sum=(a,f)=>{let s=0,h=false;for(const k of a)if(k[f]!=null){s+=k[f];h=true}return h?s:null},lastOf=(a,f)=>{for(let i=a.length-1;i>=0;i--)if(a[i][f]!=null)return a[i][f];return null};
-  const fin=()=>{if(!cur)return;const a=cur,f=a[0],l=a.at(-1);const b={d:l.d,d0:f.d,o:f.o,h:Math.max(...a.map(k=>k.h)),l:Math.min(...a.map(k=>k.l)),c:l.c,v:a.reduce((s,k)=>s+(k.v||0),0),
-    fx:sum(a,'fx'),it:sum(a,'it'),mg:sum(a,'mg'),sh:sum(a,'sh'),mgb:lastOf(a,'mgb'),shb:lastOf(a,'shb'),live:l.live};b.o0=b.o;b.h0=b.h;b.l0=b.l;b.c0=b.c;out.push(b);BARD.set(b.d,a.map(k=>k.d))};
-  for(const k of allD){const kk=perKey(k.d);if(kk!==key){fin();cur=[];key=kk}cur.push(k)}fin();all=out}
-function cmpBar(k){const ds=BARD.get(k.d);if(!ds)return cmpMap.get(k.d);const a=ds.map(x=>cmpMap.get(x)).filter(Boolean);if(!a.length)return undefined;return{o:a[0].o,h:Math.max(...a.map(x=>x.h)),l:Math.min(...a.map(x=>x.l)),c:a.at(-1).c}}
-function zlv(d){const ds=BARD.get(d);if(!ds)return zl.get(d);let s=0,h=false;for(const x of ds)if(zl.has(x)){s+=zl.get(x);h=true}return h?s:undefined}
-async function brOf(k){const ds=BARD.get(k.d);if(!ds)return branchFor(k.d);const rs=await Promise.all(ds.map(branchFor));const m=new Map();let any=false;
-  for(const r of rs)if(r){any=true;for(const[n,b,s]of r){const o=m.get(n)||[0,0];o[0]+=b;o[1]+=s;m.set(n,o)}}return any?[...m].map(([n,[b,s]])=>[n,b,s]):null}
-function perUI(){document.querySelectorAll('#perb button').forEach(b=>b.classList.toggle('on',b.dataset.p===PER));document.querySelectorAll('.chip').forEach(b=>b.textContent=b.dataset.n+(PER==='w'?'週':PER==='m'?'月':'日'))}
 let adjOn=true;try{adjOn=localStorage.getItem('chipk_adj')!=='0'}catch(e){}
 const ADJ={};
 const adjLoad=get('k/corpact.csv').then(t=>{if(!t)return;const m={};for(const r of parseCSV(t)){const p=+r['前收'],q=+r['參考價'];if(!(p>0&&q>0))continue;const k=r['代號']+'|'+r['日期'];m[k]=(m[k]||1)*q/p}
   for(const k in m){const[c,d]=k.split('|');(ADJ[c]=ADJ[c]||[]).push([d,m[k]])}for(const c in ADJ)ADJ[c].sort((a,b)=>a[0]<b[0]?-1:1)});
 function applyAdj(){const ev=adjOn?(ADJ[code]||[]):[];let j=ev.length,f=1;
-  for(let i=allD.length-1;i>=0;i--){const k=allD[i];while(j>0&&ev[j-1][0]>k.d){f*=ev[j-1][1];j--}
+  for(let i=all.length-1;i>=0;i--){const k=all[i];while(j>0&&ev[j-1][0]>k.d){f*=ev[j-1][1];j--}
     k.o=k.o0*f;k.h=k.h0*f;k.l=k.l0*f;k.c=k.c0*f}
-  regroup();
   const b=$('adjb');if(b){b.textContent=adjOn?'還原':'原始';b.classList.toggle('on',adjOn)}}
 let names={},shares={},brDays=new Set(),lastBr='',firstBr='';
 const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.csv')]).then(([n,c,b])=>{
@@ -352,7 +335,7 @@ function toggleSub(m,force){const i=subs.indexOf(m);if(i>=0&&!force)subs.splice(
   subUI();if(subs.includes('br'))loadViewBr();if(subs.includes('cmp'))loadCmp();draw()}
 async function loadViewBr(){
   // 分點進出要用到畫面上每一天的分點，沒抓過的一次抓齊再重畫
-  const my=seq,ds=(zm?all.slice(zm.a,zm.b+1):all.slice(view)).flatMap(k=>BARD.get(k.d)||[k.d]).filter(d=>brDays.has(d)&&!brMap.has(d));
+  const my=seq,ds=(zm?all.slice(zm.a,zm.b+1):all.slice(view)).map(k=>k.d).filter(d=>brDays.has(d)&&!brMap.has(d));
   if(!ds.length)return;await Promise.all(ds.map(branchFor));if(my===seq)draw();
 }
 let all=[],code='',view=0,sel=[0,0],drag=null,hover=-1,brMap=new Map(),seq=0;
@@ -389,8 +372,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   if(my!==seq)return;
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],o0:+r['開'],h0:+r['高'],l0:+r['低'],c0:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信'],mg:nz(r['資增']),mgb:nz(r['資餘']),shb:nz(r['券餘']),sh:nz(r['券增'])})}
-  all=all.filter(k=>k.c>0&&k.h>0);allD=all;
-  if((PEND&&PEND.c===c)||(jump&&jump.c===c&&jump.d)){if(PER!=='d'){PER='d';perUI()}}
+  all=all.filter(k=>k.c>0&&k.h>0);
   await adjLoad;if(my!==seq)return;applyAdj();
   setTitle();
   if(!all.length){msg('找不到這檔股票的K線資料，請確認代號');$('stats').innerHTML=$('tb').innerHTML=$('ts').innerHTML=$('range').textContent='';return}
@@ -412,10 +394,10 @@ function tpeNowK(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{t
 function dayOfK(ts){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts*1000)).map(x=>[x.type,x.value]));return `${p.year}/${p.month}/${p.day}`}
 let liveBusy=false;
 async function liveK(){
-  if(liveBusy||!code||!allD.length||typeof LiveFeed==='undefined')return;
+  if(liveBusy||!code||!all.length||typeof LiveFeed==='undefined')return;
   const t=tpeNowK();
   if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60||t.m>15*60))return;
-  const last=allD.at(-1);if(!last.live&&last.d>=t.d)return;   // 盤後資料已經有今天
+  const last=all.at(-1);if(!last.live&&last.d>=t.d)return;   // 盤後資料已經有今天
   liveBusy=true;const c=code;
   try{
     const r=await fetch('https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWS:'+c+':STOCK?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
@@ -426,8 +408,8 @@ async function liveK(){
     o=o>0?o:p;h=Math.max(h>0?h:p,p);l=Math.min(l>0?l:p,p);
     const hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts*1000));
     const k={d:t.d,o,h,l,c:p,o0:o,h0:h,l0:l,c0:p,v:Math.round(v||0),fx:null,it:null,mg:null,mgb:null,shb:null,sh:null,live:hm+' '+src};
-    if(allD.at(-1).live){allD[allD.length-1]=k;regroup();draw();return}
-    const tail=sel[1]===all.length-1,n0=all.length;allD.push(k);regroup();if(all.length===n0){draw();return}
+    if(all.at(-1).live){all[all.length-1]=k;draw();return}
+    const tail=sel[1]===all.length-1;all.push(k);
     if(tail){const n=+(document.querySelector('.chip.on')?.dataset.n||0);if(n)setLast(n);else{sel[1]=all.length-1;draw();calc()}}else draw();
   }catch(e){}finally{liveBusy=false}
 }
@@ -451,12 +433,12 @@ async function branchFor(day){
 async function calc(){
   const my=seq,[a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];
   const ks=all.slice(a,b+1);
-  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d0||ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} ${UNIT()}）讀取中…`;
-  const brs=await Promise.all(ks.map(brOf));
+  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} 個交易日）讀取中…`;
+  const brs=await Promise.all(ks.map(k=>branchFor(k.d)));
   if(my!==seq||sel.join()!==[a,b].join()&&sel.join()!==[b,a].join())return;
   const r=rangeTop(ks.map((k,i)=>({v:k.v,br:brs[i]})));
   const miss=ks.length-r.have;
-  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d0||ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} ${UNIT()}）`+(miss?`<br><span class="warn">其中 ${miss} ${PER==='d'?'天':UNIT()}還沒有分點資料，只算有資料的 ${r.have} ${PER==='d'?'天':UNIT()}${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}</span>`:'');
+  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} 個交易日）`+(miss?`<br><span class="warn">其中 ${miss} 天還沒有分點資料，只算有資料的 ${r.have} 天${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}</span>`:'');
   const base=a?all[a-1].c:ks[0].o,chg=(ks.at(-1).c/base-1)*100,sh=shares[code];
   const dir=r.conc>5?['偏多','up']:r.conc<-5?['偏空','dn']:['中立',''];
   {const g=Math.max(-20,Math.min(20,r.conc));$('gval').textContent=(r.conc>0?'+':'')+d1(r.conc);$('gval').className=r.conc>=0?'up':'dn';$('gdir').textContent=dir[0];$('gdir').className=dir[1];$('gmark').style.left=(g+20)/40*100+'%'}
@@ -568,7 +550,7 @@ async function loadNews(c){
 }
 function newsList(){
   const ks=GEO.ks;if(!ks.length){$('gnews').innerHTML='';return}
-  const a=ks[0].d0||ks[0].d,b=ks.at(-1).d,bi=all.findIndex(k=>k.d===b),after=all[Math.min(all.length-1,bi+20)].d;
+  const a=ks[0].d,b=ks.at(-1).d,bi=all.findIndex(k=>k.d===b),after=all[Math.min(all.length-1,bi+20)].d;
   const items=Object.keys(GEO.news).filter(d=>d>=a&&d<=after).sort().reverse().flatMap(d=>GEO.news[d].map(x=>[d,x]));
   if(!items.length){$('gnews').innerHTML='';return}
   $('gnews').innerHTML=`<h2 style="color:#f3c35b">這段期間和之後 20 天的新聞 <small>${items.length>6?'最新 6 則，共 ':''}${items.length} 則</small></h2><ul class="nlist">`+
@@ -694,7 +676,7 @@ function drawIns(data,n,bw,hk){
 }
 function drawCmp(R,data,x,w,W,sa,sb2,hk){
   // 比對K線那一排：自己的價格刻度、紅漲綠跌K棒、上方一行開高低收、最高最低標示；回傳區間漲跌的比較
-  const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(cmpBar);
+  const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(k=>cmpMap.get(k.d));
   ctx.fillStyle='#7d828c';
   if(!cmpMap.size){ctx.fillText(cmpErr||'讀取中…',PAD.l+6,R.zt+12);return cmpErr?'比對K線：'+esc(cmpErr):''}
   let hi=-Infinity,lo=Infinity;for(const q of ks)if(q){hi=Math.max(hi,q.h);lo=Math.min(lo,q.l)}
@@ -710,7 +692,7 @@ function drawCmp(R,data,x,w,W,sa,sb2,hk){
   ctx.font='bold 11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#90949b';ctx.textAlign='center';const cl=v=>Math.min(Math.max(v,PAD.l+24),W-PAD.r-24);
   ctx.fillText(px(ks[hI].h),cl(x(hI)),y(ks[hI].h)-4);ctx.fillText(px(ks[lI].l),cl(x(lI)),y(ks[lI].l)+12);ctx.textAlign='left';
   // 上方一行：游標那天（沒有游標就是選取區間最後一天）的開高低收
-  const dI=all.findIndex(k=>k===hk),q=cmpBar(hk);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
+  const dI=all.findIndex(k=>k===hk),q=cmpMap.get(hk.d);let pq=null;for(let j=dI-1;j>=0&&!pq;j--)pq=cmpMap.get(all[j].d)||null;
   ctx.fillStyle='#ffb020';ctx.fillText(cmpName,PAD.l+6,R.zt+11);let tx=PAD.l+12+ctx.measureText(cmpName).width;ctx.font='11px JetBrains Mono,ui-monospace,monospace';
   if(q){const ch=pq?(q.c-pq.c)/pq.c*100:0;
     for(const[t,c]of[[`開 ${px(q.o)}`,'#b7bec8'],[`高 ${px(q.h)}`,'#b7bec8'],[`低 ${px(q.l)}`,'#b7bec8'],[`收 ${px(q.c)}（${ch>=0?'+':''}${d1(ch)}%）`,ch>=0?'#f0443a':'#1fbf6b']]){ctx.fillStyle=c;ctx.fillText(t,tx,R.zt+11);tx+=ctx.measureText(t).width+10}}
@@ -728,7 +710,7 @@ function draw(){
   cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(!all.length)return;
   const pw=W-PAD.l-PAD.r,ph=H-PAD.t-PAD.b;
-  const N=span?Math.min(Math.max(20,Math.round(span/(PER==='w'?5:PER==='m'?21:1))),all.length):Math.max(60,Math.min(260,Math.floor(pw/5),all.length));
+  const N=span?Math.min(span,all.length):Math.max(60,Math.min(260,Math.floor(pw/5),all.length));
   const dv=Math.max(0,all.length-N);
   if(zm&&(zm.b>=all.length||zm.a<0))zm=null;
   view=zm?zm.a:dv;geoDef=dv;
@@ -739,7 +721,6 @@ function draw(){
   {const mg=(hi-lo)*.06;hi+=mg*.5;lo=lo>=0?Math.max(0,lo-mg):lo-mg}
   const y=p=>PAD.t+(hi-p)/(hi-lo)*kh,x=i=>PAD.l+i*bw+bw/2;
   geo={bw,n};
-  {const zb=$('zbtn');if(zb){zb.style.top=Math.round(H-PAD.b+1)+'px';zb.style.right='2px'}}
   ctx.font='11px JetBrains Mono,ui-monospace,monospace';ctx.fillStyle='#7d828c';ctx.strokeStyle='#1a1c20';ctx.lineWidth=1;
   for(let g=0;g<=4;g++){const p=lo+(hi-lo)*g/4,yy=Math.round(y(p))+.5;ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(W-PAD.r,yy);ctx.stroke();ctx.fillText(px(p),W-PAD.r+6,yy+4)}
   let [a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];a-=view;b-=view;if(a>n-1)b=-1;b=Math.min(b,n-1);
@@ -747,10 +728,9 @@ function draw(){
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
   // 副圖：每排 0 軸在中間，紅買綠賣
   const pk=picks(),hasBr=subs.includes('br');
-  const dayBr1=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
-  const dayBr=d=>{const ds=BARD.get(d);if(!ds)return dayBr1(d);let b=0,s=0,any=false;for(const x of ds){const r=dayBr1(x);if(r){any=true;b+=r[0];s+=r[1]}}return any?[b,s]:null};
+  const dayBr=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
   const kOf=new Map(data.map(k=>[k.d,k]));
-  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zlv(d)||0);
+  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zl.get(d)||0);
   let off=0;const rows=subs.map(m=>{const zt=vb+12+off,h=rowH(m)-14;off+=rowH(m);return{m,zt,h,z0:zt+h/2,zm:m==='cmp'?1:Math.max(1,...data.map(k=>Math.abs(valOf(m,k.d))))}});
   for(const R of rows){
     ctx.strokeStyle='#22252b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
@@ -764,8 +744,8 @@ function draw(){
     const t=y(Math.max(k.o,k.c)),hh=Math.max(1,Math.abs(y(k.o)-y(k.c)));
     ctx.fillRect(x(i)-w/2,t,w,hh);
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
-    if((BARD.get(k.d)||[k.d]).some(x=>brDays.has(x))){ctx.fillStyle='rgba(150,156,166,.45)';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),1)}
-    if((BARD.get(k.d)||[k.d]).some(x=>GEO.news[x])){const ny=PAD.t+kh+4;ctx.fillStyle='#f3c35b';ctx.beginPath();ctx.moveTo(x(i),ny-3.5);ctx.lineTo(x(i)+3.5,ny);ctx.lineTo(x(i),ny+3.5);ctx.lineTo(x(i)-3.5,ny);ctx.closePath();ctx.fill();ctx.fillStyle=ctx.strokeStyle=col}
+    if(brDays.has(k.d)){ctx.fillStyle='rgba(150,156,166,.45)';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),1)}
+    if(GEO.news[k.d]){const ny=PAD.t+kh+4;ctx.fillStyle='#f3c35b';ctx.beginPath();ctx.moveTo(x(i),ny-3.5);ctx.lineTo(x(i)+3.5,ny);ctx.lineTo(x(i),ny+3.5);ctx.lineTo(x(i)-3.5,ny);ctx.closePath();ctx.fill();ctx.fillStyle=ctx.strokeStyle=col}
     for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
@@ -810,13 +790,13 @@ function draw(){
   $('subinfo').innerHTML=infos.join('<br>');
   steady('subinfo');
   ctx.fillStyle='#7d828c';
-  for(let i=0;i<n;i+=Math.ceil(n/5)){const tx=x(i)-22;if(tx>W-PAD.r-80)continue;ctx.fillText(data[i].d.slice(2),Math.max(PAD.l,tx),H-6)}
+  for(let i=0;i<n;i+=Math.ceil(n/5))ctx.fillText(data[i].d.slice(2),Math.min(Math.max(PAD.l,x(i)-22),W-PAD.r-52),H-6);
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,rows.length?rows.at(-1).zt+rows.at(-1).h:vb);ctx.stroke()}
   const hi2=all.indexOf(hk),k=hk,pc=all[hi2-1];
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
-  newsLine(hk.d0?(BARD.get(hk.d)||[]).slice().reverse().find(x=>GEO.news[x])||hk.d:hk.d);
-  $('ohlc').innerHTML=`<span>${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}${k.live?` <b style="color:#b39148;font-weight:400">盤中 ${k.live}</b>`:''}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zlv(k.d)||0)>=0?'up':'dn'}">主力 ${zlv(k.d)!=null?sgn(zlv(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
+  newsLine(hk.d);
+  $('ohlc').innerHTML=`<span>${esc(k.d)}${k.live?` <b style="color:#b39148;font-weight:400">盤中 ${k.live}</b>`:''}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zl.get(k.d)||0)>=0?'up':'dn'}">主力 ${zl.has(k.d)?sgn(zl.get(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -844,16 +824,6 @@ cv.addEventListener('wheel',e=>{if(!geo||!all.length)return;e.preventDefault();
   const end=()=>{if(!st)return;st=null;bar.classList.remove('drag');if(subs.includes('br'))loadViewBr()};
   bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end)}
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>setLast(+b.dataset.n)));
-// K線右下角：拉遠、放大（以最右邊那根為準）、回到最新
-$('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||!geo||!all.length)return;
-  const L=all.length,a=view,b=view+geo.n-1,len=b-a+1,z=bt.dataset.z;
-  if(z==='end'){if(zm)setZoom(len>=L||L-len<=geoDef&&len===L-geoDef?null:{a:L-len,b:L-1});return}
-  let nl=Math.round(len*(z==='in'?0.8:1.25));nl=Math.max(20,Math.min(L,nl));if(nl===len)return;
-  let nb=b,na=nb-nl+1;if(na<0){na=0;nb=nl-1}
-  setZoom(nb>=L-1&&na===geoDef?null:{a:na,b:nb})});
-$('perb').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||bt.dataset.p===PER)return;PER=bt.dataset.p;try{localStorage.setItem('chipk_per',PER)}catch(e){}
-  perUI();if(!allD.length)return;regroup();zm=null;zUI();brInv=new Map();setLast(+(document.querySelector('.chip.on')?.dataset.n||20));if(subs.includes('br'))loadViewBr()});
-perUI();
 {const icv=$('icv'),ix=e=>{const r=icv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 icv.addEventListener('pointermove',e=>{if(!geo)return;const[px0]=ix(e);hover=Math.max(0,Math.min(geo.n-1,Math.floor((px0-PAD.l)/geo.bw)));draw()});
 icv.addEventListener('pointerleave',()=>{hover=-1;draw()});
