@@ -1,4 +1,4 @@
-"""台股新聞題材候選：每天對當天創 100 日新高的股票，抓近 30 天新聞標題找題材（使用者 12/18 的防誤判條件）。
+"""台股新聞題材候選：每天對當天創 100 日新高和漲停的股票，抓近 30 天新聞標題找題材（使用者 12/18 的防誤判條件）。
 
 來源（免費、只讀）：Google 新聞 RSS 搜尋「"名稱" 代號」＋鉅亨網關鍵字新聞，每檔隔 2.5 秒。
 條件：
@@ -162,7 +162,7 @@ def page(J):
            ".c{color:#4fc3d9;font-weight:700}.m{color:#8a93a0}.ok{color:#1fbf6b}.no{color:#f0443a}.q{color:#f3c35b}.tag{color:#c9d3df;border:1px solid #333b46;border-radius:10px;padding:0 7px;white-space:nowrap;font-size:12.5px}.tag.new{color:#e0c070;border:1px dashed #6a5a2a}"
            "a{color:#9fb6cf;text-decoration:none}a:hover{text-decoration:underline}.t{max-width:560px}")
     return (f'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新聞題材候選紀錄</title><style>{css}</style></head><body><main>'
-            f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；同一題材在 3 個不同日子都過門檻就自動升成正式題材。查過的股票保留 30 天。</p>'
+            f'<h1>新聞題材候選紀錄<a href="themes.html">← 題材表</a></h1><p class=intro>更新 {E(J["upd"])}。每天收盤後對當天創 100 日新高和漲停的股票抓近 30 天新聞標題。<b>標題要有股票名稱或代號、題材字跟股票同一句、至少 2 篇且 2 家以上</b>才列成候選。候選在各頁以虛線金字標籤顯示，跟 FinLab 題材分開；同一題材在 3 個不同日子都過門檻就自動升成正式題材。查過的股票保留 30 天。</p>'
             f'{pro_h}<h2>新候選（同一題材 3 個不同日子都過門檻就自動升成正式題材）</h2><table>{H}{"".join(rows["新候選"])}</table><h2>文章也證實已有的題材</h2><table>{H}{"".join(rows["已有"])}</table>'
             f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')
 
@@ -225,10 +225,11 @@ def main():
     now = datetime.now(timezone.utc)
     phr = collections.Counter(dict(J.get("phr", [])))
     today = datetime.now(TW).strftime("%Y-%m-%d")
-    for r in hw["rows"]:
-        if not str(r.get("f", "")).startswith("H"):
-            continue
-        code, name = r["c"], r["n"]
+    # 查哪些：當天創 100 日新高＋當天漲停（使用者 12/21 「好，今晚開始」）
+    todo = {r["c"]: r["n"] for r in hw["rows"] if str(r.get("f", "")).startswith("H")}
+    for x in (hw.get("lim") or {}).get("s", []):
+        todo.setdefault(x[0], x[1])
+    for code, name in todo.items():
         arts = fetch(code, name, now)
         J["stocks"][code] = {"n": name, "d": today, "res": judge(code, name, arts, have[code], KW, phr)}
         print(code, name, len(arts), {k: v["st"] for k, v in J["stocks"][code]["res"].items()}, flush=True)
