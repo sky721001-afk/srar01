@@ -46,6 +46,7 @@ function rows(){
   if(S.ar)a=a.filter(r=>r.area===S.ar);
   if(Q){const q=Q.toLowerCase();a=a.filter(r=>(r.c+r.n).toLowerCase().includes(q)||r.m.some(m=>m[0].includes(Q)))}
   if(S.sk&&SK[S.sk]){const f=SK[S.sk];a.sort((x,y)=>{const u=f(x),v=f(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*S.sd})}
+  if(S.w==='all')a.sort((x,y)=>y.ws.length-x.ws.length);   // 共表：三期都有的永遠排前面，欄位排序只在同一層裡
   return a;
 }
 // 排序：點欄位標題，第一次大到小（離公司小到大），再點反過來，第三次回到原本的排名
