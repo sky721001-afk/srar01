@@ -7,7 +7,7 @@ ARM:'安謀',MRVL:'邁威爾',ON:'安森美',ADI:'亞德諾',NXPI:'恩智浦',MC
 ENTG:'英特格',AMKR:'艾克爾',KLIC:'庫力索法',GFS:'格芯',TSEM:'高塔半導體',SNDK:'閃迪',WDC:'威騰',STX:'希捷',
 SNPS:'新思科技',CDNS:'益華電腦',KEYS:'是德科技',AAOI:'應用光電',SMCI:'美超微',DELL:'戴爾',HPQ:'惠普',HPE:'慧與',
 LOGI:'羅技',GLW:'康寧',APH:'安費諾',TEL:'泰科電子',JBL:'捷普',FLEX:'偉創力',CLS:'天弘',VRT:'維諦',ETN:'伊頓',
-EMR:'艾默生',ROK:'羅克韋爾',CSCO:'思科',ORCL:'甲骨文',CRM:'賽富時',ADBE:'奧多比',FTNT:'飛塔',PLTR:'帕蘭提爾',
+EMR:'艾默生',ROK:'羅克韋爾',CSCO:'思科',PANW:'派拓網路',ANET:'阿里斯塔',ORCL:'甲骨文',CRM:'賽富時',ADBE:'奧多比',FTNT:'飛塔',PLTR:'帕蘭提爾',
 NFLX:'網飛',DIS:'迪士尼',CMCSA:'康卡斯特',WBD:'華納兄弟探索',EA:'藝電',UBER:'優步',ABNB:'愛彼迎',CPNG:'酷澎',
 MSTR:'微策略',GME:'遊戲驛站',ACN:'埃森哲',INFY:'印孚瑟斯',
 BABA:'阿里巴巴',PDD:'拼多多',JD:'京東',BIDU:'百度',NTES:'網易',TCOM:'攜程',BEKE:'貝殼',YUMC:'百勝中國',
