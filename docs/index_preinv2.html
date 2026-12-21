@@ -175,7 +175,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .pk{margin-top:6px}
 </style>
 </head>
-<body><div class="pv">預覽：庫存數字移到右邊刻度區，不蓋線</div>
+<body>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -567,7 +567,7 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
       if(hit(tx,ty))ty=c[1];
       if(hit(tx,ty)){tx=Math.max(PAD.l+2,used.x-tw-12);ty=spot(tx)[0];if(hit(tx,ty))return null}
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,tx,ty);return{x:tx,w:tw,y:ty}};
-    const [li,lv]=pts.at(-1),end=null;ctx.save();ctx.textAlign='left';ctx.fillStyle='#7d828c';ctx.fillText('庫存',W-PAD.r+6,R.zt+26);ctx.fillStyle='#90949b';ctx.fillText(sgn(lv),W-PAD.r+6,R.zt+39);ctx.restore();
+    const [li,lv]=pts.at(-1),end=lab('庫存 '+sgn(lv),li,lv,'#90949b');
     let mi=0;pts.forEach((p,q)=>{if(p[1]>pts[mi][1])mi=q});
     if(pts[mi][1]>0&&pts[mi][1]>lv&&mi<pts.length-1)lab('最高 '+sgn(pts[mi][1]),pts[mi][0],pts[mi][1],'#ffb020',end)}
   const last=pts.length?pts.at(-1)[1]:0;
