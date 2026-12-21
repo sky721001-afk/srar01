@@ -160,8 +160,49 @@ def page(J):
             f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')
 
 
+def preview(hw, extra):
+    """全市場版預覽（不改正式資料）：當天漲停＋創100日新高＋指定代號，查新聞題材，寫 data/theme_news_preview.json、docs/theme_news_preview.html。"""
+    rows = list(csv.DictReader(open("data/themes.csv", encoding="utf-8-sig")))
+    have = collections.defaultdict(set)
+    for r in rows:
+        have[r["代號"]].add(r["題材"])
+    KW = {n: [n] for n in sorted({r["題材"] for r in rows})}
+    for k, v in SYN.items():
+        KW[k] = sorted(set(KW.get(k, [])) | set(v), key=len, reverse=True)
+    names = {r["c"]: r["n"] for r in hw["rows"]}
+    uni = {}
+    for r in hw["rows"]:
+        if str(r.get("f", "")).startswith("H"):
+            uni[r["c"]] = "創高"
+    for x in (hw.get("lim") or {}).get("s", []):
+        names.setdefault(x[0], x[1])
+        uni[x[0]] = "漲停" if x[0] not in uni else uni[x[0]] + "＋漲停"
+    import pandas as pd
+    nb = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, usecols=["代號", "名稱"])
+    allname = dict(zip(nb["代號"], nb["名稱"]))
+    for c in extra:
+        names.setdefault(c, allname.get(c, c))
+        uni.setdefault(c, "指定")
+    now = datetime.now(timezone.utc)
+    phr = collections.Counter()
+    today = datetime.now(TW).strftime("%Y-%m-%d")
+    P = {"stocks": {}, "why": uni, "upd": datetime.now(TW).strftime("%Y-%m-%d %H:%M"), "date": hw.get("date", "")}
+    for c, why in uni.items():
+        arts = fetch(c, names[c], now)
+        res = judge(c, names[c], arts, have[c], KW, phr)
+        P["stocks"][c] = {"n": names[c], "d": today, "res": res, "why": why, "have": sorted(have[c]), "na": len(arts)}
+        print(c, names[c], why, len(arts), {k: v["st"] for k, v in res.items()}, flush=True)
+    P["phr"] = phr.most_common(60)
+    json.dump(P, open("data/theme_news_preview.json", "w", encoding="utf-8"), ensure_ascii=False)
+    pg = page(P).replace("<title>新聞題材候選紀錄", "<title>全市場新聞題材預覽").replace(">新聞題材候選紀錄<", ">全市場新聞題材預覽（還沒上線）<")
+    open("docs/theme_news_preview.html", "w", encoding="utf-8").write(pg)
+
+
 def main():
     hw = json.load(open("data/high_web.json", encoding="utf-8"))
+    if "--preview" in sys.argv:
+        extra = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--add=")]
+        return preview(hw, [c for a in extra for c in a.split(",") if c])
     J = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {"stocks": {}, "done": ""}
     day = hw.get("date", "")
     if J.get("done") == day and "--force" not in sys.argv:

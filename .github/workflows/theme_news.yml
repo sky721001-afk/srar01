@@ -4,6 +4,13 @@ on:
     - cron: "40 12 * * 1-5"   # 台灣 20:40，收盤那支（19:23）做完創新高清單之後
     - cron: "50 14 * * 1-5"   # 台灣 22:50，補跑（已查過當天就跳過）
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal = 正式；preview = 全市場預覽（漲停＋創高＋指定代號，不改正式資料）"
+        default: normal
+      add:
+        description: "預覽額外加查的代號，逗號分隔"
+        default: ""
 permissions:
   contents: write
 concurrency:
@@ -25,20 +32,27 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt lxml numpy
+      - name: 全市場預覽（只在手動選 preview 時）
+        if: ${{ github.event.inputs.mode == 'preview' }}
+        run: python -u theme_news.py --preview --add="${{ github.event.inputs.add }}"
+        continue-on-error: true
       - name: 台股：今天創新高股票的新聞標題 → 候選題材
+        if: ${{ github.event.inputs.mode != 'preview' }}
         run: python -u theme_news.py
         continue-on-error: true
       - name: 題材網頁資料（帶上候選）
+        if: ${{ github.event.inputs.mode != 'preview' }}
         run: python -u theme_site.py
         continue-on-error: true
       - name: 美股：主題 ETF 持股 → 題材（隔天早上美股創高那支讀）
+        if: ${{ github.event.inputs.mode != 'preview' }}
         run: python -u us_theme_etf.py
         continue-on-error: true
       - name: 存回 GitHub（有變才寫）
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in data/theme_news.json data/theme_news_promoted.csv data/themes.csv docs/theme_news.html data/theme_site.json data/us/theme_etf.csv data/us/etf_holdings.json; do [ -e "$f" ] && git add "$f"; done
+          for f in data/theme_news_preview.json docs/theme_news_preview.html data/theme_news.json data/theme_news_promoted.csv data/themes.csv docs/theme_news.html data/theme_site.json data/us/theme_etf.csv data/us/etf_holdings.json; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "update news theme candidates / US ETF themes"
           for i in 1 2 3; do
