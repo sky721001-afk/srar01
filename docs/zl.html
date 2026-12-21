@@ -182,6 +182,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   </div>
 </main>
 <script src="marks.js?v=4"></script>
+<script src="z4.js?v=2"></script>
 <script src="cls.js?v=13"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=4"></script>
@@ -190,7 +191,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-12';
+const VER='12/21-1';
 const THEME=true;   // 12/17 起預設用新分類（細產業＋題材）；舊分類版在 zl_oldclass.html
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -305,7 +306,7 @@ function table(){
   const body=show.length?show.map((r,j)=>{const duo=r.top[RSP[P]]&&r[ST.k][P]>0;
     return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的潛龍鏡">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${window.HiWin?HiWin.html(r.c):''}${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${window.Z4&&Z4.ok(r.s)?Z4.html():''}${window.HiWin?HiWin.html(r.c):''}${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
     `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="tt" data-m="${r.c}">${window.Cls&&Cls.S?Cls.pills(r.c,3):pills(r.th,3)}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
@@ -480,14 +481,14 @@ if(window.DispMarks)DispMarks.load().then(()=>{if(D)table();});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>{if(!r.ok)throw f+' '+r.status;return r.json()});
-Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('theme_site.json').catch(()=>null))]).then(([Z,R,T])=>{D=merge(Z,R);if(T)applyTheme(T);render();if(typeof LiveFeed!=='undefined')liveLoop();})
+Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('theme_site.json').catch(()=>null))]).then(([Z,R,T])=>{D=merge(Z,R);if(window.Z4)D.rows.forEach(r=>Z4.map[r.c]=r.s);if(T)applyTheme(T);render();if(typeof LiveFeed!=='undefined')liveLoop();})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=8"></script>
+<script src="zl_hw.js?v=9"></script>
 <script src="geomap.js?v=5"></script>
-<script src="zl_geo.js?v=12tb"></script>
+<script src="zl_geo.js?v=13tb"></script>
 <script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
 </body>

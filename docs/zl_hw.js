@@ -116,7 +116,7 @@ function drawRecent(){
   D.br.forEach(a=>by[a[0]]=a[2+HI]);
   const r=all.filter(e=>e[7].includes(H));
   document.getElementById('hwCn').textContent=`${r.length} 筆`;
-  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f1(e[6])}</td><td class="${p?winCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}高勝率分點大買</td></tr>`;
+  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}${window.Z4?Z4.tag(e[1]):''}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f1(e[6])}</td><td class="${p?winCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}高勝率分點大買</td></tr>`;
   tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
 }
 
@@ -212,7 +212,7 @@ function drawRecent(){
   D.br.forEach(a=>by[a[0]]=a[2+HI]);
   const r=all.filter(e=>e[7].includes(H));
   document.getElementById('flCn').textContent=`${r.length} 筆`;
-  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}${window.HiWin?HiWin.html(e[1]):''}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
+  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}${window.Z4?Z4.tag(e[1]):''}${window.HiWin?HiWin.html(e[1]):''}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td class="${p?rCls(p[2]):'dim'}">${p?f1(p[2]):'—'}<span class="dim" style="font-size:11.5px"> /${p?p[0]:0}筆</span></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`;
   tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
 }
 

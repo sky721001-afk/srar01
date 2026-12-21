@@ -28,17 +28,12 @@ def main():
     cal = list(C.index)
     last = cal[-1]
     # 主力 5/10/20/60：分點檔（富邦前 15 大買超－賣超），和金翠榜同一套
-    days = [l.split(",")[0] for l in open("data/branch/index.csv", encoding="utf-8").read().splitlines()[1:]][-60:]
-    Z = {}
-    for d in days:
-        y, m, dd = d.split("/")
-        fs = glob.glob(f"data/branch/{y}/{m}{dd}/*.csv")
-        if fs:
-            b = pd.concat([pd.read_csv(f, dtype={"代號": str}, usecols=["代號", "買進", "賣出"]) for f in fs], ignore_index=True)
-            Z[d] = (b["買進"] - b["賣出"]).groupby(b["代號"]).sum()
-    Z = pd.DataFrame(Z).fillna(0)
+    # 主力 5/10/20/60（股本比 %）：直接用金翠榜同一份 zl_web.json（每日流程裡 zl_web.py 先算好）
+    ZW = json.load(open("data/zl_web.json", encoding="utf-8"))
+    zdate = ZW["days"][-1] if ZW.get("days") else None
     cap = n["發行張數"].astype(float)
-    zz = {k: (Z.iloc[:, -k:].sum(axis=1) / cap * 100) for k in (5, 10, 20, 60)}
+    zz = {k: pd.Series({r["c"]: r["r"][i] for r in ZW["rows"] if r.get("r")}) for i, k in enumerate((5, 10, 20, 60))}
+    D = {r["c"]: r.get("d") or [] for r in ZW["rows"]}
     s19 = C.iloc[-19:].sum()
     hi100 = C.iloc[-100:].max()
     s = {}
@@ -53,10 +48,17 @@ def main():
     prev = C.iloc[-2]
     ch = (C.iloc[-1] / prev - 1) * 100
     hi = C.iloc[-1] >= C.iloc[-101:-1].max() - 1e-9
-    lu = pd.to_numeric(n["今日漲停"], errors="coerce").fillna(0) > 0
+    def tick(x):
+        return np.select([x < 10, x < 50, x < 100, x < 500, x < 1000], [0.01, 0.05, 0.1, 0.5, 1.0], 5.0)
+    lim = np.floor(prev * 1.1 / tick(prev * 1.1) + 1e-6) * tick(prev * 1.1)
+    lu = C.iloc[-1] >= lim - 1e-9   # 今天收盤 = 漲停價（用昨收算，和網頁盤中同一套）
     ma = C.iloc[-20:].mean()
     bias = (C.iloc[-1] / ma - 1) * 100
-    zp = {k: (Z.iloc[:, -k - 1:-1].sum(axis=1) / cap * 100) for k in (5, 10, 20, 60)}   # 盤中只看得到昨天以前的主力
+    # 盤中只看得到昨天以前的主力：主力資料日 = 今天就去掉今天那一天，不然（主力還沒更新）直接用
+    if zdate == last:
+        zp = {k: pd.Series({c: sum(v[-k - 1:-1]) / cap.get(c) * 100 for c, v in D.items() if len(v) > k and cap.get(c, 0) > 0}) for k in (5, 10, 20, 60)}
+    else:
+        zp = zz
     G = {}
     for c in s:
         if pd.isna(ch.get(c)):

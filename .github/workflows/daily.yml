@@ -80,6 +80,9 @@ jobs:
       - name: 題材／細產業網頁資料（今天創新高的題材亮火）
         run: python -u theme_site.py
         continue-on-error: true
+      - name: 族群補漲（或躍在淵）網頁資料
+        run: python -u lag_web.py
+        continue-on-error: true   # 要在 zl_web.py、theme_site.py 之後
       - name: 處置專區歷史（最近40天處置、注意公告）
         run: python -u disp_history.py
         continue-on-error: true

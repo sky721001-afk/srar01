@@ -69,7 +69,7 @@ function render(){
     const tier=r.tier===3?'<small class="same" style="color:#ff5d52">最強：群組裡有地緣高手</small>':'';
     const kn=r.kn?`<small class="same" style="color:#c792ea">${esc(r.kn)}</small>`:'';
     const mem=r.m.map(m=>m[0]).join('、');
-    return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.HiWin?HiWin.html(r.c):''}${tier}${kn}${jt}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td>
+    return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Z4?Z4.tag(r.c):''}${window.HiWin?HiWin.html(r.c):''}${tier}${kn}${jt}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td>
       <td class="gm" title="${esc(mem)}">${r.m.length?`<b style="color:#a8894a;font-weight:500">${esc(r.area)} ${r.m.length} 家</b>${esc(mem)}`:'<span class="dim">沒有群組</span>'}</td>
       <td class="gm dh">${dhCell(r)}</td>
       <td class="up" style="font-weight:600">${r.cap!=null?`<span class="${r.cap>0?'up':r.cap<0?'dn':'dim'}">${r.cap>0?'+':''}${r.cap.toFixed(2)}</span>`:'<span class="dim">—</span>'}<small style="display:block;color:#8a929c;font-weight:400">${r.net.toLocaleString()} 張</small></td><td>${f1(r.share)}</td><td>${r.sync}</td>
@@ -107,7 +107,7 @@ function renderSp(){
   const a=spRows();$('gn').textContent=`${SP.date} · ${a.length} 組`;
   const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th>${th2('g','同族群','幾檔有'+ZW+'在買').replace('class="nos','class="l nos')}<th class="l nos">分點<small>這檔的低買高賣老手</small></th>${th2('rec','這檔紀錄','高賣/次數')}${th2('avg','平均報酬')}${th2('d','這次偷吃','成立日')}<th class="nos">張<small>成本</small></th>${th2('now','現價比成本')}${th2('n20','近20日','買賣超 張')}${th2('km','離公司','km')}</tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+(a.length?a.map((r,i)=>`<tr data-sp="${i}" tabindex="0" title="在潛龍鏡打開，選取這次偷吃的 40 天到今天，分點表裡 ${esc(r.b)} 會標「${ZW}」">
-    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td><td class="l">${r.g>=2?`<span style="color:#f3c35b;font-weight:600" title="${esc(r.gl)} 有 ${r.g} 檔有「${ZW}」在買">${r.g}</span><small class="dim" style="display:block;font-size:11px">${esc(r.gl)}</small>`:'<span class="dim">—</span>'}</td>
+    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Z4?Z4.tag(r.c):''}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td><td class="l">${r.g>=2?`<span style="color:#f3c35b;font-weight:600" title="${esc(r.gl)} 有 ${r.g} 檔有「${ZW}」在買">${r.g}</span><small class="dim" style="display:block;font-size:11px">${esc(r.gl)}</small>`:'<span class="dim">—</span>'}</td>
     <td class="l" style="color:#6fc7c0;font-weight:600">${esc(r.b)}</td>
     <td><span style="color:${r.w===r.t?'#ff5d52':'#f3c35b'};font-weight:600">${r.w}/${r.t}</span></td>
     <td>${sg(r.avg,1)}</td><td>${esc(r.d)}</td>

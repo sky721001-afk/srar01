@@ -229,7 +229,7 @@ const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/21-3 盤中版';
+const VER='12/21-4 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -380,16 +380,37 @@ $('segI').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- 熱門產業 ----------
 // 產業 = 細產業熱度；題材 = FinLab 題材熱度（今天有創新高的亮 🔥）。排名都看創 100 日新高家數，一樣多再比漲停、平均漲幅
 function heatList(k){if(!CL())return k==='產業'?(D.heat||[]):[];return (k==='題材'?Cls.themeHeat:Cls.fineHeat).map(x=>[x[0],x[1],k==='題材'?x[2]:x[3]]);}
+let HEATK='';
 function heat(){
   const k=ST.hk||'產業',on=b=>INDK===k&&IND===b;
   document.querySelectorAll('#segH button').forEach(b=>b.classList.toggle('on',b.dataset.h===k));
   $('heatttl').textContent=k==='題材'?'題材熱度':'熱門產業';
-  $('heatlab').textContent=`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}（≥2 檔才列），點一下只看那個${k}`;
+  $('heatlab').textContent=D.mode==='live'?`盤中 ${String(D.time||'').slice(0,5)} 創100日新高最多的${k==='題材'?'題材':'細產業'}（≥2 檔），點一下只看`:`今天創100日新高家數最多的${k==='題材'?'題材':'細產業'}（≥2 檔才列），點一下只看那個${k}`;
+  const hk=k+'|'+(INDK===k?IND:'')+'|'+heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>h.join(',')).join(';');if(hk===HEATK)return;HEATK=hk;
   $('heat').innerHTML=heatList(k).filter(h=>h[2]>=2).slice(0,12).map(h=>`<button data-t="${h[1]}" class="${on(h[1])?'on':''}"><i>${h[0]}</i>${k==='題材'?'🔥':''}${h[1]}<em>${h[2]}</em></button>`).join('')||`<span class="sm">今天沒有 2 檔含以上創新高的${k}</span>`;
 }
 $('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=ST.hk||'產業';if(CL()){Cls.set(k,b.dataset.t);return;}if(INDK===k&&IND===b.dataset.t)IND=null;else{IND=b.dataset.t;INDK=k;}heat();table();});
 $('segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.hk=b.dataset.h;save();heat();});
 function inInd(r){if(!CL())return (D.tagmap[r.c]||[]).includes(IND)||r.tag===IND||r.ind===IND;return INDK==='題材'?Cls.thAll(r.c).includes(IND):Cls.ind(r.c)===IND||Cls.thAll(r.c).includes(IND);}
+
+// 12/21 盤中熱度（預覽）：盤中用即時報價重算細產業／題材熱度，現價 ≥ 前 100 日最高收盤 = 盤中創 100 日新高，
+// 排名一樣看創高家數 → 漲停家數 → 平均漲幅；表格產業旁黃色名次、題材 🔥、漲停產業的名次都跟著動。收盤後正式資料進來就換回收盤版
+let CLS0=null;
+function liveHeat(A){
+  if(!CL())return;
+  if(!CLS0)CLS0={F:Cls.F,T:Cls.T,HOT:Cls.HOT,fh:Cls.fineHeat,th:Cls.themeHeat};
+  const gf={},gt={},add=(G,k,x)=>{const g=G[k]||(G[k]={hi:0,lim:0,n:0,s:0,m:0});g.n++;if(x.hi)g.hi++;if(x.lu)g.lim++;if(x.chg!=null){g.s+=x.chg;g.m++;}};
+  A.forEach(x=>{const f=Cls.ind(x.c);if(f)add(gf,f,x);Cls.thAll(x.c).forEach(t=>add(gt,t,x));});
+  const rk=G=>{const e=Object.entries(G).map(([k,g])=>[k,g,g.m?g.s/g.m:-99]);const hot=e.filter(x=>x[1].hi>0).sort((a,b)=>b[1].hi-a[1].hi||b[1].lim-a[1].lim||b[2]-a[2]);
+    const r={};hot.forEach((x,i)=>r[x[0]]=i+1);return [e,r];};
+  const [ef,rf]=rk(gf),[et,rt]=rk(gt),F={},T={},HOT={};
+  ef.forEach(([k,g,a])=>F[k]=[rf[k]||0,k,(CLS0.F[k]||[])[2]||'',g.hi,g.lim,g.n,Math.round(a*100)/100]);
+  et.forEach(([k,g,a])=>{T[k]=[rt[k]||0,k,g.hi,g.lim,g.n,Math.round(a*100)/100];if(g.hi>0)HOT[k]=g.hi;});
+  Cls.F=F;Cls.T=T;Cls.HOT=HOT;
+  Cls.fineHeat=Object.values(F).filter(f=>f[0]>0).sort((a,b)=>a[0]-b[0]);
+  Cls.themeHeat=Object.values(T).filter(t=>t[0]>0).sort((a,b)=>a[0]-b[0]);
+}
+function closeHeat(){if(!CLS0)return;Cls.F=CLS0.F;Cls.T=CLS0.T;Cls.HOT=CLS0.HOT;Cls.fineHeat=CLS0.fh;Cls.themeHeat=CLS0.th;CLS0=null;}
 
 // ---------- 漲停產業 ----------
 // 資料只要一份今日漲停清單 [代號, 名稱, 漲幅, 收盤, 市場, [所屬產業…]]，分組在這裡做；盤中來源給同格式就能即時更新
@@ -529,7 +550,7 @@ if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」�
 if(window.Cls)Cls.load().then(m=>{if(!m)return;const n=$('thd');if(n)n.textContent='（'+Cls.label()+'）';if(D)all();});
 function setData(d){
   D=d;D.tagmap=d.tagmap||{};D.index=withFx(D.index||[]);marks();
-  const live=d.mode==='live';
+  const live=d.mode==='live';if(!live)closeHeat();
   $('upd').textContent=(live?`盤中 ${d.time||''}`:`收盤資料 ${d.date}`)+(d.heat_date&&d.heat_date!==d.date?`（產業熱度 ${d.heat_date}）`:'')+`　頁面版本 ${VER}`;
   if(d.revenue_month)$('revm').textContent=`（${String(d.revenue_month).slice(0,3)}年${+String(d.revenue_month).slice(3)}月）`;
   if(d.insider_month)$('insm').textContent=`（到 ${String(d.insider_month).slice(0,3)}年${+String(d.insider_month).slice(3)}月）`;
@@ -606,12 +627,13 @@ async function liveTick(){
   const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
   if(!ok){if(LIVE){LIVE=false;liveFirst=true;TK[0].t=TK[1].t='收盤 13:30';setData(CLOSE);}liveBadge(st);return;}
   LIVE=true;
-  const rows=[],LU=[];let H=0,L=0,Y=0,W=0,tr=0;
+  const rows=[],LU=[],ALL=[];let H=0,L=0,Y=0,W=0,tr=0;
   for(const c in REF.ref){
     const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
     const px=q.p;
     const lu=a[5]>0&&px>=limUp(a[5])-1e-9;
     if(lu)LU.push([c,a[0],q.pc!=null?Math.round(q.pc*100)/100:Math.round((px/a[5]-1)*1e4)/100,px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
+    ALL.push({c,hi:a[6]!=null&&px>=a[6],lu,chg:q.pc!=null?q.pc:(a[5]?(px/a[5]-1)*100:null)});
     let f=(a[6]!=null&&px>=a[6]?'H':'')+(a[7]!=null&&px<=a[7]?'L':'')+(a[8]!=null&&px>=a[8]?'Y':'')+(a[9]!=null&&px<=a[9]?'W':'');
     // 2年／5年／歷史：昨天收盤後算好的門檻（ref 第 25～27 格），現價 >= 門檻就是今天創更長的新高
     if(f.includes('Y'))f+=(a[24]!=null&&px>=a[24]?'T':'')+(a[25]!=null&&px>=a[25]?'F':'')+(a[26]!=null&&px>=a[26]?'A':'');
@@ -622,11 +644,12 @@ async function liveTick(){
       z5:a[11],z10:a[12],z20:a[13],bias:a[14],off1y:a[23]?r2((px/Math.max(a[23],px)-1)*100,1):null,
       h20:a[15]+(f.includes('H')?1:0),l20:a[16]+(f.includes('L')?1:0),rev:a[17],ins:a[18],pl:a[19],inv:a[20],cb:a[21],disp:a[22]});
   }
+  liveHeat(ALL);
   const idx=liveIdx(t);TK[0].t=TK[1].t='盤中 '+t.t.slice(0,5);
   const d=Object.assign({},CLOSE,{mode:'live',time:t.t,date:t.d,rows,tagmap:REF.tagmap,index:withFx(idx),lim:{date:t.d,s:LU.sort((x,y)=>(y[2]||0)-(x[2]||0))},
     counts:CLOSE.counts.concat([[t.d,H,L,Y,W,tr,null,null,null]])});
   if(liveFirst){liveFirst=false;setData(d);}
-  else{D=d;marks();tiles();breadth();table();lim();if(IXQ||LiveFeed.rtd.idx){today();index();}}
+  else{D=d;marks();tiles();breadth();heat();table();lim();if(IXQ||LiveFeed.rtd.idx){today();index();}}
   $('upd').textContent=`盤中 ${t.t}（${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交）　頁面版本 ${VER}`;
   liveBadge(st);
 }

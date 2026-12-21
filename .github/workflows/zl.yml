@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -u zl_web.py
+      - run: python -u lag_web.py   # 族群補漲：主力數字更新後跟著重算
+        continue-on-error: true
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
