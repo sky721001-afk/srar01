@@ -86,6 +86,17 @@ def main():
                 elif pos <= 0.5 * peak and sq > 0:
                     at, sp = ix[t]-x0, sa/sq; break
                 t += 1
+            # 已實現：第一次大買後到庫存賣光為止（還沒賣光就算到最新一天）實際賣出的張數和賣出均價（賣出量不超過當時庫存）
+            pz = float(net[j]); rq = ra = 0.0; t = j + 1
+            while t < n:
+                if net[t] < 0:
+                    sz = min(-net[t], max(pz, 0.0)); rq += sz; ra += sz * cl[t]
+                pz += net[t]
+                if pz <= 0 and rq > 0: break
+                t += 1
+            rem_t = 0.0 if pz <= 0 else min(pz, q)   # 這一趟還沒賣的（賣光就 0；後來的加碼最多算到布局張數）
+            hi_end = (ix[t] + 1) if (t < n and pz <= 0) else len(cs)   # 抱著的期間：到賣光那天（沒賣光就到最新）
+            pk_all = (cs[x0:hi_end].max() / cost - 1) * 100
             rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
             rec_now = float(net[j:].sum())   # 現在庫存：第一次大買那天起到最新一天的買賣超合計（只算進前15大的日子）
             for h in HS:
@@ -96,10 +107,10 @@ def main():
                     rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
                 else:
                     rec += [np.nan, np.nan]
-            rec += [at, sp, rec_now]
+            rec += [at, sp, rec_now, round(rq), round(ra / rq, 3) if rq > 0 else np.nan, round(rem_t), round(pk_all, 2)]
             rows.append(rec)
             j = jj
-    cols = ["分點","代號","日期","張","均價","買天","剩"] + [f"{p}{h}" for h in HS for p in ("g","t")] + ["賣天","賣價","庫"]
+    cols = ["分點","代號","日期","張","均價","買天","剩"] + [f"{p}{h}" for h in HS for p in ("g","t")] + ["賣天","賣價","庫","實賣張","實賣價","餘","全高"]
     ev = pd.DataFrame(rows, columns=cols)
     print(f"載入+布局 {len(ev):,} 筆，{len(days)} 天，{time.time()-t0:.0f}s")
     if "--events" in sys.argv:
@@ -154,13 +165,33 @@ def report(ev, k, days):
             else:
                 row.append(None)
         rows.append(row)
+    # 已實現＋未實現：賣掉的部分用實際賣出均價，還沒賣的（現在庫存）用最新收盤，對布局均價算這一趟現在的總損益
+    lastp = k.groupby("代號")["收"].last()
+    ev["rem"] = ev["餘"]
+    ev["last"] = ev["代號"].map(lastp)
+    den = (ev["實賣張"] + ev["rem"]) * ev["均價"]
+    ev["fin"] = np.where(den > 0, ((ev["實賣張"] * ev["實賣價"].fillna(0) + ev["rem"] * ev["last"]) / den - 1) * 100, np.nan)
+    # 抱上抱下：抱著的期間曾經漲到 +30% 以上，但這一趟現在總損益不到最高時的 1/4（漲上去沒賣、又吐回 3/4 以上）
+    back = {}
+    for b, s in ev[ev["分點"].isin(keep) & (ev["全高"] >= 30) & ev["fin"].notna()].groupby("分點"):
+        back[b] = [int((s["fin"] < s["全高"] * 0.25).sum()), int(len(s)), r1(s["全高"].mean()), r1(s["fin"].mean())]
+    # 實得報酬排名用：每筆布局（至少 20 個交易日前的）現在的總損益（已賣用實際賣價、沒賣用最新收盤）→ 筆數、中位數、勝率、平均
+    # 加分制：已實現賺到的部分再加 25%（真的拿走獲利排前面；大賺還抱著的不被淹沒；只看 20 天以上的布局，剛買的不罰）
+    BONUS = 0.25
+    rv = (ev["實賣價"] / ev["均價"] - 1) * 100
+    tot = ev["實賣張"] + ev["rem"]
+    ev["sc"] = ev["fin"] + BONUS * np.where(tot > 0, ev["實賣張"] / tot, 0) * rv.clip(lower=0).fillna(0)
+    real = {}
+    for b, s in ev[ev["分點"].isin(keep) & (ev["剩"] >= 20) & ev["fin"].notna()].groupby("分點"):
+        f = s["fin"]
+        real[b] = [int(len(f)), r1(s["sc"].median()), r1((f > 0).mean() * 100), r1(f.mean()), r1(f.median()), r1((s["實賣張"] > 0).mean() * 100)]
     # 範例：每個分點漲最多的 8 筆（看最長週期）
     ex = {}
     e2 = ev[ev["分點"].isin(keep)].copy()
     e2["best"] = e2[[f"g{h}" for h in HS]].max(axis=1)
     for b, s in e2.sort_values("best", ascending=False).groupby("分點"):
         ex[b] = [[r.日期, r.代號, names.get(r.代號, ""), int(r.張), round(r.均價, 2), int(r.買天)]
-                 + [r1(getattr(r, f"g{h}")) for h in HS] + [None if pd.isna(r.賣天) else int(r.賣天), r1(r.賣價)]
+                 + [r1(getattr(r, f"g{h}")) for h in HS] + [None if pd.isna(r.賣天) else int(r.賣天), r1(r.賣價), int(r.實賣張), None if pd.isna(r.實賣價) else round(float(r.實賣價), 2), int(round(r.rem)), None if (r.rem <= 0 or pd.isna(r.last)) else r1((r.last / r.均價 - 1) * 100), r1(r.fin), r1(r.全高)]
                  for r in s.head(8).itertuples()]
     # 最近 20 個交易日飆股手的布局
     dates = sorted(k["日期"].unique()); cut = dates[-20]
@@ -179,7 +210,7 @@ def report(ev, k, days):
            "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
