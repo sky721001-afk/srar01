@@ -169,18 +169,23 @@ const LeapAlert = (() => {
     localStorage.setItem(dayKey(), JSON.stringify([...s]));
     for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("leap_sent_") && k !== dayKey()) localStorage.removeItem(k); }
   }
-  // res = {params, panic, nl, hits:[{c, px, bias, vr}], pre, nm(c)}；或躍在淵頁每輪也呼叫這個
+  // res = {params, panic, nl, nlp?, rule?, hits:[{c, px, bias, vr}], pre, nm(c)}；或躍在淵頁每輪也呼叫這個
   async function evaluate(res) {
     const S0 = st(); if (!S0.notify || !res || !res.params) return;
     const P = res.params, nm = res.nm || (c => c);
-    const strong = res.panic != null && res.nl != null && res.panic >= P.panic && res.nl >= P.nl;
+    // 創低看家數（rule "count"）或占比（rule "pct"：創低 ÷ 分母 den，分母＝有滿 100 日資料的普通股）
+    const nlp = res.nlp != null ? res.nlp : (res.nl != null && P.den ? res.nl / P.den * 100 : null);
+    const pct = P.rule === "pct" || res.rule === "pct";
+    const nlOk = pct ? nlp != null && nlp >= P.nlp : res.nl != null && res.nl >= P.nl;
+    const nlTxt = pct ? `新低占比 ${f1(nlp)}%（${res.nl} 家）` : `創低 ${res.nl} 家`;
+    const strong = res.panic != null && res.panic >= P.panic && nlOk;
     const score = h => (h.bias <= P.deep) + (h.vr >= 3 && h.vr < 5);
     const line = (h, px) => `${score(h) ? "★ " : ""}${h.c} ${nm(h.c)}${px ? " " + Number(h.px).toFixed(2) : ""} 乖離 ${f1(h.bias)}% 量 ${f1(h.vr)}×`;
     const out = [];
     await lock("leap_alert_sent", () => {
       const S = sent();
       if (strong && !S.has("panic")) { S.add("panic");
-        out.push({key: "panic", kind: "panic", title: `恐慌度 ${f1(res.panic)}%、創低 ${res.nl} 家，兩個都到了`, body: "從現在起成立的訊號算強訊號"}); }
+        out.push({key: "panic", kind: "panic", title: `恐慌度 ${f1(res.panic)}%、${nlTxt}，兩個都到了`, body: "從現在起成立的訊號算強訊號"}); }
       const fresh = res.hits.filter(h => !S.has(h.c) && (strong || S0.weak));
       if (fresh.length) {
         fresh.forEach(h => S.add(h.c));
@@ -192,7 +197,7 @@ const LeapAlert = (() => {
         const list = res.hits.filter(() => strong || S0.weak).sort((a, b) => score(b) - score(a) || a.bias - b.bias);
         if (list.length) { S.add("pre");
           out.push({key: "pre", kind: "pre", title: `收盤前成立 ${list.length} 檔（${strong ? "強訊號" : "弱訊號"}）`,
-            body: `恐慌度 ${f1(res.panic)}%・創低 ${res.nl} 家\n` + list.slice(0, 8).map(h => line(h, true)).join("\n") + (list.length > 8 ? `\n…還有 ${list.length - 8} 檔` : "")}); }
+            body: `恐慌度 ${f1(res.panic)}%・${nlTxt}\n` + list.slice(0, 8).map(h => line(h, true)).join("\n") + (list.length > 8 ? `\n…還有 ${list.length - 8} 檔` : "")}); }
       }
       if (out.length) markSent(S);
     });

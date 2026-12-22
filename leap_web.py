@@ -12,10 +12,12 @@
 輸出（數字都是一般數字，6.1 = 6.1%）：
   date    最新價量日
   params  門檻
-  panic   近 250 個交易日 [日期, 恐慌度, 訊號數, 創100日新低家數]
-  hist    歷史訊號（2023/11 起）[日期, 代號, 收盤, 乖離, 量倍, 成交量張, 恐慌度, 1日, 3日, 5日, 10日, 創低家數]（收盤買、N 天後收盤賣）
+  panic   近 250 個交易日 [日期, 恐慌度, 訊號數, 創100日新低家數, 新低占比%]
+  hist    歷史訊號（2023/11 起）[日期, 代號, 收盤, 乖離, 量倍, 成交量張, 恐慌度, 1日, 3日, 5日, 10日, 創低家數, 新低占比%]（收盤買、N 天後收盤賣）
   names   代號 -> [名稱, 市場, 主產業]
 另寫 data/leap_live.json（date、params、live、lo、names 只留名稱），給每頁共用的盤中提示 docs/leapalert.js。
+  params.rule "count" 看家數、"pct" 看占比（nlp 門檻、den 下一個交易日盤中的分母＝lo 的檔數）
+  summary_alt 另一種規則的統計（預覽頁 leap.html?pct 用）
   summary 本頁歷史訊號的統計（panic = 強訊號、calm = 其他、old = 只看恐慌度、all × 1/3/5/10 天）
   long    長期回測（data/backtest/bias_vol_panic_episodes.csv、bias_vol_by_year.csv，有就放）
   live    盤中用，代號 -> [昨收, 近19日收盤合計, 近20日均量(張)]：下一個交易日盤中
@@ -35,6 +37,8 @@ OUT = "data/leap_web.json"
 OUT_LIVE = "data/leap_live.json"   # 每頁盤中提示用的小檔：門檻、名稱
 TH, VM, MINV, PANIC, PANIC_TH = -0.15, 2.0, 200, 50, -0.10
 NL, NLW = 300, 100   # 創 100 日新低 >= 300 家
+NLP = 15             # 新低占比 >= 15%（2026/12/22 預覽；RULE 改 "pct" 才正式用占比）
+RULE = "count"       # "count" = 看家數 NL；"pct" = 看占比 NLP（分母：有滿 100 日資料、近 10 天有成交的普通股）
 DEEP = -0.25          # 加分標示：乖離 <= -25%（量 3~5 倍另一個）
 HS = [1, 3, 5, 10]
 START = "2023/11/01"
@@ -101,9 +105,13 @@ def main():
     pmin = T.shift(1).rolling(NLW, min_periods=NLW).min()
     nl = ((T <= pmin) & raw.notna() & pmin.notna()).sum(axis=1)
     nl[pmin.notna().sum(axis=1) == 0] = np.nan
+    alive = raw.notna().rolling(10, min_periods=1).max() > 0
+    den = (pmin.notna() & alive).sum(axis=1)
+    nlp = (nl / den.replace(0, np.nan) * 100)
     df["nl"] = df.date.map(nl)
+    df["nlp"] = df.date.map(nlp)
     lo_next = T.tail(NLW).min()
-    lo_next = lo_next[T.tail(NLW).notna().all()]
+    lo_next = lo_next[T.tail(NLW).notna().all() & alive.iloc[-1]]
 
     sig = df[(df.bias <= TH) & (df.vr >= VM) & (df.vavg >= MINV) & ~df.jb & (df.date >= START)].copy()
     nsig = sig.groupby("date").size()
@@ -116,8 +124,8 @@ def main():
                     clean(n.at[c, "主產業"]) if c in n.index and "主產業" in n.columns else None]
 
     hist = [[d, c, clean(px), clean(b * 100, 1), clean(vr, 2), clean(v, 0), clean(p, 1)] + [clean(r * 100 if pd.notna(r) else None, 2) for r in rs]
-            + [clean(x, 0)]
-            for d, c, px, b, vr, v, p, *rs, x in sig[["date", "code", "c", "bias", "vr", "v", "panic"] + [f"r{h}" for h in HS] + ["nl"]].itertuples(index=False)]
+            + [clean(x, 0), clean(q, 1)]
+            for d, c, px, b, vr, v, p, *rs, x, q in sig[["date", "code", "c", "bias", "vr", "v", "panic"] + [f"r{h}" for h in HS] + ["nl", "nlp"]].itertuples(index=False)]
     hist.sort(key=lambda r: (r[0], r[3]), reverse=False)
 
     def stat(x, k):
@@ -127,21 +135,25 @@ def main():
         return {"n": int(len(r)), "avg": clean(r.mean()), "med": clean(r.median()), "win": clean((r > 0).mean() * 100, 1),
                 "p10": clean(r.quantile(0.1)), "min": clean(r.min()), "days": int(x.loc[r.index, "date"].nunique())}
 
-    summary = {}
-    strong = (sig.panic >= PANIC) & (sig.nl >= NL)
-    for lab, x in (("panic", sig[strong]), ("calm", sig[~strong]), ("old", sig[sig.panic >= PANIC]), ("all", sig)):
-        summary[lab] = {str(h): stat(x, f"r{h}") for h in HS}
-    # 強訊號裡的加分條件（回測比較好的兩種，只拿來排序和標示，不改規則）：乖離 <= -25%、量 3~5 倍
-    deep, v35 = sig.bias <= DEEP, (sig.vr >= 3) & (sig.vr < 5)
-    summary["tiers"] = {k: stat(sig[strong & m], "r5") for k, m in
-                        (("deep", deep), ("vol", v35), ("both", deep & v35), ("none", ~deep & ~v35))}
-    ep = []
-    sp = sig[strong].copy()
-    sp["mon"] = sp.date.str[:7]
-    for mon, x in sp.groupby("mon"):
-        ep.append({"mon": mon, "days": int(x.date.nunique()), "n": int(len(x)), "peak": clean(x.panic.max(), 1), "nl": clean(x.nl.max(), 0),
-                   **{f"r{h}": stat(x, f"r{h}") for h in (1, 5)}})
-    summary["episodes"] = ep
+    def summ(strong):
+        summary = {}
+        for lab, x in (("panic", sig[strong]), ("calm", sig[~strong]), ("old", sig[sig.panic >= PANIC]), ("all", sig)):
+            summary[lab] = {str(h): stat(x, f"r{h}") for h in HS}
+        # 強訊號裡的加分條件（回測比較好的兩種，只拿來排序和標示，不改規則）：乖離 <= -25%、量 3~5 倍
+        deep, v35 = sig.bias <= DEEP, (sig.vr >= 3) & (sig.vr < 5)
+        summary["tiers"] = {k: stat(sig[strong & m], "r5") for k, m in
+                            (("deep", deep), ("vol", v35), ("both", deep & v35), ("none", ~deep & ~v35))}
+        ep = []
+        sp = sig[strong].copy()
+        sp["mon"] = sp.date.str[:7]
+        for mon, x in sp.groupby("mon"):
+            ep.append({"mon": mon, "days": int(x.date.nunique()), "n": int(len(x)), "peak": clean(x.panic.max(), 1), "nl": clean(x.nl.max(), 0),
+                       "nlp": clean(x.nlp.max(), 1), **{f"r{h}": stat(x, f"r{h}") for h in (1, 5)}})
+        summary["episodes"] = ep
+        return summary
+    s_cnt = summ((sig.panic >= PANIC) & (sig.nl >= NL))
+    s_pct = summ((sig.panic >= PANIC) & (sig.nlp >= NLP))
+    summary, summary_alt = (s_pct, s_cnt) if RULE == "pct" else (s_cnt, s_pct)
 
     long = {}
     for key, f in (("episodes", "data/backtest/bias_vol_panic_episodes.csv"), ("years", "data/backtest/bias_vol_by_year.csv")):
@@ -157,11 +169,12 @@ def main():
             names[c] = [clean(n.at[c, "名稱"]) if c in n.index else c, clean(mk.get(c)),
                         clean(n.at[c, "主產業"]) if c in n.index and "主產業" in n.columns else None]
 
-    pan = [[d, clean(p, 1), int(nsig.get(d, 0)), clean(nl.get(d), 0)] for d, p in panic.tail(250).items()]
+    pan = [[d, clean(p, 1), int(nsig.get(d, 0)), clean(nl.get(d), 0), clean(nlp.get(d), 1)] for d, p in panic.tail(250).items()]
     lo = {c: clean(v, 3) for c, v in lo_next.items()}
-    out = {"date": last, "params": {"bias": TH * 100, "vr": VM, "minv": MINV, "panic": PANIC, "panic_bias": PANIC_TH * 100, "nl": NL, "deep": DEEP * 100},
-           "panic": pan, "hist_cols": ["date", "code", "px", "bias", "vr", "vol", "panic"] + [f"r{h}" for h in HS] + ["nl"],
-           "hist": hist, "names": names, "summary": summary, "long": long, "live": live, "lo": lo}
+    out = {"date": last, "params": {"bias": TH * 100, "vr": VM, "minv": MINV, "panic": PANIC, "panic_bias": PANIC_TH * 100, "nl": NL, "deep": DEEP * 100,
+                      "nlp": NLP, "rule": RULE, "den": int(len(lo_next))},
+           "panic": pan, "hist_cols": ["date", "code", "px", "bias", "vr", "vol", "panic"] + [f"r{h}" for h in HS] + ["nl", "nlp"],
+           "hist": hist, "names": names, "summary": summary, "summary_alt": summary_alt, "long": long, "live": live, "lo": lo}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     # 每頁共用的盤中提示（docs/leapalert.js）只讀這個小檔，不讀上面整包
