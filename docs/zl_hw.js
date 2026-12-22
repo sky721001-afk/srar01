@@ -208,7 +208,7 @@ function toggle(tr){
   tr.after(row);tr.classList.add('open');
 }
 // 「最近 20 天飆股手布局」：點欄名排序（再點反過來、第三次回預設），欄名旁 ▾ 篩選（記在這台裝置）
-const RC=[['d','日期','t',e=>e[0]],['s','股票','t',e=>e[1]+' '+e[2]],['b','分點','t',e=>e[3]],['lot','布局張','n',e=>e[4]],['px','布局均價','n',e=>+e[5]],['chg','至今漲跌','n',e=>e[6]],['pct','庫存剩幾%','n',e=>e[8]==null||!e[4]?null:Math.round(e[8]/e[4]*100)]];
+const RC=[['d','日期','t',e=>e[0]],['s','股票','t',e=>e[1]+' '+e[2]],['b','分點','t',e=>e[3]],['lot','布局張','n',e=>e[4]],['px','布局均價','n',e=>+e[5]],['chg','至今漲跌','n',e=>e[6]],['pct','庫存剩幾%','n',e=>e[8]==null||!e[4]?null:Math.max(0,Math.round(e[8]/e[4]*100))]];
 let RS={k:null,d:-1},RF={};try{RF=JSON.parse(localStorage.getItem('fl_rc_f')||'{}')||{}}catch(e){RF={}}
 const rcSave=()=>{try{localStorage.setItem('fl_rc_f',JSON.stringify(RF))}catch(e){}};
 const rcOn=k=>{const f=RF[k];return !!f&&(f.v||f.min!==''&&f.min!=null||f.max!==''&&f.max!=null)};
@@ -235,7 +235,7 @@ function drawRecent(keep){
   const nf=Object.keys(RF).length;
   document.getElementById('flCn').innerHTML=`${r.length===r0.length?r0.length+' 筆':r.length+' / '+r0.length+' 筆'}${nf?` <button type="button" class="rcx rcc" title="清掉全部篩選">清除篩選</button>`:''}`;
   if(!keep)rcHead();else document.querySelectorAll('#flRcHd .rcf').forEach(b=>b.classList.toggle('on',rcOn(b.dataset.rf)));
-  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}${window.Z4?Z4.tag(e[1]):''}${window.HiWin?HiWin.html(e[1]):''}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td>${(()=>{const v=e[8]==null||!e[4]?null:Math.round(e[8]/e[4]*100);return v==null?'<td class="dim">—</td>':`<td class="${v<50?'dim':''}" title="現在庫存 ${e[8].toLocaleString()} 張／布局 ${e[4].toLocaleString()} 張">${v<=0?'0':v}</td>`})()}</tr>`}).join(''):(r0.length?`<tr><td colspan="7" class="empty">沒有符合篩選的布局</td></tr>`:`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`);
+  tb.innerHTML=r.length?r.map(e=>{const p=by[e[3]];return `<tr data-s="${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}"><td class="l cd">${e[0].slice(5)}</td><td class="l"><b>${e[1]}</b> ${esc(e[2])}${window.Z4?Z4.tag(e[1]):''}${window.HiWin?HiWin.html(e[1]):''}</td><td class="l">${esc(e[3])}</td><td>${e[4].toLocaleString()}</td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td>${(()=>{const v=e[8]==null||!e[4]?null:Math.round(e[8]/e[4]*100);return v==null?'<td class="dim">—</td>':`<td class="${v<50?'dim':''}" title="${e[8]<=0?'布局的張數已經賣光':`現在庫存 ${e[8].toLocaleString()} 張／布局 ${e[4].toLocaleString()} 張`}（只算它擠進這檔前15大買賣的日子，小量賣出可能沒算到）">${v<=0?'0':v}</td>`})()}</tr>`}).join(''):(r0.length?`<tr><td colspan="7" class="empty">沒有符合篩選的布局</td></tr>`:`<tr><td colspan="7" class="empty">最近 20 天沒有${HL(H)}飆股手布局</td></tr>`);
   tb.onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)window.open('./#'+tr.dataset.s,'_blank','noopener')};
   const hd=document.getElementById('flRcHd');if(hd)hd.onclick=e=>{const fb=e.target.closest('.rcf');if(fb){e.stopPropagation();rcPop(fb.dataset.rf,fb);return}
     const th=e.target.closest('th[data-rk]');if(!th)return;const k=th.dataset.rk,d0=RC.find(x=>x[0]===k)[2]==='t'?1:-1;
