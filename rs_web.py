@@ -15,6 +15,7 @@
   index    {"上市": {"name": "加權", "now": 今天收, "prev": 昨收, "base": [各週期基準]}, "上櫃": {...}}
   rows     一檔一列：c 代號、n 名稱、m 上市/上櫃、ind 主產業、tag 標籤產業、heat 熱度排名、
            px 收盤、pc 昨收、vol 成交量(張)、a5 5日均量(張)、b [3/10/20/60 日前收盤]、
+           bn 盤中用的基準價（下一個交易日往回數 3/10/20/60 天的收盤），大盤也有 basen
            rl 近 RL_DAYS 天的強弱線（個股 ÷ 大盤，第一天 = 100）
 數字全是一般數字（6.1 代表 6.1%）。
 """
@@ -86,7 +87,9 @@ def main():
     index = {}
     for m, (name, col) in icol.items():
         index[m] = {"name": name, "now": ival(last, col), "prev": ival(cal[-2], col) if len(cal) >= 2 else None,
-                    "base": [ival(cal[-1 - w], col) if len(cal) > w else None for w in WINDOWS]}
+                    "base": [ival(cal[-1 - w], col) if len(cal) > w else None for w in WINDOWS],
+                    # 盤中用：今天還沒收盤，往回數 N 天的基準要少退一天（今天算第 0 天）
+                    "basen": [ival(cal[-w], col) if len(cal) >= w else None for w in WINDOWS]}
 
     # 強弱線：個股收盤 ÷ 所屬大盤，最近 RL_DAYS 天，第一天 = 100
     rl_days = cal[-RL_DAYS:]
@@ -112,6 +115,7 @@ def main():
         m = mkt.get(c)
         fd = first.get(c)
         b = [clean(filled.at[c, cal[-1 - w]]) if len(cal) > w and fd is not None and fd <= cal[-1 - w] else None for w in WINDOWS]
+        bn = [clean(filled.at[c, cal[-w]]) if len(cal) >= w and fd is not None and fd <= cal[-w] else None for w in WINDOWS]
         rl = None
         if m in ix_line:
             s = (filled.loc[c, rl_days] / ix_line[m]).dropna()
@@ -124,7 +128,7 @@ def main():
             "ind": clean(n.at[c, "主產業"]) if "主產業" in n else None, "tag": t[0], "heat": clean(t[1]),
             "px": clean(filled.at[c, last]), "pc": clean(filled.at[c, prev_day]) if prev_day else None,
             "vol": clean(vol_lots.get(c)), "a5": clean(a5.get(c)),
-            "b": b, "rl": rl,
+            "b": b, "bn": bn, "rl": rl,
         })
 
     out = {"date": last, "heat_date": heat_date, "win": WINDOWS, "rl_days": RL_DAYS,
