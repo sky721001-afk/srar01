@@ -5,7 +5,11 @@ import sys, re
 from collections import defaultdict
 import top10_match as tm
 
-name = sys.argv[1]
+args = sys.argv[1:]
+WATCH = []
+if "--br" in args:
+    i = args.index("--br"); WATCH = args[i + 1:]; args = args[:i]
+name = args[0]
 reps = tm.load_top10()
 bdays = tm.trade_days()
 tdays = tm.all_trade_days() or bdays
@@ -49,6 +53,10 @@ for c, d0, d1, lo, hi, kind, est, have in W:
     for br, (b, s, nd) in top:
         net = b - s
         print(f"   {br} 買超 {net:+,}（買 {b:,} 賣 {s:,}，買超 {nd} 天）")
+    for br in WATCH:
+        b, s, nd = agg.get(br, [0, 0, 0])
+        rank = 1 + sum(1 for x in agg.values() if x[0] - x[1] > b - s) if (b or s) else None
+        print(f"   ▶ {br}：{'沒進過前15' if not (b or s) else f'買超 {b - s:+,}（買 {b:,} 賣 {s:,}，買超 {nd} 天，第 {rank} 名）'}")
     for br, (b, s, nd) in agg.items():
         net = b - s
         if net <= 0 or b + s == 0 or b / (b + s) < 0.75:
