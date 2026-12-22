@@ -35,6 +35,12 @@ main{padding:14px 16px}
 .up{color:var(--up)}.dn{color:var(--dn)}.hl{color:var(--gold)}.dim{color:#5d6672}
 .now{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .now b{font-weight:700;color:#c9cfd8}
+.cvw{position:relative}.zbtn{position:absolute;display:flex;gap:4px;z-index:2;opacity:.6;transition:opacity .15s}.zbtn:hover{opacity:1}.zbtn button{width:26px;height:22px;display:grid;place-items:center;background:rgba(13,15,18,.78);border:1px solid var(--line2);border-radius:6px;color:#8d939c;padding:0;cursor:pointer}.zbtn button:hover{color:#c3c8cf;border-color:#4a4f57}.zbtn button:focus,.zbtn button:focus-visible{outline:none;box-shadow:none;border-color:#5b6069}.zbtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.zbar{position:relative;height:8px;margin:2px 58px 6px 8px;background:#1d2025;border-radius:999px;cursor:url("data:image/png;base64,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") 4 5,pointer}
+.zbar i{position:absolute;top:0;bottom:0;background:#5b6069;border-radius:999px;cursor:url("data:image/png;base64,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") 4 5,grab;min-width:14px}
+.zbar i:hover,.zbar.drag i{background:#7e848d}
+.zbtn{right:64px;bottom:128px}
+.zbar{margin:4px 62px 2px 4px}
 .note{font-size:13px;color:#474d55;margin:14px 2px 0;line-height:1.75}
 </style>
 </head>
@@ -50,9 +56,10 @@ main{padding:14px 16px}
       <div class="seg" id="segR"><button data-r="0" class="on">全部</button><button data-r="2500">10年</button><button data-r="1250">5年</button><button data-r="500">2年</button><button data-r="250">1年</button></div>
       <a class="back" href="leap.html">回或躍在淵</a></div>
     <div class="now" id="now"></div>
-    <div class="chart"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div></div>
+    <div class="chart cvw"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：看更長的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：看更短的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
+    <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
   </section>
-  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。灰字年份 = 多空循環表裡那次大跌的低點。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
+  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。灰字年份 = 多空循環表裡那次大跌的低點。滑鼠滾輪可以放大縮小（以游標那天為中心），右下角可以拉遠、放大、回到最新，放大後底下的細捲軸可以左右拖；點上面的區間按鈕回到那個長度。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
 </main>
 <script src="leapalert.js?v=6"></script>
 <script>
@@ -61,16 +68,22 @@ const $=id=>document.getElementById(id);
 const fmt=(v,d)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const ST=Object.assign({w:'100',r:0},JSON.parse(localStorage.getItem('pano_state')||'{}'));
 const save=()=>localStorage.setItem('pano_state',JSON.stringify(ST));
-let D=null,G=null,RK={};
+let D=null,G=null,RK={},F=[],V=null;   // F = 這個週期（100日／1年）有資料的每一天；V = 畫面看的範圍 {a,b}（F 的索引），null = 照區間按鈕
 function segs(){document.querySelectorAll('#segW button').forEach(b=>b.classList.toggle('on',b.dataset.w===ST.w));
-  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',+b.dataset.r===ST.r));}
+  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',!V&&+b.dataset.r===ST.r));}
+function base(){const L=F.length,n=ST.r?Math.min(L,ST.r):L;return {a:L-n,b:L-1};}
+function cur(){return V||base();}
+// 放大縮小（學潛龍鏡）：滾輪以游標那天為中心，右下角拉遠／放大／回到最新，放大後底下細捲軸可以左右拖
+function zUI(){const bar=$('zbar'),on=!!V&&!(V.a===0&&V.b===F.length-1);bar.hidden=!on;segs();if(!on)return;
+  const L=F.length,th=$('zth');th.style.left=V.a/L*100+'%';th.style.width=(V.b-V.a+1)/L*100+'%';}
+function setV(v){const b=base();V=v&&!(v.a===b.a&&v.b===b.b)?v:null;zUI();draw();}
 // 名次：某欄這天的值在全部交易日裡排第幾（大到小）
 function ranks(k){const v=D.rows.map(r=>r[k]).filter(x=>x!=null).sort((a,b)=>b-a);return x=>x==null?null:v.findIndex(y=>y<=x)+1;}
 function draw(){
   const cv=$('cv'),r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
   const hi=ST.w==='100'?1:3,lo=ST.w==='100'?2:4;
-  let R=D.rows.filter(x=>x[hi]!=null);if(ST.r)R=R.slice(-ST.r);if(!R.length)return;
-  const L=4,RR=58,T=10,B=22,PH=96,GAP=14,pw=w-L-RR,ph=h-T-B-PH-GAP,pT=T+ph+GAP,n=R.length;
+  F=D.rows.filter(x=>x[hi]!=null);const vw=cur();const R=F.slice(vw.a,vw.b+1);if(!R.length)return;
+  const L=PADL,RR=PADR,T=10,B=22,PH=96,GAP=14,pw=w-L-RR,ph=h-T-B-PH-GAP,pT=T+ph+GAP,n=R.length;
   const X=i=>L+(i+.5)*pw/n;
   const mH=Math.max(...R.map(x=>x[hi]),1),mL=Math.max(...R.map(x=>x[lo]),1),avail=ph-4;
   const top=Math.min(Math.max(mH/(mH+mL),0.2),0.8)*avail,k=Math.min(top/mH,(avail-top)/mL),mid=T+top+2;
@@ -119,12 +132,30 @@ cv.addEventListener('mousemove',e=>{if(!G)return;const b=cv.getBoundingClientRec
   tip.innerHTML=`${x[0]}<br><span class="up">${nm}新高 ${fmt(x[G.hi],1)}%</span> <span class="dim">第 ${rk[0]} 高</span><br><span class="dn">${nm}新低 ${fmt(x[G.lo],1)}%</span> <span class="dim">第 ${rk[1]} 高</span><br>恐慌度 ${fmt(x[5],1)}% <span class="dim">第 ${RK.p(x[5])} 高</span>${x[8]?`<br><span class="up">恐慌反彈強訊號 ${x[8]} 檔</span>`:''}<br><span class="hl">${x[7]!=null?'加權 '+fmt(x[7],0)+'　':''}等權 ${fmt(x[6],1)}</span>`;
   tip.hidden=false;tip.style.left=Math.min(xx+14,b.width-tip.offsetWidth-4)+'px';tip.style.top='8px';});
 cv.addEventListener('mouseleave',()=>tip.hidden=true);
-$('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.w=b.dataset.w;save();segs();draw();});
-$('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.r=+b.dataset.r;save();segs();draw();});
+$('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.w=b.dataset.w;save();V=null;segs();draw();zUI();});
+$('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.r=+b.dataset.r;save();V=null;segs();draw();zUI();});
+const PADL=4,PADR=58;
+cv.addEventListener('wheel',e=>{if(!F.length)return;e.preventDefault();
+  const L=F.length,{a,b}=cur(),len=b-a+1,r=cv.getBoundingClientRect(),pw=r.width-PADL-PADR;
+  const f=Math.max(0,Math.min(1,(e.clientX-r.left-PADL)/pw)),anchor=a+f*len;
+  let nl=Math.round(len*(e.deltaY<0?0.8:1.25));nl=Math.max(20,Math.min(L,nl));if(nl===len&&e.deltaY<0)nl=Math.max(20,len-1);
+  let na=Math.round(anchor-f*nl);na=Math.max(0,Math.min(L-nl,na));setV({a:na,b:na+nl-1});},{passive:false});
+{const bar=$('zbar');let st=null;
+  bar.addEventListener('pointerdown',e=>{if(!V)return;const r=bar.getBoundingClientRect(),L=F.length,len=V.b-V.a+1;
+    if(e.target.id!=='zth'){const c=Math.round((e.clientX-r.left)/r.width*L-len/2);const a=Math.max(0,Math.min(L-len,c));V={a,b:a+len-1};zUI();draw();}
+    st={x:e.clientX,a:V.a,w:r.width};bar.setPointerCapture(e.pointerId);bar.classList.add('drag');});
+  bar.addEventListener('pointermove',e=>{if(!st||!V)return;const L=F.length,len=V.b-V.a+1;
+    const a=Math.max(0,Math.min(L-len,Math.round(st.a+(e.clientX-st.x)/st.w*L)));if(a!==V.a){V={a,b:a+len-1};zUI();draw();}});
+  const end=()=>{if(!st)return;st=null;bar.classList.remove('drag');};bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);}
+$('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||!F.length)return;
+  const L=F.length,{a,b}=cur(),len=b-a+1,z=bt.dataset.z;
+  if(z==='end'){setV({a:L-len,b:L-1});return;}
+  let nl=Math.round(len*(z==='in'?0.8:1.25));nl=Math.max(20,Math.min(L,nl));if(nl===len)return;
+  let nb=b,na=nb-nl+1;if(na<0){na=0;nb=nl-1;}setV({a:na,b:nb});});
 segs();
 fetch(BASE+'backtest/leap_breadth.json?t='+Math.floor(Date.now()/3600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   D=d;RK={h:ranks(1),l:ranks(2),yh:ranks(3),yl:ranks(4),p:ranks(5)};
-  $('upd').textContent=`${d.rows[0][0]}～${d.date}（每天收盤）`;nowLine();draw();addEventListener('resize',draw);
+  $('upd').textContent=`${d.rows[0][0]}～${d.date}（每天收盤）`;nowLine();draw();zUI();addEventListener('resize',draw);
 }).catch(e=>{$('upd').textContent='資料讀不到（'+e+'）';});
 </script>
 <script src="notefold.js?v=4"></script>
