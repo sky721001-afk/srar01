@@ -73,3 +73,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run top10.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是
+      - name: 抓完了就重對大股東分點
+        if: success() && inputs.codes == '' && steps.go.outputs.left == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run top10_match.yml -R "${{ github.repository }}"

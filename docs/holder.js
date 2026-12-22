@@ -20,12 +20,14 @@
   const cut=s=>s.length>4?s.slice(0,4)+'…':s;
   function brHtml(b){
     // 只標夠有把握的（確認：兩檔以上對到同一位；高：單檔但數字很接近），中等的不標
+    // 總公司、外資（名稱沒有「-」）客戶太多，不標
+    if(!String(b).includes('-'))return '';
     const a=(list(b)||[]).filter(x=>x.conf==='確認'||x.conf==='高');if(!a.length)return '';
     const top=a[0],names=[...new Set(a.map(x=>x.short))];
     const lab=cut(names[0])+(names.length>1?'等':'');
     const ev=a.slice(0,6).map(x=>{
       const yr=x.to.slice(0,4),inc=x.inc>0?`多 ${fmt(x.inc)} 張`:`少 ${fmt(-x.inc)} 張`,net=x.net>0?`買超 ${fmt(x.net)}`:`賣超 ${fmt(-x.net)}`;
-      return `${x.code} ${yr} 年報：${x.holder} ${x.from.slice(2).replace(/-/g,'/')}→${x.to.slice(2).replace(/-/g,'/')} ${inc}，這個分點同期${net} 張（${x.ratio} 倍，分點資料涵蓋 ${Math.round(x.cov*100)}%，${x.conf}）`;
+      return `${x.code} ${yr} 年報：${x.holder.split(/負責人|代表人/)[0]} ${x.from.slice(2).replace(/-/g,'/')}→${x.to.slice(2).replace(/-/g,'/')} ${inc}，這個分點同期${net} 張（${x.ratio} 倍，分點資料涵蓋 ${Math.round(x.cov*100)}%，${x.conf}）`;
     }).join('\n');
     const tip=`可能是 ${names.join('、')} 在用的分點\n${ev}${a.length>6?`\n…共 ${a.length} 筆`:''}\n依據：年報前十大股東張數變化 × 同期分點累計買超（分點只有每天前 15 名，張數是估計）`;
     return `<span class="hbt${top.conf==='高'?' mid':''}" title="${esc(tip)}">（${esc(lab)}）</span>`;

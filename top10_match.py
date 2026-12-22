@@ -125,6 +125,7 @@ def short_names():
 def short(holder, names):
     """元太科技工業股份有限公司 → 元太（上市櫃公司用股票簡稱）；中外古今股份有限公司 → 中外古今；個人名字不動。"""
     h = re.sub(r"\s", "", holder)
+    h = re.split(r"負責人|代表人", h)[0].strip(":：")
     if re.search(r"公司|銀行|基金", h):
         best = max((n for n in names if h.startswith(n)), key=len, default="")
         if best:
@@ -169,7 +170,7 @@ def main():
         w.writeheader(); w.writerows(changes)
 
     # 2. 對分點
-    want = [ch for ch in changes if (ch["增加張數"] >= MIN_LOTS or (ch["增加張數"] <= -MIN_LOTS and ch["類型"] == "增減")) and not re.search(r"受託|專戶|基金|勞工退休|保險|郵政|ETF|信託", ch["股東"])]
+    want = [ch for ch in changes if (ch["增加張數"] >= MIN_LOTS or (ch["增加張數"] <= -MIN_LOTS and ch["類型"] == "增減")) and not re.search(r"受託|託管|專戶|基金|勞工退休|保險|郵政|ETF|信託", ch["股東"])]
     need_days = set()
     wins = []
     for ch in want:
