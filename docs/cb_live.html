@@ -207,7 +207,7 @@ td[data-hx]{cursor:pointer}
         <div class="tw"><table id="t-volup"></table></div></section>
     </div>
     <p class="note">點欄位標題排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
-    量比 = 今天成交量 ÷ 前5日均量。近10日創高 = CB 自己的收盤（不是母股）在最近 10 個交易日裡有幾天創 20 日新高，一格一天，暗金越多越強；後面灰色「+N」= 再往前 10 天還有 N 天，點格子或標題旁的 › 展開成 20 格，再點收回；滑鼠停上去看是哪幾天。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
+    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近10日創高 = CB 自己的收盤（不是母股）在最近 10 個交易日裡有幾天創 20 日新高，一格一天，暗金越多越強；後面灰色「+N」= 再往前 10 天還有 N 天，點格子或標題旁的 › 展開成 20 格，再點收回；滑鼠停上去看是哪幾天。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
   </div>
   <div id="p-all" hidden>
     <section class="rose"><div class="sh"><h2>CB選股總表</h2><span class="n" id="n-all"></span></div>
@@ -509,7 +509,7 @@ const FORCE_LIVE=new URLSearchParams(location.search).has('live');
 const PIN_LO=-20,PIN_HI=15;
 function tpeD(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit'}).formatToParts(ms?new Date(ms):new Date()).map(x=>[x.type,x.value]));
   return {d:`${p.year}/${p.month}/${p.day}`,wd:p.weekday,m:(+p.hour%24)*60+ +p.minute,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`};}
-const LKEYS=['close','chg','vol','vr','prem','pin','off100','px','h20s','qd'];
+const LKEYS=['close','chg','vol','vr','prem','pin','off100','px','h20s','qd','avg5'];
 function liveOff(){D.rows.forEach(r=>{if(r._z)Object.assign(r,r._z);});if(!LV)return;D.new20=D0.new20.slice();D.volup=D0.volup.slice();LV=null;
   $('upd').textContent=`盤後 ${D.date}　主力 ${md(D.netbuy_date)}　每天收盤後自動更新`;drawLists(D);}
 async function cbLive(){
@@ -536,6 +536,7 @@ async function cbLive(){
       if(s&&s.p>0&&(FORCE_LIVE||!s.t||tpeD(s.t*1000).d===t.d)){r.px=s.p;nS++;}
       if(r.px>0&&r.conv>0){r.pin=Math.round((r.px/r.conv-1)*1e4)/100;const cv=r.px/r.conv*100;r.prem=r.close>0?Math.round((r.close/cv-1)*1e4)/100:null;}
       if(z.off100!=null&&z.px>0&&r.px>0){const hi=z.px/(1+z.off100/100);r.off100=Math.min(0,Math.round((r.px/hi-1)*1000)/10);}
+      if(r.avg5n!=null)r.avg5=r.avg5n;   // 盤中的 5日均量 = 昨天以前 5 天
       r.vr=today&&r.avg5n>0?Math.round(r.vol/r.avg5n*100)/100:null;
       r._nh=today&&r.hi19!=null&&r.close>=r.hi19;
       if(z.h20s)r.h20s=z.h20s.slice(1)+(r._nh?'1':'0');
