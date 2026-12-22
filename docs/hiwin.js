@@ -18,8 +18,8 @@
   const st=document.createElement('style');st.textContent=css+`
 .bdg{display:inline-block;position:relative;height:20px;margin-left:5px;vertical-align:-5px;line-height:0;text-decoration:none;cursor:help;flex:none}
 .bdg img{height:20px;width:auto;display:block;opacity:.92}.bdg:hover img{opacity:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.6)) brightness(1.08)}
-.bdg b{position:absolute;left:0;right:0;top:4px;text-align:center;font:800 10px/11px "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#e7c66b;letter-spacing:0;font-style:normal}
-.bdg.sm{height:17px;vertical-align:-4px}.bdg.sm img{height:17px}.bdg.sm b{top:3px;font-size:8.5px;line-height:10px}`;document.head.appendChild(st);
+a.bdg>b{position:absolute;left:0;right:0;top:4px;text-align:center;font:800 10px/11px "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#e2bf62!important;letter-spacing:0;font-style:normal;text-shadow:0 1px 1px rgba(0,0,0,.7)}
+.bdg.sm{height:17px;vertical-align:-4px}.bdg.sm img{height:17px}a.bdg.sm>b{top:3px;font-size:8.5px;line-height:10px}`;document.head.appendChild(st);
   // 全系統標章（12-22）：戰＝金盾、飆＝粉紅火箭盾、地緣高手＝綠皇冠盾、隔日衝＝紫閃電盾。戰字用真的文字畫在盾上，不會糊
   const BL={z:'戰',f:'飆股手',g:'地緣高手',d:'隔日衝'};
   window.Badge=function(k,title,href,sm){return `<a class="bdg${sm?' sm':''} bdg-${k}"${href?` href="${href}" target="_blank" rel="noopener"`:''} title="${esc(title||BL[k])}" onclick="event.stopPropagation()"><img src="img/badges/${k}.png?v=1" alt="${BL[k]}">${k==='z'?'<b>戰</b>':''}</a>`};
