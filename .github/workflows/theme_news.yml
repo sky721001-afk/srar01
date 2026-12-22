@@ -36,16 +36,20 @@ jobs:
         if: ${{ github.event.inputs.mode == 'preview' }}
         run: python -u theme_news.py --preview --add="${{ github.event.inputs.add }}"
         continue-on-error: true
+      - name: 相對強勢前30預覽（只在手動選 preview_rs 時）
+        if: ${{ github.event.inputs.mode == 'preview_rs' }}
+        run: python -u theme_news.py --preview --only --rs --add="${{ github.event.inputs.add }}"
+        continue-on-error: true
       - name: 台股：今天創新高股票的新聞標題 → 候選題材
-        if: ${{ github.event.inputs.mode != 'preview' }}
+        if: ${{ github.event.inputs.mode != 'preview' && github.event.inputs.mode != 'preview_rs' }}
         run: python -u theme_news.py
         continue-on-error: true
       - name: 題材網頁資料（帶上候選）
-        if: ${{ github.event.inputs.mode != 'preview' }}
+        if: ${{ github.event.inputs.mode != 'preview' && github.event.inputs.mode != 'preview_rs' }}
         run: python -u theme_site.py
         continue-on-error: true
       - name: 美股：主題 ETF 持股 → 題材（隔天早上美股創高那支讀）
-        if: ${{ github.event.inputs.mode != 'preview' }}
+        if: ${{ github.event.inputs.mode != 'preview' && github.event.inputs.mode != 'preview_rs' }}
         run: python -u us_theme_etf.py
         continue-on-error: true
       - name: 存回 GitHub（有變才寫）

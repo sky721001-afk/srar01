@@ -167,6 +167,18 @@ def page(J):
             f'<h2>沒過門檻（只有 1 篇或 1 家，不加）</h2><table>{H}{"".join(rows["不夠"])}</table><h2>標題常出現的說法（以後可以加成題材字）</h2><p class=intro>{phr}</p></main></body></html>')
 
 
+def rs_top(n=30):
+    """3日相對強勢前 n 名：3 日漲幅 − 加權／櫃買 3 日漲幅（和相對強勢頁一樣）。"""
+    d = json.load(open("data/rs_web.json", encoding="utf-8"))
+    ix = {k: v["now"] / v["base"][0] - 1 for k, v in d["index"].items()}
+    sc = []
+    for r in d["rows"]:
+        b = (r.get("b") or [None])[0]
+        if b and r.get("px") and r.get("m") in ix:
+            sc.append(((r["px"] / b - 1 - ix[r["m"]]) * 100, r["c"]))
+    return [c for _, c in sorted(sc, reverse=True)[:n]]
+
+
 def preview(hw, extra):
     """全市場版預覽（不改正式資料）：當天漲停＋創100日新高＋指定代號，查新聞題材，寫 data/theme_news_preview.json、docs/theme_news_preview.html。"""
     rows = list(csv.DictReader(open("data/themes.csv", encoding="utf-8-sig")))
@@ -178,10 +190,11 @@ def preview(hw, extra):
         KW[k] = sorted(set(KW.get(k, [])) | set(v), key=len, reverse=True)
     names = {r["c"]: r["n"] for r in hw["rows"]}
     uni = {}
-    for r in hw["rows"]:
+    only = "--only" in sys.argv   # 只查指定代號（例如相對強勢前 30）
+    for r in ([] if only else hw["rows"]):
         if str(r.get("f", "")).startswith("H"):
             uni[r["c"]] = "創高"
-    for x in (hw.get("lim") or {}).get("s", []):
+    for x in ([] if only else (hw.get("lim") or {}).get("s", [])):
         names.setdefault(x[0], x[1])
         uni[x[0]] = "漲停" if x[0] not in uni else uni[x[0]] + "＋漲停"
     import pandas as pd
@@ -189,7 +202,7 @@ def preview(hw, extra):
     allname = dict(zip(nb["代號"], nb["名稱"]))
     for c in extra:
         names.setdefault(c, allname.get(c, c))
-        uni.setdefault(c, "指定")
+        uni.setdefault(c, "強勢前30" if only else "指定")
     now = datetime.now(timezone.utc)
     phr = collections.Counter()
     today = datetime.now(TW).strftime("%Y-%m-%d")
@@ -207,6 +220,8 @@ def preview(hw, extra):
 
 def main():
     hw = json.load(open("data/high_web.json", encoding="utf-8"))
+    if "--rs" in sys.argv:   # 3日相對強勢前 30（rs_web.json），加到 --add
+        sys.argv.append("--add=" + ",".join(rs_top()))
     if "--preview" in sys.argv:
         extra = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--add=")]
         return preview(hw, [c for a in extra for c in a.split(",") if c])
