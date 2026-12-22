@@ -27,6 +27,12 @@
 .t10s input{background:var(--pan2,#1c2128);border:1px solid var(--line,#262c35);color:var(--ink,#e8ebef);border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;width:240px;outline:none}
 .t10s input:focus{border-color:#5a4a22}
 .t10s .tip{font-size:12px;color:var(--mute,#8a93a0)}
+.t10s .box{position:relative}
+.t10s .sg{position:absolute;left:0;top:calc(100% + 4px);z-index:30;min-width:240px;max-width:420px;max-height:340px;overflow:auto;background:#151a20;border:1px solid #2a313b;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:4px 0}
+.t10s .sg div{padding:6px 12px;font-size:13px;color:#c9ccd1;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10s .sg div b{color:var(--gold,#f3c35b);font-weight:500}
+.t10s .sg div.on,.t10s .sg div:hover{background:#1f2630;color:var(--ink,#e8ebef)}
+.t10s .sg .more{color:#6f747d;font-size:12px;cursor:default}.t10s .sg .more:hover{background:none;color:#6f747d}
 .t10s .nm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .t10s .nm button{background:transparent;border:1px solid var(--line,#262c35);color:var(--mute,#8a93a0);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
 .t10s .nm button.on,.t10s .nm button:hover{color:var(--ink,#e8ebef);border-color:#5a4a22}
@@ -90,9 +96,9 @@
   function searchUI(el){
     if(!el)return;
     el.classList.add('t10s');
-    el.innerHTML=`<div class="row"><input type="search" placeholder="大股東名字，例如 陳族元" aria-label="大股東名字" autocomplete="off"><span class="tip">查他最新一年是哪些公司的前十大股東（年報名冊）</span></div><div class="nm"></div><div class="res"></div>`;
-    const inp=el.querySelector('input'),nm=el.querySelector('.nm'),res=el.querySelector('.res');
-    let names=null,tmr=0;
+    el.innerHTML=`<div class="row"><div class="box"><input type="search" placeholder="大股東名字，例如 陳族元" aria-label="大股東名字" autocomplete="off"><div class="sg" hidden></div></div><span class="tip">打一個字就會提示；查他最新一年是哪些公司的前十大股東（年報名冊）</span></div><div class="nm"></div><div class="res"></div>`;
+    const inp=el.querySelector('input'),sg=el.querySelector('.sg'),nm=el.querySelector('.nm'),res=el.querySelector('.res');
+    let tmr=0,H_=null,cand=[],cur=-1;
     function list(i){
       const rows=H_.h.filter(x=>x[0]===i).sort((a,b)=>b[3]-a[3]);
       const N=window.__stockNames||{};
@@ -100,19 +106,31 @@
         ${rows.map(x=>`<tr><td><a href="./#${esc(x[1])}" title="看潛龍鏡">${esc(x[1])} ${esc(N[x[1]]||'')}</a></td><td>${x[2]}</td><td>${fmt(x[3])}${chg(x[4])}</td><td>${x[5]==null?'':x[5].toFixed(2)}</td></tr>`).join('')}
         </tbody></table><p class="t10o">只列每家最新一份年報名冊；「新上榜」＝前一年不在前十大（也可能是我們只有這一年的資料）。點公司看潛龍鏡。</p>`;
     }
-    let H_=null;
+    const hl=(n,q)=>{const k=n.indexOf(q);return k<0?esc(n):esc(n.slice(0,k))+'<b>'+esc(q)+'</b>'+esc(n.slice(k+q.length))};
+    function pick(i){sg.hidden=true;inp.value=H_.n[i];nm.innerHTML='';list(i)}
+    function mark(){[...sg.querySelectorAll('div[data-i]')].forEach((d,k)=>d.classList.toggle('on',k===cur))}
     async function go(){
-      const q=inp.value.trim();nm.innerHTML='';res.innerHTML='';if(q.length<2)return;
-      H_=await hload();if(!H_){res.innerHTML='<p class="t10o">資料讀不到，等一下再試。</p>';return}
+      const q=inp.value.trim();res.innerHTML='';nm.innerHTML='';cand=[];cur=-1;
+      if(!q){sg.hidden=true;return}
+      H_=await hload();if(!H_){sg.hidden=true;res.innerHTML='<p class="t10o">資料讀不到，等一下再試。</p>';return}
       const hits=[];H_.n.forEach((n,i)=>{if(n.includes(q))hits.push(i)});
-      if(!hits.length){res.innerHTML='<p class="t10o">最新年報的前十大股東裡沒有這個名字。</p>';return}
-      hits.sort((a,b)=>(H_.n[a]===q?-1:0)-(H_.n[b]===q?-1:0)||H_.n[a].length-H_.n[b].length);
-      const top=hits.slice(0,12);
-      nm.innerHTML=top.map((i,k)=>`<button type="button" data-i="${i}"${k?'':' class="on"'}>${esc(H_.n[i])}</button>`).join('')+(hits.length>12?`<span class="tip">…共 ${hits.length} 個名字</span>`:'');
-      nm.querySelectorAll('button').forEach(b=>b.onclick=()=>{nm.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));list(+b.dataset.i)});
-      list(top[0]);
+      if(!hits.length){sg.hidden=true;res.innerHTML='<p class="t10o">最新年報的前十大股東裡沒有這個名字。</p>';return}
+      hits.sort((a,b)=>{const A=H_.n[a],B=H_.n[b];return (A===q?-1:0)-(B===q?-1:0)||(A.startsWith(q)?-1:0)-(B.startsWith(q)?-1:0)||A.length-B.length});
+      cand=hits.slice(0,30);
+      sg.innerHTML=cand.map(i=>`<div data-i="${i}">${hl(H_.n[i],q)}</div>`).join('')+(hits.length>30?`<div class="more">還有 ${hits.length-30} 個，再多打幾個字</div>`:'');
+      sg.querySelectorAll('div[data-i]').forEach(d=>d.onmousedown=e=>{e.preventDefault();pick(+d.dataset.i)});
+      sg.hidden=false;
     }
-    inp.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(go,300)});
+    inp.addEventListener('keydown',e=>{
+      if(sg.hidden||!cand.length)return;
+      if(e.key==='ArrowDown'){cur=Math.min(cand.length-1,cur+1);mark();e.preventDefault()}
+      else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);mark();e.preventDefault()}
+      else if(e.key==='Enter'){pick(cand[cur<0?0:cur]);e.preventDefault()}
+      else if(e.key==='Escape'){sg.hidden=true}
+    });
+    inp.addEventListener('blur',()=>setTimeout(()=>{sg.hidden=true},150));
+    inp.addEventListener('focus',()=>{if(cand.length&&!res.innerHTML)sg.hidden=false});
+    inp.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(go,150)});
     fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv').then(r=>r.ok?r.text():'').then(t=>{const N={};t.split('\n').slice(1).forEach(l=>{const [c,n]=l.split(',');if(c)N[c.trim()]=(n||'').trim()});window.__stockNames=N}).catch(()=>{});
   }
   // 大人蹤「十大股東」頁：飆股手前30的分點，背後跨 2 檔以上都對得上同一位大股東（fly_reverse.py 算好）
