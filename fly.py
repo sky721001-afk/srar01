@@ -18,7 +18,8 @@ HS = [20, 60, 120]
 HN = {"20": "1月", "60": "3月", "120": "半年"}
 TH = [30, 50, 100]
 MIN_N, MIN_STOCKS = 10, 5
-DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5   # 隔日衝／短沖：一半以上的布局 6 個交易日內就賣掉一半 → 不算飆股手、不標「飆」
+DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5
+OUT_DAYS = 3   # 「已出」：布局後 3 個交易日內就賣掉一半以上（多半是隔日衝，不是布局）
 OUT = os.environ.get("HIWIN_OUT", "data/hiwin")   # 預覽時改寫到 data/hiwin_pre
 ADJ = os.environ.get("ADJ", "0") == "1"           # 1＝還原除權息、減資（adjust.py，讀 data/k/corpact.csv）
 def wl(w, n, z=1.96):
@@ -86,6 +87,7 @@ def main():
                     at, sp = ix[t]-x0, sa/sq; break
                 t += 1
             rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
+            rec_now = float(net[j:].sum())   # 現在庫存：第一次大買那天起到最新一天的買賣超合計（只算進前15大的日子）
             for h in HS:
                 # 只算分點還抱著的期間：賣掉一半那天之後的漲幅不算它的
                 end = h if (np.isnan(at) or at > h) else int(at)
@@ -94,10 +96,10 @@ def main():
                     rec += [round((seg[p]/cost - 1)*100, 2), p + 1]
                 else:
                     rec += [np.nan, np.nan]
-            rec += [at, sp]
+            rec += [at, sp, rec_now]
             rows.append(rec)
             j = jj
-    cols = ["分點","代號","日期","張","均價","買天","剩"] + [f"{p}{h}" for h in HS for p in ("g","t")] + ["賣天","賣價"]
+    cols = ["分點","代號","日期","張","均價","買天","剩"] + [f"{p}{h}" for h in HS for p in ("g","t")] + ["賣天","賣價","庫"]
     ev = pd.DataFrame(rows, columns=cols)
     print(f"載入+布局 {len(ev):,} 筆，{len(days)} 天，{time.time()-t0:.0f}s")
     if "--events" in sys.argv:
@@ -165,7 +167,8 @@ def report(ev, k, days):
     last = k.groupby("代號")["收"].last().to_dict()
     anyf = set().union(*fly.values())
     recent = [[r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), round(r.均價, 2),
-               r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]]]
+               r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]],
+               int(round(r.庫)), 1 if (not pd.isna(r.賣天) and r.賣天 <= OUT_DAYS) else 0]   # 現在庫存、已出（布局後 3 個交易日內賣掉一半以上）
               for r in ev[(ev["日期"] >= cut) & ev["分點"].isin(anyf)].sort_values("日期", ascending=False).itertuples()]
     out = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [days[0], days[-1]], "days": len(days),
            "H": HS, "HN": HN, "TH": TH, "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "w": W, "min_n": MIN_N,
