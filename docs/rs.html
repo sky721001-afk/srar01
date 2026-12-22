@@ -253,7 +253,8 @@ function grpLine(){const el=$('grp');if(!el||!window.Cls||!Cls.S)return;
   const cnt={};top.forEach(r=>{new Set([...Cls.thAll(r.c),...(Cls.nw?Cls.nw(r.c):[]),Cls.ind(r.c)].filter(Boolean)).forEach(t=>cnt[t]=(cnt[t]||0)+1);});
   const a=Object.entries(cnt).filter(x=>x[1]>=2).sort((x,y)=>y[1]-x[1]).slice(0,8);
   el.hidden=!a.length;
-  el.innerHTML=a.length?'<em>強勢族群（前 20 名）</em>'+a.map(([t,n])=>`<span data-cf="產業|${t}" class="${f&&f.v===t?'on':''}" title="前 20 名裡有 ${n} 檔・點一下只看${t}">${t}<b>${n}</b></span>`).join(''):'';}
+  const h=a.length?'<em>強勢族群（前 20 名）</em>'+a.map(([t,n])=>`<span data-cf="產業|${t}" class="${f&&f.v===t?'on':''}" title="前 20 名裡有 ${n} 檔・點一下只看${t}">${t}<b>${n}</b></span>`).join(''):'';
+  if(el._h!==h){el._h=h;el.innerHTML=h;}}   // 盤中每次重算時，內容沒變就不重畫（不然點不到）
 function table(){
   grpLine();
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;
