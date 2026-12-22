@@ -991,6 +991,7 @@ function parseHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)re
   if(o.d){const m=o.d.match(/(\d{4})\D?(\d{2})\D?(\d{2})/);o.d=m?`${m[1]}/${m[2]}/${m[3]}`:null}return o}
 function applyJump(j){
   if(j.br){const set=picks();set.add(j.br);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true)}
+  if(j.brs){const set=new Set(j.brs.split(',').map(x=>x.trim()).filter(Boolean));savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true)}   // brs=甲,乙 → 只勾這幾個（金翠榜飆股手布局表點股票用）
   if(j.d){let i=all.findIndex(k=>k.d>=j.d);if(i<0)i=all.length-1;
     const need=all.length-i+20;   // 那天要在畫面裡：不夠長就暫時拉長顯示期間（不改你存的設定）
     const W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));

@@ -248,8 +248,8 @@ function drawGroup(){
   const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b));
   const r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT));
   const m=new Map();
-  for(const e of r0){let g=m.get(e[1]);if(!g){g={s:e[1],nm:e[2],ev:[],br:new Set(),lot:0,amt:0,inv:0,cur:e[5]*(1+e[6]/100),d:e[0]};m.set(e[1],g)}
-    g.ev.push(e);g.br.add(e[3]);g.lot+=e[4];g.amt+=e[4]*e[5]/10;g.inv+=Math.max(0,Math.min(e[8]??e[4],e[4]*3));if(e[0]>g.d)g.d=e[0]}
+  for(const e of r0){let g=m.get(e[1]);if(!g){g={s:e[1],nm:e[2],ev:[],br:new Set(),lot:0,amt:0,inv:0,cur:e[5]*(1+e[6]/100),d:e[0],d0:e[0]};m.set(e[1],g)}
+    g.ev.push(e);g.br.add(e[3]);g.lot+=e[4];g.amt+=e[4]*e[5]/10;g.inv+=Math.max(0,Math.min(e[8]??e[4],e[4]*3));if(e[0]>g.d)g.d=e[0];if(e[0]<g.d0)g.d0=e[0]}
   let gs=[...m.values()].map(g=>{g.n=g.br.size;g.px=g.lot?g.amt*10/g.lot:null;g.chg=g.px?(g.cur/g.px-1)*100:null;g.pct=g.lot?Math.round(g.inv/g.lot*100):null;g.ev.sort((a,b)=>b[0]<a[0]?-1:b[0]>a[0]?1:b[4]*b[5]-a[4]*a[5]);return g});
   if(window.Cls&&Cls.flt)gs=gs.filter(g=>Cls.match(g.s));
   gHot();
@@ -263,7 +263,7 @@ function drawGroup(){
     if(GS.k!==k){GS.k=k;GS.d=d0}else if(GS.d===d0)GS.d=-d0;else GS.k=null;drawGroup()};
   const pc=v=>v==null?'<td class="dim">—</td>':`<td class="${v<50?'dim':''}">${v}</td>`;
   tb.innerHTML=gs.length?gs.map(g=>{const op=GOPEN.has(g.s);
-    return `<tr class="gr${op?' open':''}" data-g="${g.s}"><td class="l"><span class="dim" style="font-size:10px;margin-right:4px">${op?'▾':'▸'}</span><a class="gs" href="./#${g.s}" target="_blank" rel="noopener" title="在潛龍鏡打開 ${g.s}"><b>${g.s}</b> ${esc(g.nm)}</a>${window.Z4?Z4.tag(g.s):''}${window.HiWin?HiWin.html(g.s):''}</td><td class="${g.n>=2?'gd':''}">${g.n}</td><td>${wan(g.amt)}</td><td class="l cd">${g.d.slice(5)}</td><td class="cd">${g.px==null?'—':g.px>=100?g.px.toFixed(1):g.px.toFixed(2)}</td><td class="${rc(g.chg)}">${f2(g.chg)}</td>${pc(g.pct)}</tr>`+
+    return `<tr class="gr${op?' open':''}" data-g="${g.s}"><td class="l"><span class="dim" style="font-size:10px;margin-right:4px">${op?'▾':'▸'}</span><a class="gs" href="./#${g.s}&d=${g.d0.replace(/\//g,'-')}&brs=${encodeURIComponent([...g.br].join(','))}" target="_blank" rel="noopener" title="在潛龍鏡打開 ${g.s}，自動勾好這幾個飆股手分點"><b>${g.s}</b> ${esc(g.nm)}</a>${window.Z4?Z4.tag(g.s):''}${window.HiWin?HiWin.html(g.s):''}</td><td class="${g.n>=2?'gd':''}">${g.n}</td><td>${wan(g.amt)}</td><td class="l cd">${g.d.slice(5)}</td><td class="cd">${g.px==null?'—':g.px>=100?g.px.toFixed(1):g.px.toFixed(2)}</td><td class="${rc(g.chg)}">${f2(g.chg)}</td>${pc(g.pct)}</tr>`+
      (op?g.ev.map(e=>{const v=e[8]==null||!e[4]?null:Math.max(0,Math.round(e[8]/e[4]*100));return `<tr class="gx"><td class="l" style="padding-left:22px"><a class="gb" data-b="${esc(e[3])}" title="在左邊排行找這個分點">${esc(e[3])}</a></td><td></td><td class="dim">${wan(e[4]*e[5]/10)}</td><td class="l cd"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(e[3])}" target="_blank" rel="noopener" title="在潛龍鏡打開這天、勾選這個分點">${e[0].slice(5)}</a></td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td>${pc(v)}</tr>`}).join(''):'')}).join('')
     :`<tr><td colspan="7" class="empty">${r0.length?'沒有金額到門檻的股票':'最近 20 天沒有'+HL(H)+'飆股手布局'}</td></tr>`;
   tb.onclick=e=>{const b=e.target.closest('a.gb');if(b){e.preventDefault();const q=document.getElementById('flQ');if(q){q.value=b.dataset.b;q.dispatchEvent(new Event('input',{bubbles:true}));q.scrollIntoView({block:'center',behavior:'smooth'})}return}
