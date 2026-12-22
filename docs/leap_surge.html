@@ -601,8 +601,8 @@ function limUp(pc){const x=pc*1.1,tk=tickOf(x);return Math.floor(x/tk+1e-6)*tk;}
 // 條件：存在 lag_cond（leapalert.js 全站通知讀同一份）
 let COND=null;
 const LDEF=()=>Object.assign({},LeapAlert.LAG_DEF,(LG&&LG.cond)||{},{alert:1});
-function condLoad(){COND=LeapAlert.lagCond();if(!COND){COND=LDEF();condSave();}}
-function condSave(){COND.page='leap_cond.html';localStorage.setItem('lag_cond',JSON.stringify(COND));}
+function condLoad(){COND=LeapAlert.lagCond();if(!COND)COND=LDEF();condSave();}
+function condSave(){COND.page='leap.html';localStorage.setItem('lag_cond',JSON.stringify(COND));}
 function condUI(){
   const d=LDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
   for(let i=0;i<4;i++)put('cz'+i,COND.z[i],d.z[i]);
@@ -691,8 +691,8 @@ function lgLoop(){(async function go(){if(ST.m==='lag'&&typeof LiveFeed!=='undef
 // ---------- 產業急拉（12/22 預覽）：算法和全站通知都在 leapalert.js（同一份 surge_cond） ----------
 let SG=null,SGSEL=null;
 const SDEF=()=>Object.assign({},LeapAlert.SURGE_DEF,{alert:1});
-function sgLoad(){SG=LeapAlert.surgeCond();if(!SG){SG=SDEF();sgSave();}}
-function sgSave(){SG.page='leap_surge.html';localStorage.setItem('surge_cond',JSON.stringify(SG));}
+function sgLoad(){SG=LeapAlert.surgeCond();if(!SG)SG=SDEF();sgSave();}
+function sgSave(){SG.page='leap.html';localStorage.setItem('surge_cond',JSON.stringify(SG));}
 function sgUI(){
   const d=SDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
   put('sgp',SG.pct,d.pct);put('sgm',SG.min,d.min);put('sgu',SG.up,d.up);put('sgn',SG.n,d.n);

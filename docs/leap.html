@@ -59,6 +59,17 @@ tr.weak .tg{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px #3a424d
 .tiers div .tg{margin:0 4px 0 0}
 .smp{font-size:11px;color:#6b7480;margin-top:6px;line-height:1.5}
 .ax{display:flex;justify-content:space-between;font-size:10.5px;color:#5d6672;font-variant-numeric:tabular-nums}
+.cond{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 8px;font-size:13px;color:var(--mute)}
+.cond label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ci{font:inherit;font-size:12.5px;background:#0f1216;border:1px solid #333b45;border-radius:7px;color:var(--ink);padding:2px 6px;width:3.2em;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.ci::-webkit-inner-spin-button,.ci::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ci.w{width:4.6em}.ci.s{width:2.8em}
+.ci:focus{outline:none;border-color:var(--gold)}
+.ci.chg{border-color:#5a4a22;color:var(--gold)}
+.btt td.na{color:var(--mute);text-align:left;font-size:12px}
+.sgt td.k{color:var(--ink)}.sgt tr.hit td{color:var(--ink)}.sgt tr.hit td.k b{color:#e0a060}
+.sgt tr[data-k]{cursor:pointer}.sgt tr[data-k]:hover td{background:#141a20}.sgt tr.sel td{background:#161c23}
+.sgm{margin-top:8px;font-size:12.5px;color:var(--mute);line-height:1.8}
 .rules{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chip{font-size:13px;border:1px solid var(--line);background:#11151a;border-radius:7px;padding:3px 10px;font-variant-numeric:tabular-nums}
 .chip b{color:var(--gold);font-weight:700}
@@ -168,7 +179,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html" class="on"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
 </div></header>
 <main>
-  <div class="mseg" id="mseg"><button data-m="panic">恐慌反彈<i>乖離 −15%＋爆量</i></button><button data-m="lag">族群補漲<i>熱門族群裡還沒漲、主力有買</i></button></div>
+  <div class="mseg" id="mseg"><button data-m="panic">恐慌反彈<i>乖離 −15%＋爆量</i></button><button data-m="lag">族群補漲<i>熱門族群裡還沒漲、主力有買</i></button><button data-m="surge">產業急拉<i>整個產業短時間一起拉</i></button></div>
   <div id="mPanic">
   <div class="pre">2004 年起的長期回測資料補齊後，下面「長期回測」會自動出現。</div>
   <div class="cards">
@@ -253,19 +264,27 @@ td.gp{font-size:12.5px;color:var(--mute)}
   <div id="mLag" hidden>
   <div class="cards">
     <section class="card">
-      <h3><b>今天的熱門族群</b><span>細產業前 3＋題材前 3</span><span class="tm" id="lgtm"></span></h3>
+      <h3><b>今天的熱門族群</b><span id="lgtn">細產業前 3＋題材前 3</span><span class="tm" id="lgtm"></span></h3>
       <div class="lgg" id="lgg"></div>
       <div class="ax" style="margin-top:6px"><span>排名：創100日新高家數 → 漲停家數 → 平均漲幅；黃字名次、紅字 = 創高家數</span></div>
     </section>
     <section class="card">
-      <h3><b>訊號條件</b></h3>
-      <div class="rules">
-        <span class="chip">在熱門族群裡</span><span class="chip">今天沒漲停</span>
-        <span class="chip hot">現價 <b>≤ 20MA</b>（乖離 ≤ 0）</span><span class="chip hot">主5 <b>≥ 0.5</b></span><span class="chip">5日均量 <b>≥ 500</b> 張</span>
+      <h3><b>訊號條件</b><span>可以自己調，記在這台裝置</span><button class="btn sm" id="lcdef" style="margin-left:auto">回預設</button></h3>
+      <div class="cond">
+        <label>主5 ≥<input class="ci" id="cz0" type="number" step="0.1" inputmode="decimal" placeholder="不限" aria-label="主5下限"></label>
+        <label>主10 ≥<input class="ci" id="cz1" type="number" step="0.1" inputmode="decimal" placeholder="不限" aria-label="主10下限"></label>
+        <label>主20 ≥<input class="ci" id="cz2" type="number" step="0.1" inputmode="decimal" placeholder="不限" aria-label="主20下限"></label>
+        <label>主60 ≥<input class="ci" id="cz3" type="number" step="0.1" inputmode="decimal" placeholder="不限" aria-label="主60下限"></label>
+      </div>
+      <div class="cond">
+        <label>乖離 ≤<input class="ci" id="cb" type="number" step="1" inputmode="decimal" placeholder="不限" aria-label="乖離上限"></label>
+        <label>5日均量 ≥<input class="ci w" id="cv" type="number" step="100" min="0" inputmode="numeric" placeholder="不限" aria-label="5日均量下限">張</label>
+        <label>族群前<input class="ci s" id="ct" type="number" step="1" min="1" max="10" inputmode="numeric" aria-label="熱門族群取前幾名">名</label>
+        <button class="btn sm" id="clu" title="今天漲停的不列">沒漲停</button>
       </div>
       <div class="rules"><span class="chip plus">名字旁 <span class="z4" style="margin:0 4px"><i></i><i></i><i></i><i></i></span> = 主力 5、10、20、60 日都買超</span></div>
-      <div data-fold class="exit">進出：<b>訊號當天收盤前買，抱 5～10 天</b>。主力數字用前一天收盤後的（盤中看得到的），族群和乖離盤中跟著即時價重算。<br>網站平常的「還沒漲」是乖離 10% 以內，回測勝率只有 5 成左右；要跌回 20MA 以下、主力還在買，勝率才到 6 成，所以這裡用乖離 ≤ 0。</div>
-      <div class="al"><span class="hint" id="lgnh">盤中有新的成立會響一聲（跟上面「盤中通知」同一個開關和音量）</span></div>
+      <div data-fold class="exit">主力數字是股本比（主力買超張數 ÷ 發行張數 × 100），空白 = 不限；用前一天收盤後的（盤中看得到的）。族群 = 創100日新高家數 → 漲停家數 → 平均漲幅排名，細產業、題材各取前幾名。<br>預設（主5 ≥ 0.5、乖離 ≤ 0、均量 ≥ 500、前 3 名、沒漲停）是回測挑出來的。改了條件，名單、盤中響聲、站上其他頁的跳框都馬上照新條件；右邊回測也跟著算。</div>
+      <div class="al"><button class="btn sm" id="cal">全站通知</button><button class="btn sm" id="ctest">試一下</button><span class="hint" id="lgnh"></span></div>
     </section>
     <section class="card">
       <h3><b>回測成績</b><span id="lgbr">2024/05～2026/12，還原價</span></h3>
@@ -278,17 +297,37 @@ td.gp{font-size:12.5px;color:var(--mute)}
     <div class="tw"><table id="lgtb"></table></div>
   </section>
   </div>
+  <div id="mSurge" hidden>
+  <div class="cards">
+    <section class="card">
+      <h3><b>訊號條件</b><span>可以自己調，記在這台裝置</span><button class="btn sm" id="sgdef" style="margin-left:auto">回預設</button></h3>
+      <div class="cond">
+        <label>漲幅 ≥<input class="ci" id="sgp" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="急拉門檻">%</label>
+        <label>在<input class="ci s" id="sgm" type="number" step="1" min="1" max="60" inputmode="numeric" aria-label="幾分鐘內">分鐘內</label>
+        <label>一起漲 ≥<input class="ci s" id="sgu" type="number" step="5" min="0" max="100" inputmode="numeric" aria-label="上漲檔數比例">%</label>
+        <label>產業至少<input class="ci s" id="sgn" type="number" step="1" min="1" inputmode="numeric" aria-label="至少幾檔有成交">檔有成交</label>
+      </div>
+      <div data-fold class="exit">產業用網站的細產業（跟飛龍策同一套）。這段拉了 = 每檔成分股「現在漲幅 − 幾分鐘前漲幅」的平均（每檔一樣重，不用市值，台積電拉不動整個產業）；一起漲 = 這段時間有漲的檔數比例。兩個都到門檻才成立。走勢每分鐘記一次。<br>走勢要記滿你設的分鐘數才比得出來：開盤後、或站上第一次打開網頁，要先等那段時間。站上任何一頁開著都會一起記，同一個產業一天只通知一次。<br>還沒有回測：我們只有日K，沒有盤中分鐘資料，算不出「幾分鐘內拉」之後的表現。</div>
+      <div class="al"><button class="btn sm" id="sgal">全站通知</button><button class="btn sm" id="sgtest">試一下</button><span class="hint" id="sgnh"></span></div>
+    </section>
+    <section class="card" style="grid-column:span 2">
+      <h3><b>現在拉最兇的產業</b><span id="sgsub"></span><span class="tm" id="sgtm"></span></h3>
+      <table class="btt sgt" id="sgtb"></table>
+      <div class="sgm" id="sgmem"></div>
+    </section>
+  </div>
+  </div>
 </main>
 <script src="marks.js?v=4"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="z4.js?v=2"></script>
 <script src="cls.js?v=13"></script>
 <script src="live/feed.js"></script>
-<script src="leapalert.js?v=5"></script>
+<script src="leapalert.js?v=6"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/21-2';
+const VER='12/22-1';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -559,25 +598,29 @@ let LG=null,LGL=null,lgPrev=null;
 const lgSent=()=>{try{return new Set(JSON.parse(localStorage.getItem('lag_sent_'+tpeNow().d)||'[]'));}catch{return new Set();}};
 function tickOf(x){return x<10?.01:x<50?.05:x<100?.1:x<500?.5:x<1000?1:5;}
 function limUp(pc){const x=pc*1.1,tk=tickOf(x);return Math.floor(x/tk+1e-6)*tk;}
-function lgCompute(Q){   // Q = 即時報價；沒有就用 lag_web.json 收盤版
-  const P=LG.params,S=LG.s,G={};
-  if(!window.Cls||!Cls.S)return null;
-  const X={};
-  for(const c in S){const a=S[c],q=Q[c];if(!q||!(q.p>0)||!(q.v>0)||!a[1])continue;
-    const p=q.p,ch=q.pc!=null?q.pc:(p/a[1]-1)*100,hi=a[3]!=null&&p>=a[3]-1e-9,lu=p>=limUp(a[1])-1e-9,ma=a[2]!=null?(a[2]+p)/20:null;
-    X[c]={p,ch,hi,lu,bias:ma?(p/ma-1)*100:null};
-    const ks=[['產業',Cls.ind(c)]].filter(k=>k[1]).concat(Cls.thAll(c).map(t=>['題材',t]));
-    ks.forEach(([k,n])=>{const g=G[k+'|'+n]||(G[k+'|'+n]={k,n,hi:0,lu:0,s:0,m:0});if(hi)g.hi++;if(lu)g.lu++;g.s+=ch;g.m++;});}
-  const top=[];
-  ['產業','題材'].forEach(k=>Object.values(G).filter(g=>g.k===k&&g.hi>0).map(g=>Object.assign(g,{avg:g.s/g.m}))
-    .sort((a,b)=>b.hi-a.hi||b.lu-a.lu||b.avg-a.avg).slice(0,P.top).forEach((g,i)=>top.push(Object.assign(g,{rk:i+1}))));
-  const hits=[];
-  for(const c in X){const x=X[c],a=S[c];if(x.lu||x.bias==null)continue;
-    const mine=top.filter(g=>g.k==='產業'?Cls.ind(c)===g.n:Cls.thAll(c).includes(g.n));if(!mine.length)continue;
-    if(x.bias<=P.bias&&a[4]!=null&&a[4]>=P.z5&&(a[8]||0)>=P.avgvol)
-      hits.push({c,n:a[0],px:x.p,chg:x.ch,bias:x.bias,z:[a[4],a[5],a[6],a[7]],g:mine.map(g=>g.n).join('、')});}
-  hits.sort((a,b)=>b.z[0]-a.z[0]);
-  return {top,hits};
+// 條件：存在 lag_cond（leapalert.js 全站通知讀同一份）
+let COND=null;
+const LDEF=()=>Object.assign({},LeapAlert.LAG_DEF,(LG&&LG.cond)||{},{alert:1});
+function condLoad(){COND=LeapAlert.lagCond();if(!COND)COND=LDEF();condSave();}
+function condSave(){COND.page='leap.html';localStorage.setItem('lag_cond',JSON.stringify(COND));}
+function condUI(){
+  const d=LDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
+  for(let i=0;i<4;i++)put('cz'+i,COND.z[i],d.z[i]);
+  put('cb',COND.bias,d.bias);put('cv',COND.vol,d.vol);put('ct',COND.top,d.top);
+  $('clu').classList.toggle('on',!!COND.nolu);
+  const on=ST.notify&&COND.alert;$('cal').classList.toggle('on',!!on);$('cal').textContent=on?'全站通知：開':'全站通知：關';
+  $('lgnh').textContent=on?'盤中有新的成立，站上任何一頁開著都會響一聲、跳右下角小卡（音量跟恐慌反彈同一個）':'開了以後，盤中新成立會在站上任何一頁響一聲、跳小卡';
+  $('lgtn').textContent=`細產業前 ${COND.top}＋題材前 ${COND.top}`;
+}
+function condRead(){
+  const n=id=>{const v=$(id).value.trim();if(v==='')return null;const x=parseFloat(v);return isNaN(x)?null:x;};
+  COND.z=[0,1,2,3].map(i=>n('cz'+i));COND.bias=n('cb');COND.vol=n('cv');
+  const t=n('ct');COND.top=Math.max(1,Math.min(10,Math.round(t||3)));
+}
+let condT=null;
+function condChanged(){condSave();condUI();lgClose();lgBt();lgRender();lgPrev=null;lgTick();}
+function lgCompute(Q){   // Q = 即時報價
+  return LeapAlert.lagCalc(LG,LeapAlert.lagRecs(LG,Q),COND);
 }
 function lgRender(){
   if(!LG)return;
@@ -593,16 +636,38 @@ function lgRender(){
     (r.hits.map(h=>`<tr data-c="${h.c}" tabindex="0" class="${lgPrev&&!lgPrev.has(h.c)?'new':''}"><td class="l cd">${h.c}</td><td class="l nm"><b>${esc(h.n)}</b>${Z4.ok(h.z)?Z4.html():''}${cbl(h.c)}</td><td class="l gp">${esc(h.g)}</td><td>${fmt(h.px,2)}</td><td>${sgn(h.chg,2)}</td><td>${sgn(h.bias,1)}</td>`+
       h.z.map((v,i)=>`<td>${v==null?'':Math.abs(v)<2?`<span class="dim">${fmt(v,2)}</span>`:sgn(v,2)}</td>`).join('')+'</tr>').join('')||'<tr><td colspan="10" class="empty">目前沒有成立的</td></tr>')+'</tbody>';
 }
-function lgBt(){
-  const b=LG.bt||[];
-  const wr=(w,r,hot)=>`${hot?'<b>':''}${fmt(w,1)}${hot?'</b>':''}<span class="dim"> · </span>${r>0?'+':''}${fmt(r,2)}`;
-  $('lgbt').innerHTML='<tr><th class="l">條件</th><th>筆數</th><th>5 日 勝率 · 均報</th><th>10 日 勝率 · 均報</th></tr>'+
-    b.map((r,i)=>`<tr class="${i<2?'hot':'ref'}"><td class="l">${esc(String(r['條件']).replace('族群裡乖離≤10（網站「還沒漲」）','族群裡乖離≤10（還沒漲）'))}</td><td>${fmt(r['筆數'],0)}</td><td>${wr(r['5日勝率'],r['5日均報'],i<2)}</td><td>${wr(r['10日勝率'],r['10日均報'],i<2)}</td></tr>`).join('');
+// 回測：lag_bt_sig.json（每筆訊號的名次、漲停、乖離、均量、主力、5/10 日報酬），照目前條件算
+let SIG=null,sigLoading=false;
+function sigLoad(){if(SIG||sigLoading)return;sigLoading=true;
+  fetch(BASE+'lag_bt_sig.json?t='+Math.floor(Date.now()/3600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{SIG=d;lgBt();}).catch(e=>{sigLoading=false;console.warn(e);});}
+function sigStat(C,four){
+  const R=SIG.rows,o=[];let n=0,w5=0,s5=0,n10=0,w10=0,s10=0;const days=new Set();
+  const zf=C.z.map(v=>v==null?null:Math.round(v*100)),bb=Math.round(C.bias*10);
+  for(const r of R){if(r[1]>C.top||(C.nolu&&r[2])||r[3]>bb||r[4]<C.vol)continue;
+    let ok=true;for(let i=0;i<4;i++){const v=r[5+i];if(zf[i]!=null&&!(v!=null&&v>=zf[i])){ok=false;break;}if(four&&!(v!=null&&v>0)){ok=false;break;}}
+    if(!ok)continue;n++;days.add(r[0]);if(r[9]>0)w5++;s5+=r[9];if(r[10]!=null){n10++;if(r[10]>0)w10++;s10+=r[10];}}
+  return n?{n,d:days.size,w5:w5/n*100,a5:s5/n/100,w10:n10?w10/n10*100:null,a10:n10?s10/n10/100:null}:{n:0};
 }
-function lgClose(){   // 收盤版：拿 lag_web.json 裡今天收盤的族群和名單
-  const t=LG.today,top=t.groups.map(g=>({k:g[0],n:g[1],hi:g[2],lu:g[3],avg:g[4]}));
-  ['產業','題材'].forEach(k=>top.filter(g=>g.k===k).forEach((g,i)=>g.rk=i+1));
-  LG.c={top,hits:t.hits.map(h=>({c:h[0],n:(LG.s[h[0]]||[])[0]||h[0],px:h[1],chg:h[2],bias:h[3],z:[h[4],h[5],h[6],h[7]],g:h[8]}))};
+function lgBt(){
+  const C=COND,rg=SIG?SIG.range:{top:5,bias:10,vol:300};
+  const wr=(w,r,hot)=>w==null?'':`${hot?'<b>':''}${fmt(w,1)}${hot?'</b>':''}<span class="dim"> · </span>${r>0?'+':''}${fmt(r,2)}`;
+  let h='<tr><th class="l">條件</th><th>筆數</th><th>5 日 勝率 · 均報</th><th>10 日 勝率 · 均報</th></tr>';
+  const inR=C.top<=rg.top&&C.bias!=null&&C.bias<=rg.bias&&C.vol!=null&&C.vol>=rg.vol;
+  if(!inR)h+=`<tr class="hot"><td class="l">你的條件</td><td colspan="3" class="na">未回測（回測範圍：族群前 ${rg.top} 名內、乖離 ≤ ${rg.bias}、均量 ≥ ${rg.vol} 張）</td></tr>`;
+  else if(!SIG){h+='<tr class="hot"><td class="l">你的條件</td><td colspan="3" class="na">回測資料讀取中…</td></tr>';sigLoad();}
+  else for(const [nm,four] of [['你的條件',false],['＋四週期都買',true]]){const x=sigStat(C,four);
+    h+=x.n?`<tr class="hot"><td class="l">${nm}${x.n<30?'<span class="dim">（樣本少）</span>':''}</td><td>${fmt(x.n,0)}</td><td>${wr(x.w5,x.a5,1)}</td><td>${wr(x.w10,x.a10,1)}</td></tr>`
+      :`<tr class="hot"><td class="l">${nm}</td><td colspan="3" class="na">回測期間沒有符合的</td></tr>`;}
+  (LG.bt||[]).slice(2).forEach(r=>{h+=`<tr class="ref"><td class="l">${esc(String(r['條件']).replace('族群裡乖離≤10（網站「還沒漲」）','族群裡乖離≤10（還沒漲）'))}</td><td>${fmt(r['筆數'],0)}</td><td>${wr(r['5日勝率'],r['5日均報'])}</td><td>${wr(r['10日勝率'],r['10日均報'])}</td></tr>`;});
+  $('lgbt').innerHTML=h;
+  if(SIG)$('lgbr').textContent=`${SIG.from.slice(0,7)}～${SIG.to.slice(0,7)}，還原價`;
+}
+function lgClose(){   // 收盤版：lag_web.json 的 today.x（每檔收盤值），照目前條件算族群和名單
+  const X=(LG.today||{}).x;
+  if(!X){const t=LG.today,top=t.groups.map(g=>({k:g[0],n:g[1],hi:g[2],lu:g[3],avg:g[4]}));['產業','題材'].forEach(k=>top.filter(g=>g.k===k).forEach((g,i)=>g.rk=i+1));
+    LG.c={top,hits:t.hits.map(h=>({c:h[0],n:(LG.s[h[0]]||[])[0]||h[0],px:h[1],chg:h[2],bias:h[3],z:[h[4],h[5],h[6],h[7]],g:h[8]}))};return;}
+  const R={};for(const c in X){const x=X[c];R[c]={p:x[0],ch:x[1],bias:x[2],hi:x[3],lu:x[4],z:[x[5],x[6],x[7],x[8]]};}
+  LG.c=LeapAlert.lagCalc(LG,R,COND);
 }
 let lgBusy=false;
 async function lgTick(){
@@ -614,26 +679,69 @@ async function lgTick(){
     await Promise.all(bs.map(b=>LiveFeed.quotes(b).then(r=>{for(const d of r.data)if(d&&d.p!=null)Q[d.c]=d;}).catch(()=>{})));
     let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;
     if(!(Object.keys(Q).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d)))){if(LGL){LGL=null;lgRender();}return;}
-    const r=lgCompute(Q);if(!r)return;
+    const r=lgCompute(Q);if(!r)return;if(LG.date>=t.d&&!FORCE_LIVE)return;
     const m=t.m-9*60;LGL=Object.assign(r,{t:t.t,after:m>=270&&!FORCE_PRE});
     // 新成立響一聲（每檔每天一次；開盤 10 分鐘內不判斷）
-    const sent=lgSent(),fresh=r.hits.filter(h=>!sent.has(h.c));
-    if(fresh.length&&(m>=10||FORCE_LIVE)&&!LGL.after){fresh.forEach(h=>sent.add(h.c));localStorage.setItem('lag_sent_'+t.d,JSON.stringify([...sent]));if(ST.notify)play('weak');}
+    // 新成立：交給全站共用的 leapalert.js（同一份條件、每檔每天一次、多個分頁只響一次）
+    if((m>=10||FORCE_LIVE)&&!LGL.after)LeapAlert.lagEval(r.hits);
     lgRender();lgPrev=new Set(r.hits.map(h=>h.c));
   }catch(e){console.warn(e);}finally{lgBusy=false;}
 }
 function lgLoop(){(async function go(){if(ST.m==='lag'&&typeof LiveFeed!=='undefined')await lgTick();setTimeout(go,LiveFeed&&LiveFeed.rtdAlive&&LiveFeed.rtdAlive()?4000:9000);})();}
+// ---------- 產業急拉（12/22 預覽）：算法和全站通知都在 leapalert.js（同一份 surge_cond） ----------
+let SG=null,SGSEL=null;
+const SDEF=()=>Object.assign({},LeapAlert.SURGE_DEF,{alert:1});
+function sgLoad(){SG=LeapAlert.surgeCond();if(!SG)SG=SDEF();sgSave();}
+function sgSave(){SG.page='leap.html';localStorage.setItem('surge_cond',JSON.stringify(SG));}
+function sgUI(){
+  const d=SDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
+  put('sgp',SG.pct,d.pct);put('sgm',SG.min,d.min);put('sgu',SG.up,d.up);put('sgn',SG.n,d.n);
+  const on=ST.notify&&SG.alert;$('sgal').classList.toggle('on',!!on);$('sgal').textContent=on?'全站通知：開':'全站通知：關';
+  $('sgnh').textContent=on?'成立時站上任何一頁開著都會響、跳右下角小卡（音量跟恐慌反彈同一個）':'開了以後，成立時站上任何一頁都會響、跳小卡';
+}
+function sgRead(){const n=(id,dv)=>{const x=parseFloat($(id).value);return isNaN(x)?dv:x;};
+  SG.pct=Math.max(0.1,n('sgp',2));SG.min=Math.max(1,Math.min(60,Math.round(n('sgm',10))));SG.n=Math.max(1,Math.round(n('sgn',3)));SG.up=Math.max(0,Math.min(100,n('sgu',50)));}
+let sgT=null,sgRes=null;
+function sgRender(){
+  const r=sgRes,sg=v=>v==null?'':sgn(v,2);
+  if(!r){$('sgtm').textContent='';$('sgsub').textContent='';$('sgtb').innerHTML='<tr><td class="na">'+(SGNOTE||'盤中（09:00～13:35）才會算')+'</td></tr>';$('sgmem').innerHTML='';return;}
+  $('sgtm').textContent=new Date(r.t).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'});
+  $('sgsub').textContent=r.ready?`和 ${SG.min} 分鐘前比`:`已記錄 ${Math.floor(r.have)} 分鐘，滿 ${SG.min} 分鐘才比得出來`;
+  const hit=new Set(r.hits.map(h=>h.k));
+  $('sgtb').innerHTML=`<tr><th class="l">產業</th><th>檔數</th><th>今天平均</th><th>${SG.min} 分鐘內拉了</th><th>一起漲</th></tr>`+
+    r.list.slice(0,15).map(x=>`<tr data-k="${esc(x.k)}" class="${hit.has(x.k)?'hit':''}${SGSEL===x.k?' sel':''}"><td class="l k">${hit.has(x.k)?'<b>':''}${esc(x.k)}${hit.has(x.k)?'</b>':''}</td><td>${x.m}</td><td>${sg(x.now)}</td><td>${x.d==null?'<span class="dim">—</span>':sg(x.d)}</td><td>${x.up==null?'<span class="dim">—</span>':Math.round(x.up)+'%'}</td></tr>`).join('');
+  const k=SGSEL||(r.hits[0]&&r.hits[0].k)||(r.list[0]&&r.list[0].k),mm=k&&r.G[k];
+  $('sgmem').innerHTML=mm?`<b style="color:var(--ink)">${esc(k)}</b> 成分股（點上面的產業換）：`+mm.slice().sort((a,b)=>(b.dd??b.ch)-(a.dd??a.ch)).map(m=>`<span style="margin-left:10px;white-space:nowrap">${m.c} ${esc(m.n)} ${sgn(m.ch,2)}${m.dd!=null?`<span class="dim">（這段 ${m.dd>0?'+':''}${fmt(m.dd,2)}）</span>`:''}</span>`).join(' '):'';
+}
+let SGNOTE='';
+async function sgTick(){if(ST.m!=='surge'||!SG)return;const r=await LeapAlert.surgeRun(true);SGNOTE=r?'':'盤中（09:00～13:35）才會算；網址加 ?live 可以用最後一筆報價試算';sgRes=r;sgRender();}
+function sgLoop(){(async function go(){await sgTick().catch(e=>console.warn(e));setTimeout(go,typeof LiveFeed!=='undefined'&&LiveFeed.rtdAlive&&LiveFeed.rtdAlive()?5000:15000);})();}
+['sgp','sgm','sgu','sgn'].forEach(id=>$(id).addEventListener('change',()=>{if(!SG)return;sgRead();sgSave();sgUI();sgRender();}));
+$('sgdef').addEventListener('click',()=>{if(!SG)return;const a=SG.alert;SG=Object.assign(SDEF(),{alert:a});sgSave();sgUI();sgRender();});
+$('sgal').addEventListener('click',()=>{if(!SG)return;
+  if(ST.notify&&SG.alert)SG.alert=0;else{SG.alert=1;if(!ST.notify){ST.notify=true;save();btns();if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission().catch(()=>{});}catch{}}}play('surge');}
+  sgSave();sgUI();});
+$('sgtest').addEventListener('click',()=>LeapAlert.testSurge());
+$('sgtb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;SGSEL=tr.dataset.k;sgRender();});
 function mode(){
-  const m=ST.m==='lag'?'lag':'panic';
+  const m=['lag','surge'].includes(ST.m)?ST.m:'panic';
   document.querySelectorAll('#mseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('mPanic').hidden=m!=='panic';$('mLag').hidden=m!=='lag';
-  if(m==='lag'){if(!LG)fetch(BASE+'lag_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{LG=d;lgClose();lgBt();lgRender();lgTick();
-      if(window.Cls)Cls.load().then(()=>lgTick());}).catch(e=>{$('lgg').textContent='資料讀不到（'+e+'）';});
+  $('mPanic').hidden=m!=='panic';$('mLag').hidden=m!=='lag';$('mSurge').hidden=m!=='surge';
+  if(m==='surge'){if(!SG){sgLoad();sgUI();}sgRender();sgTick();}
+  if(m==='lag'){if(!LG)fetch(BASE+'lag_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{LG=d;condLoad();condUI();lgClose();lgBt();lgRender();lgTick();}).catch(e=>{$('lgg').textContent='資料讀不到（'+e+'）';});
     else lgRender();}
 }
 $('mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.m=b.dataset.m;save();mode();});
+['cz0','cz1','cz2','cz3','cb','cv','ct'].forEach(id=>$(id).addEventListener('input',()=>{if(!COND)return;clearTimeout(condT);condT=setTimeout(()=>{condRead();condChanged();},350);}));
+['cz0','cz1','cz2','cz3','cb','cv','ct'].forEach(id=>$(id).addEventListener('change',()=>{if(!COND)return;condRead();condChanged();}));
+$('clu').addEventListener('click',()=>{if(!COND)return;COND.nolu=COND.nolu?0:1;condChanged();});
+$('lcdef').addEventListener('click',()=>{if(!COND)return;const a=COND.alert;COND=Object.assign(LDEF(),{alert:a});condChanged();});
+$('cal').addEventListener('click',async()=>{if(!COND)return;
+  if(ST.notify&&COND.alert){COND.alert=0;}else{COND.alert=1;if(!ST.notify){ST.notify=true;save();btns();if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission().catch(()=>{});}catch{}}}play('lag');}
+  condSave();condUI();});
+$('ctest').addEventListener('click',()=>LeapAlert.testLag());
 $('lgtb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;});
-mode();lgLoop();
+mode();lgLoop();sgLoop();
 
 fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
   D=d;

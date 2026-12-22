@@ -578,8 +578,8 @@ function limUp(pc){const x=pc*1.1,tk=tickOf(x);return Math.floor(x/tk+1e-6)*tk;}
 // 條件：存在 lag_cond（leapalert.js 全站通知讀同一份）
 let COND=null;
 const LDEF=()=>Object.assign({},LeapAlert.LAG_DEF,(LG&&LG.cond)||{},{alert:1});
-function condLoad(){COND=LeapAlert.lagCond();if(!COND){COND=LDEF();condSave();}}
-function condSave(){COND.page='leap_cond.html';localStorage.setItem('lag_cond',JSON.stringify(COND));}
+function condLoad(){COND=LeapAlert.lagCond();if(!COND)COND=LDEF();condSave();}
+function condSave(){COND.page='leap.html';localStorage.setItem('lag_cond',JSON.stringify(COND));}
 function condUI(){
   const d=LDEF(),put=(id,v,dv)=>{const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v;e.classList.toggle('chg',String(v??'')!==String(dv??''));};
   for(let i=0;i<4;i++)put('cz'+i,COND.z[i],d.z[i]);
