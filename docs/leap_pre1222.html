@@ -155,6 +155,7 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 .two .list{margin-top:14px}
 #tb3 th.srt{cursor:pointer;user-select:none}#tb3 th.srt:hover{color:#c9cfd8}#tb3 th.on{color:#c9cfd8}#tb3 th i{font-style:normal;font-size:10px;margin-left:3px;color:#6b7480}
 #tb3 .rk{margin-left:8px;font-size:11.5px;color:#5d6672}
+#tb3 a.mlk{color:inherit;text-decoration:none;border-bottom:1px dotted #3a424d}#tb3 a.mlk:hover{color:var(--gold)}
 .pano{margin-left:10px;font-size:12px;font-weight:500;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:1px 10px;letter-spacing:0}
 .pano:hover{color:var(--ink);border-color:#3a424d}
 #cyd>summary{cursor:pointer;list-style:none}#cyd>summary::-webkit-details-marker{display:none}
@@ -497,7 +498,7 @@ function episodes(){
   const E=E0.slice().sort(cmp),rk=new Map();if(ES.k!=='mon'){const v=E0.map(gv).filter(x=>x!=null).sort((a,b)=>b-a);E0.forEach(e=>{const x=gv(e);if(x!=null)rk.set(e,v.findIndex(y=>y<=x)+1);});}
   const th=(k,lab,l)=>`<th class="${l?'l ':''}srt${ES.k===k?' on':''}" data-k="${k}">${lab}${ES.k===k?`<i>${ES.d<0?'▼':'▲'}</i>`:''}</th>`;
   $('tb3').innerHTML=`<thead><tr>${th('mon','月份',1)}${th('days','強訊號天數')}${th('peak','最高恐慌度')}${th('nl',PCT()?'最高新低占比':'最多創低')}${th('n','訊號')}${th('win','5天勝率')}${th('a5','5天平均')}${th('a1','1天平均')}</tr></thead><tbody>`+
-    (E.map(e=>`<tr><td class="l">${e.mon.replace('/','-')}${rk.has(e)?`<span class="rk">第${rk.get(e)}</span>`:''}</td><td>${e.days}</td><td class="up">${fmt(e.peak,0)}%</td><td class="dn">${PCT()&&e.nlp!=null?fmt(e.nlp,0)+'%':fmt(e.nl,0)}</td><td>${e.n}</td>
+    (E.map(e=>`<tr><td class="l"><a class="mlk" href="leap_pano.html?m=${e.mon.replace('/','-')}" title="在全景圖放大看這個月前後">${e.mon.replace('/','-')}</a>${rk.has(e)?`<span class="rk">第${rk.get(e)}</span>`:''}</td><td>${e.days}</td><td class="up">${fmt(e.peak,0)}%</td><td class="dn">${PCT()&&e.nlp!=null?fmt(e.nlp,0)+'%':fmt(e.nl,0)}</td><td>${e.n}</td>
       <td>${e.r5?sgn(e.r5.win,0)+'<span class="dim">%</span>':''}</td><td>${e.r5?sgn(e.r5.avg,1,true):''}</td><td>${e.r1?sgn(e.r1.avg,1,true):''}</td></tr>`).join('')||'<tr><td class="empty" colspan="8">還沒有強訊號的日子</td></tr>')+'</tbody>';
   $('tb3w').scrollTop=0;
   const L=D.long&&D.long.episodes;
