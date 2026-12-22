@@ -196,8 +196,17 @@ def report(ev, k, days):
         hold = 1 if (pd.isna(r.賣天) or r.賣天 > ago) else 0
         tg.append([r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), int(round(r.張 * r.均價 / 10)), int(ago), hold,
                    None if pd.isna(r.賣天) else int(r.賣天)])
+    # 潛龍鏡前15大用：讓這檔上「最近 20 天飆股手布局」榜的飆股手分點（和金翠榜布局表同規則：只看分點、沒賣、庫存 ≥ 50%）
+    lay = {str(h): {} for h in HS}
+    for e in recent:
+        if "-" not in e[3] or e[9] or (e[8] is not None and e[4] and e[8] / e[4] < 0.5):
+            continue
+        for h in e[7]:
+            lay[str(h)].setdefault(e[1], [])
+            if e[3] not in lay[str(h)][e[1]]:
+                lay[str(h)][e[1]].append(e[3])
     with open(f"{OUT}/fly_tags.json", "w", encoding="utf-8") as f:
-        json.dump({"updated": out["updated"], "end": days[-1], "HN": HN, "top": topb, "ev": tg}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"updated": out["updated"], "end": days[-1], "HN": HN, "top": topb, "lay": lay, "ev": tg}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"分點表 {len(rows)}，最近 {len(recent)} 筆")
 
 if __name__ == "__main__":

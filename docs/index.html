@@ -243,7 +243,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=8"></script>
 <script src="holder.js?v=6"></script>
-<script src="flytag.js?v=2"></script>
+<script src="flytag.js?v=3"></script>
 <script src="cls.js?v=14"></script>
 <script src="insider.js"></script>
 <script src="top10.js?v=7"></script>
@@ -381,7 +381,8 @@ function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?'
 if(window.Cls)Cls.load().then(setTitle);
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
-if(window.HiWin)HiWin.load().then(()=>{setTitle();hwMark();});
+if(window.HiWin)HiWin.load().then(()=>{setTitle();hwMark();flMark();});
+function flMark(){if(!window.FlyTag||!FlyTag.brHtml)return;document.querySelectorAll('#tb tr,#ts tr').forEach(tr=>{const td=tr.children[1],b=tr.querySelector('input[data-b]');if(!td||!b||td.querySelector('.bdg-f'))return;const h=FlyTag.brHtml(b.dataset.b,code);if(h)td.insertAdjacentHTML('beforeend',h);});}   // 前15大：讓這檔亮飆的分點後面標火箭
 // 分點表：大股東分點（年報十大股東對分點）名稱後的淡紫色「（元太）」（holder.js 晚到時補上）
 if(window.HolderBr)HolderBr.load().then(hbMark);
 function hbMark(){if(!window.HolderBr)return;document.querySelectorAll('#tb tr,#ts tr').forEach(tr=>{const td=tr.children[1],b=tr.querySelector('input[data-b]');if(!td||!b||td.querySelector('.hbt'))return;const h=HolderBr.brHtml(b.dataset.b,code);if(!h)return;const hw=td.querySelector('.hwt');hw?hw.insertAdjacentHTML('beforebegin',h):td.insertAdjacentHTML('beforeend',h);});}
@@ -476,7 +477,7 @@ async function calc(){
   GEO.ks=ks;GEO.r=r;
   const pk=picks();
   const mxB=Math.max(1,...r.buy.map(x=>Math.abs(x.net))),mxS=Math.max(1,...r.sell.map(x=>Math.abs(x.net)));
-  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${gName(x.n,x.net)}${window.HolderBr?HolderBr.brHtml(x.n,code):''}${window.HiWin?HiWin.brHtml(x.n):''}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
+  const row=(x,i,c)=>`<tr class="${pk.has(x.n)?'pick':''}"><td><label><input type="checkbox" data-b="${esc(x.n)}"${pk.has(x.n)?' checked':''} aria-label="勾選${esc(x.n)}">${i+1}</label></td><td>${gName(x.n,x.net)}${window.HolderBr?HolderBr.brHtml(x.n,code):''}${window.HiWin?HiWin.brHtml(x.n):''}${window.FlyTag&&FlyTag.brHtml?FlyTag.brHtml(x.n,code):''}</td><td>${fmt(x.x)}</td><td>${fmt(x.y)}</td><td class="${c} nb" style="--w:${Math.round(Math.abs(x.net)/(c==='up'?mxB:mxS)*100)}%">${sgn(x.net)}</td><td>${r.vol?d1(Math.abs(x.net)/r.vol*100):''}</td></tr>`;
   const none=`<tr><td colspan="6" style="text-align:center">這段期間沒有分點資料</td></tr>`;
   $('tb').innerHTML=r.have?r.buy.map((x,i)=>row(x,i,'up')).join(''):none;
   $('ts').innerHTML=r.have?r.sell.map((x,i)=>row(x,i,'dn')).join(''):none;

@@ -34,7 +34,12 @@
     return window.Badge?Badge('f',tip,'zl.html#fly'):`<a class="flt" href="zl.html#fly" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">飆</a>`;
   }
   function load(){if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);return P}
-  window.FlyTag={load,html,list,cfg,setCfg,data:()=>T};
+  function brHtml(b,code){   // 潛龍鏡前15大：讓這檔上「最近 20 天飆股手布局」榜的飆股手分點，名稱後面標火箭（和布局表同一份名單、同週期）
+    if(!T||!T.lay||!b||!code)return '';const a=(T.lay[h()]||{})[String(code)];if(!a||!a.includes(b))return '';
+    const L=(T.HN||{})[h()]||h()+'日';
+    return window.Badge?Badge('f',`飆股手（${L}）：最近 20 天在這檔布局、還抱著\n點開飆股手布局榜`,'zl.html#fly',1):'';
+  }
+  window.FlyTag={load,html,brHtml,list,cfg,setCfg,data:()=>T};
   // 接在「高」標籤後面：各頁原本畫「高」的地方會一起畫「飆」，重畫時機也跟著「高」
   if(window.HiWin){const H=window.HiWin,oh=H.html,ol=H.load;
     H.html=c=>oh(c)+html(c);
