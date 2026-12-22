@@ -14,12 +14,15 @@ on:
       save:
         description: "測試模式也存回對照結果（是／否）"
         default: "否"
+      reverse:
+        description: "只跑反查：飆股手前30分點 × 十大股東（是／否）"
+        default: "否"
 
 permissions:
   contents: write
 
 concurrency:
-  group: top10-match-${{ inputs.holder != '' && 'probe' || 'run' }}
+  group: top10-match-${{ (inputs.holder != '' || inputs.reverse == '是') && 'probe' || 'run' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,6 +39,7 @@ jobs:
             /data/top10/
             /data/k/names.csv
             /data/branch/
+            /data/hiwin/fly_tags.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -53,12 +57,14 @@ jobs:
           for h in ${{ inputs.holder }}; do python -u holder_probe.py $h --br 永豐金-內湖 凱基-信義 富邦-新店; done
           git sparse-checkout add /data/k/ && pip install -q pandas numpy
           python -u fly_holder.py ${{ inputs.holder }} --br 富邦-新店
-      - if: inputs.holder == ''
+      - if: inputs.reverse == '是'
+        run: python -u fly_reverse.py
+      - if: inputs.holder == '' && inputs.reverse != '是'
         run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
-      - if: inputs.holder == '' && inputs.codes == ''
+      - if: inputs.holder == '' && inputs.codes == '' && inputs.reverse != '是'
         run: python -u top10_web.py
       - name: 存回 GitHub
-        if: inputs.holder == '' && (inputs.codes == '' || inputs.save == '是')
+        if: inputs.holder == '' && inputs.reverse != '是' && (inputs.codes == '' || inputs.save == '是')
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
