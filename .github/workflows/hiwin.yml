@@ -31,13 +31,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -u hiwin.py
       - run: python -u fly.py      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json
-      - run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv
+      - run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv；變更面額 → data/k/parchg.csv（潛龍鏡還原用）
       - run: python -u zhan.py || echo "戰沒算成"   # 「戰」：這檔偷吃 3 次以上全部高賣、平均 ≥10%、離公司 ≤15 公里（價格已還原），寫 data/hiwin/zhan.json
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json data/k/corpact.csv
+          git add data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json data/k/corpact.csv data/k/parchg.csv
           git diff --cached --quiet && exit 0
           git commit -m "update high-win-rate branch ranking"
           for i in 1 2 3; do
