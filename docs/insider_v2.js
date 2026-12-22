@@ -84,7 +84,7 @@ function statOld(p,cl,mset){
 }
 /* 一位內部人在這段期間的戰績（只算自有股數「集中」的淨買賣；疑非市場買進不算）
    v2：報酬都用還原價（除權息、減資、變更面額）；評分 100 分＋周轉加分（最多 100）：
-     整趟報酬 50：買進成本 vs（已賣出的實際賣價＋還沒賣的最新價），先買先賣配對；−30% 以下 0、0% 18 分、+60% 以上滿分。只買不賣照帳面算，不打折。
+     整趟報酬 50：買進成本 vs（已賣出的實際賣價＋還沒賣的最新價），先買先賣配對；−30% 以下 0、打平 15 分、+100% 以上滿分。只買不賣照帳面算，不打折。
      買後短期 15：買後 6 月報酬 7.5＋一年內最大跌幅 7.5（短期回檔扣得輕）。
      低檔買 15、張數 12、買進月數 8（同舊版）。
      周轉加分 20：有「先買後賣」而且賣出有賺才加；賣後 6 月下跌越多越好 12、賣在前 25 個月的高檔 8，再乘上賣掉的比例。 */
@@ -141,7 +141,7 @@ function stat(p,doc,mset){
     avgCostAdj:costN?costA/costN:null,trip,real,soldPct:bSh?Math.min(100,mSh/bSh*100):0,sellAfter:M6[1]?M6[0]/M6[1]:null,sellHigh:HI[1]?HI[0]/HI[1]*100:null,
     accounts:[...new Set(p.e.filter(e=>mset.has(e[0])).map(e=>e[1]))]};
   if(buyLots>=10){
-    const tripPt=trip===null?25:trip<0?clamp(18*(1+trip/30),0,18):18+32*Math.min(trip,60)/60;
+    const tripPt=trip===null?25:trip<0?clamp(15*(1+trip/30),0,15):15+35*Math.min(trip,100)/100;
     const r6=ret[6]??ret[3]??ret[1];
     const shortPt=(r6===null?3.75:clamp(3.75+r6*3.75/20,0,7.5))+(dd===null?3.75:clamp(7.5+dd*7.5/30,0,7.5));
     const lowPt=(s.low??0)/100*15;
