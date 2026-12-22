@@ -4,12 +4,13 @@
      n＝只算大噴率信心下限前幾名的飆股手（預設 10）
      d＝布局在最近幾個交易日內（預設 10）
      v＝布局金額至少幾萬（預設 3000）
-   還抱著＝還沒賣到庫存剩一半以下；賣掉就不亮。週期跟著飆股手切換選的（localStorage fly_h，沒選過＝1月）。
+   還抱著＝還沒賣到庫存剩一半以下；賣掉就不亮。大買後 3 個交易日內不亮（排除隔日衝）。週期跟著飆股手切換選的（localStorage fly_h，沒選過＝1月）。
    放在 hiwin.js 後面載入就好：會接在「高」標籤後面一起畫，不用改各頁程式。
      FlyTag.load() / FlyTag.html('3617') / FlyTag.list() / FlyTag.cfg() / FlyTag.setCfg({n,d,v}) */
 (function(){
   const URL='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/'+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'fly_tags.json';
   const DEF={n:10,d:10,v:3000};
+  const OUT=3;   // 排除隔日衝：第一次大買後撐過 3 個交易日、庫存還沒掉到一半才亮（12-22 回測：1月漲30% 14.4→15.1、3月 32.6→34.3）
   let T=null,P=null;
   const st=document.createElement('style');
   st.textContent=`.flt{text-decoration:none;display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(255,106,61,.5);border-radius:4px;color:#ff7a4d;font-size:11px;line-height:15px;font-weight:800;font-style:normal;vertical-align:1px;cursor:help;white-space:nowrap}
@@ -22,7 +23,7 @@
   function list(){
     if(!T)return [];const c=cfg(),rk={};
     for(const [b,r,lo,w,n] of T.top[h()]||[])if(r<=c.n)rk[b]=[r,lo,w,n];
-    return T.ev.filter(e=>rk[e[3]]&&e[6]<c.d&&e[7]===1&&e[5]>=c.v).map(e=>e.concat([rk[e[3]]]));
+    return T.ev.filter(e=>rk[e[3]]&&e[6]>=OUT&&e[6]<c.d&&e[7]===1&&e[5]>=c.v).map(e=>e.concat([rk[e[3]]]));
   }
   let cache=null,ck='';
   function byCode(){const k=JSON.stringify([cfg(),h(),T&&T.updated]);if(k!==ck){ck=k;cache={};for(const e of list())(cache[e[1]]=cache[e[1]]||[]).push(e)}return cache}
