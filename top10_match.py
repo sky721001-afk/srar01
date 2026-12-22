@@ -41,16 +41,45 @@ def load_top10():
         if r.get("來源") == "ocr":
             r["股東"] = conv(r["股東"])
             r["股東key"] = holder_key(r["股東"])
-    rep = defaultdict(dict)                  # (代號, 基準日) → {key: row}
+    # 每份名冊 = (代號, 檔名)。基準日：PDF 上印的日期；沒印、或日期不合理（在股東會之後、或早於股東會 400 天）
+    # → 用股東會日期往前 60 天推估（停止過戶一般在股東會前 60 天），標「估」。
+    from datetime import date, timedelta
+    reps = defaultdict(dict)
     for r in rows:
-        if not r["基準日"]:
-            continue
-        rep[(r["代號"], r["基準日"])][r["股東key"]] = r
+        reps[(r["代號"], r["檔名"])][r["股東key"]] = r
     by_code = defaultdict(list)
-    for (c, d), m in rep.items():
-        by_code[c].append((d, m))
-    for c in by_code:
-        by_code[c].sort()
+    n_est = n_dup = 0
+    for (c, fn), m in reps.items():
+        mm = re.search(r"_(\d{4})(\d{2})(\d{2})F\d\d\.pdf$", fn, re.I)
+        agm = date(int(mm.group(1)), int(mm.group(2)), int(mm.group(3))) if mm else None
+        d = next(iter(m.values()))["基準日"]
+        est = False
+        try:
+            dd = date.fromisoformat(d) if d else None
+        except ValueError:
+            dd = None
+        if agm and (dd is None or dd >= agm or (agm - dd).days > 400):
+            dd, est = agm - timedelta(days=60), True
+        if dd is None:
+            continue
+        n_est += est
+        for r in m.values():
+            r["估日"] = "是" if est else ""
+        by_code[c].append((dd.isoformat(), m))
+    for c in list(by_code):
+        lst = sorted(by_code[c], key=lambda x: x[0])
+        keep = []
+        for d, m in lst:
+            sig = {k: r["股數"] for k, r in m.items()}
+            if keep and sig == {k: r["股數"] for k, r in keep[-1][1].items()}:
+                n_dup += 1                     # 公司把去年的名冊再上傳一次（例如 8040）：這份不算，期間直接跨過去
+                continue
+            if keep and keep[-1][0] == d:
+                keep[-1] = (d, m)              # 同一天兩份：用後面那份
+                continue
+            keep.append((d, m))
+        by_code[c] = keep
+    print(f"名冊 {len(reps)} 份；基準日推估 {n_est} 份；重複上傳（和前一份一模一樣）跳過 {n_dup} 份")
     return by_code
 
 
@@ -157,13 +186,15 @@ def main():
             tenth0 = min(lots(r) for r in m0.values()) if m0 else 0
             for k, r1 in m1.items():
                 ocr = r1["來源"] == "ocr" or (k in m0 and m0[k]["來源"] == "ocr")
+                est = r1.get("估日") == "是" or next(iter(m0.values())).get("估日") == "是"
                 if k in m0:
                     delta, kind = lots(r1) - lots(m0[k]), "增減"
                 else:
                     delta, kind = lots(r1) - tenth0, "新進（至少）"
                 changes.append({"代號": c, "股東": r1["股東"], "股東key": k, "起": d0, "迄": d1,
                                 "去年張數": round(lots(m0[k])) if k in m0 else "", "今年張數": round(lots(r1)),
-                                "增加張數": round(delta), "類型": kind, "持股比率": r1["比率"], "OCR": "是" if ocr else ""})
+                                "增加張數": round(delta), "類型": kind, "持股比率": r1["比率"], "OCR": "是" if ocr else "",
+                                "估日": "是" if est else ""})
     changes.sort(key=lambda r: (r["代號"], r["迄"], -r["增加張數"]))
     with open(f"{OUT}/changes.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(changes[0].keys()) if changes else ["代號"])
@@ -211,7 +242,7 @@ def main():
         best = good[0]
         second = next((x for x in cands if x[1] != best[1]), None)
         r2 = second[3] if second else 0
-        if 0.8 <= best[3] <= 1.2 and r2 < 0.5 and cov >= 0.9 and not ch["OCR"]:
+        if 0.8 <= best[3] <= 1.2 and r2 < 0.5 and cov >= 0.9 and not ch["OCR"] and not ch["估日"]:
             conf = "高"
         elif 0.7 <= best[3] <= 1.3 and cov >= 0.6:
             conf = "中"
@@ -221,7 +252,7 @@ def main():
                         "增加張數": target, "類型": ch["類型"] if target > 0 else "減少", "分點": best[1], "分點買超": best[2],
                         "比例": round(best[3], 2), "買超天數": best[4], "買進比": round(best[5], 2),
                         "第二名": second[1] if second else "", "第二名比例": round(r2, 2),
-                        "涵蓋率": round(cov, 2), "信心": conf, "OCR": ch["OCR"]})
+                        "涵蓋率": round(cov, 2), "信心": conf, "OCR": ch["OCR"], "估日": ch["估日"]})
 
     # 2b. 同一檔、同一段期間、同一個分點只歸給最像的那位股東（其他人的增加量只是剛好接近）
     best = {}
@@ -244,7 +275,7 @@ def main():
             m["信心"] = "確認"
     matches.sort(key=lambda m: ({"確認": 0, "高": 1, "中": 2, "低": 3}[m["信心"]], m["代號"]))
     cols = ["代號", "股東", "股東key", "起", "迄", "增加張數", "類型", "分點", "分點買超", "比例", "買超天數", "買進比",
-            "第二名", "第二名比例", "涵蓋率", "信心", "OCR", "同分點檔數"]
+            "第二名", "第二名比例", "涵蓋率", "信心", "OCR", "估日", "同分點檔數"]
     with open(f"{OUT}/match.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(matches)
 
@@ -255,7 +286,7 @@ def main():
         if m["信心"] in ("確認", "高", "中"):
             hb[m["分點"]].append({"holder": m["股東"], "short": short(m["股東"], sn), "code": m["代號"], "from": m["起"], "to": m["迄"],
                                  "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
-                                 "conf": m["信心"], "cov": m["涵蓋率"]})
+                                 "conf": m["信心"], "cov": m["涵蓋率"], "est": bool(m["估日"])})
     json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "branches": hb},
               open(f"{OUT}/holder_branch.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"張數變化 {len(changes)} 筆；要找分點的 {len(want)} 筆；對到 {len(matches)} 筆"
