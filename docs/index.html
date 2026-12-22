@@ -213,6 +213,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <p class="hki" id="hki"></p>
       <p data-fold class="hint">分數 50 分以上的內部人預設挑前兩名一起畫；近 6 個月單月買進 100 張以上的人不管分數也列進來，標「大額買進」。點名字可以取消或疊加其他人。點圖上的點，上面K線會選取那個申報月，右邊重算那個月的前15大分點。分數和大人蹤的戰績表同一套算法（近3年），法人、疑非市場買進不算。疑似下單分點要等分點資料回補滿3年再加。</p>
     </div>
+    <div class="t10" id="t10" hidden></div>
   </section>
   <section>
     <p class="upd" id="upd">讀取資料中…</p>
@@ -245,6 +246,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=14"></script>
 <script src="insider.js"></script>
+<script src="top10.js?v=1"></script>
 <script src="geomap.js?v=8"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
@@ -388,7 +390,7 @@ function hwMark(){if(!window.HiWin)return;document.querySelectorAll('#tb tr,#ts 
 
 async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   c=c.trim().toUpperCase();if(!c)return;
-  const my=++seq;code=c;msg('讀取中…');$('title').textContent=c;
+  const my=++seq;code=c;msg('讀取中…');$('title').textContent=c;if(window.Top10)Top10.show(c);
   try{history.replaceState(null,'','#'+c)}catch(e){}
   await meta;
   const y=new Date().getFullYear(),nn=c.slice(0,2);
