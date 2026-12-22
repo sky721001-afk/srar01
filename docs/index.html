@@ -190,7 +190,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
   <section>
     <div class="bar"><b id="title"></b>
       <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="perb" title="K棒週期：日線、週線、月線" style="margin-left:auto"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資以前的價格換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
+      <span class="spn" id="perb" title="K棒週期：日線、週線、月線" style="margin-left:auto"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
@@ -290,17 +290,24 @@ function regroup(){BARD=new Map();if(PER==='d'){all=allD;return}
     fx:sum(a,'fx'),it:sum(a,'it'),mg:sum(a,'mg'),sh:sum(a,'sh'),mgb:lastOf(a,'mgb'),shb:lastOf(a,'shb'),live:l.live};b.o0=b.o;b.h0=b.h;b.l0=b.l;b.c0=b.c;out.push(b);BARD.set(b.d,a.map(k=>k.d))};
   for(const k of allD){const kk=perKey(k.d);if(kk!==key){fin();cur=[];key=kk}cur.push(k)}fin();all=out}
 function cmpBar(k){const ds=BARD.get(k.d);if(!ds)return cmpMap.get(k.d);const a=ds.map(x=>cmpMap.get(x)).filter(Boolean);if(!a.length)return undefined;return{o:a[0].o,h:Math.max(...a.map(x=>x.h)),l:Math.min(...a.map(x=>x.l)),c:a.at(-1).c}}
-function zlv(d){const ds=BARD.get(d);if(!ds)return zl.get(d);let s=0,h=false;for(const x of ds)if(zl.has(x)){s+=zl.get(x);h=true}return h?s:undefined}
+function zlv(d){const ds=BARD.get(d);if(!ds)return zl.has(d)?zl.get(d)*sfd(d):undefined;let s=0,h=false;for(const x of ds)if(zl.has(x)){s+=zl.get(x)*sfd(x);h=true}return h?s:undefined}
 async function brOf(k){const ds=BARD.get(k.d);if(!ds)return branchFor(k.d);const rs=await Promise.all(ds.map(branchFor));const m=new Map();let any=false;
   for(const r of rs)if(r){any=true;for(const[n,b,s]of r){const o=m.get(n)||[0,0];o[0]+=b;o[1]+=s;m.set(n,o)}}return any?[...m].map(([n,[b,s]])=>[n,b,s]):null}
 function perUI(){document.querySelectorAll('#perb button').forEach(b=>b.classList.toggle('on',b.dataset.p===PER));document.querySelectorAll('.chip').forEach(b=>b.textContent=b.dataset.n+(PER==='w'?'週':PER==='m'?'月':'日'))}
 let adjOn=true;try{adjOn=localStorage.getItem('chipk_adj')!=='0'}catch(e){}
 const ADJ={};
-const adjLoad=get('k/corpact.csv').then(t=>{if(!t)return;const m={};for(const r of parseCSV(t)){const p=+r['前收'],q=+r['參考價'];if(!(p>0&&q>0))continue;const k=r['代號']+'|'+r['日期'];m[k]=(m[k]||1)*q/p}
-  for(const k in m){const[c,d]=k.split('|');(ADJ[c]=ADJ[c]||[]).push([d,m[k]])}for(const c in ADJ)ADJ[c].sort((a,b)=>a[0]<b[0]?-1:1)});
-function applyAdj(){const ev=adjOn?(ADJ[code]||[]):[];let j=ev.length,f=1;
-  for(let i=allD.length-1;i>=0;i--){const k=allD[i];while(j>0&&ev[j-1][0]>k.d){f*=ev[j-1][1];j--}
-    k.o=k.o0*f;k.h=k.h0*f;k.l=k.l0*f;k.c=k.c0*f}
+// 變更面額（國巨*、智通* 這種分割，data/k/parchg.csv）也一起還原；權、減資、面額以前的張數（成交量、外資投信、融資券、主力、分點）乘「前收÷參考價」換成現在的股數
+const SHF={};let SFD=new Map();
+const adjLoad=Promise.all([get('k/corpact.csv'),get('k/parchg.csv')]).then(ts=>{const m={},n={};for(const t of ts){if(!t)continue;for(const r of parseCSV(t)){const p=+r['前收'],q=+r['參考價'];if(!(p>0&&q>0))continue;const k=r['代號']+'|'+r['日期'];m[k]=(m[k]||1)*q/p;if(/權|減資|面額/.test(r['類型']||''))n[k]=(n[k]||1)*p/q}}
+  for(const k in m){const[c,d]=k.split('|');(ADJ[c]=ADJ[c]||[]).push([d,m[k],n[k]||1])}for(const c in ADJ)ADJ[c].sort((a,b)=>a[0]<b[0]?-1:1)});
+const SHC=['v','fx','it','mg','sh','mgb','shb'];
+const sfd=d=>SFD.get(d)||1;
+function scaleBr(v,d){const f=sfd(d);return v&&f!==1?v.map(([n,b,s])=>[n,b*f,s*f]):v}
+function applyAdj(){const ev=adjOn?(ADJ[code]||[]):[];let j=ev.length,f=1,g=1;SFD=new Map();
+  for(let i=allD.length-1;i>=0;i--){const k=allD[i];while(j>0&&ev[j-1][0]>k.d){f*=ev[j-1][1];g*=ev[j-1][2];j--}
+    k.o=k.o0*f;k.h=k.h0*f;k.l=k.l0*f;k.c=k.c0*f;
+    for(const c of SHC){const c0=c+'0';if(!(c0 in k))k[c0]=k[c];k[c]=k[c0]==null?null:Math.round(k[c0]*g)}
+    if(g!==1)SFD.set(k.d,g)}
   regroup();
   const b=$('adjb');if(b){b.textContent=adjOn?'還原':'原始';b.classList.toggle('on',adjOn)}}
 let names={},shares={},brDays=new Set(),lastBr='',firstBr='';
@@ -452,11 +459,11 @@ function setLast(n){
 async function branchFor(day){
   // 某一天這檔股票的分點，沒有資料回傳 null
   if(!brDays.has(day))return null;
-  const key=day;if(brMap.has(key))return brMap.get(key);
+  const key=day;if(brMap.has(key))return scaleBr(brMap.get(key),day);
   const [y,m,d]=day.split('/');
   const t=await get(`branch/${y}/${m}${d}/${code.slice(0,2)}.csv`);
   const br=t?parseCSV(t).filter(r=>r['代號']===code).map(r=>[r['分點'],+r['買進'],+r['賣出']]):[];
-  const v=br.length?br:null;brMap.set(key,v);return v;
+  const v=br.length?br:null;brMap.set(key,v);return scaleBr(v,day);
 }
 async function calc(){
   const my=seq,[a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];
@@ -766,7 +773,7 @@ function draw(){
   const vb=PAD.t+kh+10+vh,w=Math.max(1,bw*.7);
   // 副圖：每排 0 軸在中間，紅買綠賣
   const pk=picks(),hasBr=subs.includes('br');
-  const dayBr1=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}return[b,s]};
+  const dayBr1=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}const f=sfd(d);return[b*f,s*f]};
   const dayBr=d=>{const ds=BARD.get(d);if(!ds)return dayBr1(d);let b=0,s=0,any=false;for(const x of ds){const r=dayBr1(x);if(r){any=true;b+=r[0];s+=r[1]}}return any?[b,s]:null};
   const kOf=new Map(data.map(k=>[k.d,k]));
   const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zlv(d)||0);
