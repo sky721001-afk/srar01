@@ -99,8 +99,11 @@
     el.innerHTML=`<div class="row"><div class="box"><input type="search" placeholder="大股東名字，例如 陳族元" aria-label="大股東名字" autocomplete="off"><div class="sg" hidden></div></div><span class="tip">打一個字就會提示；查他最新一年是哪些公司的前十大股東（年報名冊）</span></div><div class="nm"></div><div class="res"></div>`;
     const inp=el.querySelector('input'),sg=el.querySelector('.sg'),nm=el.querySelector('.nm'),res=el.querySelector('.res');
     let tmr=0,H_=null,cand=[],cur=-1;
+    // 同一家公司年報寫法不同（「(股)公司」「股份有限公司」），合成一個
+    const nk=n=>n.replace(/股份有限公司|\(股\)公司|（股）公司|有限公司/g,'').replace(/\s/g,'');
     function list(i){
-      const rows=H_.h.filter(x=>x[0]===i).sort((a,b)=>b[3]-a[3]);
+      const k=nk(H_.n[i]),ids=new Set();H_.n.forEach((n,j)=>{if(nk(n)===k)ids.add(j)});
+      const seen=new Set(),rows=H_.h.filter(x=>ids.has(x[0])).sort((a,b)=>b[3]-a[3]).filter(x=>!seen.has(x[1])&&seen.add(x[1]));
       const N=window.__stockNames||{};
       res.innerHTML=`<table class="t10t"><thead><tr><th>公司</th><th>股東會年</th><th>持有張數<br>張數增減</th><th>持股比率</th></tr></thead><tbody>
         ${rows.map(x=>`<tr><td><a href="./#${esc(x[1])}" title="看潛龍鏡">${esc(x[1])} ${esc(N[x[1]]||'')}</a></td><td>${x[2]}</td><td>${fmt(x[3])}${chg(x[4])}</td><td>${x[5]==null?'':x[5].toFixed(2)}</td></tr>`).join('')}
@@ -116,6 +119,7 @@
       const hits=[];H_.n.forEach((n,i)=>{if(n.includes(q))hits.push(i)});
       if(!hits.length){sg.hidden=true;res.innerHTML='<p class="t10o">最新年報的前十大股東裡沒有這個名字。</p>';return}
       hits.sort((a,b)=>{const A=H_.n[a],B=H_.n[b];return (A===q?-1:0)-(B===q?-1:0)||(A.startsWith(q)?-1:0)-(B.startsWith(q)?-1:0)||A.length-B.length});
+      {const sk=new Set(),keep=[];hits.forEach(i=>{const k=nk(H_.n[i]);if(!sk.has(k)){sk.add(k);keep.push(i)}});hits.length=0;hits.push(...keep);}
       cand=hits.slice(0,30);
       sg.innerHTML=cand.map(i=>`<div data-i="${i}">${hl(H_.n[i],q)}</div>`).join('')+(hits.length>30?`<div class="more">還有 ${hits.length-30} 個，再多打幾個字</div>`:'');
       sg.querySelectorAll('div[data-i]').forEach(d=>d.onmousedown=e=>{e.preventDefault();pick(+d.dataset.i)});
