@@ -498,7 +498,7 @@ function liveBox(){
   const t=tpeNow(),closed=t.m>13*60+30&&!FORCE_LIVE;
   const row=(k,cls,lab,xs,none)=>`<div class="lvg"><span class="k ${k}">${lab}</span>${xs.length?xs.map(x=>lvItem(x,cls)).join(''):`<span class="none">${none}</span>`}</div>`;
   el.style.display='block';
-  el.innerHTML=`<div class="lvh"><b>${closed?'今天收盤・明天必關':'盤中必關'}</b><span class="src${LV.src==='RTD'?'':' bk'}">${closed?'收盤價':LV.src==='RTD'?'RTD 即時':'備援 鉅亨'} ${LV.t}</span><span class="mini">只看列了就處置的股票。確定＝今天收${'跌停'}也會被列；照現價＝現在收盤就會被列，最後 5 分鐘還會變。第一款門檻假設其他股票不動。</span></div>`
+  el.innerHTML=`<div class="lvh"><b>${closed?'今天收盤・明天必關':'盤中必關'}</b><span class="src${LV.src==='RTD'?'':' bk'}">${closed?'收盤價':LV.src==='RTD'?'RTD 即時':'備援 鉅亨'} ${LV.t}</span><span class="mini">只看列了就處置的股票。確定＝今天收${'跌停'}也會被列；照現價＝現在收盤就會被列，最後 5 分鐘還會變。第一款門檻跟著大盤、同類股即時重算；處置中的股票再被列就延關。</span></div>`
     +row('s','s','確定必關',S,'目前沒有')+row('n','n','照現價會關',N,'目前沒有')+(R.length?row('r','','差一點',R,''):'');
 }
 let lvBusy=false,lvLast=0,lvPend=null;
