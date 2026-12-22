@@ -131,7 +131,7 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
     <div class="tw"><table id="tb"></table></div>
     <button class="more" id="more" hidden></button>
   </section>
-  <p class="note">相對強度 = 個股近 N 日漲幅 − 所屬大盤同期漲幅（上市股比加權指數、上櫃股比櫃買指數），單位是百分點，6.1 就是比大盤多漲 6.1%。和 Excel「相對強度」分頁、雲端彙總的「N日強於大盤」同一套算法；N 日前還沒上市的新股那一格空白。<br>股名下的 CB 標籤和金翠榜、飛龍策同一套（新N月／滿1年／剩N月、價內外 %），滑鼠停上去看每檔 CB。題材最多顯示 3 個，點 +N 展開、點「收起」收回。<br>
+  <p class="note">盤中（平日 09:00 起）用即時報價邊跑邊重算排行：你電腦的 RTD 有在送就用 RTD，沒開就用鉅亨；大盤用即時加權、櫃買。盤中「N 日」= 今天現價比 N 個交易日前的收盤，「收盤」欄改叫「現價」、成交量是到目前為止的量。收盤後今天的資料算好（約 14:10～14:40）會自動換回收盤版。<br>相對強度 = 個股近 N 日漲幅 − 所屬大盤同期漲幅（上市股比加權指數、上櫃股比櫃買指數），單位是百分點，6.1 就是比大盤多漲 6.1%。和 Excel「相對強度」分頁、雲端彙總的「N日強於大盤」同一套算法；N 日前還沒上市的新股那一格空白。<br>股名下的 CB 標籤和金翠榜、飛龍策同一套（新N月／滿1年／剩N月、價內外 %），滑鼠停上去看每檔 CB。題材最多顯示 3 個，點 +N 展開、點「收起」收回。<br>
   點上面四張卡或欄位名稱換排序週期，再點一次欄位反過來；成交量、門檻設定會記在這台電腦。門檻 = 該週期相對強度至少多少，空白 = 不限。<br>
   卡片下方的小圖是符合市場、成交量條件的股票分布：紅 = 強於大盤、綠 = 弱於大盤，越右邊越強，最兩邊那格是超出範圍的全部。強弱線 = 近 40 個交易日「個股 ÷ 大盤」的走勢，往上 = 比大盤強，第一天和今天各一個點。<br>
   產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，最多顯示 3 個，題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 rs_oldclass.html。點一列打開那檔股票的潛龍鏡。</p>
@@ -141,10 +141,11 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 <script src="hiwin.js?v=4"></script>
 <script src="flytag.js?v=1"></script>
 <script src="cls.js?v=13"></script>
+<script src="live/feed.js?v=7"></script>
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/17-2';
+const VER='12/22-盤中';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
@@ -221,7 +222,7 @@ function spark(a){
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="3" x2="${w-3}" y1="${by}" y2="${by}" stroke="#3a424d" stroke-dasharray="2 3"/>
     <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${x(a.length-1).toFixed(1)}" cy="${y(a[a.length-1]).toFixed(1)}" r="2.2" fill="${c}"/></svg>`;
 }
-const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px','收盤',''],['chg','漲幅',''],['vol','成交量',''],['a5','5日均量',''],['_s','強弱線','nos l']]
+const COLS=()=>[['rk','#','nos'],['c','代號','l'],['n','名稱','l'],['ind','產業','l'],['_t','題材','nos l'],['px',D.mode==='live'?'現價':'收盤',''],['chg','漲幅',''],['vol','成交量',''],['a5','5日均量',''],['_s','強弱線','nos l']]
   .concat(D.win.map((w,i)=>['rs'+i,w+'日','rs'+(ST.sk==null&&ST.p===i?' p':'')])).concat([['_d','處置','nos l']]);   // 12/17 晚：處置／注意標籤從股名下面搬到這欄（舊版 rs_dispname.html）
 // 處置欄：紅字 = 處置中（幾分盤＋出關日），「12/18起」= 明天起處置，黃字 = 快處置；滑鼠停上去看完整公告
 function dispInfo(c){
@@ -295,7 +296,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D)p
 const SOURCES={close:()=>BASE+'rs_web.json?t='+Math.floor(Date.now()/60000)};
 function head(){
   const live=D.mode==='live',ix=['上市','上櫃'].map(m=>{const x=D.index[m];return `${x.name} ${fmt(x.now,2)} ${sgn(x.chg,2)}`}).join('　');
-  $('upd').innerHTML=(live?`盤中 ${D.time||''}`:`收盤資料 ${D.date}`)+`　${ix}　<span style="opacity:.6">頁面版本 ${VER}</span>`;
+  $('upd').innerHTML=(live?`盤中 ${D.time||''}`:`收盤資料 ${D.date}`)+`　${ix}　<span style="opacity:.6">${live&&D.src?D.src+'　':''}頁面版本 ${VER}</span>`;
 }
 function render(){compute();head();segs();ths();pers();table();}
 if(window.Cls)Cls.onFilter=()=>{if(D)render();};   // 點細產業／題材小圓標 → 只看那個
@@ -309,7 +310,101 @@ window.setLive=function(L){
 if(window.DispMarks)DispMarks.load().then(()=>{if(D)table();});
 if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});   // CB 標籤（和金翠榜、飛龍策同一套）
-Promise.all([fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),window.Cls?Cls.load():null]).then(([d])=>{setData(d);const n=document.getElementById('thd');if(n&&window.Cls)n.textContent=Cls.label();})
+// ---------- 盤中即時（12/22）：RTD 優先、鉅亨備援，和飛龍策同一個報價來源 ----------
+// 盤中拿即時價和即時加權／櫃買算：(現價 ÷ 基準 − 1) − (大盤現值 ÷ 大盤基準 − 1)，基準用 bn／basen（今天往回數 N 個交易日的收盤）。
+// 平日 09:00 起到今天的收盤檔做好（約 14:10～14:40）之前都用盤中；之後自動換回收盤版。網址加 ?live 可在非盤中測試。
+const FORCE_LIVE=new URLSearchParams(location.search).has('live');
+let CLOSE=null,LIVE=false,LV=null,lastRun=0,busy=false,again=false,pend=null,ckAt=0;
+function tpeNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {d:`${p.year}/${p.month}/${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}:${p.second}`};}
+const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'/');
+function liveWindow(){const t=tpeNow();
+  return CLOSE&&CLOSE.index['上市'].basen&&(FORCE_LIVE||(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&CLOSE.date<t.d));}
+function liveBadge(st){
+  let b=$('livebd');if(!b){b=document.createElement('span');b.id='livebd';$('upd').after(b);}
+  if(!LIVE){b.style.display='none';return;}
+  const rtd=st.source==='RTD';
+  b.style.cssText=`display:inline-block;margin-left:10px;font-size:12.5px;padding:0 9px;border-radius:20px;border:1px solid ${rtd?'#1f6e47':'#6b5a2c'};color:${rtd?'#3fae74':'#c9a24e'}`;
+  b.textContent=rtd?'盤中・RTD 即時':(st.frozen?`備援・鉅亨資料停在 ${new Date(st.last*1000).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})}`:'盤中・備援 鉅亨');
+  b.title=rtd?'報價來自你電腦的元大 RTD':'你電腦的 Excel 沒在送 RTD，改用鉅亨網免費報價';
+}
+// 加權、櫃買：鉅亨免費報價 5 秒抓一次；RTD 有送指數就用 RTD 的
+let IXQ=null,IXAt=0;
+async function liveIndex(){
+  if(Date.now()-IXAt<5000)return;IXAt=Date.now();
+  try{const r=await fetch('https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWS:TSE01:INDEX,TWS:OTC01:INDEX?column=K,E,KEY,M,AI&_='+Date.now(),{cache:'no-store'});
+    const j=await r.json();if(j.statusCode!==200||!Array.isArray(j.data))return;
+    const o={};for(const x of j.data){const m=x['200010']==='TSE01'?'上市':x['200010']==='OTC01'?'上櫃':null;if(m&&x['6']>0)o[m]={c:x['6'],t:x['200007']};}
+    if(Object.keys(o).length)IXQ=o;
+  }catch(e){}
+}
+function idxNow(){
+  const out=Object.assign({},IXQ||{});
+  if(!LiveFeed.rtdAlive())return out;
+  const I=LiveFeed.rtd.idx||{},ts=Math.round((LiveFeed.rtd.hb.rtd||0)/1000);
+  for(const k in I){const r=I[k];if(!r||!(r.p>0))continue;const n=String(r.n||'');
+    const m=(k==='TWT'||/加權/.test(n))?'上市':(k==='TWO'||/櫃|OTC/i.test(n+k))?'上櫃':null;if(m)out[m]={c:r.p,t:ts,src:'RTD'};}
+  return out;
+}
+// 盤中用的資料：收盤檔複製一份，基準換成 bn／basen，昨收 = 收盤檔的收盤，強弱線去掉最舊一天、尾巴接今天
+function liveBase(){
+  const d=Object.assign({},CLOSE,{mode:'live',index:{}});
+  for(const m in CLOSE.index){const x=CLOSE.index[m];d.index[m]={name:x.name,now:x.now,prev:x.now,base:x.basen,y:x.now};}
+  d.rows=CLOSE.rows.map(r=>Object.assign({},r,{b:r.bn||[null,null,null,null],pc:r.px,y:r.px,vol:0,rl0:r.rl}));
+  return d;
+}
+async function liveTick(){
+  await liveIndex();
+  const codes=CLOSE.rows.map(r=>r.c),bs=[],Qs={};
+  for(let i=0;i<codes.length;i+=200)bs.push(codes.slice(i,i+200));
+  await Promise.all(bs.map(b=>LiveFeed.quotes(b).then(r=>{for(const q of r.data)if(q&&q.p!=null)Qs[q.c]=q;}).catch(()=>{})));
+  const st=LiveFeed.check(),t=tpeNow();
+  let newest=0;for(const c in Qs)if(Qs[c].t>newest)newest=Qs[c].t;
+  const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
+  if(!ok){if(LIVE){LIVE=false;LV=null;setData(CLOSE);}liveBadge(st);return;}
+  if(!LV)LV=liveBase();
+  const I=idxNow();
+  for(const m in LV.index){const q=I[m];if(q&&q.c>0&&(FORCE_LIVE||!q.t||dayOf(q.t)===t.d))LV.index[m].now=q.c;}
+  let tr=0;
+  for(const r of LV.rows){
+    const q=Qs[r.c];if(!q)continue;
+    if(q.p>0){r.px=q.p;if(window.CBTag&&CBTag.price)CBTag.price(r.c,q.p);}
+    if(q.y>0)r.pc=q.y;
+    r.vol=q.v>0?Math.floor(q.v):0;if(r.vol>0)tr++;
+    const ix=LV.index[r.m];
+    if(r.rl0&&r.rl0.length>1&&ix&&ix.now&&ix.y&&r.y){const last=r.rl0[r.rl0.length-1];r.rl=r.rl0.slice(1).concat([Math.round(last*(r.px/r.y)/(ix.now/ix.y)*10)/10]);}
+  }
+  LV.time=t.t;LV.src=`${st.source==='RTD'?'RTD':'鉅亨'}，${tr} 檔有成交`;
+  if(!LIVE){LIVE=true;setData(LV);}else render();
+  liveBadge(st);
+}
+async function runTick(){
+  if(busy){again=true;return;}
+  busy=true;try{await liveTick();}catch(e){console.warn(e);}
+  lastRun=Date.now();busy=false;
+  if(again){again=false;setTimeout(runTick,1500);}
+}
+// RTD 有新報價就重算（最快 2 秒一次），計時器當保險和鉅亨備援用
+function onRtd(){if(!LIVE||pend||!LiveFeed.rtdAlive()||!liveWindow())return;
+  pend=setTimeout(()=>{pend=null;runTick();},Math.max(0,2000-(Date.now()-lastRun)));}
+// 13:30 以後每 2 分鐘看一次今天的收盤檔做好了沒，做好了就換回收盤版
+async function closeCheck(){
+  const t=tpeNow();if(!LIVE||t.m<13*60+30||Date.now()-ckAt<120000)return;ckAt=Date.now();
+  try{const c=await fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+    if(c&&c.date>CLOSE.date){CLOSE=c;LIVE=false;LV=null;setData(c);liveBadge(LiveFeed.status());}}catch(e){}
+}
+function liveLoop(){
+  LiveFeed.onChange(onRtd);
+  (async function go(){
+    let gap=60000;
+    try{await closeCheck();
+      if(liveWindow()){if(!LiveFeed.rtdAlive()||Date.now()-lastRun>4000)await runTick();gap=tpeNow().m>13*60+35?30000:(LiveFeed.rtdAlive()?5000:8000);}
+      else if(LIVE){LIVE=false;LV=null;setData(CLOSE);liveBadge(LiveFeed.status());}}
+    catch(e){console.warn(e);gap=10000;}
+    setTimeout(go,gap);
+  })();
+}
+Promise.all([fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),window.Cls?Cls.load():null]).then(([d])=>{CLOSE=d;setData(d);if(typeof LiveFeed!=='undefined')liveLoop();const n=document.getElementById('thd');if(n&&window.Cls)n.textContent=Cls.label();})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
