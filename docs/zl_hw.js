@@ -229,7 +229,7 @@ function rcPop(k,btn){let pp=document.getElementById('flPop');if(pp&&pp.dataset.
   const i=pp.querySelector('input');if(i)i.focus()}
 document.addEventListener('click',e=>{const pp=document.getElementById('flPop');if(pp&&!e.target.closest('#flPop')&&!e.target.closest('.rcf'))pp.remove()});
 // 一檔一列版（預覽：網址加 ?grp）：同一檔有幾個飆股手在買排前面，同數量比合計金額；點一列展開各分點
-const GRP=/[?&]grp/.test(location.search);
+const GRP=!/[?&]old/.test(location.search);   // 12-22 上線：預設一檔一列，網址加 ?old 看舊的逐筆版
 let GS={k:'n',d:-1},GMIN=3000,GOPEN=new Set();try{const v=localStorage.getItem('fl_g_min');if(v!==null&&v!=='')GMIN=+v}catch(e){}
 const wan=v=>v>=10000?(v/10000).toFixed(2)+'億':Math.round(v).toLocaleString()+'萬';
 const GC=[['s','股票','t'],['n','飆股手','n'],['amt','合計金額','n'],['d','最近布局','t'],['px','均價','n'],['chg','至今漲跌','n'],['pct','庫存剩幾%','n']];
