@@ -609,11 +609,13 @@ function drawMg(R,data,x,W,zh,sa,sb2){
 // 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
 // 分點資料只有每天前15大，沒進前15大的日子當 0 算
 let brInv=new Map();
-function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
-  brInv=new Map();let inv=0,start='';const pts=[];
-  data.forEach((k,i)=>{const v=dayBr(k.d);if(v){inv+=v[0]-v[1];if(!start)start=k.d}if(start){pts.push([i,inv]);brInv.set(k.d,inv)}});
-  let tb=0,ts=0;for(let j=sa;j<=sb2;j++){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1]}}
-  const cum=tb-ts,tot=tb+ts;
+// 主力庫存：畫面第一天有主力資料起累加的白線，右邊軸寫目前庫存（不壓K棒）
+function drawZl(R,data,x,W,zh,sa,sb2){let inv=0,start='';const pts=[];
+  data.forEach((k,i)=>{const v=zlv(k.d);if(v!=null){inv+=v;if(!start)start=k.d}if(start)pts.push([i,inv])});
+  let cum=0,miss=0;for(let j=sa;j<=sb2;j++){const v=zlv(all[j].d);v!=null?cum+=v:miss++}
+  invLine(R,pts,x,W,zh);const last=pts.length?pts.at(-1)[1]:0;
+  return `主力 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`+(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'')}
+function invLine(R,pts,x,W,zh){
   if(pts.length>1){
     let lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0,...pts.map(p=>p[1]));if(hi===lo)hi+=1;const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
     const yy=v=>R.zt+2+(hi-v)/(hi-lo)*(zh-4);
@@ -631,6 +633,13 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
     const [li,lv]=pts.at(-1),end=null;ctx.save();ctx.textAlign='left';ctx.fillStyle='#7d828c';ctx.fillText('庫存',W-PAD.r+6,R.zt+26);ctx.fillStyle='#90949b';ctx.fillText(sgn(lv),W-PAD.r+6,R.zt+39);ctx.restore();
     let mi=0;pts.forEach((p,q)=>{if(p[1]>pts[mi][1])mi=q});
     if(pts[mi][1]>0&&pts[mi][1]>lv&&mi<pts.length-1)lab('最高 '+sgn(pts[mi][1]),pts[mi][0],pts[mi][1],'#ffb020',end)}
+}
+function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
+  brInv=new Map();let inv=0,start='';const pts=[];
+  data.forEach((k,i)=>{const v=dayBr(k.d);if(v){inv+=v[0]-v[1];if(!start)start=k.d}if(start){pts.push([i,inv]);brInv.set(k.d,inv)}});
+  let tb=0,ts=0;for(let j=sa;j<=sb2;j++){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1]}}
+  const cum=tb-ts,tot=tb+ts;
+  invLine(R,pts,x,W,zh);
   const last=pts.length?pts.at(-1)[1]:0;
   return `分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
     +(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'');
@@ -799,7 +808,7 @@ function draw(){
   const hk=all[hover>=0?view+hover:view+Math.max(0,b)];
   for(const R of rows){
     if(R.m==='cmp'){infos.push(drawCmp(R,data,x,w,W,sa,sb2,hk));continue}
-    if(R.m==='zl')continue;
+    if(R.m==='zl'){infos.push(drawZl(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
     if(R.m==='br'){infos.push(drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk));continue}
@@ -905,8 +914,8 @@ function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
         const p1=pv(P[0]),p2=pv(P[1]),bs=P[2]?pv(P[2]):p1,t='距離 '+px(Math.abs(p2-p1))+(bs?'（'+d1(Math.abs(p2-p1)/bs*100)+'%）':''),tw=ctx.measureText(t).width,tx=Math.min(B[0]+8,xr-tw-6),tyy=(A[1]+B[1])/2+4;
         ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,tyy-11,tw+6,14);ctx.fillStyle=G;ctx.fillText(t,tx,tyy)}
       if(B&&P[2]){const q1=pv(P[0]),q2=pv(P[1]),nk=pv(P[2]),dd=Math.abs(q2-q1)*(nk<(q1+q2)/2?-1:1),ny=y(nk),x0=sx(P[2]);
-        const sn=[x0,ny,xr,ny];seg(sn,G,1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
-        let up=0,dn=0;Array.from({length:EQN},(_,q)=>q+1).forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
+        const sn=[x0,ny,xr,ny];seg(sn,on?G:'rgba(155,160,168,.5)',1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
+        let up=0,dn=0;Array.from({length:EQN},(_,q)=>q+1).forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,on?Au:'rgba(179,145,72,.4)',1.2,[5,4]);segs.push(st);
           const ch=nk?(tp-nk)/nk*100:0,hiO=ty<y0+14,loO=ty>y1-2,ly=hiO?y0+14+16*(up++):loO?y1-2-16*(dn++):ty,ar=hiO?'↑ ':loO?'↓ ':'';
           lab(ar+(['','一','二','三','四','五'][m]||m)+'倍 '+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly,Au)})}}
     ctx.globalAlpha=1;if(ix>=0)DT.hit.push(segs)};
