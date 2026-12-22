@@ -279,15 +279,22 @@ def main():
     with open(f"{OUT}/match.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(matches)
 
-    # 4. 給網頁：分點 → 股東（只放確認／高／中）
+    # 4. 給網頁：只在「那位股東真的有買（十大股東名冊增加）」的那檔股票標（使用者規則：沒買只是同分點別亂標）。
+    #    一檔要標：這筆對照本身是 確認／高；或同一位股東＋同一個分點在別檔已確認過，這檔也對到（中、低也算）。
+    conf_pair = {(m["股東key"], m["分點"]) for m in matches if m["信心"] == "確認"}
     hb = defaultdict(list)
+    by_code = defaultdict(lambda: defaultdict(list))
     sn = short_names()
     for m in matches:
-        if m["信心"] in ("確認", "高", "中"):
-            hb[m["分點"]].append({"holder": m["股東"], "short": short(m["股東"], sn), "code": m["代號"], "from": m["起"], "to": m["迄"],
-                                 "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
-                                 "conf": m["信心"], "cov": m["涵蓋率"], "est": bool(m["估日"])})
-    json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "branches": hb},
+        if m["類型"] == "減少":
+            continue
+        if m["信心"] in ("確認", "高") or (m["股東key"], m["分點"]) in conf_pair:
+            e = {"holder": m["股東"], "short": short(m["股東"], sn), "code": m["代號"], "from": m["起"], "to": m["迄"],
+                 "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
+                 "conf": m["信心"] if m["信心"] in ("確認", "高") else "確認", "cov": m["涵蓋率"], "est": bool(m["估日"])}
+            by_code[m["代號"]][m["分點"]].append(e)
+            hb[m["分點"]].append(e)
+    json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "codes": by_code, "branches": hb},
               open(f"{OUT}/holder_branch.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"張數變化 {len(changes)} 筆；要找分點的 {len(want)} 筆；對到 {len(matches)} 筆"
           f"（確認 {sum(m['信心']=='確認' for m in matches)}、高 {sum(m['信心']=='高' for m in matches)}、中 {sum(m['信心']=='中' for m in matches)}）")
