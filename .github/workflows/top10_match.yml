@@ -63,7 +63,10 @@ jobs:
         run: python -u top10_web.py
       - name: 飆股手背後是誰（大人蹤）
         if: inputs.holder == '' && inputs.codes == ''
-        run: python -u fly_reverse.py
+        run: |
+          python -u fly_reverse.py
+          git sparse-checkout add /data/k/ && pip install -q pandas numpy
+          python -u fly_trips.py
       - name: 存回 GitHub
         if: inputs.holder == '' && (inputs.codes == '' || inputs.save == '是')
         run: |
