@@ -201,6 +201,8 @@ def parse_tables(page, tables=None):
             if not row or len(row) < 3:
                 continue
             cells = [c if c is not None else "" for c in row]
+            # 公司股東常把「公司持股\n代表人持股」擠在同一格：數字格只取第一行（公司本身）
+            cells = [cells[0]] + [c.split("\n")[0] if "\n" in c and re.match(r"\s*[\d,，.%]+\s*\n", c) else c for c in cells[1:]]
             # 找第一個像股數的格子
             idx = next((i for i, c in enumerate(cells[1:5], 1) if clean_num(c) is not None), None)
             name_cell = cells[0]
@@ -451,7 +453,7 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--push", action="store_true", help="跑的途中每 25 分鐘先存回 GitHub 一次")
-    ap.add_argument("--retry", default="", help="重做這些狀態的檔，例如 noparse,dlfail")
+    ap.add_argument("--retry", default="", help="重做這些狀態的檔，例如 noparse,dlfail；short＝不到10筆的")
     ap.add_argument("--years", default="", help="民國年，逗號分隔，例如 112,111；預設 115,114,113")
     a = ap.parse_args()
     global DEBUG
@@ -461,7 +463,12 @@ def main():
     tops = load_csv(f"{OUT}/top10.csv", TOP_COLS)
     files = load_csv(f"{OUT}/files.csv", FILE_COLS)
     retry = set(filter(None, a.retry.split(",")))
-    done = {(r["代號"], r["民國年"]): r for r in files if r["狀態"] not in retry}
+    tried_fn = f"{OUT}/short_tried.txt"         # 「不到10筆」重抓過的，接力時不要再抓一次
+    tried = set(open(tried_fn).read().split()) if os.path.exists(tried_fn) else set()
+    short = lambda r: ("short" in retry and r["狀態"] in ("ok", "ocr") and int(r["筆數"] or 0) < 10
+                       and f'{r["代號"]}_{r["民國年"]}' not in tried)
+    old_n = {(r["代號"], r["民國年"]): int(r["筆數"] or 0) for r in files}
+    done = {(r["代號"], r["民國年"]): r for r in files if r["狀態"] not in retry and not short(r)}
     years = [int(x) for x in a.years.split(",") if x.strip()] or YEARS
     codes = a.codes or universe()
     todo = [(c, y) for c in codes for y in years if (c, str(y)) not in done or a.dry]
@@ -519,6 +526,9 @@ def main():
                 recs.append({"代號": c, "民國年": y, "檔名": fn, "狀態": "dlfail" if not b else "noparse", "筆數": 0, "時間": now})
                 continue
             rows = rows[:10]
+            if not a.dry and len(rows) <= old_n.get((c, str(y)), 0) and (c, str(y)) in {(f["代號"], f["民國年"]) for f in files if f["狀態"] in ("ok", "ocr")}:
+                recs = None                           # 重抓沒比較多，保留原本的
+                break
             st = ("ok" if src == "text" else "ocr") if len(rows) >= 5 else "noparse"
             recs.append({"代號": c, "民國年": y, "檔名": fn, "狀態": st, "筆數": len(rows), "時間": now})
             agm = 1911 + y
@@ -535,7 +545,11 @@ def main():
         if stopped:
             break
         n += 1
-        if not a.dry:
+        if "short" in retry and not a.dry:
+            tried.add(f"{c}_{y}")
+            with open(tried_fn, "a") as f:
+                f.write(f"{c}_{y}\n")
+        if not a.dry and recs is not None:
             files = [f for f in files if not (f["代號"] == c and f["民國年"] == str(y))] + recs
             if time.time() - last_save > 300:
                 save_csv(f"{OUT}/top10.csv", TOP_COLS, tops)
