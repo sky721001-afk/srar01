@@ -8,6 +8,9 @@ on:
       codes:
         description: "只測這幾檔（空白分隔，不存檔）；空白＝全部"
         default: ""
+      holder:
+        description: "只測這位股東（印出各檔期間的分點，不存）"
+        default: ""
       save:
         description: "測試模式也存回對照結果（是／否）"
         default: "否"
@@ -45,9 +48,12 @@ jobs:
           rm -f data/top10/files.csv
           python -u top10.py --codes ${{ inputs.codes }} --minutes 30
       - run: pip install -q opencc-python-reimplemented requests
-      - run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
+      - if: inputs.holder != ''
+        run: python -u holder_probe.py "${{ inputs.holder }}"
+      - if: inputs.holder == ''
+        run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - name: 存回 GitHub
-        if: inputs.codes == '' || inputs.save == '是'
+        if: inputs.holder == '' && (inputs.codes == '' || inputs.save == '是')
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"

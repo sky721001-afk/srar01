@@ -266,7 +266,7 @@ def main():
     # 3. 同一股東、同一分點在多檔出現 → 確認
     seen = defaultdict(set)
     for m in matches:
-        if m["類型"] != "減少":
+        if m["類型"] != "減少" and m["信心"] in ("高", "中"):     # 低的不算數，才不會「一檔中＋一檔低」就變確認
             seen[(m["股東key"], m["分點"])].add(m["代號"])
     for m in matches:
         n = len(seen[(m["股東key"], m["分點"])] | ({m["代號"]} if m["類型"] == "減少" and seen[(m["股東key"], m["分點"])] else set()))
