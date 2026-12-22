@@ -374,7 +374,8 @@ def parse_pdf(b, annual=False):
                     print("   --- 表格 ---")
                     for row in tb[:24]:
                         print("   ", row)
-            if len(re.findall(r"\d{1,3}(?:,\d{3})+", text)) >= 2:
+            nnum = len(re.findall(r"\d{1,3}(?:,\d{3})+", text))
+            if nnum >= 2 or (nnum >= 1 and rows and len(rows) < 10):   # 續頁可能只剩第10名一列
                 date = date or find_date(text)
                 r1, r2 = parse_tables(page), parse_text(text)
                 merge_rows(rows, r1 if len(r1) >= min(5, len(r2)) or len(r1) >= len(r2) else r2)
