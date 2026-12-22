@@ -129,11 +129,13 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html" class="on"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
 </div></header>
 <main>
+  <div class="seg" id="mode" style="margin:0 0 12px"><button type="button" data-m="ins" class="on">內部人</button><button type="button" data-m="t10">十大股東</button></div>
   <div class="qbar">
     <div class="qbox"><input id="q" type="search" placeholder="輸入代號或名稱" autocomplete="off" aria-label="股票代號或名稱"><div class="sug" id="sug" hidden></div></div>
     <div class="recent" id="recent"></div>
     <div class="seg" id="per"><button data-n="36" class="on">3年</button><button data-n="60">5年</button><button data-n="120">10年</button></div>
   </div>
+  <div id="t10s" hidden></div>
   <div id="body"><div class="empty">輸入股票代號查詢內部人買賣</div></div>
   <p class="note">
     <b>算法：</b>資料來自公開資訊觀測站「內部人持股異動事後申報表」，每月一次。每位內部人都已<b>歸戶</b>：本人、配偶及未成年子女、利用他人名義持有（例如自己的投資公司）合在一起算；同一個帳戶在不同身份別重複列出的只算一次。
@@ -144,6 +146,15 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
 </main>
 <div id="tip"></div>
 <script src="insider.js"></script>
+<script src="top10.js?v=1"></script>
+<script>
+Top10.searchUI(document.getElementById("t10s"));
+// 頁面最上面的切換：內部人｜十大股東（選過的記在這台電腦）
+(function(){const M=document.getElementById('mode'),q=document.querySelector('.qbar'),b=document.getElementById('body'),t=document.getElementById('t10s'),notes=document.querySelectorAll('main > .note');
+  function set(m){M.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const ins=m==='ins';const sh=(e,v)=>{e.style.display=v?'':'none'};sh(q,ins);sh(b,ins);notes.forEach(n=>sh(n,ins));t.hidden=false;sh(t,!ins);if(!ins){const i=t.querySelector('input');i&&i.focus()}try{localStorage.setItem('ins_mode',m)}catch(e){}}
+  M.querySelectorAll('button').forEach(x=>x.onclick=()=>set(x.dataset.m));
+  set((()=>{try{return localStorage.getItem('ins_mode')||'ins'}catch(e){return 'ins'}})());})();
+</script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
