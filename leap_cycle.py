@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 OUT = "data/backtest/leap_cycle.json"
-OUT_B = "data/backtest/leap_breadth.json"   # 全景圖：每天 [日期, 100日新高%, 100日新低%, 1年新高%, 1年新低%, 恐慌度, 等權指數, 加權, 強訊號檔數]
+OUT_B = "data/backtest/leap_breadth.json"   # 全景圖：每天 [日期, 100日新高%, 100日新低%, 1年新高%, 1年新低%, 恐慌度, 等權指數, 加權, 強訊號檔數, 普通股成交金額億]
 NLP = 15
 CYCLES = [("2008", "2008/01/01", "2008/12/31"), ("2011", "2011/07/01", "2011/12/31"), ("2015", "2015/06/01", "2015/09/30"),
           ("2018", "2018/10/01", "2018/12/31"), ("2020", "2020/02/01", "2020/04/30"), ("2021/5", "2021/05/01", "2021/05/31"),
@@ -74,6 +74,7 @@ def main():
     mk["yhp"] = ((T >= ymax) & yok).sum(axis=1).reindex(mk.index) / yden.replace(0, np.nan) * 100
     r = df[~(df.ret.abs() > 0.105)].groupby("date").ret.mean().reindex(mk.index).fillna(0)
     mk["ew"] = (1 + r).cumprod() * 100
+    mk["amt"] = (df.c * df.v * 1000).groupby(df.date).sum().reindex(mk.index) / 1e8   # 普通股成交金額（億，收盤價×股數估）
     D = list(mk.index)
     ix = {d: i for i, d in enumerate(D)}
 
@@ -140,10 +141,10 @@ def main():
                        "sdays": int(st.date.nunique()), "s5": stat(st)})
         prev = tr
     ns = sig[strong].groupby("date").size()
-    br = [[d, clean(a, 2), clean(b, 2), clean(c, 2), clean(e, 2), clean(p, 1), clean(w, 2), clean(tw.get(d), 2), int(ns.get(d, 0))]
-          for d, a, b, c, e, p, w in mk[["nhp", "nlp", "yhp", "ylp", "panic", "ew"]].itertuples()]
+    br = [[d, clean(a, 2), clean(b, 2), clean(c, 2), clean(e, 2), clean(p, 1), clean(w, 2), clean(tw.get(d), 2), int(ns.get(d, 0)), clean(m, 0)]
+          for d, a, b, c, e, p, w, m in mk[["nhp", "nlp", "yhp", "ylp", "panic", "ew", "amt"]].itertuples()]
     with open(OUT_B, "w", encoding="utf-8") as fh:
-        json.dump({"date": D[-1], "cols": ["date", "nh100", "nl100", "nh1y", "nl1y", "panic", "ew", "twii", "strong"], "rows": br,
+        json.dump({"date": D[-1], "cols": ["date", "nh100", "nl100", "nh1y", "nl1y", "panic", "ew", "twii", "strong", "amt"], "rows": br,
                    "cycles": [[c["lab"], c["peak"], c["trough"]] for c in cycles]}, fh, ensure_ascii=False, separators=(",", ":"))
     wk = mk.iloc[::5]
     series = [[d, clean(p, 1), clean(a, 1), clean(b, 1), clean(e, 1)] for d, p, a, b, e in wk[["panic", "nlp", "nhp", "ew"]].itertuples()]

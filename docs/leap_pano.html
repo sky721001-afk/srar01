@@ -29,7 +29,7 @@ main{padding:14px 16px}
 .seg button.on{background:#232a33;color:var(--ink)}
 .back{margin-left:auto;font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:3px 12px}
 .back:hover{color:var(--ink)}
-.chart{position:relative;height:620px;margin-top:10px}
+.chart{position:relative;height:720px;margin-top:10px}
 .chart canvas{width:100%;height:100%;display:block;cursor:crosshair}
 .tip{position:absolute;pointer-events:none;background:rgba(14,17,21,.95);border:1px solid #333b46;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.6;color:#c9cfd8;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.dn{color:var(--dn)}.hl{color:var(--gold)}.dim{color:#5d6672}
@@ -56,24 +56,26 @@ main{padding:14px 16px}
     <div class="hd"><h2>新高新低占比全景圖</h2><span class="sm">紅 = 新高占比、綠 = 新低占比，黃線 = 大盤，下排 = 恐慌度，紅點 = 恐慌反彈強訊號那天</span>
       <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
       <div class="seg" id="segR"><button data-r="0" class="on">全部</button><button data-r="2500">10年</button><button data-r="1250">5年</button><button data-r="500">2年</button><button data-r="250">1年</button></div>
+      <span class="sm">爆量 ≥ 前20日均量 ×</span><div class="seg" id="segV"><button data-v="1.2">1.2</button><button data-v="1.3" class="on">1.3</button><button data-v="1.5">1.5</button></div>
       <a class="back" href="leap.html">回或躍在淵</a></div>
     <div class="now" id="now"></div>
     <div class="cyc" id="cyc"></div>
     <div class="chart cvw"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：看更長的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：看更短的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
   </section>
-  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。橫的淡虛線 = 新高、新低占比 20%、50%、80% 的刻度（50% 那條稍亮），右邊小字是數值。灰字年份 = 多空循環表裡那次大跌的低點，點一下（或點上面「放大看每次大跌」的按鈕）就放大到那次大跌前後。滑鼠滾輪可以放大縮小（以游標那天為中心），右下角可以拉遠、放大、回到最新，放大後底下的細捲軸可以左右拖；點上面的區間按鈕回到那個長度。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
+  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。中排 = 上市櫃普通股的成交金額（每天每檔收盤價 × 成交股數加總估的，不含 ETF、權證，所以比官方總成交金額少一點），灰線 = 前 20 日均量，亮色柱 = 爆量（成交金額 ≥ 前 20 日均量 × 上面選的倍數），紅 = 大盤收漲、綠 = 收跌；2007 年以前只有上市，2007 年上櫃加進來那段會跳一階。橫的淡虛線 = 新高、新低占比 20%、50%、80% 的刻度（50% 那條稍亮），右邊小字是數值。灰字年份 = 多空循環表裡那次大跌的低點，點一下（或點上面「放大看每次大跌」的按鈕）就放大到那次大跌前後。滑鼠滾輪可以放大縮小（以游標那天為中心），右下角可以拉遠、放大、回到最新，放大後底下的細捲軸可以左右拖；點上面的區間按鈕回到那個長度。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
 </main>
 <script src="leapalert.js?v=6"></script>
 <script>
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const ST=Object.assign({w:'100',r:0},JSON.parse(localStorage.getItem('pano_state')||'{}'));
+const ST=Object.assign({w:'100',r:0,vx:1.3},JSON.parse(localStorage.getItem('pano_state')||'{}'));
 const save=()=>localStorage.setItem('pano_state',JSON.stringify(ST));
 let D=null,G=null,RK={},F=[],V=null;   // F = 這個週期（100日／1年）有資料的每一天；V = 畫面看的範圍 {a,b}（F 的索引），null = 照區間按鈕
 function segs(){document.querySelectorAll('#segW button').forEach(b=>b.classList.toggle('on',b.dataset.w===ST.w));
-  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',!V&&+b.dataset.r===ST.r));}
+  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',!V&&+b.dataset.r===ST.r));
+  document.querySelectorAll('#segV button').forEach(b=>b.classList.toggle('on',+b.dataset.v===ST.vx));}
 function base(){const L=F.length,n=ST.r?Math.min(L,ST.r):L;return {a:L-n,b:L-1};}
 function cur(){return V||base();}
 // 放大縮小（學潛龍鏡）：滾輪以游標那天為中心，右下角拉遠／放大／回到最新，放大後底下細捲軸可以左右拖
@@ -93,7 +95,7 @@ function draw(){
   const cv=$('cv'),r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
   const hi=ST.w==='100'?1:3,lo=ST.w==='100'?2:4;
   F=D.rows.filter(x=>x[hi]!=null);const vw=cur();const R=F.slice(vw.a,vw.b+1);if(!R.length)return;
-  const L=PADL,RR=PADR,T=10,B=22,PH=96,GAP=14,pw=w-L-RR,ph=h-T-B-PH-GAP,pT=T+ph+GAP,n=R.length;
+  const L=PADL,RR=PADR,T=10,B=22,PH=96,VH=78,GAP=14,pw=w-L-RR,ph=h-T-B-PH-VH-GAP*2,vT=T+ph+GAP,pT=vT+VH+GAP,n=R.length;
   const X=i=>L+(i+.5)*pw/n;
   const mH=Math.max(...R.map(x=>x[hi]),1),mL=Math.max(...R.map(x=>x[lo]),1),avail=ph-4;
   const top=Math.min(Math.max(mH/(mH+mL),0.2),0.8)*avail,k=Math.min(top/mH,(avail-top)/mL),mid=T+top+2;
@@ -122,6 +124,20 @@ function draw(){
   // 大跌低點的年份
   const idx=new Map(R.map((x,i)=>[x[0],i]));g.font='11px system-ui';g.textAlign='center';g.fillStyle='#5d6672';
   let lx=-99;const LB=[];(D.cycles||[]).forEach(c=>{const i=idx.get(c[2]);if(i==null)return;const xx=X(i),yy=T+ph-4-(xx-lx<44?13:0);g.fillText(c[0],xx,yy);LB.push({k:c[0],x:xx,y:yy});lx=xx-lx<44?-99:xx;});
+  // 中排：成交金額（普通股，收盤價×股數估）＋前20日均量線；爆量的柱子亮色，紅＝大盤收漲、綠＝收跌
+  g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,vT-GAP/2+.5);g.lineTo(L+pw,vT-GAP/2+.5);g.stroke();
+  {const A=R.map(x=>x[9]),av=A.filter(x=>x!=null&&x>0);
+   if(av.length){const mV=Math.max(...av),yv=v=>vT+VH-v/mV*VH,boom=x=>x[10]!=null&&x[10]>=ST.vx,col=x=>x[11]<0?dn:up;
+    if(per<=1){const bw=pw/n;R.forEach((x,i)=>{if(!x[9])return;const x0=L+i*bw+(bw>3?.5:0),ww=Math.max(1,bw-(bw>3?1:0));
+        g.fillStyle=boom(x)?col(x)+'99':'#3a424d';g.fillRect(x0,yv(x[9]),ww,vT+VH-yv(x[9]));});}
+    else for(let c=0;c<cols;c++){const a0=Math.floor(c*per),a1=Math.min(n,Math.floor((c+1)*per));let m=0,bm=null;
+        for(let i=a0;i<a1;i++){const x=R[i];if(x[9]>m)m=x[9];if(boom(x)&&(!bm||x[10]>bm[10]))bm=x;}
+        if(!m)continue;g.fillStyle=bm?col(bm)+'99':'#3a424d';g.fillRect(L+c,yv(m),1,vT+VH-yv(m));}
+    g.strokeStyle='rgba(154,163,175,.7)';g.lineWidth=1.1;g.beginPath();let st=false;
+    R.forEach((x,i)=>{if(x[12]==null){st=false;return;}const X0=X(i),Y0=yv(x[12]);st?g.lineTo(X0,Y0):g.moveTo(X0,Y0);st=true;});g.stroke();g.lineWidth=1;
+    g.font='11px system-ui';g.textAlign='left';g.fillStyle='#8a93a0';g.fillText(mV>=10000?fmt(mV/10000,2)+'兆':fmt(mV,0)+'億',L+pw+4,vT+9);
+    const nb=R.filter(boom).length,lab=`成交金額　爆量 ${fmt(nb,0)} 天`,tw=g.measureText(lab).width;
+    g.fillStyle='rgba(17,20,25,.85)';g.fillRect(L,vT,tw+8,15);g.fillStyle='#8a93a0';g.fillText(lab,L+3,vT+11);}}
   // 下排：恐慌度
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,pT-GAP/2+.5);g.lineTo(L+pw,pT-GAP/2+.5);g.stroke();
   const py=v=>pT+PH*(1-Math.min(100,v)/100);
@@ -146,7 +162,7 @@ function nowLine(){
 const cv=$('cv'),tip=$('tip');
 cv.addEventListener('mousemove',e=>{if(!G)return;const b=cv.getBoundingClientRect(),xx=e.clientX-b.left,i=Math.floor((xx-G.L)/G.pw*G.n),x=G.R[i];if(!x){tip.hidden=true;return;}
   const nm=ST.w==='100'?'100日':'1年',rk=ST.w==='100'?[RK.h(x[1]),RK.l(x[2])]:[RK.yh(x[3]),RK.yl(x[4])];
-  tip.innerHTML=`${x[0]}<br><span class="up">${nm}新高 ${fmt(x[G.hi],1)}%</span> <span class="dim">第 ${rk[0]} 高</span><br><span class="dn">${nm}新低 ${fmt(x[G.lo],1)}%</span> <span class="dim">第 ${rk[1]} 高</span><br>恐慌度 ${fmt(x[5],1)}% <span class="dim">第 ${RK.p(x[5])} 高</span>${x[8]?`<br><span class="up">恐慌反彈強訊號 ${x[8]} 檔</span>`:''}<br><span class="hl">${x[7]!=null?'加權 '+fmt(x[7],0)+'　':''}等權 ${fmt(x[6],1)}</span>`;
+  tip.innerHTML=`${x[0]}<br><span class="up">${nm}新高 ${fmt(x[G.hi],1)}%</span> <span class="dim">第 ${rk[0]} 高</span><br><span class="dn">${nm}新低 ${fmt(x[G.lo],1)}%</span> <span class="dim">第 ${rk[1]} 高</span><br>恐慌度 ${fmt(x[5],1)}% <span class="dim">第 ${RK.p(x[5])} 高</span>${x[8]?`<br><span class="up">恐慌反彈強訊號 ${x[8]} 檔</span>`:''}${x[9]?`<br>成交 ${fmt(x[9],0)} 億${x[10]!=null?`（前20日均量的 ${fmt(x[10],2)} 倍${x[10]>=ST.vx?' <span class="hl">爆量</span>':''}）`:''}`:''}<br><span class="hl">${x[7]!=null?'加權 '+fmt(x[7],0)+'　':''}等權 ${fmt(x[6],1)}</span>`;
   tip.hidden=false;tip.style.left=Math.min(xx+14,b.width-tip.offsetWidth-4)+'px';tip.style.top='8px';});
 cv.addEventListener('mouseleave',()=>tip.hidden=true);
 // 點圖上灰色年份（大跌低點）＝放大到那一次
@@ -154,6 +170,7 @@ cv.addEventListener('click',e=>{if(!G)return;const b=cv.getBoundingClientRect(),
   const h=(G.LB||[]).find(l=>Math.abs(l.x-x)<24&&Math.abs(l.y-4-y)<12);if(h)goCyc(h.k);});
 $('cyc').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goCyc(b.dataset.c);});
 $('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.w=b.dataset.w;save();V=null;segs();draw();zUI();});
+$('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.vx=+b.dataset.v;save();segs();draw();});
 $('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.r=+b.dataset.r;save();V=null;segs();draw();zUI();});
 const PADL=4,PADR=58;
 cv.addEventListener('wheel',e=>{if(!F.length)return;e.preventDefault();
@@ -176,6 +193,9 @@ $('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!b
 segs();
 fetch(BASE+'backtest/leap_breadth.json?t='+Math.floor(Date.now()/3600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   D=d;RK={h:ranks(1),l:ranks(2),yh:ranks(3),yl:ranks(4),p:ranks(5)};
+  // 每天補上 [10]=成交金額÷前20日均量、[11]=等權指數漲跌、[12]=前20日均量
+  {const R=D.rows;let s=0;for(let i=0;i<R.length;i++){const a=R[i][9]||0;const avg=i>=20?s/20:null;R[i][12]=avg;R[i][10]=avg&&R[i][9]?R[i][9]/avg:null;
+    R[i][11]=i?(R[i][6]-R[i-1][6]):0;s+=a;if(i>=20)s-=R[i-20][9]||0;}}
   $('upd').textContent=`${d.rows[0][0]}～${d.date}（每天收盤）`;nowLine();draw();cycUI();
   const q=new URLSearchParams(location.search),m=q.get('m'),c=q.get('c');if(c)goCyc(c);else if(m&&/^\d{4}-\d{2}$/.test(m))goMon(m);
   zUI();addEventListener('resize',draw);
