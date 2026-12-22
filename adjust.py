@@ -10,17 +10,26 @@ import numpy as np
 import pandas as pd
 
 P = "data/k/corpact.csv"
+PAR = "data/k/parchg.csv"   # 變更面額（國巨*、智通* 這種分割）；ADJ_PAR=1 才一起還原（預覽用，確認後改成預設）
+USE_PAR = os.environ.get("ADJ_PAR", "0") == "1"
+
+
+def _read():
+    e = pd.read_csv(P, dtype={"代號": str}, encoding="utf-8-sig")
+    if USE_PAR and os.path.exists(PAR):
+        e = pd.concat([e, pd.read_csv(PAR, dtype={"代號": str}, encoding="utf-8-sig")], ignore_index=True)
+    return e
 
 
 def _events(cash=True):
     if not os.path.exists(P):
         return None
-    e = pd.read_csv(P, dtype={"代號": str}, encoding="utf-8-sig")
+    e = _read()
     e = e[(e["前收"] > 0) & (e["參考價"] > 0)].copy()
     if not cash:  # 只還原減資、配股（權、權息），純現金配息（息）不還原
-        e = e[e["類型"].astype(str).str.contains("權|減資")]
+        e = e[e["類型"].astype(str).str.contains("權|減資|面額")]
     e["fp"] = e["參考價"] / e["前收"]
-    share = e["類型"].astype(str).str.contains("權|減資")
+    share = e["類型"].astype(str).str.contains("權|減資|面額")
     e["fs"] = np.where(share, e["前收"] / e["參考價"], 1.0)
     e["d"] = e["日期"].str.replace("/", "").astype(int)
     # 同一天多筆（少見）就相乘；每檔由後往前累乘＝這天「以前」要乘的總因子
@@ -81,7 +90,7 @@ def affected(start=None):
     """減資、權（配股）事件清單，給報告用。"""
     if not os.path.exists(P):
         return pd.DataFrame()
-    e = pd.read_csv(P, dtype={"代號": str}, encoding="utf-8-sig")
+    e = _read()
     if start:
         e = e[e["日期"] >= start]
     return e
