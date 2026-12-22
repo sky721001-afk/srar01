@@ -1,0 +1,32 @@
+name: 變更面額參考價（官方，寫 data/k/parchg.csv）
+# 只寫 data/k/parchg.csv 和 data/k/corpact.csv（corpact 內容和每晚一樣）；不動任何排名檔。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            corpact.py
+            requirements.txt
+            data/k/corpact.csv
+            data/k/parchg.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python -u corpact.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/k/parchg.csv data/k/corpact.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "par-value change reference prices"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 10; done
