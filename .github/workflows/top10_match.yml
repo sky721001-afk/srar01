@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: top10-match
+  group: top10-match-${{ inputs.holder != '' && 'probe' || 'run' }}
   cancel-in-progress: false
 
 jobs:
