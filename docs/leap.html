@@ -185,10 +185,10 @@ td.gp{font-size:12.5px;color:var(--mute)}
 <main>
   <div class="mseg" id="mseg"><button data-m="panic">恐慌反彈<i>乖離 −15%＋爆量</i></button><button data-m="lag">族群補漲<i>熱門族群裡還沒漲、主力有買</i></button><button data-m="surge">產業急拉<i>整個產業短時間一起拉</i></button></div>
   <div id="mPanic">
-  <div class="pre">2004 年起的長期回測資料補齊後，下面「長期回測」會自動出現。</div>
+  <div class="pre" id="prenote">2004 年起的長期回測資料補齊後，下面「長期回測」會自動出現。</div>
   <div class="cards">
     <section class="card">
-      <h3><b>大盤恐慌</b><span>恐慌度＋創低家數，兩個都到才算強</span><span class="tm" id="gtm"></span></h3>
+      <h3><b>大盤恐慌</b><span id="gsubt">恐慌度＋創低家數，兩個都到才算強</span><span class="tm" id="gtm"></span></h3>
       <div class="gauge"><svg id="gsvg" viewBox="0 -10 170 112" aria-hidden="true"></svg>
         <div><div class="gnum" id="gnum" title="恐慌度：低於自己 20MA 10% 以上的股票比例">–</div><span class="gst cool" id="gst">讀取中</span>
           <div class="gnl" id="gnl" title="今天創 100 日新低的上市櫃家數，300 家以上才算還在殺"></div><div class="gsub" id="gsub"></div></div></div>
@@ -243,7 +243,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
     </section>
     <section class="list">
       <div class="bar"><h2>每次恐慌的成績</h2><span class="n">強訊號、收盤買、抱 5 天</span></div>
-      <div class="tw"><table id="tb3"></table></div>
+      <div class="tw" id="tb3w"><table id="tb3"></table></div>
       <div id="longw" hidden><div class="bar" style="border-top:1px solid var(--line)"><h2>長期回測</h2><span class="n" id="longn"></span></div>
       <div class="tw"><table id="tb4"></table></div></div>
     </section>
@@ -793,7 +793,7 @@ mode();lgLoop();sgLoop();
 fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
   D=d;
   $('upd').textContent=`收盤資料 ${d.date}　頁面版本 ${VER}`;
-  if(PCT())$('nlchip').innerHTML=`新低占比 <b>≥ ${D.params.nlp}%</b>`;
+  if(PCT()){$('nlchip').innerHTML=`新低占比 <b>≥ ${D.params.nlp}%</b>`;$('prenote').hidden=true;$('gsubt').textContent='恐慌度＋新低占比，兩個都到才算強';$('tb3w').style.maxHeight='520px';}
   btns();render();spark();btCard();episodes();history();
   if(PCT())fetch(BASE+'backtest/leap_cycle.json?t='+Math.floor(Date.now()/3600000),{cache:'no-cache'}).then(r=>r.json()).then(c=>{CY=c;btCard();episodes();cycles();}).catch(e=>console.warn(e));
   addEventListener('resize',()=>spark());
