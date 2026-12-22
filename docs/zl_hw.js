@@ -208,7 +208,7 @@ function toggle(tr){
   tr.after(row);tr.classList.add('open');
 }
 // 「最近 20 天飆股手布局」：點欄名排序（再點反過來、第三次回預設），欄名旁 ▾ 篩選（記在這台裝置）
-const MINPCT=30;// 庫存剩不到 30% 的布局不列（大多是幾天就出掉的短沖）
+const MINPCT=50;// 庫存剩不到 50% 的布局不列（大多是幾天就出掉的短沖）
 const RC=[['d','日期','t',e=>e[0]],['s','股票','t',e=>e[1]+' '+e[2]],['b','分點','t',e=>e[3]],['lot','布局張','n',e=>e[4]],['px','布局均價','n',e=>+e[5]],['chg','至今漲跌','n',e=>e[6]],['pct','庫存剩幾%','n',e=>e[8]==null||!e[4]?null:Math.max(0,Math.round(e[8]/e[4]*100))]];
 let RS={k:null,d:-1},RF={};try{RF=JSON.parse(localStorage.getItem('fl_rc_f')||'{}')||{}}catch(e){RF={}}
 const rcSave=()=>{try{localStorage.setItem('fl_rc_f',JSON.stringify(RF))}catch(e){}};
