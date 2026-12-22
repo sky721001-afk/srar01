@@ -31,14 +31,14 @@ const LiveFeed = (() => {
   }
 
   // ---------- RTD（雲端即時資料庫串流） ----------
-  const rtd = {hb: {}, stk: {}, idx: {}};
+  const rtd = {hb: {}, stk: {}, idx: {}, cb: {}};
   let hbSeen = 0;                // 本機收到心跳變動的時間（ms），避免電腦時鐘不準
   let es = null, retry = 0;
   const subs = [];               // 有新報價寫進來就通知頁面（不用等下一輪計時器）
   function onChange(fn) { subs.push(fn); }
 
   function setAt(parts, val) {
-    if (!parts.length) { rtd.hb = val?.hb || {}; rtd.stk = val?.stk || {}; rtd.idx = val?.idx || {}; return; }
+    if (!parts.length) { rtd.hb = val?.hb || {}; rtd.stk = val?.stk || {}; rtd.idx = val?.idx || {}; rtd.cb = val?.cb || {}; return; }   // 12/22 cb：CB 盤中報價（cb_relay.py，Yahoo 約 20 秒一輪）
     let o = rtd;
     for (let i = 0; i < parts.length - 1; i++) {
       if (o[parts[i]] == null || typeof o[parts[i]] !== "object") o[parts[i]] = {};
