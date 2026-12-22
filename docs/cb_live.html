@@ -207,7 +207,7 @@ td.h20{white-space:nowrap;line-height:1}
         <div class="tw"><table id="t-volup"></table></div></section>
     </div>
     <p class="note">點欄位標題排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
-    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近20日創高 = CB 自己的收盤（不是母股）哪幾天創 20 日新高，一格一天，左舊右新，暗金是創高的那天；平常畫最近 10 天（大格），10 天前也有創高就自動畫滿 20 天（小格），滑鼠停上去看日期。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
+    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近10日創高 = CB 自己的收盤（不是母股）最近 10 個交易日裡哪幾天創 20 日新高，一格一天，左舊右新，暗金是創高的那天，滑鼠停上去看日期。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
   </div>
   <div id="p-all" hidden>
     <section class="rose"><div class="sh"><h2>CB選股總表</h2><span class="n" id="n-all"></span></div>
@@ -289,8 +289,8 @@ function callTag(r){if(!r.call||!D)return '';const d=dd(r.call,D.date);
 const cbt=r=>cbt0(r)+callTag(r);
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
- new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['hx','近20日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['_dp','處置']],
- volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['hx','近20日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1],['_dp','處置']]
+ new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['hx','近10日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['_dp','處置']],
+ volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['hx','近10日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1],['_dp','處置']]
 };
 const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},JSON.parse(localStorage.getItem('cb_sort')||'{}'));
 let D=null,byId={};
@@ -298,14 +298,14 @@ function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
   if(k==='name')return `<td><b>${r.name}</b>${window.HiWin?HiWin.html(r.code):''}${cbt(r)}<small>${tags(r)}</small></td>`;
   if(k==='_dp')return dpTd(r);
-  if(k==='hx'){const q=r.h20s||'',w=/1/.test(q.slice(0,-10))?20:10,seg=q.slice(-w),n=[...q].filter(x=>x==='1').length;let t='';for(let j=0;j<w;j++)t+=`<i${seg[j]==='1'?' class="on"':''}></i>`;
-    return `<td class="h20" title="CB 收盤近 20 個交易日有 ${n} 天創 20 日新高${r.h20d?'\n'+r.h20d:''}\n左舊右新，最右一格是${typeof LV!=='undefined'&&LV?'今天（盤中）':'最近一天'}"><span class="ztk hl w${w}">${t}</span></td>`;}   // 12/22 使用者：創20日高紀錄（CB 自己）；欄寬固定和標題一樣，平常 10 大格，10 天前也有創高就自動變 20 小格
+  if(k==='hx'){const q=r.h20s||'',w=10,seg=q.slice(-10),n=[...seg].filter(x=>x==='1').length,ds=(r.h20d||'').split(' ').filter(Boolean).slice(-n);let t='';for(let j=0;j<w;j++)t+=`<i${seg[j]==='1'?' class="on"':''}></i>`;
+    return `<td class="h20" title="CB 收盤近 10 個交易日有 ${n} 天創 20 日新高${n&&!(typeof LV!=='undefined'&&LV)?'\n'+ds.join(' '):''}\n左舊右新，最右一格是${typeof LV!=='undefined'&&LV?'今天（盤中）':'最近一天'}"><span class="ztk hl w${w}">${t}</span></td>`;}   // 12/22 使用者：創20日高紀錄（CB 自己）；欄寬固定和標題一樣，平常 10 大格，10 天前也有創高就自動變 20 小格
   if(k==='code')return `<td>${r.code}</td>`;
   if(k==='z20'&&v!=null&&Math.abs(v)<2)return `<td><span class="dim">${fmt(v,d)}</span></td>`;   // 12/21 使用者：主20 絕對值低於 2 淺灰（舊版 cb_prez2.html）
   if(signed)return `<td>${sgn(v,d)}</td>`;
   return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
 }
-function hxSet(){D&&D.rows.forEach(r=>{r.hx=[...(r.h20s||'')].filter(x=>x==='1').length;});}
+function hxSet(){D&&D.rows.forEach(r=>{r.hx=[...(r.h20s||'').slice(-10)].filter(x=>x==='1').length;});}
 function draw(key){
   const cols=COLS[key],ids=D[key],t=$('t-'+key);
   hxSet();
