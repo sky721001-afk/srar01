@@ -91,7 +91,7 @@ function draw(){
     g.strokeStyle='rgba(243,195,91,.62)';g.lineWidth=1.3;g.beginPath();let s=false;E.forEach((v,i)=>{if(!v)return;s?g.lineTo(X(i),y(v)):g.moveTo(X(i),y(v));s=true;});g.stroke();g.lineWidth=1;}
   // 大跌低點的年份
   const idx=new Map(R.map((x,i)=>[x[0],i]));g.font='11px system-ui';g.textAlign='center';g.fillStyle='#5d6672';
-  (D.cycles||[]).forEach(c=>{const i=idx.get(c[2]);if(i==null)return;g.fillText(c[0],X(i),T+ph-4);});
+  let lx=-99;(D.cycles||[]).forEach(c=>{const i=idx.get(c[2]);if(i==null)return;const xx=X(i);g.fillText(c[0],xx,T+ph-4-(xx-lx<44?13:0));lx=xx-lx<44?-99:xx;});
   // 下排：恐慌度
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,pT-GAP/2+.5);g.lineTo(L+pw,pT-GAP/2+.5);g.stroke();
   const py=v=>pT+PH*(1-Math.min(100,v)/100);
@@ -106,7 +106,7 @@ function draw(){
   if(ev.length){g.fillStyle='rgba(243,195,91,.8)';g.fillText(R[R.length-1][7]!=null&&R[0][7]!=null?'加權':'等權',L+pw+4,T+11);}
   g.fillStyle='#8a93a0';g.textAlign='left';g.fillText(R[0][0],L,h-6);g.textAlign='right';g.fillText(R[n-1][0],L+pw,h-6);
   // 年份刻度
-  g.textAlign='center';g.fillStyle='#5d6672';let ly='';R.forEach((x,i)=>{const y=x[0].slice(0,4);if(y!==ly&&i>0&&n>400){const every=n>2500?2:1;if(+y%every===0)g.fillText(y,X(i),h-6);}ly=y;});
+  g.textAlign='center';g.fillStyle='#5d6672';let ly='';R.forEach((x,i)=>{const y=x[0].slice(0,4);if(y!==ly&&i>0&&n>400){const every=n>2500?2:1,xx=X(i);if(+y%every===0&&xx>L+80&&xx<L+pw-80)g.fillText(y,xx,h-6);}ly=y;});
   G={R,X,L,pw,n,hi,lo};
 }
 function nowLine(){
