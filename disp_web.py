@@ -61,6 +61,34 @@ def r1(x, k=1):
     return None if x is None or not np.isfinite(x) else round(float(x), k)
 
 
+CN = "零一二三四五六七八九十"
+
+
+def roc(d):
+    y, m, dd = d.split("/")
+    return f"{int(y) - 1911}年{m}月{dd}日"
+
+
+def notice_txt(c, st, note, dates, D):
+    """官方「注意累計」名單沒列的（多半是處置中的股票），照每日注意公告排成和官方一樣的寫法。"""
+    try:
+        if note is None or D not in dates:
+            return None
+        i = dates.index(D)
+        got = set(note.loc[note["代號"] == c, "日期"])
+        if st.startswith("連"):
+            n = int(st[1:])
+            return f"{roc(dates[i - n + 1])}至{roc(D)}連續{CN[n]}次" if all(dates[i - j] in got for j in range(n)) else None
+        if "中" in st:
+            a, b = st.split("中")
+            w = dates[i - int(a) + 1: i + 1]
+            k = sum(d in got for d in w)
+            return f"{roc(w[0])}至{roc(D)}等{CN[int(a)]}個營業日已有{CN[k]}次"
+    except Exception:
+        return None
+    return None
+
+
 def episodes():
     cols = ["代號", "名稱", "市場", "公告日", "起", "迄", "分鐘", "天數", "次"]
     parts = []
@@ -217,6 +245,7 @@ def main():
         r["k"] = todayk.get(r["c"])
         mine = ep[ep["代號"] == r["c"]]
         r["yr"] = int((mine["起"] >= f"{Dd.year}/01/01").sum())
+    alld = sorted(px["日期"].unique())
     rules = {}
     if note is not None:
         try:
@@ -284,6 +313,7 @@ def main():
         if r["price"] <= ld:
             r["warn"] = "量到必關"
             must6[r["c"]] = f"跌停也過第六款，量 ≥ {r['vneed']:,} 張就關" + ("（還要大戶集中）" if r.get("conc") else "")
+    jper = {r["c"]: f"{r['s'][5:]}–{r['e'][5:]}" for r in jail + soon if r.get("s") and r.get("e")}
     for r in warn:
         r["disp"] = (rules.get(r["c"]) or {}).get("any") or []
         r["jail"] = r["c"] in jailset
@@ -293,7 +323,7 @@ def main():
             continue
         st = f"連{v['n1']}" if "連3" in v["k1"] and v["k1"] == ["連3"] else (f"連{v['c5']}" if v["c5"] >= 4 else f"{9}中{v['n10']}")
         rec = {"c": c, "n": names.get(c), "st": st, "txt": "依官方注意公告推算", "disp": v["any"], "k1only": not v["any"],
-               "jail": c in jailset, "mine": True}
+               "jail": c in jailset, "mine": True, "txt2": notice_txt(c, st, note, alld, D)}
         sx = stats(c)
         if sx:
             for k in ("_dates", "_cl", "_vol"):
@@ -304,6 +334,9 @@ def main():
         rec["yr"] = int((mine["起"] >= f"{Dd.year}/01/01").sum())
         rec["rep"] = bool((mine["起"] >= f(cal_back(cal, nxt, 30))).any())
         warn.append(rec)
+    for r in warn:
+        if r["c"] in jper:
+            r["jd"] = jper[r["c"]]
     for r in warn:
         if r["c"] in must and r.get("st") != "必關股":
             r["was"], r["st"], r["why"] = r.get("st"), "必關股", must[r["c"]]

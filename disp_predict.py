@@ -129,7 +129,7 @@ def first_clause(px, D, k=1):
         for need, why in sorted(ways):
             pr = max(up_tick(c0 * (1 + need / 100)), lim_dn)
             if pr <= lim_up:
-                out.append(dict(c=c, m=m, dir="up", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_up),
+                out.append(dict(c=c, m=m, g=grp[c], dir="up", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_up),
                                 why=why, s5=round(float(s5), 2), s6=round(float(S6[c]), 2), base=round(float(b), 2)))
                 break
         # 跌方向
@@ -143,12 +143,17 @@ def first_clause(px, D, k=1):
         for need, why in sorted(ways, reverse=True):
             pr = min(dn_tick(c0 * (1 + need / 100)), lim_up)
             if pr >= lim_dn and pr > 0:
-                out.append(dict(c=c, m=m, dir="dn", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_dn),
+                out.append(dict(c=c, m=m, g=grp[c], dir="dn", need=round(float(pr / c0 - 1) * 100, 2), price=float(pr), lim=float(lim_dn),
                                 why=why, s5=round(float(s5), 2), s6=round(float(S6[c]), 2), base=round(float(b), 2)))
                 break
     out.sort(key=lambda r: abs(r["need"]))
+    # 盤中重算用：其他股票今天也會動，全體、同類股平均要加上它們今天的漲跌（頁面用即時報價算）
+    okc = S5.index[ok]
+    gs = sorted({r["g"] for r in out})
+    live = {"mkt": {k: [round(float(mS5[k]), 4), int(mN[k]), [c for c in okc if mk.get(c) == k]] for k in mS5.index},
+            "grp": {g: [round(float(gS5[g]), 4), int(gN[g]), [c for c in okc if grp[c] == g]] for g in gs if g in gS5.index}}
     return out, {"mkt": {k: round(float(v), 2) for k, v in mS5.items()}, "rule": "new" if R is NEW1 else "old",
-                 "hi": HI, "diff": DIFF}
+                 "hi": HI, "diff": DIFF, "live": live}
 
 
 # 第三款：六日累積漲跌 + 爆量
