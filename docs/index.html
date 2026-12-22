@@ -246,7 +246,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="flytag.js?v=2"></script>
 <script src="cls.js?v=14"></script>
 <script src="insider.js"></script>
-<script src="top10.js?v=6"></script>
+<script src="top10.js?v=7"></script>
 <script src="geomap.js?v=8"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
@@ -408,8 +408,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
   showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
-  if(PEND&&PEND.c===c){const i0=all.findIndex(k=>k.d>=PEND.a);let i1=-1;all.forEach((k,j)=>{if(k.d<=PEND.b)i1=j});PEND=null;
-    if(i0>=0&&i1>=i0){sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return}}
+  if(PEND&&PEND.c===c){const a=PEND.a,b=PEND.b;PEND=null;if(selRange(a,b))return}
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));setTimeout(liveK,0);
   if(jump&&jump.c===c){const j=jump;jump=null;applyJump(j)}
 }
@@ -999,6 +998,13 @@ function applyJump(j){
     sel=[i,i];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc()}
   else draw();
 }
+// 選取 a～b 這段（日期 YYYY/MM/DD）；畫面不夠長就暫時拉長顯示期間。前十大股東表的「框選這段」用這個
+function selRange(a,b){const i0=all.findIndex(k=>k.d>=a);let i1=-1;all.forEach((k,j)=>{if(k.d<=b)i1=j});if(i0<0||i1<i0)return false;
+  const need=all.length-i0+20,W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));
+  if((span||auto)<need){span=need<=125?125:need<=250?250:need<=500?500:760;spUI()}
+  sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return true}
+window.QLrange=(c,a,b)=>{c=String(c).toUpperCase();try{history.replaceState(null,'','#'+c+'@'+a+'-'+b)}catch(e){}
+  if(c!==code||PER!=='d'){PEND={c,a,b};$('code').value=c;load(c)}else selRange(a,b)};
 let jump=parseHash();
 window.addEventListener('hashchange',()=>{const j=parseHash();if(j&&j.c&&(j.d||j.br||PEND||j.c!==code)){jump=j;$('code').value=j.c;load(j.c)}});
 const start=(jump&&jump.c)||recent[0];

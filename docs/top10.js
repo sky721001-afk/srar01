@@ -13,6 +13,7 @@
 .t10y button{background:transparent;border:1px solid var(--line2,#2a2d33);color:var(--mute,#7d828c);border-radius:6px;min-width:28px;height:26px;font:inherit;font-size:13px;cursor:pointer}
 .t10y button:hover:not(:disabled){color:var(--ink,#ecebe6)}.t10y button:disabled{opacity:.3;cursor:default}
 .t10y span{font-family:var(--mono,monospace);font-size:14px;color:var(--ink,#ecebe6);padding:0 8px}
+.t10r{background:transparent;border:1px solid var(--line2,#2a2d33);color:#9a8f6e;border-radius:6px;height:26px;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}.t10r:hover{color:var(--gold,#f3c35b);border-color:#5a4a22}
 .t10t{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
 .t10t th{color:var(--mute,#7d828c);font-weight:500;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line2,#2a2d33);white-space:nowrap}
 .t10t th:first-child{text-align:left}
@@ -63,6 +64,10 @@
     const out=[];for(const b in m){if(!b.includes('-'))continue;for(const x of m[b]){if((x.conf==='確認'||x.conf==='高')&&name.startsWith(x.short)){out.push(b);break}}}
     return out.length?`<span class="hb" title="同期這個分點買超和他增加的張數接近">≈ ${esc(out.join('、'))}</span>`:'';
   }
+  // 這份名冊對應的區間：前一份名冊基準日 → 這份基準日；沒有前一份就往前推一年
+  function rng(L,i){const R=L[i],b=R.d.replace(/-/g,'/');const P=L[i+1];
+    let a=P&&P.d?P.d.replace(/-/g,'/'):(+b.slice(0,4)-1)+b.slice(4);return [a,b,!P]}
+  function frame(code,L,i){const [a,b]=rng(L,i);if(window.QLrange)QLrange(code,a,b);else location.href='./#'+code+'@'+a+'-'+b}
   let box=null,cur=null,ix=0;
   function draw(){
     if(!box)return;
@@ -75,17 +80,20 @@
     const dL=R.f?null:R.r.reduce((a,x)=>a+(x[3]===null?x[1]:x[3]),0)-R.o.reduce((a,x)=>a+x[1],0);
     box.hidden=false;
     box.innerHTML=`<div class="t10h"><b>前十大股東</b><small>${R.y} 年股東會年報 · 名冊基準日 ${dt}${R.e?'（年報沒印，用股東會前 60 天推估）':''}</small>
-      <span class="t10y"><button type="button" data-k="-1" ${ix>=L.length-1?'disabled':''} aria-label="前一年">◀</button><span>${R.y}年</span><button type="button" data-k="1" ${ix<=0?'disabled':''} aria-label="後一年">▶</button></span></div>
+      <span class="t10y"><button type="button" data-k="-1" ${ix>=L.length-1?'disabled':''} aria-label="前一年">◀</button><span>${R.y}年</span><button type="button" data-k="1" ${ix<=0?'disabled':''} aria-label="後一年">▶</button></span>
+      ${window.QLrange?`<button type="button" class="t10r" title="K線選取這份名冊和前一份名冊之間，右邊前15大分點就是這段">框選 ${rng(L,ix)[0]}–${rng(L,ix)[1]}${rng(L,ix)[2]?'（往前推一年）':''}</button>`:''}</div>
       <table class="t10t"><thead><tr><th>股東</th><th>持有張數<br>張數增減</th><th>持股比率<br>比率增減</th></tr></thead><tbody>
       ${R.r.map(x=>`<tr><td title="${esc(x[0])}">${esc(x[0])}${hbOf(cur.code,x[0])}</td><td>${fmt(x[1])}${R.f?'':chg(x[3])}</td><td>${x[2]==null?'':x[2].toFixed(2)}${R.f?'':chg(x[4],1)}</td></tr>`).join('')}
       <tr class="sum"><td>合計</td><td>${fmt(sumL)}${dL===null?'':chg(dL)}</td><td>${sumP.toFixed(2)}</td></tr></tbody></table>
       ${R.o.length?`<p class="t10o">下榜：${R.o.map(x=>`${esc(x[0])} ${fmt(x[1])} 張`).join('、')}（去年的張數）</p>`:''}
       ${R.f?'<p class="t10o">這是我們最早的一份名冊，沒有前一年可以比。</p>':''}${same?'<p class="t10o">這份和前一年一模一樣（公司沒更新名冊），當作這年沒變動。</p>':''}`;
-    box.querySelectorAll('.t10y button').forEach(b=>b.onclick=()=>{ix=Math.max(0,Math.min(L.length-1,ix-(+b.dataset.k)));draw()});
+    box.querySelectorAll('.t10y button').forEach(b=>b.onclick=()=>{ix=Math.max(0,Math.min(L.length-1,ix-(+b.dataset.k)));draw();frame(cur.code,L,ix)});
+    const fr=box.querySelector('.t10r');if(fr)fr.onclick=()=>frame(cur.code,L,ix);
   }
   async function show(code,el){
     box=el||document.getElementById('t10');if(!box)return;
-    code=String(code);cur={code,list:null};ix=0;box.hidden=true;
+    code=String(code);if(cur&&cur.code===code&&cur.list){draw();return}   // 同一檔重讀（框選區間時）不要跳回最新一年
+    cur={code,list:null};ix=0;box.hidden=true;
     const g=await grp(code);if(!cur||cur.code!==code)return;
     cur.list=g[code]||[];draw();
     if(window.HolderBr&&HolderBr.load)HolderBr.load().then(()=>{if(cur&&cur.code===code)draw()});
@@ -106,8 +114,11 @@
       const seen=new Set(),rows=H_.h.filter(x=>ids.has(x[0])).sort((a,b)=>b[3]-a[3]).filter(x=>!seen.has(x[1])&&seen.add(x[1]));
       const N=window.__stockNames||{};
       res.innerHTML=`<table class="t10t"><thead><tr><th>公司</th><th>股東會年</th><th>持有張數<br>張數增減</th><th>持股比率</th></tr></thead><tbody>
-        ${rows.map(x=>`<tr><td><a href="./#${esc(x[1])}" title="看潛龍鏡">${esc(x[1])} ${esc(N[x[1]]||'')}</a></td><td>${x[2]}</td><td>${fmt(x[3])}${chg(x[4])}</td><td>${x[5]==null?'':x[5].toFixed(2)}</td></tr>`).join('')}
-        </tbody></table><p class="t10o">只列每家最新一份年報名冊；「新上榜」＝前一年不在前十大（也可能是我們只有這一年的資料）。點公司看潛龍鏡。</p>`;
+        ${rows.map(x=>`<tr><td><a href="./#${esc(x[1])}" data-c="${esc(x[1])}" data-y="${x[2]}" title="看潛龍鏡（自動框選這份名冊和前一份之間）">${esc(x[1])} ${esc(N[x[1]]||'')}</a></td><td>${x[2]}</td><td>${fmt(x[3])}${chg(x[4])}</td><td>${x[5]==null?'':x[5].toFixed(2)}</td></tr>`).join('')}
+        </tbody></table><p class="t10o">只列每家最新一份年報名冊；「新上榜」＝前一年不在前十大（也可能是我們只有這一年的資料）。點公司看潛龍鏡，K線會自動框選前一份名冊到這份名冊之間。</p>`;
+      res.querySelectorAll('a[data-c]').forEach(a=>a.onclick=async e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();
+        const c=a.dataset.c,y=+a.dataset.y,g=await grp(c),L=g[c]||[];let i=L.findIndex(r=>r.y===y);if(i<0)i=0;
+        if(!L.length){location.href='./#'+c;return}const [p,q]=rng(L,i);location.href='./#'+c+'@'+p+'-'+q});
     }
     const hl=(n,q)=>{const k=n.indexOf(q);return k<0?esc(n):esc(n.slice(0,k))+'<b>'+esc(q)+'</b>'+esc(n.slice(k+q.length))};
     function pick(i){sg.hidden=true;inp.value=H_.n[i];nm.innerHTML='';list(i)}
