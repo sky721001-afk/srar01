@@ -90,7 +90,7 @@ function draw(){
   document.querySelectorAll('#hwRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl&&!x.dt?'<span class="hi">高</span>':''}${x.dt&&!x.fx?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算高勝率">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${x.lo>=hl&&!x.dt?'<span class="hi">高</span>':''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算高勝率',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${winCls(x.w)}">${f1(x.w)}</td>
    <td class="${rc(x.r)}">${f2(x.r)}</td>
@@ -141,7 +141,7 @@ function init(){
   document.getElementById('flSegP').innerHTML=D.H.map(h=>`<button data-h="${h}">${HL(h)}</button>`).join('');
   seg('flSegP',b=>{H=+b.dataset.h;localStorage.setItem('fly_h',H);shown=50;setH()});
   document.querySelector('#flRk thead').onclick=e=>{const t=e.target.closest('th');if(!t||t.classList.contains('nos'))return;const k=t.dataset.k;if(k===sortK)asc=!asc;else{sortK=k;asc=(k==='b'||k==='rk'||k==='tp')}shown=50;draw()};
-  seg('flSegF',b=>{flt=b.dataset.f;shown=50;draw()});
+  seg('flSegF',b=>{flt=b.dataset.f;shown=50;draw();drawRecent()});
   seg('flSegH',b=>{onlyHi=!!b.dataset.h;shown=50;draw()});
   document.getElementById('flQ').oninput=e=>{q=e.target.value.trim();shown=50;draw()};
   document.getElementById('flMore').onclick=()=>{shown+=50;draw()};
@@ -188,7 +188,7 @@ function draw(){
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?'<span class="fl">飆</span>':''}${x.dt&&!x.fx?'<span class="gt" title="隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手">隔</span>':''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td><td class="${x.r50?'':'dim'}">${f1(x.r50)}</td><td class="${x.r100?'':'dim'}">${f1(x.r100)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td><td class="cd">${x.tp??'—'}</td>
@@ -230,7 +230,7 @@ document.addEventListener('click',e=>{const pp=document.getElementById('flPop');
 function drawRecent(keep){
   const all=D.recent||[],tb=document.querySelector('#flRc tbody'),by={};
   D.br.forEach(a=>by[a[0]]=a[2+HI]);
-  const r0=all.filter(e=>e[7].includes(H)&&!e[9]),r=r0.filter(e=>rcPass(e,by[e[3]]));
+  const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b)),r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]),r=r0.filter(e=>rcPass(e,by[e[3]]));
   if(RS.k){const c=RC.find(x=>x[0]===RS.k);r.sort((x,y)=>{const u=c[3](x,by[x[3]]),v=c[3](y,by[y[3]]);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u<v?-1:u>v?1:0)*RS.d})}
   const nf=Object.keys(RF).length;
   document.getElementById('flCn').innerHTML=`${r.length===r0.length?r0.length+' 筆':r.length+' / '+r0.length+' 筆'}${nf?` <button type="button" class="rcx rcc" title="清掉全部篩選">清除篩選</button>`:''}`;

@@ -241,9 +241,9 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="marks.js?v=6"></script>
 <script src="stockpick.js"></script>
 <script src="cbtag.js?v=9"></script>
-<script src="hiwin.js?v=4"></script>
+<script src="hiwin.js?v=5"></script>
 <script src="holder.js?v=6"></script>
-<script src="flytag.js?v=1"></script>
+<script src="flytag.js?v=2"></script>
 <script src="cls.js?v=14"></script>
 <script src="insider.js"></script>
 <script src="top10.js?v=6"></script>
@@ -507,7 +507,7 @@ async function loadSt(c){
 const stGood=x=>ZPRE?!!x:(x&&x[0]>=2&&x[1]*2>x[0]);
 function dhOf(n){const zh=stGood((GEO.st||{})[n]),x=(GEO.lb||{})[n],lb=x&&x[0]>=2&&x[1]*2>x[0]&&x[2]!=null&&x[2]>=10?x:null;return zh||lb?{zh,lb}:null}
 function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
-  return `<span class="stk" title="${esc(n)} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${x[5]?`\n地緣算的是離大股東「${esc(x[5])}」登記地址的距離`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}">${ZPRE?'戰':'專'}</span>`}
+  const tt=`${n} 在這檔偷吃過 ${x[0]+x[3]} 次，有結果的 ${x[0]} 次裡 ${x[1]} 次賣在成本上面${x[2]!=null?`，平均報酬 ${x[2]>0?'+':''}${x[2]}%`:''}${x[3]?`；還有 ${x[3]} 次還沒結果`:''}${x[5]?`\n地緣算的是離大股東「${esc(x[5])}」登記地址的距離`:''}${ZPRE?'\n曾經百戰過：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里':''}`;return window.Badge?Badge('z',tt,null,1):`<span class="stk">${ZPRE?'戰':'專'}</span>`}
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
@@ -535,8 +535,8 @@ function gName(n,net){
       km=`<span class="km${near?' near':''}" title="${esc(b.a||'')}${b.p>=3?'（鄉鎮區中心，約略）':''}">${GeoBr.kmTxt(d,b.p>=3)}</span>`;
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
       const sk=near&&n.includes('-')&&cn>=1?dhOf(n):null;
-      if(sk)tag=`<span class="dhk" title="地緣＋${sk.zh?'戰':''}${sk.zh&&sk.lb?'、':''}${sk.lb?'在這檔低買高賣':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%">地緣高手</span>${sk.lb&&!sk.zh?`<span class="fyk" title="在這檔低買高賣：${sk.lb[0]} 趟有結果、${sk.lb[1]} 趟賣在成本上面，平均 ${sk.lb[2]>0?'+':''}${sk.lb[2]}%">${sk.lb[0]}趟 ${sk.lb[2]>0?'+':''}${Math.round(sk.lb[2])}%</span>`:''}`}}
-  return dot+esc(n)+km+tag+stTag(n);
+      if(sk)tag=(window.Badge?Badge('g',`地緣高手：公司附近＋${sk.zh?'戰':''}${sk.zh&&sk.lb?'、':''}${sk.lb?'在這檔低買高賣':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%`,null,1):`<span class="dhk">地緣高手</span>`)+`${sk.lb&&!sk.zh?`<span class="fyk" title="在這檔低買高賣：${sk.lb[0]} 趟有結果、${sk.lb[1]} 趟賣在成本上面，平均 ${sk.lb[2]>0?'+':''}${sk.lb[2]}%">${sk.lb[0]}趟 ${sk.lb[2]>0?'+':''}${Math.round(sk.lb[2])}%</span>`:''}`}}
+  return dot+esc(n)+km+stTag(n)+tag;
 }
 function knownOf(g){
   const names=new Set(g.mem.map(t=>t.n));let best=null;

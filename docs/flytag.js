@@ -31,7 +31,7 @@
     if(!T||!code)return '';const a=byCode()[String(code)];if(!a)return '';
     const L=(T.HN||{})[h()]||h()+'日';
     const tip=`飆股手最近布局、還抱著（${L}大噴率排名）\n`+a.slice(0,5).map(e=>`${e[0].slice(5)} ${e[3]}（第 ${e[9][0]} 名，漲30% 比例 ${e[9][2]}）布局 ${e[4].toLocaleString()} 張，約 ${e[5].toLocaleString()} 萬`).join('\n')+(a.length>5?`\n…共 ${a.length} 筆`:'')+'\n點開飆股手排行';
-    return `<a class="flt" href="zl.html#fly" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">飆</a>`;
+    return window.Badge?Badge('f',tip,'zl.html#fly'):`<a class="flt" href="zl.html#fly" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">飆</a>`;
   }
   function load(){if(!P)P=fetch(URL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{T=d;return d}).catch(()=>null);return P}
   window.FlyTag={load,html,list,cfg,setCfg,data:()=>T};

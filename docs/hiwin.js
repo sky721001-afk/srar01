@@ -15,14 +15,21 @@
 .hwt:hover{border-color:#f3c35b;box-shadow:0 0 6px -1px rgba(243,195,91,.45)}
 .hwt.hwz{border-color:rgba(111,199,192,.45);color:#6fc7c0}.hwt.hwz:hover{border-color:#6fc7c0;box-shadow:0 0 6px -1px rgba(111,199,192,.4)}
 .hwt.hwg{border-color:#3a414b;color:#7d8794;font-weight:600}.hwt.hwg:hover{border-color:#5d6672;box-shadow:none}`;
-  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent=css+`
+.bdg{display:inline-block;position:relative;height:20px;margin-left:5px;vertical-align:-5px;line-height:0;text-decoration:none;cursor:help;flex:none}
+.bdg img{height:20px;width:auto;display:block;opacity:.92}.bdg:hover img{opacity:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.6)) brightness(1.08)}
+.bdg b{position:absolute;left:0;right:0;top:4px;text-align:center;font:800 10px/11px "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#e7c66b;letter-spacing:0;font-style:normal}
+.bdg.sm{height:17px;vertical-align:-4px}.bdg.sm img{height:17px}.bdg.sm b{top:3px;font-size:8.5px;line-height:10px}`;document.head.appendChild(st);
+  // 全系統標章（12-22）：戰＝金盾、飆＝粉紅火箭盾、地緣高手＝綠皇冠盾、隔日衝＝紫閃電盾。戰字用真的文字畫在盾上，不會糊
+  const BL={z:'戰',f:'飆股手',g:'地緣高手',d:'隔日衝'};
+  window.Badge=function(k,title,href,sm){return `<a class="bdg${sm?' sm':''} bdg-${k}"${href?` href="${href}" target="_blank" rel="noopener"`:''} title="${esc(title||BL[k])}" onclick="event.stopPropagation()"><img src="img/badges/${k}.png?v=1" alt="${BL[k]}">${k==='z'?'<b>戰</b>':''}</a>`};
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function h(){const v=localStorage.getItem('hiwin_h');return T&&T.tags[v]?v:'20';}
   function get(c){if(!T||!c||NOHI)return null;const t=T.tags[h()];return t&&t[String(c)]||null;}
   let Z=null;const LENS=/\/(index\.html)?$/.test(location.pathname);   // 預覽：股名旁改標「戰」（戰分點這一次偷吃還抱著），潛龍鏡股名不標
   function zhan(c){if(!Z||LENS)return '';const a=(Z.rows||[]).filter(r=>r.c===String(c));if(!a.length)return '';
     const tip='戰分點這一次偷吃還抱著（曾經百戰過的分點）\n'+a.map(r=>`${r.b} 這檔 ${r.w}/${r.t} 次高賣、平均 +${r.avg}%，這次 ${r.d.slice(5)} 起買 ${r.lot} 張、成本 ${r.cost}`).join('\n')+'\n點開看百戰之師';
-    return `<a class="hwt hwz" href="zl.html#lm" target="_blank" rel="noopener" title="${esc(tip)}" onclick="event.stopPropagation()">戰</a>`;}
+    return Badge('z',tip,'zl.html#lm');}
   function html(c){
     if(NOHI)return zhan(c);
     const a=get(c);if(!a)return '';
@@ -33,7 +40,7 @@
   function brHtml(b){   // 潛龍鏡分點表：高勝率分點名稱旁的「高」（跟著選的週期）
     const x=T&&T.br&&T.br[b];
     if((NOHI||!x||!x[h()])&&T&&b.includes('-')&&(T.dt||[]).includes(b))   // 隔日衝／短沖分點：灰色小「隔」，不標「高」
-      return `<a class="hwt hwg" title="隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出，不算高勝率" onclick="event.stopPropagation()">隔</a>`;
+      return Badge('d','隔日衝：這個分點大部分大買在 6 個交易日內就賣掉一半，短進短出',null,1);
     if(NOHI||!x||!x[h()])return '';
     const N=T.HN||{},p=x[h()],L=N[h()]||h()+'日';
     const tip=`高勝率分點（${L}）：大買後${L}勝率 ${p[0]}，${p[1]} 筆，信心下限 ${p[2]}`+`\n達標的週期：`+Object.keys(x).sort((a,b)=>a-b).map(k=>`${N[k]||k+'日'} ${x[k][0]}`).join('、')+`\n點開看高勝率分點排行`;
