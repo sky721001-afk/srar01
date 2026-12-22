@@ -240,6 +240,7 @@ function gHot(){let el=document.getElementById('flHot');const cn=document.getEle
   const f=Cls.flt,on=(k,v)=>f&&f.k===k&&f.v===v?' on':'';
   const fi=Cls.fineHeat.slice(0,5).map(x=>x[1]),th=(Cls.themeHeat||[]).map(x=>x[1]).filter(t=>!fi.includes(t)).slice(0,5);
   el.innerHTML='<span class="hl">熱門族群</span>'+(fi.length?'<span class="hk">產業</span>'+fi.map(t=>`<span class="cpl${on('產業',t)}" data-cf="產業|${esc(t)}" title="點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'')+(th.length?'<span class="hk">題材</span>'+th.map(t=>`<span class="cpl${Cls.HOT[t]?' hot':''}${on('題材',t)}" data-cf="題材|${esc(t)}" title="點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'')}
+if(GRP){const z=document.createElement('style');z.textContent='@media(min-width:1101px){#flySec .grid2{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}';document.head.appendChild(z)}
 if(GRP&&window.Cls&&Cls.load)Cls.load().then(()=>{const x=document.getElementById('flySec');if(x&&D&&rows)drawGroup()});
 if(GRP&&window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);const x=document.getElementById('flySec');if(x&&!x.hidden&&D)drawGroup()}}
 function drawGroup(){
