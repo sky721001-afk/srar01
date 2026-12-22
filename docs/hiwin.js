@@ -22,7 +22,7 @@ a.bdg>b{position:absolute;left:0;right:0;top:4px;text-align:center;font:800 10px
 .bdg.sm{height:17px;vertical-align:-4px}.bdg.sm img{height:17px}a.bdg.sm>b{top:3px;font-size:8.5px;line-height:10px}`;document.head.appendChild(st);
   // 全系統標章（12-22）：戰＝金盾、飆＝粉紅火箭盾、地緣高手＝綠皇冠盾、隔日衝＝紫閃電盾。戰字用真的文字畫在盾上，不會糊
   const BL={z:'戰',f:'飆股手',g:'地緣高手',d:'隔日衝'};
-  window.Badge=function(k,title,href,sm){return `<a class="bdg${sm?' sm':''} bdg-${k}"${href?` href="${href}" target="_blank" rel="noopener"`:''} title="${esc(title||BL[k])}" onclick="event.stopPropagation()"><img src="img/badges/${k}.png?v=2" alt="${BL[k]}">${k==='z'?'<b>戰</b>':''}</a>`};
+  window.Badge=function(k,title,href,sm){return `<a class="bdg${sm?' sm':''} bdg-${k}"${href?` href="${href}" target="_blank" rel="noopener"`:''} title="${esc(title||BL[k])}" onclick="event.stopPropagation()"><img src="img/badges/${k}.png?v=3" alt="${BL[k]}">${k==='z'?'<b>戰</b>':''}</a>`};
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function h(){const v=localStorage.getItem('hiwin_h');return T&&T.tags[v]?v:'20';}
   function get(c){if(!T||!c||NOHI)return null;const t=T.tags[h()];return t&&t[String(c)]||null;}
