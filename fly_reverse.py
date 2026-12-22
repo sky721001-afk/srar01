@@ -60,6 +60,25 @@ hits.sort(key=lambda h: (-h["跨檔"], h["分點"], h["股東key"], h["代號"])
 cols = ["分點", "飆股手", "股東", "代號", "起", "迄", "類型", "增加張數", "今年張數", "分點買超", "比例", "名次", "買超天數", "估日", "跨檔"]
 with open("data/top10/fly_reverse.csv", "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(hits)
+# 給大人蹤「十大股東」頁：只放跨 2 檔以上的（只對到 1 檔的分不出是誰，不放）
+from datetime import datetime
+nm = {}
+try:
+    nm = {r[0].strip(): r[1].strip() for r in csv.reader(open("data/k/names.csv", encoding="utf-8-sig")) if len(r) > 1}
+except Exception:
+    pass
+groups = []
+for (br, hk), codes in pair.items():
+    if len(codes) < 2:
+        continue
+    hs = [h for h in hits if h["分點"] == br and h["股東key"] == hk]
+    groups.append({"br": br, "fly": fly[br], "holder": hs[0]["股東"], "short": tm.short(hs[0]["股東"], sn), "n": len(codes),
+                   "items": [{"code": h["代號"], "name": nm.get(h["代號"], ""), "from": h["起"], "to": h["迄"],
+                              "new": h["類型"].startswith("新進"), "inc": h["增加張數"], "hold": int(float(h["今年張數"] or 0)),
+                              "net": h["分點買超"], "rank": h["名次"], "est": bool(h["估日"])} for h in sorted(hs, key=lambda h: h["迄"], reverse=True)]})
+groups.sort(key=lambda g: (-g["n"], g["br"]))
+json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "groups": groups},
+          open("data/top10/fly_reverse.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"對到 {len(hits)} 筆；分點×股東 {len(pair)} 組；跨 ≥2 檔 {sum(len(v) >= 2 for v in pair.values())} 組")
 names = {}
 try:

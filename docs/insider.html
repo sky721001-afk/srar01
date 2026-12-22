@@ -146,9 +146,10 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
 </main>
 <div id="tip"></div>
 <script src="insider.js"></script>
-<script src="top10.js?v=1"></script>
+<script src="top10.js?v=2"></script>
 <script>
 Top10.searchUI(document.getElementById("t10s"));
+{const f=document.createElement("div");document.getElementById("t10s").appendChild(f);Top10.flyUI(f);}
 // 頁面最上面的切換：內部人｜十大股東（選過的記在這台電腦）
 (function(){const M=document.getElementById('mode'),q=document.querySelector('.qbar'),b=document.getElementById('body'),t=document.getElementById('t10s'),notes=document.querySelectorAll('main > .note');
   function set(m){M.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const ins=m==='ins';const sh=(e,v)=>{e.style.display=v?'':'none'};sh(q,ins);sh(b,ins);notes.forEach(n=>sh(n,ins));t.hidden=false;sh(t,!ins);if(!ins){const i=t.querySelector('input');i&&i.focus()}try{localStorage.setItem('ins_mode',m)}catch(e){}}

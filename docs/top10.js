@@ -30,7 +30,17 @@
 .t10s .nm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .t10s .nm button{background:transparent;border:1px solid var(--line,#262c35);color:var(--mute,#8a93a0);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
 .t10s .nm button.on,.t10s .nm button:hover{color:var(--ink,#e8ebef);border-color:#5a4a22}
-.t10s a{color:inherit;text-decoration:none}.t10s a:hover{color:var(--gold,#f3c35b)}`;
+.t10s a{color:inherit;text-decoration:none}.t10s a:hover{color:var(--gold,#f3c35b)}
+.t10f{margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line2,#2a2d33)}
+.t10f .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.t10f .hd b{font-size:15px;letter-spacing:.06em;color:var(--amb,#ffb020)}.t10f .hd small{color:var(--mute,#7d828c);font-size:12px}
+.t10f details.g{border-bottom:1px solid var(--line,#1f2126)}
+.t10f details.g>summary{list-style:none;cursor:pointer;padding:8px 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:14px;color:#d6d4cf}
+.t10f details.g>summary::-webkit-details-marker{display:none}
+.t10f details.g>summary::before{content:'▸';color:#5d626b;font-size:11px}.t10f details.g[open]>summary::before{content:'▾'}
+.t10f .br{color:#d6d4cf}.t10f .who{color:#b9a7ff}.t10f .cnt{color:var(--amb,#ffb020);font-family:var(--mono,monospace);font-size:13px}
+.t10f .fl{color:#6f747d;font-size:12px}.t10f .cs{color:#8a8f98;font-size:12px}
+.t10f .t10t{margin:0 0 10px}.t10f a{color:inherit;text-decoration:none}.t10f a:hover{color:var(--gold,#f3c35b)}
+.t10f .note{margin-top:8px}.t10f .note summary{font-size:12px;color:#6f747d;cursor:pointer}.t10f .note p{font-size:12px;color:#6f747d;line-height:1.7;margin:6px 0 0}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmt=n=>Number(n).toLocaleString();
@@ -105,5 +115,20 @@
     inp.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(go,300)});
     fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/k/names.csv').then(r=>r.ok?r.text():'').then(t=>{const N={};t.split('\n').slice(1).forEach(l=>{const [c,n]=l.split(',');if(c)N[c.trim()]=(n||'').trim()});window.__stockNames=N}).catch(()=>{});
   }
-  window.Top10={show,searchUI};
+  // 大人蹤「十大股東」頁：飆股手前30的分點，背後跨 2 檔以上都對得上同一位大股東（fly_reverse.py 算好）
+  function flyUI(el){
+    if(!el)return;
+    el.classList.add('t10f');
+    fetch(RAW+'fly_reverse.json?t='+tm(),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
+      if(!d||!d.groups||!d.groups.length){el.innerHTML='';return}
+      const yd=s=>s.slice(2).replace(/-/g,'/');
+      el.innerHTML=`<div class="hd"><b>飆股手背後是誰</b><small>飆股手前 30 的分點，跨 2 檔以上買超都對得上同一位大股東的名冊增加｜${esc(d.updated)}</small></div>`+
+        d.groups.map(g=>`<details class="g"><summary><span class="br">${esc(g.br)}</span><span class="who">≈ ${esc(g.short||g.holder)}</span><span class="cnt">${g.n} 檔</span><span class="fl">飆股手 ${esc(g.fly.join('、'))}</span><span class="cs">${esc(g.items.map(x=>x.name||x.code).filter((v,i,a)=>a.indexOf(v)===i).slice(0,6).join('、'))}${g.n>6?'…':''}</span></summary>
+          <table class="t10t"><thead><tr><th>公司</th><th>名冊期間</th><th>名冊增加</th><th>分點同期買超</th></tr></thead><tbody>
+          ${g.items.map(x=>`<tr><td><a href="./#${esc(x.code)}" title="看潛龍鏡">${esc(x.code)} ${esc(x.name)}</a></td><td>${yd(x.from)}→${yd(x.to)}${x.est?'<i class="z">基準日推估</i>':''}</td><td>${x.new?`<span class="n">新上榜</span> 至少 ${fmt(x.inc)}<i class="z">今年持股 ${fmt(x.hold)}</i>`:'+'+fmt(x.inc)}</td><td><span class="u">+${fmt(x.net)}</span><i class="z">第 ${x.rank} 名</i></td></tr>`).join('')}
+          </tbody></table></details>`).join('')+
+        `<details class="note"><summary>說明</summary><p>拿飆股手前 30 名（1月、3月、半年）的分點，對全市場年報前十大股東：某位股東名冊增加的那段期間，這個分點在那檔一路買、買超排前 5 名，張數也大致對得上（增減的 0.7～1.3 倍；新上榜的介於「至少增加」和「今年持股」之間）。只列同一個分點對到同一位股東 2 檔以上的；只對到 1 檔的分不出是誰，不列。這是推估，不是證明。點公司看潛龍鏡。</p></details>`;
+    });
+  }
+  window.Top10={show,searchUI,flyUI};
 })();
