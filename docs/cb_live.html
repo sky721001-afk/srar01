@@ -178,10 +178,10 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
 td.h20{white-space:nowrap;line-height:1}
 .ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
 .ztk.hl i.on{background:#9a7f45}
-.hmore{margin-left:4px;font-size:10.5px;color:#6f7782;vertical-align:middle}
-td[data-hx]{cursor:pointer}
-.hsw{margin-left:4px;padding:0 4px;border:1px solid #2c333d;border-radius:3px;color:#7c8592;font-size:11px;cursor:pointer}
-.hsw:hover{color:#b9bfc7;border-color:#3d4550}
+#t-new20 td.h20,#t-volup td.h20{text-align:center}
+#t-new20 .ztk,#t-volup .ztk{width:66px;justify-content:space-between;gap:0}
+#t-new20 .ztk.w10 i,#t-volup .ztk.w10 i{width:4px;height:13px}
+#t-new20 .ztk.w20 i,#t-volup .ztk.w20 i{width:2px;height:11px}
 .upd .lv{color:#c06a62;font-weight:700}
 </style>
 </head>
@@ -207,7 +207,7 @@ td[data-hx]{cursor:pointer}
         <div class="tw"><table id="t-volup"></table></div></section>
     </div>
     <p class="note">點欄位標題排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
-    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近10日創高 = CB 自己的收盤（不是母股）在最近 10 個交易日裡有幾天創 20 日新高，一格一天，暗金越多越強；後面灰色「+N」= 再往前 10 天還有 N 天，點格子或標題旁的 › 展開成 20 格，再點收回；滑鼠停上去看是哪幾天。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
+    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近20日創高 = CB 自己的收盤（不是母股）哪幾天創 20 日新高，一格一天，左舊右新，暗金是創高的那天；平常畫最近 10 天（大格），10 天前也有創高就自動畫滿 20 天（小格），滑鼠停上去看日期。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
   </div>
   <div id="p-all" hidden>
     <section class="rose"><div class="sh"><h2>CB選股總表</h2><span class="n" id="n-all"></span></div>
@@ -298,15 +298,14 @@ function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
   if(k==='name')return `<td><b>${r.name}</b>${window.HiWin?HiWin.html(r.code):''}${cbt(r)}<small>${tags(r)}</small></td>`;
   if(k==='_dp')return dpTd(r);
-  if(k==='hx'){const m=H20?20:10,q=(r.h20s||'').slice(-m),n=[...q].filter(x=>x==='1').length,old=H20?0:[...(r.h20s||'').slice(0,-10)].filter(x=>x==='1').length;let t='';for(let j=0;j<m;j++)t+=`<i${j<n?' class="on"':''}></i>`;
-    return `<td class="h20" data-hx="1" title="CB 收盤近 ${m} 個交易日有 ${n} 天創 20 日新高${r.h20d?'\n近 20 日：'+r.h20d:''}\n點一下${H20?'收回 10 格':'展開成 20 格'}"><span class="ztk hl">${t}</span>${old?`<span class="hmore">+${old}</span>`:''}</td>`;}   // 12/22 使用者：創20日高紀錄（CB 自己，不是母股）；預設 10 格，點一下展開 20 格
+  if(k==='hx'){const q=r.h20s||'',w=/1/.test(q.slice(0,-10))?20:10,seg=q.slice(-w),n=[...q].filter(x=>x==='1').length;let t='';for(let j=0;j<w;j++)t+=`<i${seg[j]==='1'?' class="on"':''}></i>`;
+    return `<td class="h20" title="CB 收盤近 20 個交易日有 ${n} 天創 20 日新高${r.h20d?'\n'+r.h20d:''}\n左舊右新，最右一格是${typeof LV!=='undefined'&&LV?'今天（盤中）':'最近一天'}"><span class="ztk hl w${w}">${t}</span></td>`;}   // 12/22 使用者：創20日高紀錄（CB 自己）；欄寬固定和標題一樣，平常 10 大格，10 天前也有創高就自動變 20 小格
   if(k==='code')return `<td>${r.code}</td>`;
   if(k==='z20'&&v!=null&&Math.abs(v)<2)return `<td><span class="dim">${fmt(v,d)}</span></td>`;   // 12/21 使用者：主20 絕對值低於 2 淺灰（舊版 cb_prez2.html）
   if(signed)return `<td>${sgn(v,d)}</td>`;
   return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
 }
-let H20=localStorage.getItem('cb_h20')==='1';   // 12/22 近N日創高：預設 10 格，點一下展開 20 格
-function hxSet(){D&&D.rows.forEach(r=>{const q=r.h20s||'';r.hx=[...(H20?q:q.slice(-10))].filter(x=>x==='1').length;});}
+function hxSet(){D&&D.rows.forEach(r=>{r.hx=[...(r.h20s||'')].filter(x=>x==='1').length;});}
 function draw(key){
   const cols=COLS[key],ids=D[key],t=$('t-'+key);
   hxSet();
@@ -317,7 +316,7 @@ function draw(key){
     rows=rows.slice().sort((a,b)=>{const x=a[k],y=b[k];
       if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
       return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*dir;});}
-  const head='<thead><tr>'+cols.map(c=>{const on=st&&st.k===c[0];if(c[0]==='hx')c=['hx',`近${H20?20:10}日創高<span class="hsw" title="${H20?'收回 10 格':'展開成 20 格'}">${H20?'‹':'›'}</span>`];return `<th data-k="${c[0]}" class="${on?'s'+(st.asc?' asc':''):''}" ${on?`aria-sort="${st.asc?'ascending':'descending'}"`:''}>${c[1]}</th>`}).join('')+'</tr></thead>';
+  const head='<thead><tr>'+cols.map(c=>{const on=st&&st.k===c[0];return `<th data-k="${c[0]}" class="${on?'s'+(st.asc?' asc':''):''}" ${on?`aria-sort="${st.asc?'ascending':'descending'}"`:''}>${c[1]}</th>`}).join('')+'</tr></thead>';
   const body=rows.length?rows.map(r=>`<tr tabindex="0" data-c="${r.code}" title="打開 ${r.code} ${r.stock||''} 的潛龍鏡">`+cols.map(c=>cell(r,c)).join('')+'</tr>').join('')
     :`<tr><td colspan="${cols.length}" class="empty">今天沒有符合條件的 CB</td></tr>`;
   t.innerHTML=head+'<tbody>'+body+'</tbody>';
@@ -325,7 +324,6 @@ function draw(key){
 function onTable(key){
   const t=$('t-'+key);
   t.addEventListener('click',e=>{
-    if(e.target.closest('.hsw')||e.target.closest('td[data-hx]')){H20=!H20;localStorage.setItem('cb_h20',H20?'1':'0');draw('new20');draw('volup');return;}
     const th=e.target.closest('th');
     if(th){const k=th.dataset.k,st=sortSt[key];
       sortSt[key]=st&&st.k===k?{k,asc:!st.asc}:{k,asc:k==='name'||k==='code'};
