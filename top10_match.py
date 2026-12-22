@@ -213,6 +213,7 @@ def main():
     bset = set(bdays)
     data = load_branch({ch["代號"] for ch in want}, sorted(need_days))
     matches = []
+    relax = []
     for ch, win, have in wins:
         denom = max(len(win), int(weekdays(shift(tdays, ch["起"], LAG), shift(tdays, ch["迄"], LAG)) * 0.95))
         cov = len(have) / denom if denom else 0
@@ -235,6 +236,9 @@ def main():
                 nd = sum(1 for d in have if (lambda x: x and x[1] > x[0])(data[ch["代號"]].get(d, {}).get(br)))
             cands.append((abs(1 - ratio), br, net, ratio, nd, buy_share))
         cands.sort()
+        if not sell and cov >= 0.6:                # 給「常客」用：這段期間買超前 3 名的國內分點
+            top3 = sorted((x for x in cands if "-" in x[1]), key=lambda x: -x[2])[:3]
+            relax.append((ch, cov, [(x[1], x[2], x[3], x[4], x[5]) for x in top3]))
         good = [x for x in cands if 0.5 <= x[3] <= 1.6 and x[5] >= 0.75 and x[4] >= 3]
         if not good:
             continue
@@ -278,6 +282,30 @@ def main():
     with open(f"{OUT}/match.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(matches)
 
+    # 3b. 常客（使用者 12-22：申報張數和分點日期本來就會差一點，跨檔交叉比對大致對得上就算）：
+    #     同一位股東，同一個國內分點，在 ≥3 檔、而且佔他有買的期間 ≥40%，都是「那段期間買超前 3 名、一路買
+    #     （買進比 ≥0.75、≥3 天）、張數大致對得上」→ 那幾檔都標（各自標自己家：只標名冊有增加、這個分點也對得上的那檔）。
+    #     張數放寬：增減＝分點買超是增加張數的 0.5～1.6 倍；新進＝介於「至少增加」的一半到「今年持股」的 1.3 倍。
+    def loose_ok(ch, net, ratio, nd, share):
+        if share < 0.75 or nd < 3:
+            return False
+        if ch["類型"] == "新進（至少）":
+            return 0.5 * ch["增加張數"] <= net <= 1.3 * float(ch["今年張數"] or 0)
+        return 0.5 <= ratio <= 1.6
+    hold_wins = defaultdict(set)
+    pair_hits = defaultdict(dict)                 # (股東, 分點) → {代號: (ch, net, ratio, cov)}
+    for ch, cov, top3 in relax:
+        hold_wins[ch["股東key"]].add((ch["代號"], ch["起"]))
+        for br, net, ratio, nd, share in top3:
+            if loose_ok(ch, net, ratio, nd, share):
+                pair_hits[(ch["股東key"], br)].setdefault(ch["代號"], (ch, net, ratio, cov))
+    regular = {k: v for k, v in pair_hits.items()
+               if len(v) >= 3 and len(v) >= 0.4 * len({c for c, _ in hold_wins[k[0]]})}
+    print(f"常客（同股東同分點跨檔）{len(regular)} 組")
+    for (hk, br), v in sorted(regular.items(), key=lambda kv: -len(kv[1])):
+        n_all = len({c for c, _ in hold_wins[hk]})
+        print(f"  {next(iter(v.values()))[0]['股東']} ≈ {br}：{len(v)}/{n_all} 檔 " + " ".join(f"{c}({x[1]:+}/{x[0]['增加張數']})" for c, x in sorted(v.items())))
+
     # 4. 給網頁：只在「那位股東真的有買（十大股東名冊增加）」的那檔股票標（使用者規則：沒買只是同分點別亂標）。
     #    一檔要標：這筆對照本身是 確認／高；或同一位股東＋同一個分點在別檔已確認過，這檔也對到（中、低也算）。
     conf_pair = {(m["股東key"], m["分點"]) for m in matches if m["信心"] == "確認"}
@@ -293,6 +321,20 @@ def main():
                  "conf": m["信心"] if m["信心"] in ("確認", "高") else "確認", "cov": m["涵蓋率"], "est": bool(m["估日"])}
             by_code[m["代號"]][m["分點"]].append(e)
             hb[m["分點"]].append(e)
+    n_reg = 0
+    reg_code = defaultdict(lambda: defaultdict(list))
+    for (hk, br), v in regular.items():
+        for c, (ch, net, ratio, cov) in v.items():
+            if any(e["holder"] == ch["股東"] for e in by_code[c].get(br, [])):
+                continue
+            e = {"holder": ch["股東"], "short": short(ch["股東"], sn), "code": c, "from": ch["起"], "to": ch["迄"],
+                 "inc": ch["增加張數"], "net": net, "ratio": round(ratio, 2), "conf": "確認", "cov": round(cov, 2),
+                 "est": bool(ch["估日"]), "reg": len(v)}
+            reg_code[c][br].append(e); n_reg += 1
+    # 先另存一份（預覽用），使用者說好再併進 holder_branch.json
+    json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "codes": reg_code},
+              open(f"{OUT}/holder_branch_reg.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"常客多標 {n_reg} 筆，{len(reg_code)} 檔")
     json.dump({"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "codes": by_code, "branches": hb},
               open(f"{OUT}/holder_branch.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"張數變化 {len(changes)} 筆；要找分點的 {len(want)} 筆；對到 {len(matches)} 筆"
