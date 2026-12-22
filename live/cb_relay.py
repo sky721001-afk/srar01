@@ -79,6 +79,8 @@ def main():
     eh, em = map(int, a.end.split(":"))
     stop = time.time() + a.minutes * 60
     sent, first = {}, True
+    # 12/22 使用者：會被擋就慢慢放慢。有錯誤就往下一階放慢，連續 10 輪沒錯再快回一階
+    steps = sorted({a.gap, 30, 40, 60, 90, 120}); lv = steps.index(a.gap); ok = 0
     while time.time() < stop and (now().hour, now().minute) <= (eh, em):
         t0 = time.time()
         got, errs = {}, 0
@@ -113,7 +115,15 @@ def main():
         print(f"[{now():%H:%M:%S}] 抓到 {len(got)} 檔，變動 {len(body)}，錯誤 {errs}，"
               f"最新成交 {datetime.fromtimestamp(last, TPE):%H:%M:%S}" + (f"（落後 {lag:.0f} 秒）" if lag else "") if last
               else f"[{now():%H:%M:%S}] 抓到 0 檔，錯誤 {errs}", flush=True)
-        time.sleep(max(1, a.gap - (time.time() - t0)))
+        if errs:
+            ok = 0
+            if lv < len(steps) - 1:
+                lv += 1; print(f"  有錯誤，放慢成 {steps[lv]:.0f} 秒一輪", flush=True)
+        else:
+            ok += 1
+            if ok >= 10 and steps[lv] > a.gap:
+                lv -= 1; ok = 0; print(f"  連續 10 輪正常，加快成 {steps[lv]:.0f} 秒一輪", flush=True)
+        time.sleep(max(1, steps[lv] - (time.time() - t0)))
 
 
 if __name__ == "__main__":
