@@ -213,7 +213,7 @@ let RS={k:null,d:-1},RF={},SO=localStorage.getItem('fl_rc_out')==='1';try{RF=JSO
 const rcSave=()=>{try{localStorage.setItem('fl_rc_f',JSON.stringify(RF))}catch(e){}};
 const rcOn=k=>{const f=RF[k];return !!f&&(f.v||f.min!==''&&f.min!=null||f.max!==''&&f.max!=null)};
 function rcHead(){const h=document.getElementById('flRcHd');if(!h)return;const sub={lot:'張',inv:'張',chg:'漲跌',hit:document.getElementById('flRcH')?document.getElementById('flRcH').textContent:''};
-  h.innerHTML='<tr>'+RC.map(c=>{const on=RS.k===c[0],l=c[2]==='t'&&c[0]!=='lot';return `<th class="${l?'l ':''}nos rcs${on?' on':''}" data-rk="${c[0]}">${c[0]==='lot'?'布局':c[0]==='inv'?'庫存':c[0]==='chg'?'至今':c[1]}${on?`<i class="ra">${RS.d<0?'▼':'▲'}</i>`:''}<button type="button" class="rcf${rcOn(c[0])?' on':''}" data-rf="${c[0]}" title="篩選${c[1]}">▾</button>${sub[c[0]]?`<small${c[0]==='hit'?' id="flRcH"':''}>${sub[c[0]]}</small>`:''}</th>`}).join('')+'</tr>'}
+  h.innerHTML='<tr>'+RC.map(c=>{const on=RS.k===c[0],l=c[2]==='t'&&c[0]!=='lot';return `<th class="${l?'l ':''}nos rcs${on?' on':''}" data-rk="${c[0]}">${c[0]==='lot'?'布局':c[0]==='px'?'均價':c[0]==='inv'?'庫存':c[0]==='chg'?'至今':c[1]}${on?`<i class="ra">${RS.d<0?'▼':'▲'}</i>`:''}<button type="button" class="rcf${rcOn(c[0])?' on':''}" data-rf="${c[0]}" title="篩選${c[1]}">▾</button>${sub[c[0]]?`<small${c[0]==='hit'?' id="flRcH"':''}>${sub[c[0]]}</small>`:''}</th>`}).join('')+'</tr>'}
 function rcPass(e,p){for(const c of RC){const f=RF[c[0]];if(!f)continue;const v=c[3](e,p);
   if(c[2]==='t'){if(f.v&&!String(v).toLowerCase().includes(String(f.v).toLowerCase()))return false}
   else{if(f.min!==''&&f.min!=null&&!(v!=null&&v>=+f.min))return false;if(f.max!==''&&f.max!=null&&!(v!=null&&v<=+f.max))return false}}return true}
