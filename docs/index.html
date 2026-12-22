@@ -426,6 +426,7 @@ async function liveK(){
     let o=x['19'],h=x['12'],l=x['13'],p=x['6'],v=x['200013']??x['800001'],ts=x['200007'],src='鉅亨';
     if(LiveFeed.rtdAlive()){const q=(LiveFeed.rtd.stk||{})[c];if(q&&q.p>0){p=q.p;if(q.tv>0)v=q.tv;ts=Math.round((LiveFeed.rtd.hb.rtd||0)/1000)||ts;src='RTD'}}
     if(!(p>0)||!ts||(!LIVEK&&dayOfK(ts)!==t.d))return;
+    if(window.CBTag&&CBTag.price){CBTag.price(c,p);setTitle();}   // 12/22 CB 標籤價內外跟著盤中股價
     o=o>0?o:p;h=Math.max(h>0?h:p,p);l=Math.min(l>0?l:p,p);
     const hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts*1000));
     const k={d:t.d,o,h,l,c:p,o0:o,h0:h,l0:l,c0:p,v:Math.round(v||0),fx:null,it:null,mg:null,mgb:null,shb:null,sh:null,live:hm+' '+src};

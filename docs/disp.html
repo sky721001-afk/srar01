@@ -512,9 +512,10 @@ async function liveTick(){
     const st=LiveFeed.check(),t=tpeNow();
     let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;
     const ok=Object.keys(Q).length>0&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
-    if(!ok){if(LV){LV=null;render();}}
+    if(!ok){if(LV){if(window.CBTag&&CBTag.price)for(const c of codes)CBTag.price(c,null);LV=null;render();}}
     else{
       // 報價沒變就只更新時間，不重畫整頁（避免點擊、滑鼠停留被打斷）
+      if(window.CBTag&&CBTag.price)for(const c in Q)CBTag.price(c,Q[c].p);   // 12/22 CB 標籤價內外跟著盤中股價
       const T=liveThr();applyThr(T);
       const sig=Object.keys(Q).sort().map(c=>c+':'+Q[c].p+':'+Q[c].v).join('|')+'#'+(D.f1||[]).map(r=>r.price).join(','),same=LV&&LV.sig===sig;
       LV={t:t.t,src:st.source==='RTD'?'RTD':'鉅亨',q:Q,sig};

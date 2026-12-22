@@ -625,12 +625,12 @@ async function liveTick(){
   let newest=0;for(const c in Qs)if(Qs[c].t>newest)newest=Qs[c].t;
   // 報價不是今天的（假日、開盤前）就不切盤中，除非網址加 ?live 測試
   const ok=Object.keys(Qs).length>100&&(FORCE_LIVE||(newest&&dayOf(newest)===t.d));
-  if(!ok){if(LIVE){LIVE=false;liveFirst=true;TK[0].t=TK[1].t='收盤 13:30';setData(CLOSE);}liveBadge(st);return;}
+  if(!ok){if(LIVE){if(window.CBTag&&CBTag.price)for(const c in REF.ref)CBTag.price(c,null);LIVE=false;liveFirst=true;TK[0].t=TK[1].t='收盤 13:30';setData(CLOSE);}liveBadge(st);return;}
   LIVE=true;
   const rows=[],LU=[],ALL=[];let H=0,L=0,Y=0,W=0,tr=0;
   for(const c in REF.ref){
     const a=REF.ref[c],q=Qs[c];if(!q||!(q.v>0))continue;tr++;
-    const px=q.p;
+    const px=q.p;if(window.CBTag&&CBTag.price)CBTag.price(c,px);   // 12/22 CB 標籤價內外跟著盤中股價
     const lu=a[5]>0&&px>=limUp(a[5])-1e-9;
     if(lu)LU.push([c,a[0],q.pc!=null?Math.round(q.pc*100)/100:Math.round((px/a[5]-1)*1e4)/100,px,a[1],(REF.tagmap&&REF.tagmap[c])||(a[2]?[a[2]]:[])]);
     ALL.push({c,hi:a[6]!=null&&px>=a[6],lu,chg:q.pc!=null?q.pc:(a[5]?(px/a[5]-1)*100:null)});

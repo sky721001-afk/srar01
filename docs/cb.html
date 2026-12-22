@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
-.wrap{max-width:1600px;margin-inline:auto}
+.wrap{max-width:1800px;margin-inline:auto}
 .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -29,7 +29,7 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
 .b-gold{background:#3a2e10;color:var(--gold)}.b-cyan{background:#0f2f36;color:var(--cyan)}.b-line{border:1px solid var(--line);color:var(--mute);font-weight:500}
-main{padding:14px 16px;max-width:1600px;margin:auto}
+main{padding:14px 16px;max-width:1800px;margin:auto}
 /* 策略清單：兩張表各自照內容寬度並排、置中；螢幕放不下兩張就上下排，每張都整張看得到，不用左右捲 */
 .grid{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:center}
 .grid>section{flex:0 1 auto;max-width:100%}
@@ -174,6 +174,15 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
 .board .w{color:#c06a62}
 .board .more{margin-top:2px;background:none;border:0;color:#6f7782;font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
 .board .more:hover{color:#a8adb5}
+/* 12/22 近20日創高（CB 自己的收盤）：暗色細刻痕 20 格，和飛龍策同一套 */
+td.h20{white-space:nowrap;line-height:1}
+.ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
+.ztk.hl i.on{background:#9a7f45}
+#t-new20 td.h20,#t-volup td.h20{text-align:center}
+#t-new20 .ztk,#t-volup .ztk{width:66px;justify-content:space-between;gap:0}
+#t-new20 .ztk.w10 i,#t-volup .ztk.w10 i{width:4px;height:13px}
+#t-new20 .ztk.w20 i,#t-volup .ztk.w20 i{width:2px;height:11px}
+.upd .lv{color:#c06a62;font-weight:700}
 </style>
 </head>
 <body>
@@ -198,7 +207,7 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
         <div class="tw"><table id="t-volup"></table></div></section>
     </div>
     <p class="note">點欄位標題排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
-    量比 = 今天成交量 ÷ 前5日均量。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
+    量比 = 今天成交量 ÷ 前5日均量。盤中（上方紅字「盤中」）CB 價、漲跌幅、成交量、量比、溢價率、價內外、離100高和兩張表的名單會跟著動（CB 報價約 20 秒一輪，股價用 RTD，沒開就用鉅亨），晚上算完盤後資料換回收盤版；主20、資券不會動。近10日創高 = CB 自己的收盤（不是母股）最近 10 個交易日裡哪幾天創 20 日新高，一格一天，左舊右新，暗金是創高的那天，滑鼠停上去看日期。溢價率、價內外用同一天的 CB 收盤和股票收盤算。主20 = 近20日主力買賣超 ÷ 發行張數 × 100。資10、券10 = 近10個交易日融資、融券增減（張）。離100高 = 股價離近100日最高收盤的幅度。所有比例都是一般數字，6.1 就是 6.1%。<br>名稱下面是產業標籤 = 細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（看今天創100日新高的家數，一樣多再比漲停家數、平均漲幅），只標前 10 名；後面的小圓標 = FinLab 題材（最多 2 個），題材裡今天有股票創 100 日新高就亮 🔥。分類每天收盤後自動更新<span class="thd"></span>，舊分類版留在 cb_oldclass.html；橘色「今日法說」= 今天有開法說會（公開資訊觀測站）。CB 名稱旁的青色／紫色標籤 = 這檔 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），滑鼠停上去看日期（和金翠榜、飛龍策同一套）。</p>
   </div>
   <div id="p-all" hidden>
     <section class="rose"><div class="sh"><h2>CB選股總表</h2><span class="n" id="n-all"></span></div>
@@ -209,6 +218,7 @@ section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}sect
     <div class="pop" id="pop" hidden></div>
   </div>
 </main>
+<script src="live/feed.js?v=8"></script>
 <script src="marks.js?v=5"></script>
 <script src="cls.js?v=14"></script>
 <script src="cbtag.js?v=9"></script>
@@ -279,8 +289,8 @@ function callTag(r){if(!r.call||!D)return '';const d=dd(r.call,D.date);
 const cbt=r=>cbt0(r)+callTag(r);
 const sgn=(v,d)=>v==null?'':`<span class="${v>0?'up':v<0?'dn':'dim'}">${fmt(v,d)}</span>`;
 const COLS={
- new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['_dp','處置']],
- volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1],['_dp','處置']]
+ new20:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['vr','量比',1,0,1],['hx','近10日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['_dp','處置']],
+ volup:[['name','債券名稱'],['code','標的'],['close','CB收盤',2],['chg','漲跌幅',1,1],['vol','成交量',0],['avg5','5日均量',0],['vr','量比',1,0,1],['hx','近10日創高'],['prem','溢價率',1],['pin','價內外',1],['z20','主20',1,1],['m10','資10',0,1],['s10','券10',0,1],['sm','券資比',2],['off100','離100高',1,1],['_dp','處置']]
 };
 const sortSt=Object.assign({new20:{k:'vr',asc:false},volup:{k:'vr',asc:false}},JSON.parse(localStorage.getItem('cb_sort')||'{}'));
 let D=null,byId={};
@@ -288,13 +298,17 @@ function cell(r,c){
   const [k,,d,signed,hl]=c,v=r[k];
   if(k==='name')return `<td><b>${r.name}</b>${window.HiWin?HiWin.html(r.code):''}${cbt(r)}<small>${tags(r)}</small></td>`;
   if(k==='_dp')return dpTd(r);
+  if(k==='hx'){const q=r.h20s||'',w=10,seg=q.slice(-10),n=[...seg].filter(x=>x==='1').length,ds=(r.h20d||'').split(' ').filter(Boolean).slice(-n);let t='';for(let j=0;j<w;j++)t+=`<i${seg[j]==='1'?' class="on"':''}></i>`;
+    return `<td class="h20" title="CB 收盤近 10 個交易日有 ${n} 天創 20 日新高${n&&!(typeof LV!=='undefined'&&LV)?'\n'+ds.join(' '):''}\n左舊右新，最右一格是${typeof LV!=='undefined'&&LV?'今天（盤中）':'最近一天'}"><span class="ztk hl w${w}">${t}</span></td>`;}   // 12/22 使用者：創20日高紀錄（CB 自己）；欄寬固定和標題一樣，平常 10 大格，10 天前也有創高就自動變 20 小格
   if(k==='code')return `<td>${r.code}</td>`;
   if(k==='z20'&&v!=null&&Math.abs(v)<2)return `<td><span class="dim">${fmt(v,d)}</span></td>`;   // 12/21 使用者：主20 絕對值低於 2 淺灰（舊版 cb_prez2.html）
   if(signed)return `<td>${sgn(v,d)}</td>`;
   return `<td${hl?' class="hl"':''}>${fmt(v,d)}</td>`;
 }
+function hxSet(){D&&D.rows.forEach(r=>{r.hx=[...(r.h20s||'').slice(-10)].filter(x=>x==='1').length;});}
 function draw(key){
   const cols=COLS[key],ids=D[key],t=$('t-'+key);
+  hxSet();
   $('n-'+key).textContent=`共 ${ids.length} 檔`;
   let rows=ids.map(i=>byId[i]).filter(Boolean).filter(clsOk);
   const st=sortSt[key];
@@ -475,19 +489,74 @@ $('tools').addEventListener('click',e=>{if(e.target.closest('[data-rst]')){cw={}
   const b=e.target.closest('button[data-x]');if(!b)return;
   if(b.dataset.x==='*')flt={};else delete flt[b.dataset.x];saveF();drawAll();});
 $('tw-all').addEventListener('scroll',closePop);
-fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
-  D=d;d.rows.forEach(r=>byId[r.id]=r);
-  const md=s=>s?s.slice(5):'';
-  $('upd').textContent=`盤後 ${d.date}　主力 ${md(d.netbuy_date)}　每天收盤後自動更新`;
-  {const cl=new Set(d.rows.filter(r=>r.call).map(r=>r.id));d.new20=d.new20.filter(i=>!cl.has(i));d.volup=d.volup.filter(i=>!cl.has(i));} // 12/19 準備下市的 CB 不進策略清單
+function drawLists(d){
   const both=new Set(d.new20.filter(i=>d.volup.includes(i)));
   $('c-st').textContent=new Set([...d.new20,...d.volup]).size;
   $('c-all').textContent=d.rows.length;
   $('badges').innerHTML=`<span class="badge b-gold">創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan">量增 ${d.volup.length} 檔</span>`+
     (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
-    `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===d.date).length} 檔 CB</span>`;
+    `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===(LV?tpeD().d:d.date)).length} 檔 CB</span>`;
   drawBoard(d);
   draw('new20');draw('volup');drawAll();
+}
+
+// ===== 12/22 盤中：CB 報價（雲端 /live/cb，Yahoo 約 20 秒一輪；RTD 有送 CB 就用 RTD）＋股價（RTD／鉅亨）=====
+// 跟著動：CB價、漲跌幅、成交量、量比、溢價率、價內外、離100高、近N日創高的今天那格，和兩張策略表的名單；晚上算完盤後資料就換回收盤版
+let D0=null,LV=null,cbLiveAt=0,cbBusy=false;
+const FORCE_LIVE=new URLSearchParams(location.search).has('live');
+const PIN_LO=-20,PIN_HI=15;
+function tpeD(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit'}).formatToParts(ms?new Date(ms):new Date()).map(x=>[x.type,x.value]));
+  return {d:`${p.year}/${p.month}/${p.day}`,wd:p.weekday,m:(+p.hour%24)*60+ +p.minute,t:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`};}
+const LKEYS=['close','chg','vol','vr','prem','pin','off100','px','h20s','qd','avg5'];
+function liveOff(){D.rows.forEach(r=>{if(r._z)Object.assign(r,r._z);});if(!LV)return;D.new20=D0.new20.slice();D.volup=D0.volup.slice();LV=null;
+  $('upd').textContent=`盤後 ${D.date}　主力 ${md(D.netbuy_date)}　每天收盤後自動更新`;drawLists(D);}
+async function cbLive(){
+  if(!D||cbBusy||typeof LiveFeed==='undefined')return;
+  const t=tpeD();
+  if(!FORCE_LIVE&&(['Sat','Sun'].includes(t.wd)||t.m<9*60||D.date>=t.d)){liveOff();return;}
+  cbBusy=true;cbLiveAt=Date.now();
+  try{
+    const codes=[...new Set(D.rows.map(r=>r.code))],Qs={};
+    for(let i=0;i<codes.length;i+=200){try{const r=await LiveFeed.quotes(codes.slice(i,i+200));for(const q of r.data)if(q&&q.p>0)Qs[q.c]=q;}catch(e){}}
+    const st=LiveFeed.check(),alive=LiveFeed.rtdAlive(),CQ=LiveFeed.rtd.cb||{},SR=LiveFeed.rtd.stk||{};
+    let nCB=0,nS=0;
+    for(const r of D.rows){
+      if(!r._z){r._z={};LKEYS.forEach(k=>r._z[k]=r[k]);}
+      const z=r._z;Object.assign(r,z);
+      // CB：RTD 有這檔 CB 就用 RTD，不然用雲端轉接的 Yahoo 報價；只算今天有成交的
+      let q=null;const rq=alive?SR[r.id]:null;
+      if(rq&&rq.p>0&&rq.tv>0)q={p:rq.p,c:rq.c,v:rq.tv,t:Math.round((LiveFeed.rtd.hb.rtd||0)/1000)};
+      else if(CQ[r.id]&&CQ[r.id].p>0)q=CQ[r.id];
+      const today=q&&q.t&&(FORCE_LIVE||tpeD(q.t*1000).d===t.d)&&q.v>0;
+      if(today){r.close=q.p;r.chg=q.c!=null?Math.round(q.c*100)/100:null;r.vol=q.v;r.qd=t.d;nCB++;}
+      else{r.chg=null;r.vol=0;r.qd=null;}
+      const s=Qs[r.code];
+      if(s&&s.p>0&&(FORCE_LIVE||!s.t||tpeD(s.t*1000).d===t.d)){r.px=s.p;nS++;}
+      if(r.px>0&&r.conv>0){r.pin=Math.round((r.px/r.conv-1)*1e4)/100;const cv=r.px/r.conv*100;r.prem=r.close>0?Math.round((r.close/cv-1)*1e4)/100:null;}
+      if(z.off100!=null&&z.px>0&&r.px>0){const hi=z.px/(1+z.off100/100);r.off100=Math.min(0,Math.round((r.px/hi-1)*1000)/10);}
+      if(r.avg5n!=null)r.avg5=r.avg5n;   // 盤中的 5日均量 = 昨天以前 5 天
+      r.vr=today&&r.avg5n>0?Math.round(r.vol/r.avg5n*100)/100:null;
+      r._nh=today&&r.hi19!=null&&r.close>=r.hi19;
+      if(z.h20s)r.h20s=z.h20s.slice(1)+(r._nh?'1':'0');
+    }
+    const ok=nS>100&&(nCB>0||FORCE_LIVE);
+    if(!ok){liveOff();return;}
+    const pinOk=r=>r.qd===t.d&&!r.call&&r.pin!=null&&r.pin>=PIN_LO&&r.pin<=PIN_HI,byVr=(a,b)=>(b.vr??-1)-(a.vr??-1);
+    D.new20=D.rows.filter(r=>pinOk(r)&&r._nh&&r.vol>30).sort(byVr).map(r=>r.id);
+    D.volup=D.rows.filter(r=>pinOk(r)&&r.avg5n>=50&&r.vol>r.avg5n).sort(byVr).map(r=>r.id);
+    LV={t:t.t,nCB};
+    $('upd').innerHTML=`<span class="lv">盤中 ${t.t}</span>　${nCB} 檔 CB 有成交・股價 ${st.source==='RTD'?'RTD':'鉅亨'}　昨日盤後 ${D.date}`;
+    drawLists(D);
+  }finally{cbBusy=false;}
+}
+fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  D=d;d.rows.forEach(r=>byId[r.id]=r);
+  const md=s=>s?s.slice(5):'';
+  $('upd').textContent=`盤後 ${d.date}　主力 ${md(d.netbuy_date)}　每天收盤後自動更新`;
+  {const cl=new Set(d.rows.filter(r=>r.call).map(r=>r.id));d.new20=d.new20.filter(i=>!cl.has(i));d.volup=d.volup.filter(i=>!cl.has(i));} // 12/19 準備下市的 CB 不進策略清單
+  D0={new20:d.new20.slice(),volup:d.volup.slice()};
+  drawLists(d);
+  cbLive();setInterval(cbLive,10000);if(typeof LiveFeed!=='undefined')LiveFeed.onChange(()=>{const n=Date.now();if(n-cbLiveAt>3000)cbLive();});
   if(window.DispMarks)DispMarks.load().then(m=>{if(m){D.rows.forEach(r=>r._dp=dpOf(r).txt||null);draw('new20');draw('volup');drawAll();}});
   if(window.HiWin)HiWin.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();}});   // 股名旁「高」標籤（hiwin.js，高勝率分點）   // _dp 給總表的處置欄篩選、排序用
   if(window.Cls)Cls.load().then(m=>{if(m){draw('new20');draw('volup');drawAll();document.querySelectorAll(".thd").forEach(n=>n.textContent="（"+Cls.label()+"）");}});
