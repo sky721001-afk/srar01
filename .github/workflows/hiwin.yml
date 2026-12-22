@@ -29,9 +29,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv；變更面額 → data/k/parchg.csv
       - run: python -u hiwin.py
-      - run: python -u fly.py      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json
-      - run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv；變更面額 → data/k/parchg.csv（潛龍鏡還原用）
+      - run: ADJ=1 python -u fly.py      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json；12/23 起價格張數還原除權息、減資、變更面額
       - run: python -u zhan.py || echo "戰沒算成"   # 「戰」：這檔偷吃 3 次以上全部高賣、平均 ≥10%、離公司 ≤15 公里（價格已還原），寫 data/hiwin/zhan.json
       - name: 存回 GitHub
         run: |

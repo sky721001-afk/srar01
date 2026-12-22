@@ -53,10 +53,33 @@ def clean(v):
     return v
 
 
+PARCHG = ["data/k/parchg.csv", "data/k/parchg_old.csv"]   # 變更面額（分割）參考價，corpact.py 抓的
+
+
+def par_adjust(df, vol_col=None):
+    """12/23 使用者「現在換」：變更面額（國巨*、智通* 這種分割）以前的收盤乘「參考價÷前收」換成現在的股價基準，
+    成交股數乘倒數（成交金額不變）。除權息、減資照舊不還原（新高口徑不變），只修分割造成的假新低、漏標新高。"""
+    ev = [pd.read_csv(p, dtype={"代號": str}, encoding="utf-8-sig") for p in PARCHG if os.path.exists(p)]
+    if not ev:
+        return df
+    ev = pd.concat(ev, ignore_index=True)
+    ev = ev[(ev["前收"] > 0) & (ev["參考價"] > 0)].drop_duplicates(["代號", "日期"])
+    ev = ev[ev["代號"].isin(set(df["代號"]))]
+    df["收"] = df["收"].astype(float)
+    if vol_col and vol_col in df:
+        df[vol_col] = df[vol_col].astype(float)
+    for c, d, f in zip(ev["代號"], ev["日期"], ev["參考價"] / ev["前收"]):
+        m = (df["代號"] == c) & (df["日期"] < d)
+        df.loc[m, "收"] = df.loc[m, "收"] * f
+        if vol_col and vol_col in df:
+            df.loc[m, vol_col] = df.loc[m, vol_col] / f
+    return df
+
+
 def load_price():
     paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
     parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收", "成交股數"], encoding="utf-8-sig") for p in paths]
-    return pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last")
+    return par_adjust(pd.concat(parts, ignore_index=True).drop_duplicates(["日期", "代號"], keep="last"), "成交股數")
 
 
 def load_hist(codes):
@@ -67,7 +90,7 @@ def load_hist(codes):
     parts = [pd.read_csv(p, dtype={"代號": str}, usecols=["日期", "市場", "代號", "收"], encoding="utf-8-sig") for p in paths]
     h = pd.concat(parts, ignore_index=True)
     start = h.groupby("市場")["日期"].min().to_dict()
-    h = h[h["代號"].isin(codes)].drop_duplicates(["日期", "代號"], keep="last")
+    h = par_adjust(h[h["代號"].isin(codes)].drop_duplicates(["日期", "代號"], keep="last").copy())
     return h.pivot(index="代號", columns="日期", values="收"), start
 
 
@@ -97,6 +120,12 @@ def long_highs(close, last, codes):
         ph = pd.read_csv(PRE_HIGH, dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
         ph = ph[ph.index.isin(f.index)]
         pre.loc[ph.index] = pd.to_numeric(ph["舊最高"], errors="coerce")
+        # 舊最高價也換成分割後的基準（每次變更面額都在每日資料期間內，所以全部乘上）
+        for p_ in PARCHG:
+            if os.path.exists(p_):
+                for c_, f_ in pd.read_csv(p_, dtype={"代號": str}, encoding="utf-8-sig").assign(f=lambda x: x["參考價"] / x["前收"]).groupby("代號")["f"].prod().items():
+                    if c_ in pre.index and pd.notna(pre[c_]):
+                        pre[c_] = pre[c_] * f_
         pre_ok.loc[ph.index] = pd.to_numeric(ph["完整"], errors="coerce") == 1
     full_life = ~old | pre_ok
     flags, th = {}, {}
@@ -188,6 +217,22 @@ def main():
     avg5 = pd.to_numeric(n.get("5日均量"), errors="coerce")
     hi1y_px = pd.to_numeric(n.get("近240日最高收盤"), errors="coerce")
     hi100_px = pd.to_numeric(n.get("近100日最高收盤"), errors="coerce")
+    # 分割過的股票：離高點用還原後的收盤重算（netbuy_summary 是沒還原的）
+    try:
+        pc = set()
+        for p_ in PARCHG:
+            if os.path.exists(p_):
+                pc |= set(pd.read_csv(p_, dtype={"代號": str}, encoding="utf-8-sig")["代號"])
+        pc &= set(filled.index)
+        if pc and hi1y_px is not None:
+            fT = filled.loc[sorted(pc)]
+            hi1y_px = hi1y_px.copy(); hi100_px = hi100_px.copy()
+            for c_ in pc:
+                if c_ in hi1y_px.index:
+                    hi1y_px[c_] = fT.loc[c_].iloc[-240:].max()
+                    hi100_px[c_] = fT.loc[c_].iloc[-100:].max()
+    except Exception as e:
+        print("分割股離高點沒重算：", type(e).__name__, e)
 
     # 營收創高、內部人、設質、被投資（和 CB專區同一套算法）
     rev = pd.read_csv("data/revenue_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")

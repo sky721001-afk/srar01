@@ -10,8 +10,8 @@ import numpy as np
 import pandas as pd
 
 P = "data/k/corpact.csv"
-PAR = "data/k/parchg.csv"   # 變更面額（國巨*、智通* 這種分割）；ADJ_PAR=1 才一起還原（預覽用，確認後改成預設）
-USE_PAR = os.environ.get("ADJ_PAR", "0") == "1"
+PAR = "data/k/parchg.csv"   # 變更面額（國巨*、智通* 這種分割）
+USE_PAR = os.environ.get("ADJ_PAR", "1") == "1"   # 12/23 使用者「現在換」：預設一起還原；ADJ_PAR=0 可關掉
 
 
 def _read():
