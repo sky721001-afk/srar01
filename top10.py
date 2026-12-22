@@ -22,7 +22,8 @@ import requests, urllib3
 urllib3.disable_warnings()
 BASE = "https://doc.twse.com.tw/server-java/t57sb01"
 OUT = "data/top10"
-YEARS = [115, 114, 113]               # 民國年（股東會那年），新到舊；分點資料從 2023/12 起，更早的年份用 --years 加
+_ROC = datetime.now().year - 1911
+YEARS = [_ROC, _ROC - 1, _ROC - 2]     # 民國年（股東會那年），新到舊，跟著年份走（2026 年＝115、114、113）；更早的用 --years 加
 DEBUG = False
 GAP = 2.5                             # 每次查詢間隔（秒）；太快會「查詢過量」
 S = requests.Session()

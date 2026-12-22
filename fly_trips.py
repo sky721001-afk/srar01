@@ -97,7 +97,7 @@ def st(d):
     if not n:
         return None
     w = int((d["結果"] == "高賣").sum())
-    return {"n": n, "w": w, "win": round(w / n * 100), "avg": round(float(d["報酬"].mean()), 1),
+    return {"n": n, "w": w, "hold": int((d["結果"] == "抱著").sum()), "win": round(w / n * 100), "avg": round(float(d["報酬"].mean()), 1),
             "worst": round(float(d["報酬"].min()), 1), "best": round(float(d["報酬"].max()), 1)}
 for g in J["groups"]:
     codes = {i["code"] for i in g["items"]}

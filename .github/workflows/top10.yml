@@ -1,8 +1,11 @@
 name: 年報前十大股東（全市場回補）
 
-# 手動開始；從電子書抓每家「年報前十大股東相互間關係表」（F17），解析股東、股數、基準日，只寫 data/top10/。
+# 股東會年報季（4～8 月）每週六 19:30 自動跑一次：抓新上傳的年報、再查一次之前還沒上傳的（nofile），抓完自動重對分點。
+# 也可以手動開始；從電子書抓每家「年報前十大股東相互間關係表」（F17），解析股東、股數、基準日，只寫 data/top10/。
 # 每次最多跑約 5 小時，還沒抓完會自己接著跑下一輪（chain=否 就停）。codes 有填＝只測那幾檔、不存。
 on:
+  schedule:
+    - cron: "30 11 * 4-8 6"     # 台灣時間每週六 19:30，只有 4～8 月
   workflow_dispatch:
     inputs:
       minutes:
@@ -52,7 +55,7 @@ jobs:
             python -u top10.py --dry $([ "${{ inputs.debug }}" = 是 ] && echo --debug) --codes ${{ inputs.codes }}
             echo "left=0" >> "$GITHUB_OUTPUT"
           else
-            python -u top10.py --push --minutes "${{ inputs.minutes }}" --retry "${{ inputs.retry }}"
+            python -u top10.py --push --minutes "${{ inputs.minutes || '300' }}" --retry "${{ github.event_name == 'schedule' && 'nofile' || inputs.retry }}"
           fi
       - name: 存回 GitHub
         if: always() && inputs.codes == ''
@@ -69,10 +72,10 @@ jobs:
           done
           exit 1
       - name: 還沒抓完就接著跑
-        if: success() && inputs.codes == '' && steps.go.outputs.left != '0' && inputs.chain == '是'
+        if: success() && inputs.codes == '' && steps.go.outputs.left != '0' && (inputs.chain == '是' || github.event_name == 'schedule')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run top10.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是 -f retry="${{ inputs.retry }}"
+        run: gh workflow run top10.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes || '300' }}" -f chain=是 -f retry="${{ github.event_name == 'schedule' && 'nofile' || inputs.retry }}"
       - name: 抓完了就重對大股東分點
         if: success() && inputs.codes == '' && steps.go.outputs.left == '0'
         env:
