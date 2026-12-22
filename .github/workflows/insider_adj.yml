@@ -1,0 +1,62 @@
+name: insider adj (10年還原因子＋內部人頁資料重做)
+# 手動跑：抓 2014–2023 的除權息、減資、變更面額參考價（data/k/corpact_old.csv、parchg_old.csv，抓一次就好），
+# 再重做 data/insider_web（每檔加上還原因子 fp/fs，給大人蹤新評分用）。
+on:
+  workflow_dispatch:
+    inputs:
+      y0:
+        description: "起年"
+        default: "2014"
+      y1:
+        description: "迄年"
+        default: "2023"
+      fetch:
+        description: "要不要重抓舊事件（1＝抓，0＝只重做內部人資料）"
+        default: "1"
+concurrency:
+  group: insider-people
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /*
+            !/data/branch/
+            !/data/k/
+            /data/k/names.csv
+            /data/k/corpact.csv
+            /data/k/parchg.csv
+            /data/k/corpact_old.csv
+            /data/k/parchg_old.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - name: 抓舊的除權息、減資、變更面額
+        if: github.event.inputs.fetch != '0'
+        run: python -u corpact_old.py "${{ github.event.inputs.y0 || 2014 }}" "${{ github.event.inputs.y1 || 2023 }}"
+      - name: 重做內部人頁資料（含還原因子）
+        run: python -u insider_web.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/insider_web
+          [ -f data/k/corpact_old.csv ] && git add -f data/k/corpact_old.csv
+          [ -f data/k/parchg_old.csv ] && git add -f data/k/parchg_old.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "insider web data + 10y adj factors"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1

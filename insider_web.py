@@ -12,7 +12,7 @@
 法人單月淨增加 ≥500 張且同時設質、或 ≥1000 張：疑非市場買進，標記排除。
 
 輸出：
-  data/insider_web/<代號>.json   一檔一個：月收盤、六面板（董事長/總經理/財務主管/董監整體/私募/設質）、每位內部人的逐月事件
+  data/insider_web/<代號>.json   一檔一個：月收盤、還原因子 fp/fs、六面板（董事長/總經理/財務主管/董監整體/私募/設質）、每位內部人的逐月事件
   data/insider_web/index.json    已涵蓋的月份、每月抓了幾檔、更新時間
 """
 import glob, json, os, re
@@ -146,6 +146,48 @@ def load_close():
     return out
 
 
+ADJ_FILES = ("data/k/corpact.csv", "data/k/parchg.csv", "data/k/corpact_old.csv", "data/k/parchg_old.csv")
+
+
+def load_adj():
+    """還原用的事件（除權息、減資、變更面額；近 3 年 corpact.csv＋更早的 corpact_old.csv）。
+    回傳 {代號: [(日期 yyyymmdd, 價格因子, 股數因子), ...]}；價格因子＝參考價÷前收，股數因子（權、減資、面額）＝前收÷參考價。"""
+    seen, out = set(), defaultdict(list)
+    for p in ADJ_FILES:
+        if not os.path.exists(p):
+            continue
+        d = pd.read_csv(p, dtype={"代號": str}, encoding="utf-8-sig")
+        for t in d.itertuples(index=False):
+            k = (t.代號, t.日期, str(t.類型))
+            if k in seen or not (t.前收 > 0 and t.參考價 > 0):
+                continue
+            seen.add(k)
+            share = any(x in str(t.類型) for x in ("權", "減資", "面額"))
+            out[t.代號].append((int(str(t.日期).replace("/", "")), t.參考價 / t.前收, t.前收 / t.參考價 if share else 1.0))
+    return out
+
+
+def month_factors(evs, yms):
+    """每個月底以後（不含）所有事件的乘積：月收盤乘 fp＝還原價；那個月的張數乘 fs＝換算成現在的股數。
+    只存「變動點」：{年月: 因子} 表示從這個月起都用這個因子，到下一個變動點為止（最前面是 1 就不寫）。"""
+    fp, fs = {}, {}
+    pa = pb = 1.0
+    for ym in sorted(yms):
+        y, m = int(ym[:-2]) + 1911, int(ym[-2:])
+        d = y * 10000 + m * 100 + 31
+        a = b = 1.0
+        for dd, p, s in evs:
+            if dd > d:
+                a *= p
+                b *= s
+        if abs(a - pa) > 1e-6:
+            fp[ym] = round(a, 5)
+        if abs(b - pb) > 1e-6:
+            fs[ym] = round(b, 5)
+        pa, pb = a, b
+    return fp, fs
+
+
 def load_names():
     for p in ("data/k/names.csv", "data/netbuy_summary.csv"):
         if os.path.exists(p):
@@ -213,7 +255,7 @@ def main():
         months = [m for m in months if m >= os.environ["INSIDER_FROM"]]
     if not months:
         raise SystemExit("data/insider_p 還沒有資料")
-    vba, closes, names = load_vba(), load_close(), load_names()
+    vba, closes, names, adj = load_vba(), load_close(), load_names(), load_adj()
     alias = load_alias(months)
     per = defaultdict(lambda: {"agg": {}, "ev": defaultdict(list), "roles": defaultdict(set), "accts": defaultdict(set), "mk": ""})
     cover = {}
@@ -271,8 +313,9 @@ def main():
             ppl.append({"n": owner, "r": labels[:3], "co": 1 if COMPANY.search(owner) else 0,
                         "e": sorted(evs, key=lambda x: x[0])})
         cl = {ym: v for ym, v in sorted(closes.get(co, {}).items()) if ym >= start_cl}       # 10 年＋前 25 個月（低檔判斷）
+        fp, fs = month_factors(adj.get(co, []), list(cl))           # 還原：報酬用 cl×fp，張數換算用 ×fs（新評分用）
         doc = {"c": co, "n": names.get(co, ""), "mk": s["mk"], "from": first, "to": last, "cl": cl,
-               "agg": dict(sorted(s["agg"].items())), "p": ppl}
+               "fp": fp, "fs": fs, "agg": dict(sorted(s["agg"].items())), "p": ppl}
         with open(f"{OUT}/{co}.json", "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
         n += 1

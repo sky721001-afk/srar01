@@ -127,6 +127,10 @@ jobs:
             !/data/branch/
             !/data/k/
             /data/k/names.csv
+            /data/k/corpact.csv
+            /data/k/parchg.csv
+            /data/k/corpact_old.csv
+            /data/k/parchg_old.csv
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
