@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新高新低占比全景圖・或躍在淵</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#14181d;--pan2:#1c2128;--line:#262c35;--ink:#e8ebef;--mute:#8a93a0;--up:#f0443a;--dn:#1fbf6b;--acc:#2f7cf6;--gold:#f3c35b;--cyan:#4fc3d9;--amb:#f39a3b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 16px 10px;background:#08090c;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
+.sig{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--gold);border:1px solid #5a4a22;background:#1d1910;border-radius:20px;padding:1px 12px}
+.upd{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;color:var(--mute)}
+.nav a:hover{color:var(--ink);border-color:#3a424d}
+.nav a.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
+.nav a .ni{width:19px;height:19px;filter:grayscale(1) brightness(.8) contrast(1.05);transition:filter .15s}.nav a:hover .ni,.nav a.on .ni{filter:drop-shadow(0 0 3px rgba(245,176,65,.55))}.nav{gap:4px}.nav a{padding:4px 8px}
+main{padding:14px 16px}
+.card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:12px;padding:12px 15px}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hd h2{margin:0;font-size:17px;font-weight:800;color:var(--gold);letter-spacing:.04em}
+.sm{font-size:12.5px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.seg button.on{background:#232a33;color:var(--ink)}
+.back{margin-left:auto;font-size:13px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:3px 12px}
+.back:hover{color:var(--ink)}
+.chart{position:relative;height:620px;margin-top:10px}
+.chart canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;background:rgba(14,17,21,.95);border:1px solid #333b46;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.6;color:#c9cfd8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.hl{color:var(--gold)}.dim{color:#5d6672}
+.now{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.now b{font-weight:700;color:#c9cfd8}
+.note{font-size:13px;color:#474d55;margin:14px 2px 0;line-height:1.75}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1><img src="img/ic_leap.png" alt="" width="34" height="34" style="vertical-align:middle;margin-right:8px">乖離反彈</h1><span class="sig">或躍在淵</span><span class="upd" id="upd">讀取資料中…</span>
+    <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html" class="on"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
+</div></header>
+<main>
+  <section class="card">
+    <div class="hd"><h2>新高新低占比全景圖</h2><span class="sm">紅 = 新高占比、綠 = 新低占比，黃線 = 大盤，下排 = 恐慌度，紅點 = 恐慌反彈強訊號那天</span>
+      <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
+      <div class="seg" id="segR"><button data-r="0" class="on">全部</button><button data-r="2500">10年</button><button data-r="1250">5年</button><button data-r="500">2年</button><button data-r="250">1年</button></div>
+      <a class="back" href="leap.html">回或躍在淵</a></div>
+    <div class="now" id="now"></div>
+    <div class="chart"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div></div>
+  </section>
+  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。灰字年份 = 多空循環表裡那次大跌的低點。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
+</main>
+<script src="leapalert.js?v=6"></script>
+<script>
+const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ST=Object.assign({w:'100',r:0},JSON.parse(localStorage.getItem('pano_state')||'{}'));
+const save=()=>localStorage.setItem('pano_state',JSON.stringify(ST));
+let D=null,G=null,RK={};
+function segs(){document.querySelectorAll('#segW button').forEach(b=>b.classList.toggle('on',b.dataset.w===ST.w));
+  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',+b.dataset.r===ST.r));}
+// 名次：某欄這天的值在全部交易日裡排第幾（大到小）
+function ranks(k){const v=D.rows.map(r=>r[k]).filter(x=>x!=null).sort((a,b)=>b-a);return x=>x==null?null:v.findIndex(y=>y<=x)+1;}
+function draw(){
+  const cv=$('cv'),r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
+  const hi=ST.w==='100'?1:3,lo=ST.w==='100'?2:4;
+  let R=D.rows.filter(x=>x[hi]!=null);if(ST.r)R=R.slice(-ST.r);if(!R.length)return;
+  const L=4,RR=58,T=10,B=22,PH=96,GAP=14,pw=w-L-RR,ph=h-T-B-PH-GAP,pT=T+ph+GAP,n=R.length;
+  const X=i=>L+(i+.5)*pw/n;
+  const mH=Math.max(...R.map(x=>x[hi]),1),mL=Math.max(...R.map(x=>x[lo]),1),avail=ph-4;
+  const top=Math.min(Math.max(mH/(mH+mL),0.2),0.8)*avail,k=Math.min(top/mH,(avail-top)/mL),mid=T+top+2;
+  // 強訊號的日子：淡紅直帶
+  g.fillStyle='rgba(240,68,58,0.10)';R.forEach((x,i)=>{if(x[8])g.fillRect(X(i)-Math.max(1,pw/n)/2,T,Math.max(1.5,pw/n),ph);});
+  // 柱子：每個像素欄取最大值，畫幾千天也不糊
+  const cols=Math.max(1,Math.floor(pw)),per=n/cols;
+  const up=getComputedStyle(document.documentElement).getPropertyValue('--up').trim(),dn=getComputedStyle(document.documentElement).getPropertyValue('--dn').trim();
+  g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
+  if(per<=1){const bw=pw/n;R.forEach((x,i)=>{const a=x[hi]*k,b=x[lo]*k,x0=L+i*bw+(bw>3?.5:0),ww=Math.max(1,bw-(bw>3?1:0));
+      g.fillStyle=up+'8c';g.fillRect(x0,mid-a,ww,a);g.fillStyle=dn+'8c';g.fillRect(x0,mid+1,ww,b);});}
+  else for(let c=0;c<cols;c++){const a0=Math.floor(c*per),a1=Math.min(n,Math.floor((c+1)*per));let a=0,b=0;
+      for(let i=a0;i<a1;i++){a=Math.max(a,R[i][hi]);b=Math.max(b,R[i][lo]);}
+      g.fillStyle=up+'8c';g.fillRect(L+c,mid-a*k,1,a*k);g.fillStyle=dn+'8c';g.fillRect(L+c,mid+1,1,b*k);}
+  // 大盤線（對數刻度）
+  const E=R.map(x=>x[6]),ev=E.filter(x=>x!=null&&x>0);
+  if(ev.length){const a=Math.log(Math.min(...ev)),b=Math.log(Math.max(...ev)),y=v=>T+4+(ph-8)*(1-(Math.log(v)-a)/(b-a||1));
+    g.strokeStyle='rgba(243,195,91,.62)';g.lineWidth=1.3;g.beginPath();let s=false;E.forEach((v,i)=>{if(!v)return;s?g.lineTo(X(i),y(v)):g.moveTo(X(i),y(v));s=true;});g.stroke();g.lineWidth=1;}
+  // 大跌低點的年份
+  const idx=new Map(R.map((x,i)=>[x[0],i]));g.font='11px system-ui';g.textAlign='center';g.fillStyle='#5d6672';
+  (D.cycles||[]).forEach(c=>{const i=idx.get(c[2]);if(i==null)return;g.fillText(c[0],X(i),T+ph-4);});
+  // 下排：恐慌度
+  g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,pT-GAP/2+.5);g.lineTo(L+pw,pT-GAP/2+.5);g.stroke();
+  const py=v=>pT+PH*(1-Math.min(100,v)/100);
+  g.strokeStyle='#5a4a22';g.setLineDash([3,3]);g.beginPath();g.moveTo(L,py(50));g.lineTo(L+pw,py(50));g.stroke();g.setLineDash([]);
+  const gr=g.createLinearGradient(0,pT,0,pT+PH);gr.addColorStop(0,'rgba(240,68,58,.38)');gr.addColorStop(.5,'rgba(243,154,59,.12)');gr.addColorStop(1,'rgba(138,147,160,.02)');
+  g.beginPath();g.moveTo(X(0),py(0));R.forEach((x,i)=>g.lineTo(X(i),py(x[5]??0)));g.lineTo(X(n-1),py(0));g.closePath();g.fillStyle=gr;g.fill();
+  g.beginPath();R.forEach((x,i)=>i?g.lineTo(X(i),py(x[5]??0)):g.moveTo(X(i),py(x[5]??0)));g.strokeStyle='rgba(201,207,216,.55)';g.stroke();
+  g.fillStyle='#e0574f';R.forEach((x,i)=>{if(x[8]){g.beginPath();g.arc(X(i),py(x[5]),2.2,0,7);g.fill();}});
+  // 刻度、標籤
+  g.font='11px system-ui';g.textAlign='left';g.fillStyle=up+'cc';g.fillText(`新高最多 ${fmt(mH,1)}%`,L+2,T+11);g.fillStyle=dn+'cc';g.fillText(`新低最多 ${fmt(mL,1)}%`,L+2,T+ph-4);
+  g.fillStyle='#5d6672';g.fillText('恐慌度',L+2,pT+11);g.fillText('50%',L+pw+4,py(50)+4);
+  if(ev.length){g.fillStyle='rgba(243,195,91,.8)';g.fillText(R[R.length-1][7]!=null&&R[0][7]!=null?'加權':'等權',L+pw+4,T+11);}
+  g.fillStyle='#8a93a0';g.textAlign='left';g.fillText(R[0][0],L,h-6);g.textAlign='right';g.fillText(R[n-1][0],L+pw,h-6);
+  // 年份刻度
+  g.textAlign='center';g.fillStyle='#5d6672';let ly='';R.forEach((x,i)=>{const y=x[0].slice(0,4);if(y!==ly&&i>0&&n>400){const every=n>2500?2:1;if(+y%every===0)g.fillText(y,X(i),h-6);}ly=y;});
+  G={R,X,L,pw,n,hi,lo};
+}
+function nowLine(){
+  const x=D.rows[D.rows.length-1],rH=RK.h(x[1]),rL=RK.l(x[2]),rP=RK.p(x[5]),N=D.rows.length;
+  $('now').innerHTML=`<span>${x[0]}</span><span>100日新高 <b class="up">${fmt(x[1],1)}%</b> <span class="dim">歷史第 ${rH} 高</span></span><span>100日新低 <b class="dn">${fmt(x[2],1)}%</b> <span class="dim">歷史第 ${rL} 高</span></span><span>恐慌度 <b>${fmt(x[5],1)}%</b> <span class="dim">歷史第 ${rP} 高</span></span><span class="dim">共 ${fmt(N,0)} 個交易日</span>`;
+}
+const cv=$('cv'),tip=$('tip');
+cv.addEventListener('mousemove',e=>{if(!G)return;const b=cv.getBoundingClientRect(),xx=e.clientX-b.left,i=Math.floor((xx-G.L)/G.pw*G.n),x=G.R[i];if(!x){tip.hidden=true;return;}
+  const nm=ST.w==='100'?'100日':'1年',rk=ST.w==='100'?[RK.h(x[1]),RK.l(x[2])]:[RK.yh(x[3]),RK.yl(x[4])];
+  tip.innerHTML=`${x[0]}<br><span class="up">${nm}新高 ${fmt(x[G.hi],1)}%</span> <span class="dim">第 ${rk[0]} 高</span><br><span class="dn">${nm}新低 ${fmt(x[G.lo],1)}%</span> <span class="dim">第 ${rk[1]} 高</span><br>恐慌度 ${fmt(x[5],1)}% <span class="dim">第 ${RK.p(x[5])} 高</span>${x[8]?`<br><span class="up">恐慌反彈強訊號 ${x[8]} 檔</span>`:''}<br><span class="hl">${x[7]!=null?'加權 '+fmt(x[7],0)+'　':''}等權 ${fmt(x[6],1)}</span>`;
+  tip.hidden=false;tip.style.left=Math.min(xx+14,b.width-tip.offsetWidth-4)+'px';tip.style.top='8px';});
+cv.addEventListener('mouseleave',()=>tip.hidden=true);
+$('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.w=b.dataset.w;save();segs();draw();});
+$('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.r=+b.dataset.r;save();segs();draw();});
+segs();
+fetch(BASE+'backtest/leap_breadth.json?t='+Math.floor(Date.now()/3600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+  D=d;RK={h:ranks(1),l:ranks(2),yh:ranks(3),yl:ranks(4),p:ranks(5)};
+  $('upd').textContent=`${d.rows[0][0]}～${d.date}（每天收盤）`;nowLine();draw();addEventListener('resize',draw);
+}).catch(e=>{$('upd').textContent='資料讀不到（'+e+'）';});
+</script>
+<script src="notefold.js?v=4"></script>
+<script src="navsound.js?v=6"></script>
+</body>
+</html>

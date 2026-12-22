@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 OUT = "data/backtest/leap_cycle.json"
+OUT_B = "data/backtest/leap_breadth.json"   # 全景圖：每天 [日期, 100日新高%, 100日新低%, 1年新高%, 1年新低%, 恐慌度, 等權指數, 加權, 強訊號檔數]
 NLP = 15
 CYCLES = [("2008", "2008/01/01", "2008/12/31"), ("2011", "2011/07/01", "2011/12/31"), ("2015", "2015/06/01", "2015/09/30"),
           ("2018", "2018/10/01", "2018/12/31"), ("2020", "2020/02/01", "2020/04/30"), ("2021/5", "2021/05/01", "2021/05/31"),
@@ -66,6 +67,11 @@ def main():
                        "den": (pmin.notna() & alive).sum(axis=1)})
     mk = mk[mk.den > 0].copy()
     mk["nlp"], mk["nhp"] = mk.nl / mk.den * 100, mk.nh / mk.den * 100
+    ymin, ymax = T.shift(1).rolling(240, min_periods=240).min(), T.shift(1).rolling(240, min_periods=240).max()
+    yok = raw.notna() & ymin.notna()
+    yden = (ymin.notna() & alive).sum(axis=1).reindex(mk.index)
+    mk["ylp"] = ((T <= ymin) & yok).sum(axis=1).reindex(mk.index) / yden.replace(0, np.nan) * 100
+    mk["yhp"] = ((T >= ymax) & yok).sum(axis=1).reindex(mk.index) / yden.replace(0, np.nan) * 100
     r = df[~(df.ret.abs() > 0.105)].groupby("date").ret.mean().reindex(mk.index).fillna(0)
     mk["ew"] = (1 + r).cumprod() * 100
     D = list(mk.index)
@@ -133,6 +139,12 @@ def main():
                        "nhp": clean(up.nhp.max(), 1), "nhpd": up.nhp.idxmax(), "nh": int(up.nh.max()),
                        "sdays": int(st.date.nunique()), "s5": stat(st)})
         prev = tr
+    ns = sig[strong].groupby("date").size()
+    br = [[d, clean(a, 2), clean(b, 2), clean(c, 2), clean(e, 2), clean(p, 1), clean(w, 2), clean(tw.get(d), 2), int(ns.get(d, 0))]
+          for d, a, b, c, e, p, w in mk[["nhp", "nlp", "yhp", "ylp", "panic", "ew"]].itertuples()]
+    with open(OUT_B, "w", encoding="utf-8") as fh:
+        json.dump({"date": D[-1], "cols": ["date", "nh100", "nl100", "nh1y", "nl1y", "panic", "ew", "twii", "strong"], "rows": br,
+                   "cycles": [[c["lab"], c["peak"], c["trough"]] for c in cycles]}, fh, ensure_ascii=False, separators=(",", ":"))
     wk = mk.iloc[::5]
     series = [[d, clean(p, 1), clean(a, 1), clean(b, 1), clean(e, 1)] for d, p, a, b, e in wk[["panic", "nlp", "nhp", "ew"]].itertuples()]
     out = {"date": D[-1], "from": sig.date.min(), "nlp": NLP, "den": int(mk.den.iloc[-1]), "thr": thr, "summary": summary, "cycles": cycles, "series": series}
