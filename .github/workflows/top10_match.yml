@@ -61,8 +61,8 @@ jobs:
         run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - if: inputs.holder == '' && inputs.codes == '' && inputs.reverse != '是'
         run: python -u top10_web.py
-      - name: 飆股手背後是誰（大人蹤）
-        if: inputs.holder == '' && inputs.codes == ''
+      - name: 飆股手背後是誰（只在手動 reverse＝是 時跑；網頁已拿掉，名單留檔）
+        if: inputs.reverse == '是'
         run: |
           python -u fly_reverse.py
           git sparse-checkout add /data/k/ && pip install -q pandas numpy
