@@ -508,7 +508,7 @@ function cycles(){
   $('cyw').hidden=false;$('cyn').textContent=`${CY.from} 起・上櫃 2007 起`;
   const T=CY.thr;
   $('tb6').innerHTML=`<thead><tr><th class="l">創低條件</th><th>強訊號天數</th><th>恐慌波段</th><th>次數</th><th>5天勝率</th><th>5天平均</th><th>5天中位數</th><th>最差一檔</th><th>10天平均</th></tr></thead><tbody>`+
-    T.map(t=>`<tr${t.key==='p'+CY.nlp?' class="pick"':''}><td class="l">${esc(t.lab)}${t.key==='p'+CY.nlp?' <span class="tg">建議</span>':''}</td><td>${t.days}</td><td>${t.waves}</td><td class="dim">${fmt(t.n,0)}</td>
+    T.map(t=>`<tr${t.key==='p'+CY.nlp?' class="pick"':''}><td class="l">${esc(t.lab)}${t.key==='p'+CY.nlp?' <span class="dim">（建議）</span>':''}</td><td>${t.days}</td><td>${t.waves}</td><td class="dim">${fmt(t.n,0)}</td>
       <td>${sgn(t.win,1)}<span class="dim">%</span></td><td>${sgn(t.avg,2,true)}</td><td>${sgn(t.med,2,true)}</td><td>${sgn(t.min,1)}</td><td>${sgn(t.r10,2,true)}</td></tr>`).join('')+'</tbody>';
   const md=d=>d?d.slice(2).replace(/\//g,'/'):'';
   $('tb7').innerHTML=`<thead><tr><th class="l">大跌</th><th class="l">高點 → 低點</th><th>天數</th><th>跌幅</th><th>新低占比最高</th><th>恐慌度最高</th><th>低點後 20 日</th><th>60 日</th><th>強訊號</th><th>5天勝率</th><th>前段多頭新高占比</th></tr></thead><tbody>`+
