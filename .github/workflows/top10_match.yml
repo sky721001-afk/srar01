@@ -51,6 +51,8 @@ jobs:
       - if: inputs.holder != ''
         run: |
           for h in ${{ inputs.holder }}; do python -u holder_probe.py $h --br 永豐金-內湖 凱基-信義 富邦-新店; done
+          git sparse-checkout add /data/k/ && pip install -q pandas numpy
+          python -u fly_holder.py ${{ inputs.holder }} --br 富邦-新店
       - if: inputs.holder == ''
         run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - if: inputs.holder == '' && inputs.codes == ''
