@@ -176,6 +176,7 @@ function setH(){
 }
 function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
 function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
+{const st=document.createElement('style');st.textContent='#flRk tr.ex td.e,#flRk tr.ex th{padding-left:5px!important;padding-right:5px!important;font-size:12px}#flRk tr.ex td.e.l a{white-space:nowrap}';document.head.appendChild(st);}
 function rankReal(){   // 新排名（預覽・加分制）：每筆布局現在的實得報酬（已賣用實際賣價、沒賣用最新收盤），已實現賺的部分再加 25%，取中位數；同分看勝率；至少 RMIN 筆才排
   const R=D.real||{},B=D.back||{};
   rows.forEach(x=>{const a=R[x.b];x.rn=a?a[0]:0;x.rm=a&&a[0]>=RMIN?a[1]:null;x.rw=a&&a[0]>=RMIN?a[2]:null;x.ra=a?a[3]:null;x.rf=a?a[4]:null;x.rs=a?a[5]:null;x.bk=B[x.b]||null;x.rk2=null});
@@ -207,7 +208,7 @@ function toggle(tr){
   const ex=(D.examples||{})[tr.dataset.b]||[],nh=D.H.length;
   const row=document.createElement('tr');row.className='ex';
   row.innerHTML=`<td colspan="10">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th><th>已實現</th><th>未實現</th></tr></thead><tbody>${
-    ex.map(e=>{const sd=e[6+nh],sp=e[7+nh],rq=e[8+nh],rp=e[9+nh],rm=e[10+nh],ur=e[11+nh],fin=e[12+nh],pk=e[13+nh];const rv=rq>0&&rp!=null?(rp/e[4]-1)*100:null;const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
+    ex.map(e=>{const sd=e[6+nh],sp=e[7+nh],rq=e[8+nh],rp=e[9+nh],rm=e[10+nh],ur=e[11+nh],fin=e[12+nh],pk=e[13+nh];const rv=rq>0&&rp!=null?(rp/e[4]-1)*100:null;const sv=sd==null?'<span class="tag k">還沒</span>':`<span class="tag ${sp>e[4]?'h':'l'}" title="第一次大買後第 ${sd} 天賣掉一半，賣出均價 ${sp}">${sd}天・${sp}</span>`;
       return `<tr><td class="e l"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener" title="在潛龍鏡打開，選取這天、勾選這個分點">${e[0]}</a></td><td class="e l"><a href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e" title="買了 ${e[5]} 天">${e[4]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td><td class="e ${rc(rv)}" title="${rq>0?`已賣 ${rq.toLocaleString()} 張，賣出均價 ${rp}`:'還沒賣'}">${rv==null?'<span class="dim">未賣</span>':f2(rv)}</td><td class="e ${rc(ur)}" style="opacity:.72" title="${rm>0?`還抱著 ${rm.toLocaleString()} 張，最新收盤對均價`:'已經賣光'}${fin!=null?`\n這一趟現在總損益 ${f2(fin)}`:''}${pk!=null?`\n抱著的期間最高 ${f2(pk)}`:''}">${rm>0&&ur!=null?f2(ur):'<span class="dim">賣光</span>'}</td></tr>`}).join('')
   }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">點日期在潛龍鏡打開那天、勾好這個分點。這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。已實現＝第一次大買後到賣光為止，實際賣掉的張數用賣出均價對布局均價；未實現＝還抱著的張數用最新收盤對布局均價（字比較暗）。價格都還原除權息、減資、面額變更。</div></td>`;
   tr.after(row);tr.classList.add('open');
