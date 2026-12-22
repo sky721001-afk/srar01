@@ -171,6 +171,7 @@ td.h20{white-space:nowrap;text-align:right;line-height:1}
       <div class="today" id="today"></div>
       <div class="hd" style="margin-top:12px"><h2>家數走勢</h2><span class="sm" id="brlab">紅 = 新高家數、綠 = 新低家數，黃線 = 加權指數</span>
         <div class="seg" id="segW"><button data-w="100" class="on">100日</button><button data-w="1y">1年</button></div>
+        <div class="seg" id="segP" style="margin-left:0" title="占比 = 家數 ÷ 當天有成交的上市櫃股票檔數；跨年比較用占比比較公平"><button data-p="n" class="on">家數</button><button data-p="p">占比</button></div>
         <div class="seg" id="segR" style="margin-left:0"><button data-r="60">3月</button><button data-r="120" class="on">6月</button><button data-r="250">1年</button></div></div>
       <div class="chart"><canvas id="cv-br"></canvas><div class="tip" id="tip-br" hidden></div></div>
       <div class="vrow"><span class="sm">下排 = 大盤成交金額（上市＋上櫃），灰線 = 前20日均量。亮色柱 = 爆量，成交金額 ≥ 前20日均量 ×</span>
@@ -221,7 +222,7 @@ const LISTS=[
  {k:'Y',i:3,name:'創1年新高',c:'--hy'},
  {k:'L',i:2,name:'創100日新低',c:'--dn'},
  {k:'W',i:4,name:'創1年新低',c:'--lw'}];
-const ST=Object.assign({list:'H',w:'100',r:120,ix:'加權',vx:1.3,m:'',sort:{},cold:false,cb1:10,minv:0},JSON.parse(localStorage.getItem('hi_state')||'{}'));
+const ST=Object.assign({list:'H',w:'100',bp:'n',r:120,ix:'加權',vx:1.3,m:'',sort:{},cold:false,cb1:10,minv:0},JSON.parse(localStorage.getItem('hi_state')||'{}'));
 const save=()=>localStorage.setItem('hi_state',JSON.stringify(ST));
 let D=null,IND=null,INDK='產業',Q='';
 // 12/17 起分類用 cls.js（細產業＋FinLab 題材），讀不到才退回舊的產業標籤
@@ -229,7 +230,7 @@ const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/22-1 盤中版';
+const VER='12/22-2 盤中版';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -296,6 +297,7 @@ function breadth(){
   const cv=$('cv-br'),[g,w,h]=prep(cv);
   const hi=ST.w==='100'?1:3,lo=ST.w==='100'?2:4;
   const C=D.counts.filter(r=>r[hi]!=null).slice(-ST.r);if(!C.length)return;
+  const PC=ST.bp==='p',val=(r,j)=>PC?(r[5]?r[j]/r[5]*100:0):r[j],vt=v=>PC?fmt(v,1)+'%':v;   // 占比 = 家數 ÷ 當天有成交檔數
   const IK=(D.index.find(x=>x.name==='加權')||{k:[]}).k,ixm=new Map(IK.map(k=>[k[0],k[4]])),ixp=new Map(IK.map((k,i)=>[k[0],i?IK[i-1][4]:null]));
   // 上排：家數；下排：大盤成交金額。兩排共用同一條時間軸，柱子日期上下對齊
   const VH=72,GAP=12,L=4,R=46,T=8,B=20,pw=w-L-R,ph=h-T-B-VH-GAP,bw=pw/C.length,vT=T+ph+GAP;
@@ -304,11 +306,11 @@ function breadth(){
   g.fillStyle='rgba(232,190,90,0.07)';C.forEach((r,i)=>{if(boom(r))g.fillRect(L+i*bw,T-2,bw,ph+4);});
   // 刻度：每根柱子都畫完整長度，不截斷。新高、新低用同一個比例（一家 = 一樣高），
   // 中線位置依這段期間新高、新低的最大值分配高度，哪邊多哪邊就給多一點空間（每邊至少 22%）
-  const mH=Math.max(...C.map(r=>r[hi]),1),mL=Math.max(...C.map(r=>r[lo]),1),avail=ph-3;
+  const mH=Math.max(...C.map(r=>val(r,hi)),PC?0.1:1),mL=Math.max(...C.map(r=>val(r,lo)),PC?0.1:1),avail=ph-3;
   const top=Math.min(Math.max(mH/(mH+mL),0.22),0.78)*avail,k=Math.min(top/mH,(avail-top)/mL),mid=T+top+1;
   g.save();g.beginPath();g.rect(L,T-2,pw,ph+4);g.clip();
   g.strokeStyle='#262c35';g.beginPath();g.moveTo(L,mid+.5);g.lineTo(L+pw,mid+.5);g.stroke();
-  C.forEach((r,i)=>{const x=L+i*bw,a=r[hi]*k,b=r[lo]*k;
+  C.forEach((r,i)=>{const x=L+i*bw,a=val(r,hi)*k,b=val(r,lo)*k;
     g.fillStyle=css('--up')+'8c';g.fillRect(x+.5,mid-a,Math.max(1,bw-1),a);
     g.fillStyle=css('--dn')+'8c';g.fillRect(x+.5,mid+1,Math.max(1,bw-1),b);});
   // 加權線（右軸）
@@ -334,7 +336,7 @@ function breadth(){
   if(iv.length){g.fillStyle=css('--gold');g.font='11px system-ui';g.textAlign='left';g.fillText(fmt(Math.max(...iv),0),L+pw+4,T+9);g.fillText(fmt(Math.min(...iv),0),L+pw+4,T+ph);}
   g.fillStyle=css('--mute');g.font='11px system-ui';g.textAlign='left';
   g.fillText(C[0][0].slice(5),L,h-5);g.textAlign='right';g.fillText(C[C.length-1][0].slice(5),L+pw,h-5);
-  g.fillStyle=css('--up');g.textAlign='left';g.fillText('新高最多 '+mH,L+2,T+10);g.fillStyle=css('--dn');g.fillText('新低最多 '+mL,L+2,T+ph-2);
+  g.fillStyle=css('--up');g.textAlign='left';g.fillText('新高最多 '+vt(mH),L+2,T+10);g.fillStyle=css('--dn');g.fillText('新低最多 '+vt(mL),L+2,T+ph-2);
   BR={C,L,bw,pw,hi,lo,ix,boom};
 }
 function hover(cv,tip,get){
@@ -346,8 +348,9 @@ hover($('cv-br'),$('tip-br'),x=>{if(!BR)return;const i=Math.floor((x-BR.L)/BR.bw
   const n=ST.w==='100'?'100日':'1年';
   const v=r[6]!=null&&r[7]!=null?r[6]+r[7]:null;
   const vs=v==null?'':`<br>成交 ${fmt(v,0)} 億（上市 ${fmt(r[6],0)}、上櫃 ${fmt(r[7],0)}）${r[8]!=null?`<br>前20日均量的 ${fmt(r[8],2)} 倍${BR.boom(r)?' <b class="hl">爆量</b>':''}`:''}`;
-  return `${r[0]}<br><span class="up">${n}新高 ${r[BR.hi]}</span>　<span class="dn">${n}新低 ${r[BR.lo]}</span><br>差 ${r[BR.hi]-r[BR.lo]>0?'+':''}${r[BR.hi]-r[BR.lo]}${BR.ix[i]!=null?`<br><span class="hl">加權 ${fmt(BR.ix[i],2)}</span>`:''}${vs}`;});
+  return `${r[0]}<br><span class="up">${n}新高 ${r[BR.hi]}${r[5]?`（${fmt(r[BR.hi]/r[5]*100,1)}%）`:''}</span>　<span class="dn">${n}新低 ${r[BR.lo]}${r[5]?`（${fmt(r[BR.lo]/r[5]*100,1)}%）`:''}</span><br>差 ${r[BR.hi]-r[BR.lo]>0?'+':''}${r[BR.hi]-r[BR.lo]}${BR.ix[i]!=null?`<br><span class="hl">加權 ${fmt(BR.ix[i],2)}</span>`:''}${vs}`;});
 $('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.w=b.dataset.w;save();segs();breadth();});
+$('segP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.bp=b.dataset.p;save();segs();breadth();});
 $('segR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.r=+b.dataset.r;save();segs();breadth();});
 $('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.vx=+b.dataset.v;save();segs();breadth();});
 
@@ -528,6 +531,7 @@ $('minv').addEventListener('input',e=>{const v=e.target.value.trim();ST.minv=v==
 
 function segs(){
   document.querySelectorAll('#segW button').forEach(b=>b.classList.toggle('on',b.dataset.w===ST.w));
+  document.querySelectorAll('#segP button').forEach(b=>b.classList.toggle('on',b.dataset.p===ST.bp));
   document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',+b.dataset.r===ST.r));
   document.querySelectorAll('#segV button').forEach(b=>b.classList.toggle('on',+b.dataset.v===ST.vx));
   document.querySelectorAll('#segI button').forEach(b=>b.classList.toggle('on',b.dataset.i===ST.ix));
