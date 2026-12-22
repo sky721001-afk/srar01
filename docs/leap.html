@@ -153,6 +153,11 @@ tr.day .pp.cool{color:var(--mute);box-shadow:inset 0 0 0 1px #3a424d}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
 .two .list{margin-top:14px}
+#tb3 th.srt{cursor:pointer;user-select:none}#tb3 th.srt:hover{color:#c9cfd8}#tb3 th.on{color:#c9cfd8}#tb3 th i{font-style:normal;font-size:10px;margin-left:3px;color:#6b7480}
+#tb3 .rk{margin-left:8px;font-size:11.5px;color:#5d6672}
+#tb3 a.mlk{color:inherit;text-decoration:none;border-bottom:1px dotted #3a424d}#tb3 a.mlk:hover{color:var(--gold)}
+.pano{margin-left:10px;font-size:12px;font-weight:500;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:1px 10px;letter-spacing:0}
+.pano:hover{color:var(--ink);border-color:#3a424d}
 #cyd>summary{cursor:pointer;list-style:none}#cyd>summary::-webkit-details-marker{display:none}
 #cyd>summary .r{color:#5d6672}#cyd[open]>summary{border-bottom:1px solid var(--line)}
 .bar.sub{border-top:1px solid var(--line)}.bar.sub h2{font-size:14px;color:var(--mute)}
@@ -193,7 +198,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
         <div><div class="gnum" id="gnum" title="恐慌度：低於自己 20MA 10% 以上的股票比例">–</div><span class="gst cool" id="gst">讀取中</span>
           <div class="gnl" id="gnl" title="今天創 100 日新低的上市櫃家數，300 家以上才算還在殺"></div><div class="gsub" id="gsub"></div></div></div>
       <canvas class="spark" id="spark" aria-label="近 120 個交易日恐慌度走勢"></canvas>
-      <div class="ax"><span id="sa0"></span><span>恐慌度走勢・虛線 50%・紅點 = 兩個都到</span><span id="sa1"></span></div>
+      <div class="ax"><span id="sa0"></span><span>恐慌度走勢・虛線 50%・紅點 = 兩個都到<a class="pano" href="leap_pano.html" title="2004 年起每天的新高、新低占比和恐慌度，標出強訊號的日子">看全景圖</a></span><span id="sa1"></span></div>
     </section>
     <section class="card">
       <h3><b>訊號條件</b></h3>
@@ -341,7 +346,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/22-4';
+const VER='12/22-5';
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
 const sgn=(v,d,plus)=>v==null?'<span class="dim">–</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${plus&&v>0?'+':''}${fmt(v,d)}</span>`;
@@ -485,10 +490,17 @@ function watch(){
 
 // ---------- 每次恐慌的成績、長期回測 ----------
 function episodes(){
-  const E=(PCT()&&CY?CY.summary.episodes:(PCT()&&D.params.rule!=='pct'&&D.summary_alt?D.summary_alt:D.summary).episodes)||[];
-  $('tb3').innerHTML=`<thead><tr><th class="l">月份</th><th>強訊號天數</th><th>最高恐慌度</th><th>${PCT()?'最高新低占比':'最多創低'}</th><th>訊號</th><th>5天勝率</th><th>5天平均</th><th>1天平均</th></tr></thead><tbody>`+
-    (E.slice().reverse().map(e=>`<tr><td class="l">${e.mon.replace('/','-')}</td><td>${e.days}</td><td class="up">${fmt(e.peak,0)}%</td><td class="dn">${PCT()&&e.nlp!=null?fmt(e.nlp,0)+'%':fmt(e.nl,0)}</td><td>${e.n}</td>
+  const E0=(PCT()&&CY?CY.summary.episodes:(PCT()&&D.params.rule!=='pct'&&D.summary_alt?D.summary_alt:D.summary).episodes)||[];
+  // 點欄名排序（12/22 使用者：想知道這次是歷史第幾大）；不是照月份排時，月份旁邊標暗色名次
+  const ES=ST.es||{k:'mon',d:-1},nlk=e=>PCT()&&e.nlp!=null?e.nlp:e.nl;
+  const GET={mon:e=>e.mon,days:e=>e.days,peak:e=>e.peak,nl:nlk,n:e=>e.n,win:e=>e.r5?e.r5.win:null,a5:e=>e.r5?e.r5.avg:null,a1:e=>e.r1?e.r1.avg:null};
+  const gv=GET[ES.k]||GET.mon,cmp=(a,b)=>{const x=gv(a),y=gv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*ES.d;};
+  const E=E0.slice().sort(cmp),rk=new Map();if(ES.k!=='mon'){const v=E0.map(gv).filter(x=>x!=null).sort((a,b)=>b-a);E0.forEach(e=>{const x=gv(e);if(x!=null)rk.set(e,v.findIndex(y=>y<=x)+1);});}
+  const th=(k,lab,l)=>`<th class="${l?'l ':''}srt${ES.k===k?' on':''}" data-k="${k}">${lab}${ES.k===k?`<i>${ES.d<0?'▼':'▲'}</i>`:''}</th>`;
+  $('tb3').innerHTML=`<thead><tr>${th('mon','月份',1)}${th('days','強訊號天數')}${th('peak','最高恐慌度')}${th('nl',PCT()?'最高新低占比':'最多創低')}${th('n','訊號')}${th('win','5天勝率')}${th('a5','5天平均')}${th('a1','1天平均')}</tr></thead><tbody>`+
+    (E.map(e=>`<tr><td class="l"><a class="mlk" href="leap_pano.html?m=${e.mon.replace('/','-')}" title="在全景圖放大看這個月前後">${e.mon.replace('/','-')}</a>${rk.has(e)?`<span class="rk">第${rk.get(e)}</span>`:''}</td><td>${e.days}</td><td class="up">${fmt(e.peak,0)}%</td><td class="dn">${PCT()&&e.nlp!=null?fmt(e.nlp,0)+'%':fmt(e.nl,0)}</td><td>${e.n}</td>
       <td>${e.r5?sgn(e.r5.win,0)+'<span class="dim">%</span>':''}</td><td>${e.r5?sgn(e.r5.avg,1,true):''}</td><td>${e.r1?sgn(e.r1.avg,1,true):''}</td></tr>`).join('')||'<tr><td class="empty" colspan="8">還沒有強訊號的日子</td></tr>')+'</tbody>';
+  $('tb3w').scrollTop=0;
   const L=D.long&&D.long.episodes;
   if(PCT()&&CY)return;                           // 占比版：上面已經是 2004 年起每月
   if(!L||!L.rows.length)return;
@@ -540,6 +552,8 @@ function history(){
   const m=$('more');m.hidden=H.length<=SHOW;m.textContent=`再顯示 300 筆（還有 ${H.length-SHOW} 筆）`;
 }
 $('more').addEventListener('click',()=>{SHOW+=300;history();});
+$('tb3').addEventListener('click',e=>{const t=e.target.closest('th[data-k]');if(!t)return;const k=t.dataset.k,o=ST.es||{k:'mon',d:-1};
+  ST.es={k,d:o.k===k?-o.d:-1};save();episodes();});
 $('segH').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.h=b.dataset.k;save();SHOW=300;history();});
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-c]');if(tr)location.href='./#'+tr.dataset.c;}});

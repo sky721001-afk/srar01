@@ -24,6 +24,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -u leap_web.py
+      - name: 或躍在淵全景圖、多空循環表（2004 起，約 1 分鐘）
+        run: python -u leap_cycle.py
+        continue-on-error: true
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
