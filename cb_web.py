@@ -50,7 +50,7 @@ def clean(v):
 
 
 def main():
-    b = pd.read_csv("data/cb_summary.csv", dtype={"債券代號": str, "股票代號": str}, encoding="utf-8-sig")
+    b = pd.read_csv("data/cb_summary.csv", dtype={"債券代號": str, "股票代號": str, "創高序列": str}, encoding="utf-8-sig")
     n = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, encoding="utf-8-sig").drop_duplicates("代號", keep="last").set_index("代號")
 
     day = b["CB行情日"].dropna().max()
@@ -116,7 +116,7 @@ def main():
     COLS = {"債券代號": "id", "債券名稱": "name", "股票代號": "code", "股名": "stock", "產業": "ind",
             "CB收盤": "close", "CB漲跌幅": "chg", "CB成交量": "vol", "近5日均量": "avg5", "量比": "vr",
             "股價": "px", "轉換價": "conv", "餘額張數": "bal", "餘額比例": "balpct", "溢價率": "prem", "價內外": "pin",
-            "閉鎖期剩餘天數": "lock", "到期日": "mature", "到期剩餘天數": "days", "最新賣回日": "put", "賣回剩餘天數": "putdays", "最新賣回價": "putpx", "強制贖回日": "call", "近20日創高": "h20", "創高日": "h20d",
+            "閉鎖期剩餘天數": "lock", "到期日": "mature", "到期剩餘天數": "days", "最新賣回日": "put", "賣回剩餘天數": "putdays", "最新賣回價": "putpx", "強制贖回日": "call", "近20日創高": "h20", "創高日": "h20d", "創高序列": "h20s",
             "主20": "z20", "近10日融資增減": "m10", "近10日融券增減": "s10", "券資比": "sm", "離100高": "off100",
             "CB行情日": "qd", "發行日": "issue", "一年後": "y1", "剩一年": "left1", "內部人": "ins3", "設質12": "pl12",
             "營收創高": "revhi", "被投資": "inv",
