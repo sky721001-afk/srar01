@@ -170,13 +170,16 @@ def report(ev, k, days):
                r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]],
                int(round(r.庫)), 1 if (not pd.isna(r.賣天) and r.賣天 <= OUT_DAYS) else 0]   # 現在庫存、已出（布局後 3 個交易日內賣掉一半以上）
               for r in ev[(ev["日期"] >= cut) & ev["分點"].isin(anyf)].sort_values("日期", ascending=False).itertuples()]
+    # 每個分點「平常抱幾天」：每趟布局到賣掉一半的交易日數取中位數（抱超過 120 天沒賣算 121，還沒滿 120 天又還沒賣的不算）
+    hd = ev["賣天"].where(ev["賣天"].notna(), np.where(ev["剩"] >= max(HS), max(HS) + 1, np.nan))
+    hold = {b: int(v) for b, v in hd.groupby(ev["分點"]).median().dropna().items() if b in keep}
     out = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [days[0], days[-1]], "days": len(days),
            "H": HS, "HN": HN, "TH": TH, "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "w": W, "min_n": MIN_N,
            "min_stocks": MIN_STOCKS, "mult": 1.5, "events": int(len(ev)),
            "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep)}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
