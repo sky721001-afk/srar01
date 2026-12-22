@@ -62,7 +62,7 @@ main{padding:14px 16px}
     <div class="chart cvw"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：看更長的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：看更短的期間"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
   </section>
-  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。灰字年份 = 多空循環表裡那次大跌的低點，點一下（或點上面「放大看每次大跌」的按鈕）就放大到那次大跌前後。滑鼠滾輪可以放大縮小（以游標那天為中心），右下角可以拉遠、放大、回到最新，放大後底下的細捲軸可以左右拖；點上面的區間按鈕回到那個長度。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
+  <p class="note">新高（新低）占比 = 當天收盤創 100 日（1 年 = 240 個交易日）新高（新低）的家數 ÷ 有滿那麼多天資料、近 10 天有成交的上市櫃普通股，打平也算。早年股票只有一千多檔，看家數會把早年的大跌算小，所以看占比。上市 2004 年起、上櫃 2007 年起才有資料（2007 以前分母只有上市）。黃線：2023/12 以前沒有加權指數的資料，用全市場等權指數（每天所有股票平均漲跌，跳空排除）代替，小型股比重比加權大；滑鼠停在 2023/12 以後會同時顯示加權。指數用對數刻度，漲一倍的高度不管在哪一年都一樣。下排恐慌度 = 前 20 日均量 200 張以上的股票裡，收盤低於自己 20MA 10% 以上的比例，虛線 50%；紅點 = 那天有恐慌反彈強訊號（恐慌度 ≥ 50% 且 100 日新低占比 ≥ 15%）。橫的淡虛線 = 新高、新低占比 10%、25%、50%、75% 的刻度（50% 那條稍亮），右邊小字是數值。灰字年份 = 多空循環表裡那次大跌的低點，點一下（或點上面「放大看每次大跌」的按鈕）就放大到那次大跌前後。滑鼠滾輪可以放大縮小（以游標那天為中心），右下角可以拉遠、放大、回到最新，放大後底下的細捲軸可以左右拖；點上面的區間按鈕回到那個長度。名次 = 這天的數字在 2004 年起所有交易日裡排第幾。</p>
 </main>
 <script src="leapalert.js?v=6"></script>
 <script>
@@ -108,6 +108,13 @@ function draw(){
   else for(let c=0;c<cols;c++){const a0=Math.floor(c*per),a1=Math.min(n,Math.floor((c+1)*per));let a=0,b=0;
       for(let i=a0;i<a1;i++){a=Math.max(a,R[i][hi]);b=Math.max(b,R[i][lo]);}
       g.fillStyle=up+'8c';g.fillRect(L+c,mid-a*k,1,a*k);g.fillStyle=dn+'8c';g.fillRect(L+c,mid+1,1,b*k);}
+  // 貫穿刻度：新低 10/25/50/75%、新高 10/25/50% 的淡虛線，50% 稍亮（12/22 使用者：看出哪幾次創低超過 50%）
+  g.save();g.setLineDash([4,5]);g.font='10.5px system-ui';g.textAlign='left';
+  const gl=(v,y,c50,lab)=>{g.strokeStyle=v===50?c50:'rgba(138,147,160,.16)';g.beginPath();g.moveTo(L,Math.round(y)+.5);g.lineTo(L+pw,Math.round(y)+.5);g.stroke();
+    g.fillStyle=v===50?c50:'rgba(138,147,160,.45)';g.fillText(lab,L+pw+4,y+4);};
+  [10,25,50,75].forEach(v=>{if(v<=mL*1.02)gl(v,mid+1+v*k,'rgba(31,191,107,.45)',`低${v}%`);});
+  [10,25,50].forEach(v=>{if(v<=mH*1.02&&mid-v*k>T+16)gl(v,mid-v*k,'rgba(240,68,58,.45)',`高${v}%`);});
+  g.restore();
   // 大盤線（對數刻度）
   const E=R.map(x=>x[6]),ev=E.filter(x=>x!=null&&x>0);
   if(ev.length){const a=Math.log(Math.min(...ev)),b=Math.log(Math.max(...ev)),y=v=>T+4+(ph-8)*(1-(Math.log(v)-a)/(b-a||1));
