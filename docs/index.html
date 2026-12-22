@@ -48,7 +48,7 @@ section{background:var(--pan);padding:16px 18px}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
 .mas span{letter-spacing:0}
-.drw .seg button{min-height:28px;padding:0 9px;font-size:12px}.drw .seg button.on{background:#2a2d33;color:#c3c8cf}.drw #dclr{border:1px solid var(--line2);min-height:28px;padding:0 9px;font-size:12px}
+.drw .seg button{min-height:28px;padding:0 9px;font-size:12px}.drw .seg button.on{background:#2a2d33;color:#c3c8cf}.drw .eqn{display:inline-flex;align-items:center;gap:3px;color:var(--mute);letter-spacing:0}.drw .eqn input{width:28px;font:600 12px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:#a6aab1;padding:4px 2px;text-align:center}.drw #dclr{border:1px solid var(--line2);min-height:28px;padding:0 9px;font-size:12px}
 
 .pk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px;font-size:12px;color:var(--mute)}
 .pk span{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(255,176,32,.5);color:#ffb020;border-radius:999px;padding:1px 2px 1px 10px}
@@ -195,7 +195,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="ohlc" id="ohlc"></div>
     <div class="tools">
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
-      <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="pl" title="平行線：先點兩點畫底線，第三點拉出平行的通道">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離（例如 105 和 80＝25），再點頸線，畫出一倍滿足價（頸線在下面就往下、在上面就往上）">等幅</button><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
+      <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="hl" title="平行線：在圖上點一下，整張圖畫一條水平線，標出價位">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離，再點頸線，從頸線往上或往下畫滿足價；旁邊的格子填要畫幾倍">等幅</button></span><span class="eqn" title="等幅畫到幾倍（1～5，預設 1）"><input id="eqn" inputmode="numeric" maxlength="1" aria-label="等幅倍數">倍</span><span class="seg"><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
     </div>
     <span id="subinfo"></span>
@@ -859,6 +859,7 @@ $('perb').addEventListener('click',e=>{const bt=e.target.closest('button');if(!b
   perUI();if(!allD.length)return;regroup();zm=null;zUI();brInv=new Map();setLast(+(document.querySelector('.chip.on')?.dataset.n||20));if(subs.includes('br'))loadViewBr()});
 perUI();
 // 畫線工具：趨勢線、平行線、等幅滿足。每檔分開存在這台電腦（localStorage），點存「日期＋不還原的價格」，切日週月、還原都對得上
+let EQN=1;try{EQN=Math.min(5,Math.max(1,+localStorage.getItem('chipk_eqn')||1))}catch(e){}
 const DT={t:null,pts:[],mv:null,list:[],code:null,hit:[],hov:-1};
 function dtKey(){return 'chipk_drw_'+code}
 function dtLoad(){if(DT.code===code)return;DT.code=code;DT.pts=[];DT.mv=null;try{DT.list=JSON.parse(localStorage.getItem(dtKey())||'[]')}catch(e){DT.list=[]}dtUI()}
@@ -873,7 +874,7 @@ function dtPt(e){const r=cv.getBoundingClientRect(),px0=e.clientX-r.left,py0=e.c
   const i=Math.max(0,Math.min(g.n-1,Math.floor((px0-PAD.l)/g.bw))),k=all[view+i];if(!k)return null;
   let p=g.hi-(py0-PAD.t)/g.kh*(g.hi-g.lo),best=8;for(const v of[k.h,k.l,k.o,k.c]){const dy=Math.abs(g.y(v)-py0);if(dy<best){best=dy;p=v}}
   return{d:k.d,r:p/dtF(k.d)}}
-function dtNeed(t){return t==='tr'?2:3}
+function dtNeed(t){return t==='hl'?1:t==='tr'?2:3}
 function dtDown(e){if(DT.t==='er'){if(DT.hov>=0){DT.list.splice(DT.hov,1);DT.hov=-1;dtSave();draw()}return}
   const p=dtPt(e);if(!p)return;DT.pts.push(p);
   if(DT.pts.length>=dtNeed(DT.t)){DT.list.push({t:DT.t,p:DT.pts});DT.pts=[];DT.mv=null;DT.t=null;dtSave()}
@@ -884,7 +885,7 @@ function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
   const ray=(ax,ay,bx,by)=>{if(bx===ax)return[ax,ay,bx,by];const ex=Math.max(xr,bx);return[ax,ay,ex,ay+(by-ay)*(ex-ax)/(bx-ax)]};
   const seg=(s,col,wd,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke();ctx.setLineDash([])};
   const dot=(px1,py1,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(px1,py1,2.6,0,7);ctx.fill()};
-  const lab=(t,yy,col)=>{const tw=ctx.measureText(t).width;ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(xr-tw-8,yy-12,tw+6,14);ctx.fillStyle=col;ctx.fillText(t,xr-tw-5,yy-1)};
+  const lab=(t,yy,col)=>{const tw=ctx.measureText(t).width;ctx.fillStyle='rgb(13,15,18)';ctx.fillRect(xr-tw-8,yy-15,tw+6,13);ctx.fillStyle=col;ctx.fillText(t,xr-tw-5,yy-4)};
   const one=(o,ix,ghost)=>{const P=o.p,on=ix>=0&&ix===DT.hov,G=on?'#d3d7dd':'#9ba0a8',Au=on?'#d8b86a':'#b39148',segs=[];ctx.globalAlpha=ghost?.6:1;
     const A=[sx(P[0]),sy(P[0])],B=P[1]&&[sx(P[1]),sy(P[1])];
     if(o.t==='tr'||o.t==='pl'){if(B){const s=ray(A[0],A[1],B[0],B[1]);seg(s,G,1.3);segs.push(s);
@@ -892,22 +893,24 @@ function drawLines(W,kh,x,y){dtLoad();DT.hit=[];
           ctx.fillStyle='rgba(155,160,168,.06)';ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s2[2],s2[3]);ctx.lineTo(s2[0],s2[1]);ctx.closePath();ctx.fill();
           seg(s2,G,1.3);segs.push(s2);seg([s[0],s[1]+dy/2,s[2],s[3]+dy/2],'rgba(155,160,168,.45)',1,[4,4])}
         dot(A[0],A[1],G);dot(B[0],B[1],G)}else dot(A[0],A[1],G)}
+    else if(o.t==='hl'){const s=[PAD.l,A[1],xr,A[1]];seg(s,G,1.2);segs.push(s);lab(px(pv(P[0])),A[1],G)}
     else if(o.t==='eq'){dot(A[0],A[1],G);if(B){dot(B[0],B[1],G);const s=[A[0],A[1],B[0],B[1]];seg(s,'rgba(155,160,168,.55)',1,[2,3]);segs.push(s);
         const p1=pv(P[0]),p2=pv(P[1]),bs=P[2]?pv(P[2]):p1,t='距離 '+px(Math.abs(p2-p1))+(bs?'（'+d1(Math.abs(p2-p1)/bs*100)+'%）':''),tw=ctx.measureText(t).width,tx=Math.min(B[0]+8,xr-tw-6),tyy=(A[1]+B[1])/2+4;
         ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,tyy-11,tw+6,14);ctx.fillStyle=G;ctx.fillText(t,tx,tyy)}
       if(B&&P[2]){const q1=pv(P[0]),q2=pv(P[1]),nk=pv(P[2]),dd=Math.abs(q2-q1)*(nk<(q1+q2)/2?-1:1),ny=y(nk),x0=sx(P[2]);
         const sn=[x0,ny,xr,ny];seg(sn,G,1.2);segs.push(sn);lab('頸線 '+px(nk),ny,G);
-        let up=0,dn=0;[1].forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
+        let up=0,dn=0;Array.from({length:EQN},(_,q)=>q+1).forEach(m=>{const tp=nk+dd*m,ty=y(tp),st=[x0,ty,xr,ty];seg(st,Au,1.2,[5,4]);segs.push(st);
           const ch=nk?(tp-nk)/nk*100:0,hiO=ty<y0+14,loO=ty>y1-2,ly=hiO?y0+14+16*(up++):loO?y1-2-16*(dn++):ty,ar=hiO?'↑ ':loO?'↓ ':'';
-          lab(ar+['','一倍 ','二倍 ','三倍 '][m]+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly,Au)})}}
+          lab(ar+(['','一','二','三','四','五'][m]||m)+'倍 '+px(tp)+'（'+(ch>=0?'+':'')+d1(ch)+'%）',ly,Au)})}}
     ctx.globalAlpha=1;if(ix>=0)DT.hit.push(segs)};
   DT.list.forEach((o,i)=>one(o,i,false));
-  if(DT.t&&DT.t!=='er'&&DT.pts.length){const ps=DT.mv?[...DT.pts,DT.mv]:DT.pts;one({t:DT.t,p:ps},-1,true)}
+  if(DT.t&&DT.t!=='er'&&(DT.pts.length||DT.t==='hl'&&DT.mv)){const ps=DT.mv?[...DT.pts,DT.mv]:DT.pts;one({t:DT.t,p:ps},-1,true)}
   ctx.restore()}
 // 擦除模式：滑鼠靠近哪條線（6px 內）就亮起來，點一下刪掉
 cv.addEventListener('pointermove',e=>{if(DT.t!=='er')return;const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let h=-1,bd=6;
   DT.hit.forEach((ss,i)=>{for(const[a1,b1,a2,b2]of ss){const L=(a2-a1)**2+(b2-b1)**2,t=L?Math.max(0,Math.min(1,((X-a1)*(a2-a1)+(Y-b1)*(b2-b1))/L)):0,dd=Math.hypot(X-a1-t*(a2-a1),Y-b1-t*(b2-b1));if(dd<bd){bd=dd;h=i}}});
   if(h!==DT.hov){DT.hov=h;draw()}});
+{const el=$('eqn');el.value=EQN;el.addEventListener('input',()=>{const v=parseInt(el.value,10);if(v>=1){EQN=Math.min(5,v);el.value=EQN;try{localStorage.setItem('chipk_eqn',EQN)}catch(e){}draw()}});el.addEventListener('blur',()=>{el.value=EQN})}
 $('drw').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)dtSet(b.dataset.t)});
 $('dclr').addEventListener('click',()=>{if(!DT.list.length||!confirm('清掉 '+code+' 畫的全部線？'))return;DT.list=[];dtSave();draw()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DT.t){DT.t=null;DT.pts=[];DT.mv=null;DT.hov=-1;dtUI();draw()}});
