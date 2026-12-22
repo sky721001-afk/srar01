@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "15 12 * * 1-5"    # 台灣 20:15 第一輪（分點 18:05 那輪抓完之後）
     - cron: "30 15 * * 1-5"    # 台灣 23:30（週一到週五）
+  workflow_run:                # 分點資料一抓完就接著算（不用等 20:15）；20:15、23:30 留著當保險
+    workflows: ["抓取分點資料（籌碼K）"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +20,7 @@ concurrency:
 
 jobs:
   hiwin:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

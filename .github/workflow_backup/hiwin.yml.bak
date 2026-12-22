@@ -1,0 +1,44 @@
+name: 高勝率分點回測
+
+# 每個分點大買後 5日、10日、1月、3月、半年的勝率排名（hiwin.py），寫 data/hiwin/hiwin.json（高勝率分點頁）和 tags.json（各頁股名旁「高」標籤）；fly.py 寫 fly.json（飆股手預覽）。
+# 每天晚上分點資料抓完後重算一次；3 年分點回補還在補的期間，每天會多算到更早的日子。
+on:
+  schedule:
+    - cron: "15 12 * * 1-5"    # 台灣 20:15 第一輪（分點 18:05 那輪抓完之後）
+    - cron: "30 15 * * 1-5"    # 台灣 23:30（週一到週五）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hiwin   # 只寫 data/hiwin，自己一組（和 data-write 同組時，排隊中的會被後來的取消）
+  cancel-in-progress: false
+
+jobs:
+  hiwin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -u hiwin.py
+      - run: python -u fly.py      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json
+      - run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv
+      - run: python -u zhan.py || echo "戰沒算成"   # 「戰」：這檔偷吃 3 次以上全部高賣、平均 ≥10%、離公司 ≤15 公里（價格已還原），寫 data/hiwin/zhan.json
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json data/k/corpact.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "update high-win-rate branch ranking"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1

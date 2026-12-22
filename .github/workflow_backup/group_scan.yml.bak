@@ -1,0 +1,62 @@
+name: 地緣偷吃（同一組人分點群組）＋個股新聞日期
+
+# group_scan.py：找彼此很近、同一段期間只買不賣的分點群組 → data/geo/group_rank.json（金翠榜的地緣偷吃）、
+#   branch_track.json（每個分點的低買高賣紀錄）、group_bt.json（回測）。
+# news_stock.py：排行上的股票先抓新聞日期，剩下時間輪流抓全市場 → data/news/NN.json（潛龍鏡 K 線下的新聞標記）。
+on:
+  schedule:
+    - cron: "45 12 * * 1-5"    # 台灣 20:45 第一輪（高勝率分點 20:15 那輪之後）
+    - cron: "10 16 * * 1-5"    # 台灣 00:10（週二到週六），分點資料抓完、高勝率分點算完之後
+  workflow_dispatch:
+    inputs:
+      news_minutes:
+        description: "新聞最多抓幾分鐘（0＝不抓）"
+        required: false
+        default: "50"
+      news_codes:
+        description: "只抓這幾檔的新聞（逗號隔開，留空＝排行優先再輪流）"
+        required: false
+        default: ""
+      skip_scan:
+        description: "跳過群組計算（只抓新聞）"
+        required: false
+        default: "no"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: group-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 地緣偷吃群組
+        if: ${{ github.event.inputs.skip_scan != 'yes' }}
+        run: python -u group_scan.py
+      - name: 個股新聞日期
+        if: ${{ github.event.inputs.news_minutes != '0' }}
+        run: python -u news_stock.py --minutes "${{ github.event.inputs.news_minutes || '50' }}" ${{ github.event.inputs.news_codes && format('--codes {0}', github.event.inputs.news_codes) || '' }}
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          mkdir -p data/geo data/news
+          for f in data/geo/group_rank.json data/geo/group_rank_pre.json data/geo/group_near.json data/geo/branch_track.json data/geo/group_bt.json data/geo/fingerprints.json data/geo/conglom.json data/geo/branch_skill.json data/geo/near_r.json data/geo/st data/geo/spec_now.json data/geo/hall.json data/geo/hall_study.json data/news; do [ -e "$f" ] && git add "$f"; done; true
+          git diff --cached --quiet && exit 0
+          git commit -m "update geo groups / stock news"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 20
+          done
+          exit 1
