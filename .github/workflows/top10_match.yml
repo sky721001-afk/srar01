@@ -52,12 +52,15 @@ jobs:
         run: python -u holder_probe.py "${{ inputs.holder }}"
       - if: inputs.holder == ''
         run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
+      - if: inputs.holder == '' && inputs.codes == ''
+        run: python -u top10_web.py
       - name: 存回 GitHub
         if: inputs.holder == '' && (inputs.codes == '' || inputs.save == '是')
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/top10/changes.csv data/top10/match.csv data/top10/holder_branch.json
+          git add data/top10/web data/top10/holders.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "top10 holder-branch match"
           git stash -u -q || true

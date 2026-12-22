@@ -72,14 +72,13 @@ def load_top10():
         for d, m in lst:
             sig = {k: r["股數"] for k, r in m.items()}
             if keep and sig == {k: r["股數"] for k, r in keep[-1][1].items()}:
-                n_dup += 1                     # 公司把去年的名冊再上傳一次（例如 8040）：這份不算，期間直接跨過去
-                continue
+                n_dup += 1                     # 公司把去年的名冊再上傳一次（例如 8040）：使用者規則＝那年當作沒變動，照樣算一段
             if keep and keep[-1][0] == d:
                 keep[-1] = (d, m)              # 同一天兩份：用後面那份
                 continue
             keep.append((d, m))
         by_code[c] = keep
-    print(f"名冊 {len(reps)} 份；基準日推估 {n_est} 份；重複上傳（和前一份一模一樣）跳過 {n_dup} 份")
+    print(f"名冊 {len(reps)} 份；基準日推估 {n_est} 份；重複上傳（和前一份一模一樣，當作那年沒變動）{n_dup} 份")
     return by_code
 
 
@@ -288,7 +287,7 @@ def main():
     for m in matches:
         if m["類型"] == "減少":
             continue
-        if m["信心"] in ("確認", "高") or (m["股東key"], m["分點"]) in conf_pair:
+        if m["信心"] in ("確認", "高") or (m["信心"] == "中" and (m["股東key"], m["分點"]) in conf_pair):
             e = {"holder": m["股東"], "short": short(m["股東"], sn), "code": m["代號"], "from": m["起"], "to": m["迄"],
                  "inc": m["增加張數"], "net": m["分點買超"], "ratio": m["比例"],
                  "conf": m["信心"] if m["信心"] in ("確認", "高") else "確認", "cov": m["涵蓋率"], "est": bool(m["估日"])}
