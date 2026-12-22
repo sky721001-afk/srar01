@@ -240,10 +240,20 @@ def main():
     now = datetime.now(timezone.utc)
     phr = collections.Counter(dict(J.get("phr", [])))
     today = datetime.now(TW).strftime("%Y-%m-%d")
-    # 查哪些：當天創 100 日新高＋當天漲停（使用者 12/21 「好，今晚開始」）
+    # 查哪些：當天創 100 日新高＋當天漲停＋3日相對強勢前 30（使用者 12/21 「好，今晚開始」）
     todo = {r["c"]: r["n"] for r in hw["rows"] if str(r.get("f", "")).startswith("H")}
     for x in (hw.get("lim") or {}).get("s", []):
         todo.setdefault(x[0], x[1])
+    # ＋3日相對強勢前 30（使用者 12/22 「兩個都上」）
+    try:
+        import pandas as pd
+        nb = pd.read_csv("data/netbuy_summary.csv", dtype={"代號": str}, usecols=["代號", "名稱"])
+        nm = dict(zip(nb["代號"], nb["名稱"]))
+        for c in rs_top(30):
+            if c in nm:
+                todo.setdefault(c, nm[c])
+    except Exception as e:
+        print("相對強勢前30讀不到", str(e)[:80], flush=True)
     for code, name in todo.items():
         arts = fetch(code, name, now)
         J["stocks"][code] = {"n": name, "d": today, "res": judge(code, name, arts, have[code], KW, phr)}

@@ -70,7 +70,7 @@ td.nw .cpl{margin:2px 4px 2px 0}
 </div></header>
 <main>
 <p data-fold class="intro">每檔一個<b>細產業</b>（富邦產業併成固定 150 個），加上好幾個<b>題材</b>（FinLab 公開概念股清單），每天收盤後自動更新。題材裡有股票今天創 100 日新高就亮 🔥，數字是創高檔數。點任何細產業或題材只看那個，再點一次或按 ✕ 取消。營收比重只當參考。<b style="color:#d9b866;font-weight:400">虛線金字</b>是新聞找到的候選題材（創新高和漲停股近 30 天至少 2 篇、2 家報導，3 個不同日子都過門檻就自動轉正式），點下面「新聞候選題材」看每個候選的文章。</p>
-<details class="nwbox" id="nwbox"><summary>新聞候選題材 <span id="nwcnt"></span><small>創新高和漲停股近 30 天新聞標題找到；同一題材 3 個不同日子都過門檻就自動升成正式題材</small></summary><div id="nwlist" class="nwlist">讀取中…</div><a class="nwall" href="theme_news.html">全部紀錄（含文章也證實已有、沒過門檻的）→</a></details>
+<details class="nwbox" id="nwbox"><summary>新聞候選題材 <span id="nwcnt"></span><small>創新高、漲停和相對強勢前 30 名近 30 天新聞標題找到；同一題材 3 個不同日子都過門檻就自動升成正式題材</small></summary><div id="nwlist" class="nwlist">讀取中…</div><a class="nwall" href="theme_news.html">全部紀錄（含文章也證實已有、沒過門檻的）→</a></details>
 <div class="panels">
   <section class="pan"><h2>題材熱度 <small id="tsub"></small></h2><div class="chips" id="themes"></div></section>
   <section class="pan"><h2>細產業熱度 <small>前 15，依創高家數</small></h2><div class="fl" id="fine"></div></section>
@@ -86,7 +86,7 @@ td.nw .cpl{margin:2px 4px 2px 0}
 <table><thead><tr><th>股票</th><th>細產業＋題材</th><th class="mx">營收比重（參考）</th></tr></thead><tbody id="tb"></tbody></table>
 <button class="lnk more" id="more" hidden>再顯示 300 檔</button>
 </main>
-<script src="cls.js?v=13"></script>
+<script src="cls.js?v=14"></script>
 <script>
 const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);

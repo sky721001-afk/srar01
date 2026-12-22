@@ -42,7 +42,7 @@
   // ---- 點標籤篩選：點細產業或題材 → 只看那個，再點一次或按 ✕ 取消。頁面設 Cls.onFilter = 重畫函式，清單用 Cls.match(代號) 過濾 ----
   C.flt=null;C.onFilter=null;C.chip=true;
   // 點細產業：那個細產業＋同名題材的股票都算（點「矽晶圓」= 細產業矽晶圓和 FinLab 矽晶圓概念股）
-  C.match=c=>!C.flt||(C.flt.k==='題材'?C.thAll(c).includes(C.flt.v)||C.nw(c).includes(C.flt.v):C.ind(c)===C.flt.v||C.thAll(c).includes(C.flt.v));
+  C.match=c=>!C.flt||(C.flt.k==='題材'?C.thAll(c).includes(C.flt.v)||C.nw(c).includes(C.flt.v):C.ind(c)===C.flt.v||C.thAll(c).includes(C.flt.v)||C.nw(c).includes(C.flt.v));
   function chip(){let el=document.getElementById('clschip');
     if(!el){el=document.createElement('div');el.id='clschip';document.body.appendChild(el);
       el.addEventListener('click',e=>{if(e.target.closest('button'))C.set(null);});}

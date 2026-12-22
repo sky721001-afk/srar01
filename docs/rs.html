@@ -108,6 +108,7 @@ body .bY,body .bT,body .bF{color:#7d848e;border-color:#343a42}
 body .bA,body .rvA{background:none;color:#b0924c;border:1px solid #574823;box-shadow:none;line-height:12px}
 body .hwt{color:#b0924c;border-color:rgba(243,195,91,.28)}
 body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
+.grpline{font-size:13px;color:#8a93a0;margin:2px 4px 8px;line-height:1.9}.grpline em{font-style:normal;margin-right:10px}.grpline span{color:#c9a54e;cursor:pointer;margin-right:14px;white-space:nowrap}.grpline span:hover{color:#e8c46a}.grpline span b{color:#d98a4a;font-weight:600;margin-left:3px}.grpline span.on{color:#ffd75e;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
       <button class="lnk" id="reset">清除門檻</button>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
     </div>
+    <div class="grpline" id="grp" hidden></div>
     <div class="tw"><table id="tb"></table></div>
     <button class="more" id="more" hidden></button>
   </section>
@@ -140,7 +142,7 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=4"></script>
 <script src="flytag.js?v=1"></script>
-<script src="cls.js?v=13"></script>
+<script src="cls.js?v=14"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
 {
@@ -245,7 +247,15 @@ function rows(){
   return R.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*(asc?1:-1);});
 }
+// 強勢族群：目前排行（不看點選的族群篩選）前 20 名裡，同一個題材／細產業／新聞候選題材有幾檔，2 檔以上才列（12/22 使用者）
+function grpLine(){const el=$('grp');if(!el||!window.Cls||!Cls.S)return;
+  const f=Cls.flt;Cls.flt=null;const top=rows().slice(0,20);Cls.flt=f;
+  const cnt={};top.forEach(r=>{new Set([...Cls.thAll(r.c),...(Cls.nw?Cls.nw(r.c):[]),Cls.ind(r.c)].filter(Boolean)).forEach(t=>cnt[t]=(cnt[t]||0)+1);});
+  const a=Object.entries(cnt).filter(x=>x[1]>=2).sort((x,y)=>y[1]-x[1]).slice(0,8);
+  el.hidden=!a.length;
+  el.innerHTML=a.length?'<em>強勢族群（前 20 名）</em>'+a.map(([t,n])=>`<span data-cf="產業|${t}" class="${f&&f.v===t?'on':''}" title="前 20 名裡有 ${n} 檔・點一下只看${t}">${t}<b>${n}</b></span>`).join(''):'';}
 function table(){
+  grpLine();
   const R=rows(),C=COLS(),sk=ST.sk||'rs'+ST.p;
   // 每個週期的長條：目前清單裡第 90 百分位的絕對值當滿格（少數飆股不會把其他格壓扁，也不會整欄塗滿）
   const mx=D.win.map((w,i)=>{const a=R.map(r=>Math.abs(r.rs[i]??0)).sort((x,y)=>x-y);return Math.max(2,a[Math.floor(a.length*.9)]||2);});
