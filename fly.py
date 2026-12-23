@@ -205,6 +205,16 @@ def report(ev, k, days):
     anyf = set().union(*fly.values())
     # 大額布局：單筆布局金額 ≥ 2 億的分點（不是飆股手也列；外資・總公司、隔日衝除外），頁面上可再調門檻（預設 5 億）
     big = (ev["張"] * ev["均價"] * 1000 >= 2e8) & ev["分點"].str.contains("-", regex=False) & ~ev["分點"].isin(dt)
+    # 專屬那檔：分點整體實得期望值夠高，而且在「這一檔」以前布局過幾次、大多有賺（頁面再照自己的門檻篩，預設期望值 ≥15、這檔 ≥2 次、平均 ≥20）
+    spec = {}
+    hst = ev[(ev["剩"] >= 20) & ev["fin"].notna()]
+    for b in [b for b, v in real.items() if v[1] is not None and v[1] >= 5 and "-" in b and b not in dt]:
+        for c, g in hst[hst["分點"] == b].groupby("代號"):
+            f = g["fin"]
+            if len(f) >= 2 and (f > 0).mean() > 0.5 and f.mean() >= 10:
+                spec.setdefault(b, {})[c] = [int(len(f)), int(round((f > 0).mean() * 100)), r1(f.mean())]
+    pairs = {(b, c) for b, d in spec.items() for c in d}
+    big = big | pd.Series([(b, c) in pairs for b, c in zip(ev["分點"], ev["代號"])], index=ev.index)
     recent = [[r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), round(r.均價, 2),
                r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]],
                int(round(r.庫)), 1 if (not pd.isna(r.賣天) and r.賣天 <= OUT_DAYS) else 0]   # 現在庫存、已出（布局後 3 個交易日內賣掉一半以上）
@@ -218,7 +228,7 @@ def report(ev, k, days):
            "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real, "spec": spec}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
