@@ -86,16 +86,22 @@ def main():
                 elif pos <= 0.5 * peak and sq > 0:
                     at, sp = ix[t]-x0, sa/sq; break
                 t += 1
-            # 已實現：第一次大買後到庫存賣光為止（還沒賣光就算到最新一天）實際賣出的張數和賣出均價（賣出量不超過當時庫存）
-            pz = float(net[j]); rq = ra = 0.0; t = j + 1
+            # 已實現：只算這次布局那批張數（布局期間買進的）的賣出；後來加碼的不算進這一趟（另外算一筆）
+            # 賣出先扣這批，扣光（或整個庫存賣光）為止；還沒扣光就算到最新一天
+            pz = 0.0; own = 0.0; rq = ra = 0.0; t = j; done = False
             while t < n:
-                if net[t] < 0:
-                    sz = min(-net[t], max(pz, 0.0)); rq += sz; ra += sz * cl[t]
+                if net[t] > 0:
+                    if ix[t] < x0 + W: own += net[t]
+                elif net[t] < 0:
+                    sz = min(-net[t], own, max(pz, 0.0))
+                    if sz > 0: rq += sz; ra += sz * cl[t]; own -= sz
                 pz += net[t]
-                if pz <= 0 and rq > 0: break
+                if pz <= 0: own = 0.0
+                if own <= 1e-9 and rq > 0 and ix[t] >= x0 + W - 1: done = True; break
                 t += 1
-            rem_t = 0.0 if pz <= 0 else min(pz, q)   # 這一趟還沒賣的（賣光就 0；後來的加碼最多算到布局張數）
-            hi_end = (ix[t] + 1) if (t < n and pz <= 0) else len(cs)   # 抱著的期間：到賣光那天（沒賣光就到最新）
+            own = min(own, q)
+            rem_t = 0.0 if done else max(0.0, min(own, max(pz, 0.0)))   # 這一趟還沒賣的（只算這批張數）
+            hi_end = (ix[t] + 1) if done else len(cs)   # 抱著的期間：到這批賣光那天（沒賣光就到最新）
             pk_all = (cs[x0:hi_end].max() / cost - 1) * 100
             rec = [b, c, dates_by[c][x0], round(q), round(cost, 3), bd, len(cs) - 1 - x0]
             rec_now = float(net[j:].sum())   # 現在庫存：第一次大買那天起到最新一天的買賣超合計（只算進前15大的日子）
@@ -175,16 +181,16 @@ def report(ev, k, days):
     back = {}
     for b, s in ev[ev["分點"].isin(keep) & (ev["全高"] >= 30) & ev["fin"].notna()].groupby("分點"):
         back[b] = [int((s["fin"] < s["全高"] * 0.25).sum()), int(len(s)), r1(s["全高"].mean()), r1(s["fin"].mean())]
-    # 實得報酬排名用：每筆布局（至少 20 個交易日前的）現在的總損益（已賣用實際賣價、沒賣用最新收盤）→ 筆數、中位數、勝率、平均
-    # 加分制：已實現賺到的部分再加 25%（真的拿走獲利排前面；大賺還抱著的不被淹沒；只看 20 天以上的布局，剛買的不罰）
-    BONUS = 0.25
-    rv = (ev["實賣價"] / ev["均價"] - 1) * 100
+    # 實得報酬排名用：每筆布局（至少 20 個交易日前的）現在的總損益（已賣用實際賣價、沒賣用最新收盤）
+    # 期望值：每筆平均，單筆最多算到 +100（避免一筆爆發撐高）；已實現賺到的部分再加 25%（真的拿走獲利排前面）
+    BONUS = 0.25; CAP = 100.0
+    rv = ((ev["實賣價"] / ev["均價"] - 1) * 100).clip(lower=0, upper=CAP).fillna(0)
     tot = ev["實賣張"] + ev["rem"]
-    ev["sc"] = ev["fin"] + BONUS * np.where(tot > 0, ev["實賣張"] / tot, 0) * rv.clip(lower=0).fillna(0)
+    ev["sc"] = ev["fin"].clip(upper=CAP) + BONUS * np.where(tot > 0, ev["實賣張"] / tot, 0) * rv
     real = {}
     for b, s in ev[ev["分點"].isin(keep) & (ev["剩"] >= 20) & ev["fin"].notna()].groupby("分點"):
         f = s["fin"]
-        real[b] = [int(len(f)), r1(s["sc"].median()), r1((f > 0).mean() * 100), r1(f.mean()), r1(f.median()), r1((s["實賣張"] > 0).mean() * 100)]
+        real[b] = [int(len(f)), r1(s["sc"].mean()), r1((f > 0).mean() * 100), r1(f.mean()), r1(f.median()), r1((s["實賣張"] > 0).mean() * 100)]
     # 範例：每個分點漲最多的 8 筆（看最長週期）
     ex = {}
     e2 = ev[ev["分點"].isin(keep)].copy()
