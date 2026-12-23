@@ -123,17 +123,19 @@ function drawRecent(){
 }
 function startFly(){
 const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-let D,rows=[],shown=50,sortK='lo',asc=false,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0;
+let D,rows=[],shown=50,sortK='rk',asc=true,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0,RMIN=+(localStorage.getItem('fl_rmin')||5);
 const COLS=[
   ['rk','#','rk'],['b','分點','l'],['n','布局','','筆'],['k','檔數'],
-  ['r30','漲30%','','比例'],['r50','漲50%','','比例'],['r100','漲一倍','','比例'],['med','最高漲幅','','中位數'],['tp','幾天到頂','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%']];
+  ['r30','漲30%','','比例'],['med','最高漲幅','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%'],['rm','實得','','期望值'],['rw','實得','','勝率']];
 const f1=v=>v==null?'—':(+v).toFixed(1), f2=v=>v==null?'—':(v>0?'+':'')+(+v).toFixed(1);
 const rc=v=>v==null?'dim':v>0?'up':v<0?'dn':'dim';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const HL=h=>(D.HN||{})[h]||h+'日';
 const isFly=lo=>lo!=null&&lo>=BR*D.rule.mult;
+let PK=new Map();   // 預覽：飆股手＝舊排名前10 ＋ 新排名前10（重複算一個），值＝'舊'/'新'/'兩邊'
+const isPick=x=>PK.has(x.b);
 
-fetch(BASE+(location.search.includes('pre')?'hiwin_pre/':'hiwin/')+'fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
+fetch(BASE+'hiwin/fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
 
 function init(){
   const saved=+localStorage.getItem('fly_h');H=D.H.includes(saved)?saved:D.H[0];
@@ -154,7 +156,7 @@ function setH(){
   const b=D.base[H],v=D.valid[H],ru=D.rule,L=HL(H);BR=b.r30;
   document.getElementById('flHn').textContent=`${L}＝第一次大買後 ${H} 個交易日內、分點還抱著時的最高收盤；有完整${L}結果的布局到 ${b.end||'—'}`;
   rows=D.br.map(a=>{const p=a[2+HI];return p?{b:a[0],dt:(D.dt||[]).includes(a[0]),fx:a[1],n:p[0],k:p[1],r30:p[2],r50:p[3],r100:p[4],med:p[5],tp:p[6],hs:p[7],lo:p[8]}:null}).filter(Boolean);
-  rows.sort((a,b)=>b.lo-a.lo||b.r50-a.r50).forEach((x,i)=>x.rk=i+1);
+  rows.sort((a,b)=>b.lo-a.lo||b.r50-a.r50).forEach((x,i)=>x.rk=i+1);rankReal();
   const mult=ru.mult;
   document.getElementById('flCards').innerHTML=
    card(`有${L}結果的布局`,b.n.toLocaleString(),'筆',`總共 <b>${ru.events.toLocaleString()}</b> 筆布局・${D.days} 個交易日`)+
@@ -169,13 +171,32 @@ function setH(){
    !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
    `<b>隔日衝</b>：至少 ${ru.dt_min||5} 筆、一半以上在 ${ru.dt_days||6} 個交易日內就賣掉一半的分點（隔日衝、短進短出），排名照列，但不算飆股手、不標「飆」。`,
    `<b>外資・總公司</b>：名稱沒有「-」的是很多客戶加在一起，預設不看。`
-  ].map(s=>`<li>${s}</li>`).join('');
+  ].map(s=>`<li>${s}</li>`).join('')+`<li><b>實得 期望值、勝率（參考）</b>：每筆布局（20 個交易日以前的）現在的總損益，有賣的用實際賣價、沒賣的用最新收盤（還原價）；只算這次布局那批張數的賣出，後來加碼的另算一筆。每筆最多算到 +100，取平均；真的賣掉賺到的部分再加 25%。至少 ${RMIN} 筆才排。<b>抱上抱下</b>只標小字，不扣分。排名照舊用<b>信心下限</b>（大噴率）；這兩欄只當參考，可以點欄名排序。驗證過：用前半段資料選人，舊排法前 10 的分點之後表現最好，用實得期望值選的前 10 反而低於平均（過去實際賺到的，不代表下一次也會賺）。</li>`;
   document.querySelector('#flRk thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
   {const x=document.getElementById('flRcH');if(x)x.textContent=L+' 漲30%';}
   draw();drawRecent();
 }
 function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
 function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
+{const st=document.createElement('style');st.textContent='#flRk tr.ex td.e,#flRk tr.ex th{padding-left:5px!important;padding-right:5px!important;font-size:12px}#flRk tr.ex td.e.l a{white-space:nowrap}';document.head.appendChild(st);}
+function drawPick(){
+  let el=document.getElementById('flPick');
+  if(!el){const c=document.getElementById('flCards');if(!c)return;el=document.createElement('div');el.id='flPick';el.style.cssText='margin:-4px 0 12px;padding:8px 12px;border:1px solid #232a33;border-radius:8px;font-size:12px;line-height:1.9;color:#8b949e';c.after(el)}
+  const col={'兩邊':'#e3b341','舊':'#c9a86a','新':'#7fb7d9'},ord={'兩邊':0,'舊':1,'新':2},by={};rows.forEach(x=>by[x.b]=x);
+  const ls=[...PK].sort((a,b)=>ord[a[1]]-ord[b[1]]||((by[a[0]].rk2||999)-(by[b[0]].rk2||999))||(by[a[0]].rk-by[b[0]].rk));
+  const cnt=k=>ls.filter(e=>e[1]===k).length;
+  el.innerHTML=`<span style="color:#c9d1d9">飆股手名單（預覽）</span> ${PK.size} 個：<span style="color:${col['兩邊']}">兩邊都有 ${cnt('兩邊')}</span>・<span style="color:${col['舊']}">只在舊榜 ${cnt('舊')}</span>・<span style="color:${col['新']}">只在新榜 ${cnt('新')}</span><span class="dim" style="margin-left:8px">（舊榜＝${HL(H)}大噴率，新榜＝實得報酬；火箭只標這份，右邊布局表照原本達標的 ${D.fly[H]} 個）</span><br>`+
+   ls.map(([b,t])=>{const x=by[b];return `<span title="${esc(b)}：${t==='兩邊'?'兩邊都有':t==='舊'?'只在舊榜':'只在新榜'}・舊 #${x.rk}・新 #${x.rk2??'—'}" style="display:inline-block;margin-right:12px;white-space:nowrap;cursor:help"><span style="color:${col[t]}">${esc(b)}</span><small class="dim" style="margin-left:3px">${t}</small></span>`}).join('');
+}
+function rankReal(){   // 新排名（預覽・加分制）：每筆布局現在的實得報酬（已賣用實際賣價、沒賣用最新收盤），已實現賺的部分再加 25%，取中位數；同分看勝率；至少 RMIN 筆才排
+  const R=D.real||{},B=D.back||{};
+  rows.forEach(x=>{const a=R[x.b];x.rn=a?a[0]:0;x.rm=a&&a[0]>=RMIN?a[1]:null;x.rw=a&&a[0]>=RMIN?a[2]:null;x.ra=a?a[3]:null;x.rf=a?a[4]:null;x.rs=a?a[5]:null;x.bk=B[x.b]||null;x.rk2=null});
+  rows.filter(x=>x.rm!=null&&!x.fx).sort((a,b)=>b.rm-a.rm||b.rw-a.rw).forEach((x,i)=>x.rk2=i+1);
+  PK=new Map();const ok=x=>!x.fx&&!x.dt;
+  rows.filter(x=>ok(x)).sort((a,b)=>a.rk-b.rk).slice(0,10).forEach(x=>PK.set(x.b,'舊'));
+  rows.filter(x=>ok(x)&&x.rk2!=null).sort((a,b)=>a.rk2-b.rk2).slice(0,10).forEach(x=>PK.set(x.b,PK.has(x.b)?'兩邊':'新'));
+
+}
 function list(){
   let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||(isFly(x.lo)&&!x.dt))&&(!q||x.b.includes(q)));
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
@@ -184,16 +205,16 @@ function list(){
 const rCls=v=>v==null?'dim':v>=BR*2?'gd':v<BR?'dim':'';
 function draw(){
   const r=list(),tb=document.querySelector('#flRk tbody');
-  document.getElementById('flRn').textContent=`${r.length} 個`;
+  document.getElementById('flRn').innerHTML=`${r.length} 個<span class="dim" style="font-size:12px;margin-left:8px">至少 <input id="flRmin" type="number" min="1" value="${RMIN}" style="width:3em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:0 4px"> 筆才排</span>`;{const m=document.getElementById('flRmin');m.onchange=()=>{RMIN=Math.max(1,+m.value||5);localStorage.setItem('fl_rmin',RMIN);rankReal();draw()}}
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk">${x.rk}</td>
-   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}${x.bk&&x.bk[1]>=3&&x.bk[0]/x.bk[1]>=0.6?`<span title="抱著時漲過 30% 的 ${x.bk[1]} 趟裡，${x.bk[0]} 趟現在的總損益不到最高時的 1/4（吐回 3/4 以上）（平均最高 +${x.bk[2]}，現在平均 ${f2(x.bk[3])}）" style="margin-left:5px;font-size:10px;color:#b98a62;cursor:help">抱上抱下</span>`:''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
-   <td class="${rCls(x.r30)}">${f1(x.r30)}</td><td class="${x.r50?'':'dim'}">${f1(x.r50)}</td><td class="${x.r100?'':'dim'}">${f1(x.r100)}</td>
-   <td class="${rc(x.med)}">${f2(x.med)}</td><td class="cd">${x.tp??'—'}</td>
+   <td class="${rCls(x.r30)}">${f1(x.r30)}</td>
+   <td class="${rc(x.med)}">${f2(x.med)}</td>
    <td class="${x.hs>=30?'gd':''}">${f1(x.hs)}</td>
-   <td class="${isFly(x.lo)&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的分點</td></tr>';
+   <td class="${isFly(x.lo)&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td><td class="${rc(x.rm)}" title="${x.rn} 筆布局（20 天以上的）・實得中位數 ${f2(x.rf)}、平均 ${f2(x.ra)}・有賣出的趟數 ${f1(x.rs)}%\n期望值 ${f2(x.rm)}＝每筆平均（單筆最多算 +100），已實現賺的部分再加 25%">${x.rm==null?(x.rn?`<span class=\"dim\" style=\"font-size:10px\">${x.rn}筆</span>`:'—'):f2(x.rm)}</td><td class="${x.rw==null?'dim':x.rw>=60?'gd':''}">${f1(x.rw)}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的分點</td></tr>';
   document.getElementById('flMore').hidden=r.length<=shown;
 }
 function toggle(tr){
@@ -201,10 +222,10 @@ function toggle(tr){
   if(nx&&nx.classList.contains('ex')){nx.remove();tr.classList.remove('open');return}
   const ex=(D.examples||{})[tr.dataset.b]||[],nh=D.H.length;
   const row=document.createElement('tr');row.className='ex';
-  row.innerHTML=`<td colspan="11">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th><th>買幾天</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th></tr></thead><tbody>${
-    ex.map(e=>{const sd=e[6+nh],sp=e[7+nh];const sv=sd==null?'<span class="tag k">還沒賣一半</span>':`<span class="tag ${sp>e[4]?'h':'l'}">第 ${sd} 天・${sp}</span>`;
-      return `<tr><td class="e l"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener" title="在潛龍鏡打開，選取這天、勾選這個分點">${e[0]}</a></td><td class="e l"><a href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e">${e[4]}</td><td class="e cd">${e[5]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td></tr>`}).join('')
-  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">點日期在潛龍鏡打開那天、勾好這個分點。這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。</div></td>`;
+  row.innerHTML=`<td colspan="10">${ex.length?`<table><thead><tr><th class="l">布局日</th><th class="l">股票</th><th>布局張</th><th>均價</th>${D.H.map(h=>`<th>${HL(h)}最高</th>`).join('')}<th class="l">賣一半</th><th>已實現</th><th>未實現</th></tr></thead><tbody>${
+    ex.map(e=>{const sd=e[6+nh],sp=e[7+nh],rq=e[8+nh],rp=e[9+nh],rm=e[10+nh],ur=e[11+nh],fin=e[12+nh],pk=e[13+nh];const rv=rq>0&&rp!=null?(rp/e[4]-1)*100:null;const sv=sd==null?'<span class="tag k">還沒</span>':`<span class="tag ${sp>e[4]?'h':'l'}" title="第一次大買後第 ${sd} 天賣掉一半，賣出均價 ${sp}">${sd}天・${sp}</span>`;
+      return `<tr><td class="e l"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener" title="在潛龍鏡打開，選取這天、勾選這個分點">${e[0]}</a></td><td class="e l"><a href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&br=${encodeURIComponent(tr.dataset.b)}" target="_blank" rel="noopener">${e[1]} ${esc(e[2])}</a></td><td class="e">${e[3].toLocaleString()}</td><td class="e" title="買了 ${e[5]} 天">${e[4]}</td>${D.H.map((h,i)=>`<td class="e ${rc(e[6+i])}">${f2(e[6+i])}</td>`).join('')}<td class="e l">${sv}</td><td class="e ${rc(rv)}" title="${rq>0?`已賣 ${rq.toLocaleString()} 張，賣出均價 ${rp}`:'還沒賣'}">${rv==null?'<span class="dim">未賣</span>':f2(rv)}</td><td class="e ${rc(ur)}" style="opacity:.72" title="${rm>0?`還抱著 ${rm.toLocaleString()} 張，最新收盤對均價`:'已經賣光'}${fin!=null?`\n這一趟現在總損益 ${f2(fin)}`:''}${pk!=null?`\n抱著的期間最高 ${f2(pk)}`:''}">${rm>0&&ur!=null?f2(ur):'<span class="dim">賣光</span>'}</td></tr>`}).join('')
+  }</tbody></table>`:'<span class="dim">沒有範例</span>'}<div class="dim" style="font-size:12px;margin-top:4px">點日期在潛龍鏡打開那天、勾好這個分點。這個分點漲最多的 8 筆布局：布局均價到各波段內、分點賣掉一半之前的最高收盤漲幅（— 是還沒到那一天）。賣一半＝第一次大買後第幾天賣掉布局張數的一半、那時的賣出均價。已實現＝第一次大買後到賣光為止，實際賣掉的張數用賣出均價對布局均價；未實現＝還抱著的張數用最新收盤對布局均價（字比較暗）。價格都還原除權息、減資、面額變更。</div></td>`;
   tr.after(row);tr.classList.add('open');
 }
 // 「最近 20 天飆股手布局」：點欄名排序（再點反過來、第三次回預設），欄名旁 ▾ 篩選（記在這台裝置）
@@ -230,6 +251,8 @@ function rcPop(k,btn){let pp=document.getElementById('flPop');if(pp&&pp.dataset.
 document.addEventListener('click',e=>{const pp=document.getElementById('flPop');if(pp&&!e.target.closest('#flPop')&&!e.target.closest('.rcf'))pp.remove()});
 // 一檔一列版（預覽：網址加 ?grp）：同一檔有幾個飆股手在買排前面，同數量比合計金額；點一列展開各分點
 const GRP=!/[?&]old/.test(location.search);   // 12-22 上線：預設一檔一列，網址加 ?old 看舊的逐筆版
+let GBIG=5;try{const v=localStorage.getItem('fl_g_big');if(v!==null)GBIG=v===''?0:+v}catch(e){}
+const BIGT='<span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 5 億）" style="margin-left:5px;font-size:10px;color:#9b8f78;cursor:help">大額</span>';
 let GS={k:'n',d:-1},GMIN=3000,GOPEN=new Set(),GLONG=false,GBIAS='',BIAS=null;const LONGD=40;try{GLONG=localStorage.getItem('fl_g_long')==='1';GBIAS=localStorage.getItem('fl_g_bias')||''}catch(e){}
 // 乖離（離 20MA，和金翠榜主力排行同一份 zl_web.json，收盤值）
 function loadBias(){if(BIAS)return;BIAS={};fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/zl_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).then(r=>r.json()).then(z=>{(z.rows||[]).forEach(x=>{if(x.b!=null)BIAS[x.c]=x.b});if(D)drawGroup()}).catch(()=>{})}try{const v=localStorage.getItem('fl_g_min');if(v!==null&&v!=='')GMIN=+v}catch(e){}
@@ -248,18 +271,20 @@ if(GRP&&window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);const x=d
 function drawGroup(){
   const all=D.recent||[],tb=document.querySelector('#flRc tbody');
   const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b));
-  const r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)&&(!GLONG||(D.hold&&D.hold[e[3]]>=LONGD)));
+  const isBig=e=>!FS.has(e[3])&&(flt==='all'||e[3].includes('-'))&&GBIG>0&&e[4]*e[5]/1e5>=GBIG;
+  const r0=all.filter(e=>(rows.length?(FS.has(e[3])||isBig(e)):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)&&(!GLONG||(D.hold&&D.hold[e[3]]>=LONGD)));
   loadBias();
   const m=new Map();
-  for(const e of r0){let g=m.get(e[1]);if(!g){g={s:e[1],nm:e[2],ev:[],br:new Set(),lot:0,amt:0,amt0:0,inv:0,cur:e[5]*(1+e[6]/100),d:e[0],d0:e[0]};m.set(e[1],g)}
-    g.ev.push(e);g.br.add(e[3]);g.lot+=e[4];g.amt0+=e[4]*e[5]/10;const iv=Math.max(0,Math.min(e[8]??e[4],e[4]*3));g.inv+=iv;g.amt+=iv*e[5]/10;if(e[0]>g.d)g.d=e[0];if(e[0]<g.d0)g.d0=e[0]}
-  let gs=[...m.values()].map(g=>{g.n=g.br.size;g.px=g.lot?g.amt0*10/g.lot:null;g.chg=g.px?(g.cur/g.px-1)*100:null;g.pct=g.lot?Math.round(g.inv/g.lot*100):null;g.b=BIAS&&BIAS[g.s]!=null?BIAS[g.s]:null;g.ev.sort((a,b)=>b[0]<a[0]?-1:b[0]>a[0]?1:b[4]*b[5]-a[4]*a[5]);return g});
+  for(const e of r0){let g=m.get(e[1]);if(!g){g={s:e[1],nm:e[2],ev:[],br:new Set(),fb:new Set(),bb:new Set(),lot:0,amt:0,amt0:0,inv:0,cur:e[5]*(1+e[6]/100),d:e[0],d0:e[0]};m.set(e[1],g)}
+    g.ev.push(e);g.br.add(e[3]);(FS.has(e[3])?g.fb:g.bb).add(e[3]);g.lot+=e[4];g.amt0+=e[4]*e[5]/10;const iv=Math.max(0,Math.min(e[8]??e[4],e[4]*3));g.inv+=iv;g.amt+=iv*e[5]/10;if(e[0]>g.d)g.d=e[0];if(e[0]<g.d0)g.d0=e[0]}
+  let gs=[...m.values()].map(g=>{g.n=g.fb.size;g.nbig=g.bb.size;g.px=g.lot?g.amt0*10/g.lot:null;g.chg=g.px?(g.cur/g.px-1)*100:null;g.pct=g.lot?Math.round(g.inv/g.lot*100):null;g.b=BIAS&&BIAS[g.s]!=null?BIAS[g.s]:null;g.ev.sort((a,b)=>b[0]<a[0]?-1:b[0]>a[0]?1:b[4]*b[5]-a[4]*a[5]);return g});
   if(window.Cls&&Cls.flt)gs=gs.filter(g=>Cls.match(g.s));
   gHot();
   const tot=gs.length;gs=gs.filter(g=>g.amt>=GMIN);const na=tot-gs.length;
   const bmax=GBIAS===''?null:+GBIAS;if(bmax!=null&&!isNaN(bmax))gs=gs.filter(g=>g.b!=null&&g.b<=bmax);const nb=tot-na-gs.length;
   const c=GS.k;gs.sort((x,y)=>{if(!c)return y.n-x.n||y.amt-x.amt;const u=x[c],v=y[c];if(u==null)return 1;if(v==null)return -1;const q=(u<v?-1:u>v?1:0)*GS.d;return q||y.amt-x.amt});
-  document.getElementById('flCn').innerHTML=`${gs.length} 檔<span class="dim" style="font-size:12px;margin-left:10px">金額 ≥ <input id="flGMin" type="number" min="0" step="500" value="${GMIN}" style="width:5.2em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:1px 5px"> 萬<span style="margin-left:10px" title="離 20MA 的幅度（收盤），空白＝不篩">乖離 ≤ <input id="flGBias" type="number" step="1" value="${GBIAS}" placeholder="不限" style="width:3.6em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:1px 5px"></span><button type="button" id="flGLong" class="rcx${GLONG?' on':''}" title="只看平常抱 ${LONGD} 個交易日以上才賣掉一半的飆股手（每趟布局到賣一半的天數取中位數）" style="margin-left:10px${GLONG?';color:#f3c35b;border-color:#5a4a22':''}">只看長抱</button>${na||nb?`<span style="margin-left:8px">另 ${na?na+' 檔金額不到':''}${na&&nb?'、':''}${nb?nb+' 檔乖離太高':''}</span>`:''}</span>`;
+  document.getElementById('flCn').innerHTML=`${gs.length} 檔<span class="dim" style="font-size:12px;margin-left:10px">金額 ≥ <input id="flGMin" type="number" min="0" step="500" value="${GMIN}" style="width:5.2em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:1px 5px"> 萬<span style="margin-left:10px" title="離 20MA 的幅度（收盤），空白＝不篩">乖離 ≤ <input id="flGBias" type="number" step="1" value="${GBIAS}" placeholder="不限" style="width:3.6em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:1px 5px"></span><span style="margin-left:10px" title="不在飆股手名單、但單筆布局金額 ≥ 這個數字的分點也列進來（標「大額」）；空白或 0＝不列，最低 2 億">大額 ≥ <input id="flGBig" type="number" min="0" step="1" value="${GBIG||''}" placeholder="不列" style="width:3.2em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:1px 5px"> 億</span><button type="button" id="flGLong" class="rcx${GLONG?' on':''}" title="只看平常抱 ${LONGD} 個交易日以上才賣掉一半的飆股手（每趟布局到賣一半的天數取中位數）" style="margin-left:10px${GLONG?';color:#f3c35b;border-color:#5a4a22':''}">只看長抱</button>${na||nb?`<span style="margin-left:8px">另 ${na?na+' 檔金額不到':''}${na&&nb?'、':''}${nb?nb+' 檔乖離太高':''}</span>`:''}</span>`;
+  const gg=document.getElementById('flGBig');gg.onchange=()=>{const v=gg.value.trim();GBIG=(v===''||!(+v>0))?0:Math.max(2,+v);try{localStorage.setItem('fl_g_big',GBIG?String(GBIG):'')}catch(e){};drawGroup()};
   const gb=document.getElementById('flGBias');gb.onchange=()=>{GBIAS=gb.value.trim();try{localStorage.setItem('fl_g_bias',GBIAS)}catch(e){};drawGroup()};
   document.getElementById('flGLong').onclick=()=>{GLONG=!GLONG;try{localStorage.setItem('fl_g_long',GLONG?'1':'0')}catch(e){};drawGroup()};
   const gi=document.getElementById('flGMin');gi.onchange=()=>{GMIN=Math.max(0,+gi.value||0);try{localStorage.setItem('fl_g_min',GMIN)}catch(e){};drawGroup()};
@@ -269,8 +294,8 @@ function drawGroup(){
     if(GS.k!==k){GS.k=k;GS.d=d0}else if(GS.d===d0)GS.d=-d0;else GS.k=null;drawGroup()};
   const pc=v=>v==null?'<td class="dim">—</td>':`<td class="${v<50?'dim':''}">${v}</td>`;
   tb.innerHTML=gs.length?gs.map(g=>{const op=GOPEN.has(g.s);
-    return `<tr class="gr${op?' open':''}" data-g="${g.s}"><td class="l"><span class="dim" style="font-size:10px;margin-right:4px">${op?'▾':'▸'}</span><a class="gs" href="./#${g.s}&d=${g.d0.replace(/\//g,'-')}&brs=${encodeURIComponent([...g.br].join(','))}" target="_blank" rel="noopener" title="在潛龍鏡打開 ${g.s}，自動勾好這幾個飆股手分點"><b>${g.s}</b> ${esc(g.nm)}</a>${window.Z4?Z4.tag(g.s):''}${window.HiWin?HiWin.html(g.s):''}</td><td class="${g.n>=2?'gd':''}">${g.n}</td><td title="現在還剩 ${Math.round(g.inv).toLocaleString()} 張 × 布局均價＝${wan(g.amt)}\n布局時買超 ${g.lot.toLocaleString()} 張＝${wan(g.amt0)}">${wan(g.amt)}</td><td class="l cd">${g.d.slice(5)}</td><td class="cd">${g.px==null?'—':g.px>=100?g.px.toFixed(1):g.px.toFixed(2)}</td><td class="${rc(g.chg)}">${f2(g.chg)}</td><td class="${g.b==null?'dim':g.b>=10?'up':'dim'}">${g.b==null?'—':f1(g.b)}</td>${pc(g.pct)}</tr>`+
-     (op?g.ev.map(e=>{const v=e[8]==null||!e[4]?null:Math.max(0,Math.round(e[8]/e[4]*100));return `<tr class="gx"><td class="l" style="padding-left:22px"><a class="gb" data-b="${esc(e[3])}" title="在左邊排行找這個分點${D.hold&&D.hold[e[3]]!=null?`・平常抱 ${D.hold[e[3]]} 天`:''}">${esc(e[3])}</a></td><td></td>${(()=>{const iv=Math.max(0,Math.min(e[8]??e[4],e[4]*3));return `<td class="dim" title="現在還剩 ${Math.round(iv).toLocaleString()} 張 × 布局均價 ${e[5]}\n布局時買超 ${e[4].toLocaleString()} 張＝${wan(e[4]*e[5]/10)}">${wan(iv*e[5]/10)}</td>`})()}<td class="l cd"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&brs=${encodeURIComponent(e[3])}" target="_blank" rel="noopener" title="在潛龍鏡打開這天、只勾這個分點">${e[0].slice(5)}</a></td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td></td>${pc(v)}</tr>`}).join(''):'')}).join('')
+    return `<tr class="gr${op?' open':''}" data-g="${g.s}"><td class="l"><span class="dim" style="font-size:10px;margin-right:4px">${op?'▾':'▸'}</span><a class="gs" href="./#${g.s}&d=${g.d0.replace(/\//g,'-')}&brs=${encodeURIComponent([...g.br].join(','))}" target="_blank" rel="noopener" title="在潛龍鏡打開 ${g.s}，自動勾好這幾個飆股手分點"><b>${g.s}</b> ${esc(g.nm)}</a>${g.nbig?BIGT:''}${window.Z4?Z4.tag(g.s):''}${window.HiWin?HiWin.html(g.s):''}</td><td class="${g.n>=2?'gd':g.n?'':'dim'}">${g.n||'—'}</td><td title="現在還剩 ${Math.round(g.inv).toLocaleString()} 張 × 布局均價＝${wan(g.amt)}\n布局時買超 ${g.lot.toLocaleString()} 張＝${wan(g.amt0)}">${wan(g.amt)}</td><td class="l cd">${g.d.slice(5)}</td><td class="cd">${g.px==null?'—':g.px>=100?g.px.toFixed(1):g.px.toFixed(2)}</td><td class="${rc(g.chg)}">${f2(g.chg)}</td><td class="${g.b==null?'dim':g.b>=10?'up':'dim'}">${g.b==null?'—':f1(g.b)}</td>${pc(g.pct)}</tr>`+
+     (op?g.ev.map(e=>{const v=e[8]==null||!e[4]?null:Math.max(0,Math.round(e[8]/e[4]*100));return `<tr class="gx"><td class="l" style="padding-left:22px"><a class="gb" data-b="${esc(e[3])}" title="在左邊排行找這個分點${D.hold&&D.hold[e[3]]!=null?`・平常抱 ${D.hold[e[3]]} 天`:''}">${esc(e[3])}</a>${FS.has(e[3])?'':BIGT}</td><td></td>${(()=>{const iv=Math.max(0,Math.min(e[8]??e[4],e[4]*3));return `<td class="dim" title="現在還剩 ${Math.round(iv).toLocaleString()} 張 × 布局均價 ${e[5]}\n布局時買超 ${e[4].toLocaleString()} 張＝${wan(e[4]*e[5]/10)}">${wan(iv*e[5]/10)}</td>`})()}<td class="l cd"><a class="jd" href="./#${e[1]}&d=${e[0].replace(/\//g,'-')}&brs=${encodeURIComponent(e[3])}" target="_blank" rel="noopener" title="在潛龍鏡打開這天、只勾這個分點">${e[0].slice(5)}</a></td><td class="cd">${e[5]}</td><td class="${rc(e[6])}">${f2(e[6])}</td><td></td>${pc(v)}</tr>`}).join(''):'')}).join('')
     :`<tr><td colspan="8" class="empty">${r0.length?'沒有金額到門檻的股票':'最近 20 天沒有'+HL(H)+'飆股手布局'}</td></tr>`;
   tb.onclick=e=>{const b=e.target.closest('a.gb');if(b){e.preventDefault();const q=document.getElementById('flQ');if(q){q.value=b.dataset.b;q.dispatchEvent(new Event('input',{bubbles:true}));q.scrollIntoView({block:'center',behavior:'smooth'})}return}
     if(e.target.closest('a'))return;const tr=e.target.closest('tr.gr');if(!tr)return;const s=tr.dataset.g;GOPEN.has(s)?GOPEN.delete(s):GOPEN.add(s);drawGroup()};
