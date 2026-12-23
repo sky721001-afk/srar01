@@ -271,7 +271,7 @@ if(GRP&&window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);const x=d
 function drawGroup(){
   const all=D.recent||[],tb=document.querySelector('#flRc tbody');
   const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b));
-  const isBig=e=>!FS.has(e[3])&&GBIG>0&&e[4]*e[5]/1e5>=GBIG;
+  const isBig=e=>!FS.has(e[3])&&(flt==='all'||e[3].includes('-'))&&GBIG>0&&e[4]*e[5]/1e5>=GBIG;
   const r0=all.filter(e=>(rows.length?(FS.has(e[3])||isBig(e)):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)&&(!GLONG||(D.hold&&D.hold[e[3]]>=LONGD)));
   loadBias();
   const m=new Map();
