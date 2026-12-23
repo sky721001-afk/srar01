@@ -132,6 +132,8 @@ const rc=v=>v==null?'dim':v>0?'up':v<0?'dn':'dim';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const HL=h=>(D.HN||{})[h]||h+'日';
 const isFly=lo=>lo!=null&&lo>=BR*D.rule.mult;
+let PK=new Map();   // 預覽：飆股手＝舊排名前10 ＋ 新排名前10（重複算一個），值＝'舊'/'新'/'兩邊'
+const isPick=x=>PK.has(x.b);
 
 fetch(BASE+'hiwin_real/fly.json?t='+Date.now(),{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{document.getElementById('flUpd').textContent='讀不到資料';});
 
@@ -159,7 +161,7 @@ function setH(){
   document.getElementById('flCards').innerHTML=
    card(`有${L}結果的布局`,b.n.toLocaleString(),'筆',`總共 <b>${ru.events.toLocaleString()}</b> 筆布局・${D.days} 個交易日`)+
    card('全部布局的大噴率',f1(b.r30),`漲30%`,`漲50% <b>${f1(b.r50)}</b>・漲一倍 <b>${f1(b.r100)}</b>`)+
-   card('飆股手',D.fly[H],'個',`排名 <b>${D.ranked[H]}</b> 個（至少 ${ru.min_n} 筆、${ru.min_stocks} 檔）・信心下限 ≥ 平均 × ${mult}`)+
+   card('飆股手',PK.size,'個',`舊排名前 10 ＋ 新排名前 10（重複算一個）・原本達標 ${D.fly[H]} 個`)+
    card('驗證：前半選、後半看',!v||v.r==null?'—':f1(v.r),'漲30%',!v||v.r==null?'前半段挑不出達標的分點':`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_r)}</b>`);
   document.getElementById('flHow').innerHTML=[
    `<b>布局</b>：某分點在某檔第一次「大買」（買超 ≥ 前 20 日均量 ${ru.ratio*100}% 而且 ≥ ${ru.value/1e4} 萬）起算 ${ru.w} 個交易日，這段裡它在前 15 大的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。同一分點同一檔，布局結束前不再算新的一筆。`,
@@ -177,13 +179,26 @@ function setH(){
 function card(lb,num,unit,sub){return `<div class="card"><div class="lb">${lb}</div><div class="num">${num}<small>${unit}</small></div><div class="sub">${sub}</div></div>`}
 function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b)}}
 {const st=document.createElement('style');st.textContent='#flRk tr.ex td.e,#flRk tr.ex th{padding-left:5px!important;padding-right:5px!important;font-size:12px}#flRk tr.ex td.e.l a{white-space:nowrap}';document.head.appendChild(st);}
+function drawPick(){
+  let el=document.getElementById('flPick');
+  if(!el){const c=document.getElementById('flCards');if(!c)return;el=document.createElement('div');el.id='flPick';el.style.cssText='margin:-4px 0 12px;padding:8px 12px;border:1px solid #232a33;border-radius:8px;font-size:12px;line-height:1.9;color:#8b949e';c.after(el)}
+  const col={'兩邊':'#e3b341','舊':'#c9a86a','新':'#7fb7d9'},ord={'兩邊':0,'舊':1,'新':2},by={};rows.forEach(x=>by[x.b]=x);
+  const ls=[...PK].sort((a,b)=>ord[a[1]]-ord[b[1]]||((by[a[0]].rk2||999)-(by[b[0]].rk2||999))||(by[a[0]].rk-by[b[0]].rk));
+  const cnt=k=>ls.filter(e=>e[1]===k).length;
+  el.innerHTML=`<span style="color:#c9d1d9">飆股手名單（預覽）</span> ${PK.size} 個：<span style="color:${col['兩邊']}">兩邊都有 ${cnt('兩邊')}</span>・<span style="color:${col['舊']}">只在舊榜 ${cnt('舊')}</span>・<span style="color:${col['新']}">只在新榜 ${cnt('新')}</span><span class="dim" style="margin-left:8px">（舊榜＝${HL(H)}大噴率，新榜＝實得報酬；火箭和右邊布局表都改用這份）</span><br>`+
+   ls.map(([b,t])=>{const x=by[b];return `<span title="${esc(b)}：${t==='兩邊'?'兩邊都有':t==='舊'?'只在舊榜':'只在新榜'}・舊 #${x.rk}・新 #${x.rk2??'—'}" style="display:inline-block;margin-right:12px;white-space:nowrap;cursor:help"><span style="color:${col[t]}">${esc(b)}</span><small class="dim" style="margin-left:3px">${t}</small></span>`}).join('');
+}
 function rankReal(){   // 新排名（預覽・加分制）：每筆布局現在的實得報酬（已賣用實際賣價、沒賣用最新收盤），已實現賺的部分再加 25%，取中位數；同分看勝率；至少 RMIN 筆才排
   const R=D.real||{},B=D.back||{};
   rows.forEach(x=>{const a=R[x.b];x.rn=a?a[0]:0;x.rm=a&&a[0]>=RMIN?a[1]:null;x.rw=a&&a[0]>=RMIN?a[2]:null;x.ra=a?a[3]:null;x.rf=a?a[4]:null;x.rs=a?a[5]:null;x.bk=B[x.b]||null;x.rk2=null});
   rows.filter(x=>x.rm!=null&&!x.fx).sort((a,b)=>b.rm-a.rm||b.rw-a.rw).forEach((x,i)=>x.rk2=i+1);
+  PK=new Map();const ok=x=>!x.fx&&!x.dt;
+  rows.filter(x=>ok(x)).sort((a,b)=>a.rk-b.rk).slice(0,10).forEach(x=>PK.set(x.b,'舊'));
+  rows.filter(x=>ok(x)&&x.rk2!=null).sort((a,b)=>a.rk2-b.rk2).slice(0,10).forEach(x=>PK.set(x.b,PK.has(x.b)?'兩邊':'新'));
+  drawPick();
 }
 function list(){
-  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||(isFly(x.lo)&&!x.dt))&&(!q||x.b.includes(q)));
+  let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||isPick(x))&&(!q||x.b.includes(q)));
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y;return asc?c:-c});
   return r;
 }
@@ -194,7 +209,7 @@ function draw(){
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
    <td class="rk" title="新排名 ${x.rk2??'—'}・原本 ${x.rk}">${x.rk2??'—'}<small class="dim" style="margin-left:4px;font-size:10px">${x.rk}</small></td>
-   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}${x.bk&&x.bk[1]>=3&&x.bk[0]/x.bk[1]>=0.6?`<span title="抱著時漲過 30% 的 ${x.bk[1]} 趟裡，${x.bk[0]} 趟現在的總損益不到最高時的 1/4（吐回 3/4 以上）（平均最高 +${x.bk[2]}，現在平均 ${f2(x.bk[3])}）" style="margin-left:5px;font-size:10px;color:#b98a62;cursor:help">抱上抱下</span>`:''}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isPick(x)?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}${x.bk&&x.bk[1]>=3&&x.bk[0]/x.bk[1]>=0.6?`<span title="抱著時漲過 30% 的 ${x.bk[1]} 趟裡，${x.bk[0]} 趟現在的總損益不到最高時的 1/4（吐回 3/4 以上）（平均最高 +${x.bk[2]}，現在平均 ${f2(x.bk[3])}）" style="margin-left:5px;font-size:10px;color:#b98a62;cursor:help">抱上抱下</span>`:''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td>
@@ -253,7 +268,7 @@ if(GRP&&window.Cls&&Cls.load)Cls.load().then(()=>{const x=document.getElementByI
 if(GRP&&window.Cls){const pf=Cls.onFilter;Cls.onFilter=f=>{if(pf)pf(f);const x=document.getElementById('flySec');if(x&&!x.hidden&&D)drawGroup()}}
 function drawGroup(){
   const all=D.recent||[],tb=document.querySelector('#flRc tbody');
-  const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b));
+  const FS=new Set([...PK.keys()]);
   const r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)&&(!GLONG||(D.hold&&D.hold[e[3]]>=LONGD)));
   loadBias();
   const m=new Map();
@@ -285,7 +300,7 @@ function drawRecent(keep){
   if(GRP)return drawGroup();
   const all=D.recent||[],tb=document.querySelector('#flRc tbody'),by={};
   D.br.forEach(a=>by[a[0]]=a[2+HI]);
-  const FS=new Set(rows.filter(x=>(flt==='all'||!x.fx)&&isFly(x.lo)&&!x.dt).map(x=>x.b)),r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)),r=r0.filter(e=>rcPass(e,by[e[3]]));
+  const FS=new Set([...PK.keys()]),r0=all.filter(e=>(rows.length?FS.has(e[3]):e[7].includes(H))&&!e[9]&&(e[8]==null||!e[4]||e[8]/e[4]*100>=MINPCT)),r=r0.filter(e=>rcPass(e,by[e[3]]));
   if(RS.k){const c=RC.find(x=>x[0]===RS.k);r.sort((x,y)=>{const u=c[3](x,by[x[3]]),v=c[3](y,by[y[3]]);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u<v?-1:u>v?1:0)*RS.d})}
   const nf=Object.keys(RF).length;
   document.getElementById('flCn').innerHTML=`${r.length===r0.length?r0.length+' 筆':r.length+' / '+r0.length+' 筆'}${nf?` <button type="button" class="rcx rcc" title="清掉全部篩選">清除篩選</button>`:''}`;
