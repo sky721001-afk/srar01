@@ -123,7 +123,7 @@ function drawRecent(){
 }
 function startFly(){
 const BASE=location.search.includes('local')?'../data/':'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-let D,rows=[],shown=50,sortK='rk2',asc=true,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0,RMIN=+(localStorage.getItem('fl_rmin')||5);
+let D,rows=[],shown=50,sortK='rk',asc=true,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0,RMIN=+(localStorage.getItem('fl_rmin')||5);
 const COLS=[
   ['rk','#','rk'],['b','分點','l'],['n','布局','','筆'],['k','檔數'],
   ['r30','漲30%','','比例'],['med','最高漲幅','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%'],['rm','實得','','期望值'],['rw','實得','','勝率']];
@@ -161,7 +161,7 @@ function setH(){
   document.getElementById('flCards').innerHTML=
    card(`有${L}結果的布局`,b.n.toLocaleString(),'筆',`總共 <b>${ru.events.toLocaleString()}</b> 筆布局・${D.days} 個交易日`)+
    card('全部布局的大噴率',f1(b.r30),`漲30%`,`漲50% <b>${f1(b.r50)}</b>・漲一倍 <b>${f1(b.r100)}</b>`)+
-   card('飆股手',D.fly[H],'個',`排名 <b>${D.ranked[H]}</b> 個・信心下限 ≥ 平均 × ${mult}・火箭只給新舊前 10 合併的 <b>${PK.size}</b> 個`)+
+   card('飆股手',D.fly[H],'個',`排名 <b>${D.ranked[H]}</b> 個（至少 ${ru.min_n} 筆、${ru.min_stocks} 檔）・信心下限 ≥ 平均 × ${mult}`)+
    card('驗證：前半選、後半看',!v||v.r==null?'—':f1(v.r),'漲30%',!v||v.r==null?'前半段挑不出達標的分點':`前半選出 <b>${v.picked}</b> 個，後半 ${v.n} 筆・同期平均 <b>${f1(v.base_r)}</b>`);
   document.getElementById('flHow').innerHTML=[
    `<b>布局</b>：某分點在某檔第一次「大買」（買超 ≥ 前 20 日均量 ${ru.ratio*100}% 而且 ≥ ${ru.value/1e4} 萬）起算 ${ru.w} 個交易日，這段裡它在前 15 大的買超合計＝布局張數，買超那幾天收盤價依張數加權＝布局均價。同一分點同一檔，布局結束前不再算新的一筆。`,
@@ -171,7 +171,7 @@ function setH(){
    !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
    `<b>隔日衝</b>：至少 ${ru.dt_min||5} 筆、一半以上在 ${ru.dt_days||6} 個交易日內就賣掉一半的分點（隔日衝、短進短出），排名照列，但不算飆股手、不標「飆」。`,
    `<b>外資・總公司</b>：名稱沒有「-」的是很多客戶加在一起，預設不看。`
-  ].map(s=>`<li>${s}</li>`).join('')+`<li><b>實得 期望值（預覽）</b>：每筆布局（20 個交易日以前的）現在的總損益，有賣的用實際賣價、沒賣的用最新收盤（還原價）；只算這次布局那批張數的賣出，後來加碼的另算一筆。每筆最多算到 +100，取平均；真的賣掉賺到的部分再加 25%。至少 ${RMIN} 筆才排。<b>抱上抱下</b>只標小字，不扣分。<b>火箭</b>只標舊排名（大噴率）前 10 ＋ 新排名前 10（重複算一個）；「只看飆股手」和右邊布局表照原本達標的飆股手。</li>`;
+  ].map(s=>`<li>${s}</li>`).join('')+`<li><b>實得 期望值、勝率（參考）</b>：每筆布局（20 個交易日以前的）現在的總損益，有賣的用實際賣價、沒賣的用最新收盤（還原價）；只算這次布局那批張數的賣出，後來加碼的另算一筆。每筆最多算到 +100，取平均；真的賣掉賺到的部分再加 25%。至少 ${RMIN} 筆才排。<b>抱上抱下</b>只標小字，不扣分。排名照舊用<b>信心下限</b>（大噴率）；這兩欄只當參考，可以點欄名排序。驗證過：用前半段資料選人，舊排法前 10 的分點之後表現最好，用實得期望值選的前 10 反而低於平均（過去實際賺到的，不代表下一次也會賺）。</li>`;
   document.querySelector('#flRk thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
   {const x=document.getElementById('flRcH');if(x)x.textContent=L+' 漲30%';}
   draw();drawRecent();
@@ -195,7 +195,7 @@ function rankReal(){   // 新排名（預覽・加分制）：每筆布局現在
   PK=new Map();const ok=x=>!x.fx&&!x.dt;
   rows.filter(x=>ok(x)).sort((a,b)=>a.rk-b.rk).slice(0,10).forEach(x=>PK.set(x.b,'舊'));
   rows.filter(x=>ok(x)&&x.rk2!=null).sort((a,b)=>a.rk2-b.rk2).slice(0,10).forEach(x=>PK.set(x.b,PK.has(x.b)?'兩邊':'新'));
-  drawPick();
+
 }
 function list(){
   let r=rows.filter(x=>(flt==='all'||!x.fx)&&(!onlyHi||(isFly(x.lo)&&!x.dt))&&(!q||x.b.includes(q)));
@@ -208,8 +208,8 @@ function draw(){
   document.getElementById('flRn').innerHTML=`${r.length} 個<span class="dim" style="font-size:12px;margin-left:8px">至少 <input id="flRmin" type="number" min="1" value="${RMIN}" style="width:3em;font:inherit;font-size:12px;background:#0f1216;border:1px solid #333b45;border-radius:5px;color:#c9d1d9;padding:0 4px"> 筆才排</span>`;{const m=document.getElementById('flRmin');m.onchange=()=>{RMIN=Math.max(1,+m.value||5);localStorage.setItem('fl_rmin',RMIN);rankReal();draw()}}
   document.querySelectorAll('#flRk th').forEach(t=>{t.classList.toggle('s',t.dataset.k===sortK);t.classList.toggle('asc',t.dataset.k===sortK&&asc)});
   tb.innerHTML=r.length?r.slice(0,shown).map(x=>`<tr class="r" data-b="${esc(x.b)}" tabindex="0">
-   <td class="rk" title="新排名 ${x.rk2??'—'}・原本 ${x.rk}">${x.rk2??'—'}<small class="dim" style="margin-left:4px;font-size:10px">${x.rk}</small></td>
-   <td class="l br"><b>${esc(x.b)}</b>${isPick(x)?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}${x.bk&&x.bk[1]>=3&&x.bk[0]/x.bk[1]>=0.6?`<span title="抱著時漲過 30% 的 ${x.bk[1]} 趟裡，${x.bk[0]} 趟現在的總損益不到最高時的 1/4（吐回 3/4 以上）（平均最高 +${x.bk[2]}，現在平均 ${f2(x.bk[3])}）" style="margin-left:5px;font-size:10px;color:#b98a62;cursor:help">抱上抱下</span>`:''}</td>
+   <td class="rk">${x.rk}</td>
+   <td class="l br"><b>${esc(x.b)}</b>${isFly(x.lo)&&!x.dt?(window.Badge?Badge('f','飆股手',null,1):'<span class="fl">飆</span>'):''}${x.dt&&!x.fx?(window.Badge?Badge('d','隔日衝：大部分在 6 個交易日內就賣掉一半，短進短出，不算飆股手',null,1):'<span class="gt">隔</span>'):''}${x.fx?'<span class="fx">外資/總公司</span>':''}${x.bk&&x.bk[1]>=3&&x.bk[0]/x.bk[1]>=0.6?`<span title="抱著時漲過 30% 的 ${x.bk[1]} 趟裡，${x.bk[0]} 趟現在的總損益不到最高時的 1/4（吐回 3/4 以上）（平均最高 +${x.bk[2]}，現在平均 ${f2(x.bk[3])}）" style="margin-left:5px;font-size:10px;color:#b98a62;cursor:help">抱上抱下</span>`:''}</td>
    <td>${x.n}</td><td class="cd">${x.k}</td>
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td>
