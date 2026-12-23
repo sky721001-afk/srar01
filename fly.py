@@ -203,10 +203,12 @@ def report(ev, k, days):
     dates = sorted(k["日期"].unique()); cut = dates[-20]
     last = k.groupby("代號")["收"].last().to_dict()
     anyf = set().union(*fly.values())
+    # 大額布局：單筆布局金額 ≥ 2 億的分點（不是飆股手也列；外資・總公司、隔日衝除外），頁面上可再調門檻（預設 5 億）
+    big = (ev["張"] * ev["均價"] * 1000 >= 2e8) & ev["分點"].str.contains("-", regex=False) & ~ev["分點"].isin(dt)
     recent = [[r.日期, r.代號, names.get(r.代號, ""), r.分點, int(r.張), round(r.均價, 2),
                r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]],
                int(round(r.庫)), 1 if (not pd.isna(r.賣天) and r.賣天 <= OUT_DAYS) else 0]   # 現在庫存、已出（布局後 3 個交易日內賣掉一半以上）
-              for r in ev[(ev["日期"] >= cut) & ev["分點"].isin(anyf)].sort_values("日期", ascending=False).itertuples()]
+              for r in ev[(ev["日期"] >= cut) & (ev["分點"].isin(anyf) | big)].sort_values("日期", ascending=False).itertuples()]
     # 每個分點「平常抱幾天」：每趟布局到賣掉一半的交易日數取中位數（抱超過 120 天沒賣算 121，還沒滿 120 天又還沒賣的不算）
     hd = ev["賣天"].where(ev["賣天"].notna(), np.where(ev["剩"] >= max(HS), max(HS) + 1, np.nan))
     hold = {b: int(v) for b, v in hd.groupby(ev["分點"]).median().dropna().items() if b in keep}
