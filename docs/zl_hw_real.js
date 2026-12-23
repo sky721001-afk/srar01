@@ -126,7 +126,7 @@ const BASE=location.search.includes('local')?'../data/':'https://raw.githubuserc
 let D,rows=[],shown=50,sortK='rk2',asc=true,flt='br',onlyHi=false,q='',H=20,HI=0,BR=0,RMIN=+(localStorage.getItem('fl_rmin')||5);
 const COLS=[
   ['rk','#','rk'],['b','分點','l'],['n','布局','','筆'],['k','檔數'],
-  ['r30','漲30%','','比例'],['med','最高漲幅','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%'],['rm','實得','','加分後中位'],['rw','實得','','勝率']];
+  ['r30','漲30%','','比例'],['med','最高漲幅','','中位數'],['hs','高檔賣','','賣在 +20% 上'],['lo','信心下限','','漲30%'],['rm','實得','','期望值'],['rw','實得','','勝率']];
 const f1=v=>v==null?'—':(+v).toFixed(1), f2=v=>v==null?'—':(v>0?'+':'')+(+v).toFixed(1);
 const rc=v=>v==null?'dim':v>0?'up':v<0?'dn':'dim';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -171,7 +171,7 @@ function setH(){
    !v||v.r==null?`<b>驗證</b>：${L}的前半段挑不出達標的分點，等 3 年資料補完再驗證。`:`<b>驗證</b>：只用 ${v.split} 以前的資料選出 ${v.picked} 個分點，之後沒拿來選的資料裡，它們布局 ${v.n} 筆，漲30% 的比例 ${f1(v.r)}，大噴的股票有 ${v.stocks} 檔；同期間全部布局是 ${f1(v.base_r)}。`,
    `<b>隔日衝</b>：至少 ${ru.dt_min||5} 筆、一半以上在 ${ru.dt_days||6} 個交易日內就賣掉一半的分點（隔日衝、短進短出），排名照列，但不算飆股手、不標「飆」。`,
    `<b>外資・總公司</b>：名稱沒有「-」的是很多客戶加在一起，預設不看。`
-  ].map(s=>`<li>${s}</li>`).join('');
+  ].map(s=>`<li>${s}</li>`).join('')+`<li><b>實得 期望值（預覽）</b>：每筆布局（20 個交易日以前的）現在的總損益，有賣的用實際賣價、沒賣的用最新收盤（還原價）；只算這次布局那批張數的賣出，後來加碼的另算一筆。每筆最多算到 +100，取平均；真的賣掉賺到的部分再加 25%。至少 ${RMIN} 筆才排。<b>抱上抱下</b>只標小字，不扣分。<b>飆股手名單</b>＝舊排名（大噴率）前 10 ＋ 新排名前 10，重複算一個；火箭和右邊布局表都用這份。</li>`;
   document.querySelector('#flRk thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}" class="${c[2]||''}">${c[1]}${c[3]?`<small>${c[3]}</small>`:''}</th>`).join('')+'</tr>';
   {const x=document.getElementById('flRcH');if(x)x.textContent=L+' 漲30%';}
   draw();drawRecent();
@@ -214,7 +214,7 @@ function draw(){
    <td class="${rCls(x.r30)}">${f1(x.r30)}</td>
    <td class="${rc(x.med)}">${f2(x.med)}</td>
    <td class="${x.hs>=30?'gd':''}">${f1(x.hs)}</td>
-   <td class="${isFly(x.lo)&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td><td class="${rc(x.rm)}" title="${x.rn} 筆布局（20 天以上的）・實得中位數 ${f2(x.rf)}、平均 ${f2(x.ra)}・有賣出的趟數 ${f1(x.rs)}%\n已實現賺的部分加 25% 後的中位數 ${f2(x.rm)}">${x.rm==null?(x.rn?`<span class=\"dim\" style=\"font-size:10px\">${x.rn}筆</span>`:'—'):f2(x.rm)}</td><td class="${x.rw==null?'dim':x.rw>=60?'gd':''}">${f1(x.rw)}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的分點</td></tr>';
+   <td class="${isFly(x.lo)&&!x.dt?'gd':'dim'}">${f1(x.lo)}</td><td class="${rc(x.rm)}" title="${x.rn} 筆布局（20 天以上的）・實得中位數 ${f2(x.rf)}、平均 ${f2(x.ra)}・有賣出的趟數 ${f1(x.rs)}%\n期望值 ${f2(x.rm)}＝每筆平均（單筆最多算 +100），已實現賺的部分再加 25%">${x.rm==null?(x.rn?`<span class=\"dim\" style=\"font-size:10px\">${x.rn}筆</span>`:'—'):f2(x.rm)}</td><td class="${x.rw==null?'dim':x.rw>=60?'gd':''}">${f1(x.rw)}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的分點</td></tr>';
   document.getElementById('flMore').hidden=r.length<=shown;
 }
 function toggle(tr){
