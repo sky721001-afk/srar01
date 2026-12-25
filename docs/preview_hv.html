@@ -852,11 +852,11 @@ function draw(){
     zl=zlv(k.d),chc=Math.abs(ch)<.05?'z':ch>0?'up':'dn';
     const r1=`<span class="c"><b style="text-align:left;min-width:10ch">${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}</b>${k.live?`<u>盤中 ${k.live}</u>`:''}</span>`
       +cl('開',px(k.o),'',6)+cl('高',px(k.h),'',6)+cl('低',px(k.l),'',6)+cl('收',`${px(k.c)} <small>${ch>=0?'+':''}${d1(ch)}</small>`,chc,12)+cl('量',fmt(k.v),'',7);
-    let r2=cl('主力',ch2(zl),sc(zl),7)+cl('外資',ch2(k.fx),sc(k.fx),7)+cl('投信',ch2(k.it),sc(k.it),6);
+    let r2=cl('主力',ch2(zl),sc(zl),6)+cl('外資',ch2(k.fx),sc(k.fx),6)+cl('投信',ch2(k.it),sc(k.it),6);
     if(subs.includes('mg')){r2+=cl('融資',ch2(k.mg),sc(k.mg),6);if(k.mgb!=null)r2+=cl('資餘',`<span style="color:#5ad1e6">${fmt(k.mgb)}</span>`,'',6)+cl('券餘',`<span style="color:#aa96ff">${fmt(k.shb)}</span>`,'',5)}
     if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
     const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
-    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r"><em>籌碼</em>${r2}<span class="c"><i>單位 張</i></span></div>`+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
+    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
