@@ -552,7 +552,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matc
   if(v!=null&&!isFinite(v)){el.classList.add('bad');return;}el.classList.remove('bad');
   if(v==null)return;   // 打到一半（空白或只有負號）先不動
   PIN[el.classList.contains('pin-lo')?'lo':'hi']=v;localStorage.setItem('cb_pin',JSON.stringify(PIN));pinUI();
-  clearTimeout(pinT);pinT=setTimeout(pinApply,150);});
+  clearTimeout(pinT);pinT=setTimeout(pinApply,400);});
 document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches('.pin-lo,.pin-hi'))setTimeout(()=>el.select(),0);});
 document.addEventListener('focusout',e=>{const el=e.target;if(el.matches&&el.matches('.pin-lo,.pin-hi')){el.classList.remove('bad');pinUI();}});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el.matches&&el.matches('.pin-lo,.pin-hi'))el.blur();});
