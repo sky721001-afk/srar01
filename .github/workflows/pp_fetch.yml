@@ -1,0 +1,58 @@
+name: 私募案資料（公開資訊觀測站私募資料查詢）
+
+# 手動開始：抓上市＋上櫃全部私募案清單，以及每一個普通股私募期別的繳款完成申報（繳款日、股數、單價、金額、實收資本額、應募人）。
+# 只寫 data/pp/；沒抓完會自己接著跑下一輪。
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "這次最多跑幾分鐘"
+        default: "300"
+      chain:
+        description: "沒抓完自動接著跑下一輪（是／否）"
+        default: "是"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: pp-fetch
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /pp_fetch.py
+            /data/pp/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - id: go
+        run: python -u pp_fetch.py --minutes "${{ inputs.minutes || '300' }}"
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/pp 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "private placement cases"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
+      - name: 還沒抓完就接著跑
+        if: success() && steps.go.outputs.left != '0' && inputs.chain == '是'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pp_fetch.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes || '300' }}" -f chain=是
