@@ -763,7 +763,7 @@ function draw(){
   let hi=-Infinity,lo=Infinity,vm=0;
   for(const k of data){hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);vm=Math.max(vm,k.v)}
   if(hi===lo){hi+=1;lo-=1}
-  {const mg=(hi-lo)*.06;hi+=mg*.5;lo=lo>=0?Math.max(0,lo-mg):lo-mg}
+  {const mg=(hi-lo)*.06;hi+=mg*.5;lo=lo>=0?Math.max(0,lo-mg*1.9):lo-mg*1.9}   // 底下多留一點，最低價數字才不會壓到扣抵▲
   const y=p=>PAD.t+(hi-p)/(hi-lo)*kh,x=i=>PAD.l+i*bw+bw/2;
   geo={bw,n,hi,lo,kh,W,x,y};
   {const zb=$('zbtn');if(zb){zb.style.top=Math.round(H-PAD.b+1)+'px';zb.style.right='2px'}}
