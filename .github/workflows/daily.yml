@@ -57,6 +57,9 @@ jobs:
       - name: CB 網頁資料
         run: python -u cb_web.py
         continue-on-error: true   # 網頁資料出錯也不要影響存檔
+      - name: CB 自己的日K（CB專區點 CB 標籤用）
+        run: python -u cb_k.py
+        continue-on-error: true   # 出錯也不要影響存檔
       - name: 處置股（證交所、櫃買）
         run: python -u disposal.py
         continue-on-error: true   # 抓不到就沿用舊的 disposal.csv
