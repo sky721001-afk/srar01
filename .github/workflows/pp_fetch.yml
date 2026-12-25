@@ -36,7 +36,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q requests
       - id: go
-        run: python -u pp_fetch.py --minutes "${{ inputs.minutes || '300' }}"
+        run: python -u pp_fetch.py --push --workers 3 --minutes "${{ inputs.minutes || '300' }}"
       - name: 存回 GitHub
         if: always()
         run: |

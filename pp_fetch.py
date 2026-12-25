@@ -163,14 +163,38 @@ def main():
             n = len(res) - len(done)
             if n % 50 == 0:
                 print(f"  {n}/{len(todo)} {k} {d.get('繳款日')} {d.get('股數')} {round(time.time() - t0)}s", flush=True)
-        time.sleep(1.5)
+        time.sleep(1.0)
+
+    def save():
+        with lock:
+            items = sorted(res.items())
+        with open(DET, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.DictWriter(f, DCOLS); w.writeheader()
+            for k, v in items:
+                w.writerow({c: v.get(c, "") for c in DCOLS})
+
+    def push():
+        if not a.push:
+            return
+        sh = lambda c: subprocess.run(c, shell=True, capture_output=True, text=True)
+        sh('git config user.name bot; git config user.email bot@users.noreply.github.com')
+        sh(f"git add {D}")
+        if sh("git diff --cached --quiet").returncode == 0:
+            return
+        sh('git commit -qm "private placement cases (partial)"')
+        for i in range(5):
+            if sh("git pull -q --rebase -X theirs && git push -q").returncode == 0:
+                print("  已先存回 GitHub", flush=True); return
+            sh("git rebase --abort"); time.sleep(10)
 
     with ThreadPoolExecutor(a.workers) as ex:
-        list(ex.map(work, todo))
-    with open(DET, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, DCOLS); w.writeheader()
-        for k in sorted(res):
-            w.writerow({c: res[k].get(c, "") for c in DCOLS})
+        futs = [ex.submit(work, r) for r in todo]
+        last = time.time()
+        while not all(f.done() for f in futs):
+            time.sleep(5)
+            if time.time() - last > 600:
+                save(); push(); last = time.time()
+    save()
     left = sum(1 for r in todo if (r["代號"], r["決議日"], r["年度"], r["期別"]) not in res or res[(r["代號"], r["決議日"], r["年度"], r["期別"])]["狀態"] != "ok")
     print(f"完成：明細 {len(res)} 筆，剩 {left}", flush=True)
     if os.environ.get("GITHUB_OUTPUT"):
