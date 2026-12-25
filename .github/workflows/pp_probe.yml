@@ -1,0 +1,29 @@
+name: 私募案資料來源試抓（只測不存）
+
+# 找公開資訊觀測站私募相關頁面與查詢方式；只印結果，不寫任何 data 檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "候選頁代碼（空白分隔，可留空）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            probe
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python -u probe/pp_probe.py ${{ github.event.inputs.codes }}
