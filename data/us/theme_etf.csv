@@ -6,10 +6,10 @@ ALB,電動車,IDRV,3.8,簡介
 ALGN,3D列印,PRNT,1.8,簡介
 ALM,稀土礦產,REMX,4.5,簡介
 AMBA,自駕車,HAIL,1.6,簡介
-AMT,資料中心,DTCR/SRVR,16.2,簡介
+AMT,資料中心,DTCR/SRVR,16.1,簡介
 APD,氫能,HYDR,1.6,簡介
 APLD,加密貨幣,WGMI,3.2,簡介
-APLD,資料中心,DTCR,1.9,簡介
+APLD,資料中心,DTCR,2.0,簡介
 ARRY,太陽能,TAN,2.3,簡介
 ASTS,太空,UFO,4.9,簡介
 ATEN,資安,BUG/FITE/HACK,3.1,簡介
@@ -42,7 +42,6 @@ DDD,3D列印,PRNT,2.1,簡介
 DDOG,資安,FITE,1.4,簡介
 DLR,資料中心,DTCR/SRVR,15.3,簡介
 DQ,太陽能,TAN,1.7,簡介
-DUK,核能,NUKZ,3.4,簡介
 ECHO,太空,UFO,4.9,簡介
 ENPH,太陽能,TAN,6.1,簡介
 ESLT,資安,FITE,1.4,簡介
@@ -50,10 +49,10 @@ ETOR,加密貨幣,BKCH,3.3,簡介
 F,電動車,DRIV,1.7,簡介
 FCEL,氫能,HYDR,6.3,簡介
 FFIV,資安,BUG/FITE/HACK,4.7,
-FIGR,加密貨幣,BLOK,5.5,簡介
+FIGR,加密貨幣,BLOK,5.1,簡介
 FLY,太空,ROKT/UFO,2.6,簡介
 FSLR,太陽能,TAN,10.3,簡介
-GDS,資料中心,DTCR/SRVR,2.0,簡介
+GDS,資料中心,DTCR/SRVR,2.1,簡介
 GEN,資安,BUG/FITE/HACK,3.4,簡介
 GENB,基因細胞療法,ARKG,1.1,簡介
 GH,基因細胞療法,ARKG/GNOM,5.2,
@@ -63,7 +62,7 @@ GSAT,太空,UFO,3.7,簡介
 HASI,太陽能,TAN,5.1,簡介
 HAWK,太空,UFO,1.3,簡介
 HII,資安,FITE,1.0,簡介
-HOOD,加密貨幣,BLOK,4.0,簡介
+HOOD,加密貨幣,BLOK,3.7,簡介
 HPQ,3D列印,PRNT,4.5,簡介
 HSAI,自駕車,HAIL,1.9,簡介
 HUT,加密貨幣,BKCH/BLOK/WGMI,8.9,簡介
@@ -94,7 +93,7 @@ NOVT,機器人,ROBO,1.8,簡介
 NTCT,資安,FITE,1.4,簡介
 NTLA,基因細胞療法,ARKG,1.5,簡介
 NTSK,資安,BUG/HACK,5.5,簡介
-NU,加密貨幣,BLOK,3.0,簡介
+NU,加密貨幣,BLOK,2.7,簡介
 NXT,太陽能,TAN,10.6,簡介
 OII,太空,ROKT,2.5,簡介
 OKLO,核能,NLR/NUKZ/URA,4.8,簡介
@@ -111,8 +110,8 @@ PRME,基因細胞療法,ARKG,2.0,簡介
 PSN,太空,ROKT,1.8,簡介
 PSN,資安,FITE,1.2,簡介
 PSQL,量子電腦,QTUM,1.4,簡介
-PURR,加密貨幣,BLOK,2.8,簡介
-PYPL,加密貨幣,BLOK,2.2,簡介
+PURR,加密貨幣,BLOK,2.5,簡介
+PYPL,加密貨幣,BLOK,2.0,簡介
 QLYS,資安,BUG/FITE/HACK,3.8,簡介
 QNT,量子電腦,QTUM,1.3,簡介
 QS,電動車,IDRV,1.2,簡介
@@ -128,11 +127,11 @@ RPD,資安,BUG/FITE/HACK,2.5,簡介
 RUN,太陽能,TAN,4.5,簡介
 S,資安,BUG/FITE/HACK,5.1,簡介
 SAIL,資安,BUG/FITE,5.0,簡介
-SBAC,資料中心,DTCR/SRVR,5.2,
+SBAC,資料中心,DTCR/SRVR,5.1,
 SEDG,太陽能,TAN,3.8,簡介
 SHLS,太陽能,TAN,3.6,簡介
 SLNH,加密貨幣,WGMI,1.1,簡介
-SMCI,資料中心,DTCR,2.2,簡介
+SMCI,資料中心,DTCR,2.3,簡介
 SMR,核能,NLR/URA,3.3,簡介
 SPIR,太空,ROKT,1.8,簡介
 SQM,儲能電池,BATT/LIT,3.7,簡介
@@ -158,6 +157,6 @@ XE,核能,NLR/URA,5.7,簡介
 XMTR,3D列印,PRNT,5.0,簡介
 XPEV,機器人,ROBO,1.8,簡介
 XPEV,自駕車,HAIL,1.8,簡介
-XYZ,加密貨幣,BLOK/WGMI,3.2,簡介
+XYZ,加密貨幣,BLOK/WGMI,3.0,簡介
 YSS,太空,ROKT,3.1,簡介
 ZS,資安,BUG/FITE/HACK,6.0,簡介
