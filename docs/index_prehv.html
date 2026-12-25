@@ -43,7 +43,7 @@ section{background:var(--pan);padding:16px 18px}
 .chip:hover,.sub button:hover{color:var(--ink)}
 .chip.on,.sub button.on{background:var(--amb2);color:var(--amb)}
 .ohlc{font:12px/1.8 var(--mono);color:var(--mute);min-height:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0 8px}
-.ohlc .r{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;color:#a6aab1}.ohlc .r>em{flex:none;width:30px;font:11px/1.8 var(--mono);color:#555a62;letter-spacing:.08em;font-style:normal}.ohlc .c{white-space:nowrap}.ohlc .c i{font-style:normal;color:#6b7079;margin-right:6px}.ohlc .c b{display:inline-block;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}.ohlc .c b.z{color:#5d626b}.ohlc .bk{display:inline-flex;column-gap:12px;border:1px solid rgba(179,145,72,.32);border-radius:999px;padding:0 10px;line-height:1.55}.ohlc .bk .c i{color:#8c7a52}.ohlc .c u{text-decoration:none;color:#b39148;margin-left:8px}
+.ohlc span{margin-right:14px;white-space:nowrap}
 .tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
@@ -180,7 +180,6 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 </style>
 </head>
 <body>
-<div class="pv">預覽：游標資訊欄分三排</div>
 <header><div class="hd">
   <div class="brand"><img src="img/ic_lens.png" alt="" width="32" height="32">潛龍鏡</div>
   <form id="f"><input id="code" autocomplete="off" enterkeyhint="search" aria-label="股票代號或名稱" placeholder="股號或名稱"><button>查詢</button></form>
@@ -848,15 +847,7 @@ function draw(){
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
   newsLine(hk.d0?(BARD.get(hk.d)||[]).slice().reverse().find(x=>GEO.news[x])||hk.d:hk.d);
-  {const sc=v=>v==null?'z':v>0?'up':v<0?'dn':'z',cl=(l,v,c,w)=>`<span class="c"><i>${l}</i><b class="${c||''}" style="min-width:${w}ch">${v}</b></span>`,ch2=v=>v==null?'—':sgn(v),
-    zl=zlv(k.d),chc=Math.abs(ch)<.05?'z':ch>0?'up':'dn';
-    const r1=`<span class="c"><b style="text-align:left;min-width:10ch">${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}</b>${k.live?`<u>盤中 ${k.live}</u>`:''}</span>`
-      +cl('開',px(k.o),'',6)+cl('高',px(k.h),'',6)+cl('低',px(k.l),'',6)+cl('收',`${px(k.c)} <small>${ch>=0?'+':''}${d1(ch)}</small>`,chc,12)+cl('量',fmt(k.v),'',7);
-    let r2=cl('主力',ch2(zl),sc(zl),6)+cl('外資',ch2(k.fx),sc(k.fx),6)+cl('投信',ch2(k.it),sc(k.it),6);
-    if(subs.includes('mg')){r2+=cl('融資',ch2(k.mg),sc(k.mg),6);if(k.mgb!=null)r2+=cl('資餘',`<span style="color:#5ad1e6">${fmt(k.mgb)}</span>`,'',6)+cl('券餘',`<span style="color:#aa96ff">${fmt(k.shb)}</span>`,'',5)}
-    if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
-    const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
-    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
+  $('ohlc').innerHTML=`<span>${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}${k.live?` <b style="color:#b39148;font-weight:400">盤中 ${k.live}</b>`:''}</span><span>開 ${px(k.o)}</span><span>高 ${px(k.h)}</span><span>低 ${px(k.l)}</span><span class="${ch>=0?'up':'dn'}">收 ${px(k.c)}（${ch>=0?'+':''}${d1(ch)}）</span><span>量 ${fmt(k.v)} 張</span><span class="${(zlv(k.d)||0)>=0?'up':'dn'}">主力 ${zlv(k.d)!=null?sgn(zlv(k.d))+' 張':'—'}</span><span class="${(k.fx||0)>=0?'up':'dn'}">外資 ${k.fx!=null?sgn(k.fx)+' 張':'—'}</span><span class="${(k.it||0)>=0?'up':'dn'}">投信 ${k.it!=null?sgn(k.it)+' 張':'—'}</span>${subs.includes('mg')?`<span class="${(k.mg||0)>=0?'up':'dn'}">融資 ${k.mg!=null?sgn(k.mg)+' 張':'—'}</span>${k.mgb!=null?`<span style="color:#5ad1e6">資餘 ${fmt(k.mgb)}</span><span style="color:#aa96ff">券餘 ${fmt(k.shb)}</span>`:''}`:''}${hasBr&&pk.size?`<span class="${valOf('br',k.d)>=0?'up':'dn'}">勾選分點 ${dayBr(k.d)?sgn(valOf('br',k.d))+' 張':'—'}</span>${brInv.has(k.d)?`<span>庫存 ${sgn(brInv.get(k.d))} 張</span>`:''}`:''}${maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span style="color:${MAC[i]}">MA${p} ${px(t/p)}</span>`}).join('')}`;steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
