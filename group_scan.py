@@ -574,7 +574,7 @@ def main():
                     wB_ = d["cB"][T + 1] - d["cB"][T + 1 - W]
                     wS_ = d["cS"][T + 1] - d["cS"][T + 1 - W]
                     vv = info["vol"] if info else 0
-                    for i in np.nonzero((wB_ - wS_ >= max(MIN_LOT, vv * 0.005)) & (wS_ <= wB_ * 0.3))[0]:
+                    for i in np.nonzero((wB_ - wS_ >= (MIN_LOT if alln else max(MIN_LOT, vv * 0.005))) & (wS_ <= wB_ * 0.3))[0]:   # 全部地緣（12-26）：不再用 0.5% 成交量門檻，網頁上自己輸入幾 %
                         bnm = d["bn"][i]
                         zh_ = zst.get(code, {}).get(bnm) if dh2 else None
                         lb_ = lb_of(code, bnm) if dh2 else None
@@ -607,7 +607,7 @@ def main():
                     # 只有地緣高手、沒有群組：也列出來（最強一級看的是地緣高手）
                     i_ = [d["bn"].index(x[0]) for x in dh[:5]]
                     daily = d["NET"][T + 2 - W:T + 2, i_].sum(1)
-                    rows.append({**base, "gr": grp_ret(d, i_, T, W), "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
+                    rows.append({**base, **({"vol": int(info["vol"])} if alln and info else {}), "gr": grp_ret(d, i_, T, W), "area": "", "m": [], "net": int(sum(x[2] for x in dh[:5])),
                                  "share": round(sum(x[2] for x in dh[:5]) / info["vol"] * 100, 1) if info and info["vol"] else 0,
                                  "sync": 0, "dmin": dh[0][1], "davg": None, "tn": 0, "tw": 0, "lo": 0, "tr": None,
                                  "kn": None, "same": False, "cum": [int(x) for x in np.cumsum(daily)]})
@@ -648,7 +648,7 @@ def main():
                 for r in rows:
                     r["tier"] = 2 if any(x[10] or x[11] for x in r["dh"]) else 1
                 rows.sort(key=lambda r: -(r["cap"] or 0))
-                rows = rows[:300]
+                rows = rows[:400]
             else:
                 rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
             rank[str(W)] = rows
@@ -671,7 +671,7 @@ def main():
                    "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
     with open(f"{WOUT}/group_near.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
-                   "rule": {"min_lot": MIN_LOT, "alln": 1, "top": 300}, "rank": rank_near}, f, ensure_ascii=False, separators=(",", ":"))
+                   "rule": {"min_lot": MIN_LOT, "alln": 1, "top": 400, "pct": "page"}, "rank": rank_near}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}
