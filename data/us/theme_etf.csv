@@ -40,7 +40,7 @@ CW,核能,NUKZ,2.4,簡介
 CWEN,太陽能,TAN,4.5,簡介
 DDD,3D列印,PRNT,2.1,簡介
 DDOG,資安,FITE,1.4,簡介
-DLR,資料中心,DTCR/SRVR,15.3,簡介
+DLR,資料中心,DTCR/SRVR,14.9,簡介
 DQ,太陽能,TAN,1.7,簡介
 ECHO,太空,UFO,4.9,簡介
 ENPH,太陽能,TAN,6.1,簡介
@@ -52,7 +52,7 @@ FFIV,資安,BUG/FITE/HACK,4.7,
 FIGR,加密貨幣,BLOK,5.1,簡介
 FLY,太空,ROKT/UFO,2.6,簡介
 FSLR,太陽能,TAN,10.3,簡介
-GDS,資料中心,DTCR/SRVR,2.1,簡介
+GDS,資料中心,DTCR,2.1,簡介
 GEN,資安,BUG/FITE/HACK,3.4,簡介
 GENB,基因細胞療法,ARKG,1.1,簡介
 GH,基因細胞療法,ARKG/GNOM,5.2,
@@ -72,7 +72,7 @@ IONQ,量子電腦,QTUM,1.2,簡介
 IPGP,機器人,ROBO,1.5,簡介
 IQMX,量子電腦,QTUM,1.7,簡介
 IREN,加密貨幣,BKCH/WGMI,6.6,簡介
-IRM,資料中心,SRVR,4.7,簡介
+IRM,資料中心,SRVR,4.6,簡介
 KDK,自駕車,HAIL,1.6,簡介
 KEEL,加密貨幣,WGMI,4.5,簡介
 KTOS,太空,ARKX,7.8,簡介
