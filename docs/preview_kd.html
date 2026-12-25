@@ -803,9 +803,9 @@ function draw(){
   const ma=(len,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();let on=false;
     for(let i=0;i<n;i++){const j=view+i;if(j<len-1)continue;let s=0;for(let q=j-len+1;q<=j;q++)s+=all[q].c;const yy=y(s/len);on?ctx.lineTo(x(i),yy):(ctx.moveTo(x(i),yy),on=true)}ctx.stroke();ctx.lineWidth=1};
   maP.forEach((p,i)=>{if(p)ma(p,MAC[i])});
-  // 均線扣抵值：N 日線下一根要扣掉的那根（最後一根往前數第 N 根），在那根K棒下面標一個同色暗▲
+  // 均線扣抵值：N 日線下一根要扣掉的那根（最後一根往前數第 N 根），在K線區最底下（黃色菱形那排下面）對齊那根K棒，標一個同色暗▲
   {const used=new Map();maP.forEach((p,i)=>{if(!p)return;const j=all.length-p;if(j<view||j>=view+n||j<0)return;
-    const k=all[j],cx=x(j-view),st=used.get(j)||0;used.set(j,st+1);const ty=Math.min(y(k.l)+6+st*8,PAD.t+kh-2);
+    const cx=x(j-view),ty=PAD.t+kh+8;
     ctx.save();ctx.globalAlpha=.7;ctx.fillStyle=MAC[i];ctx.beginPath();ctx.moveTo(cx,ty);ctx.lineTo(cx+3.5,ty+6);ctx.lineTo(cx-3.5,ty+6);ctx.closePath();ctx.fill();ctx.restore()})}
   // 最高、最低價標示：整個畫面一組（白），選取區間一組（金）
   const mark=(i0,i1,col)=>{let hI=-1,lI=-1;for(let i=Math.max(0,i0);i<=Math.min(n-1,i1);i++){if(hI<0||data[i].h>data[hI].h)hI=i;if(lI<0||data[i].l<data[lI].l)lI=i}if(hI<0)return;
