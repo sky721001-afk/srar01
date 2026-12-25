@@ -121,10 +121,10 @@ def main():
     print(f"載入+布局 {len(ev):,} 筆，{len(days)} 天，{time.time()-t0:.0f}s")
     if "--events" in sys.argv:
         ev.to_csv(f"{OUT}/fly_events.csv.gz", index=False, compression="gzip")
-    report(ev, k, days)
+    report(ev, k, days, br)
 
 
-def report(ev, k, days):
+def report(ev, k, days, br=None):
     names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig").values)
     r1 = lambda v: None if v is None or pd.isna(v) else round(float(v), 1)
     base, valid, ranks, fly = {}, {}, {}, {}
@@ -203,8 +203,8 @@ def report(ev, k, days):
     dates = sorted(k["日期"].unique()); cut = dates[-20]
     last = k.groupby("代號")["收"].last().to_dict()
     anyf = set().union(*fly.values())
-    # 大額布局：單筆布局金額 ≥ 2 億的分點（不是飆股手也列；外資・總公司、隔日衝除外），頁面上可再調門檻（預設 5 億）
-    big = (ev["張"] * ev["均價"] * 1000 >= 2e8) & ev["分點"].str.contains("-", regex=False) & ~ev["分點"].isin(dt)
+    # 大額布局：單筆布局金額 ≥ 1 億的分點（不是飆股手也列；外資・總公司、隔日衝除外），頁面上可再調門檻（預設 1 億，12/26 起）
+    big = (ev["張"] * ev["均價"] * 1000 >= 1e8) & ev["分點"].str.contains("-", regex=False) & ~ev["分點"].isin(dt)
     # 專屬那檔：分點整體實得期望值夠高，而且在「這一檔」以前布局過幾次、大多有賺（頁面再照自己的門檻篩，預設期望值 ≥15、這檔 ≥2 次、平均 ≥20）
     spec = {}
     hst = ev[(ev["剩"] >= 20) & ev["fin"].notna()]
@@ -219,6 +219,19 @@ def report(ev, k, days):
                r1((last.get(r.代號, np.nan) / r.均價 - 1) * 100), [h for h in HS if r.分點 in fly[h]],
                int(round(r.庫)), 1 if (not pd.isna(r.賣天) and r.賣天 <= OUT_DAYS) else 0]   # 現在庫存、已出（布局後 3 個交易日內賣掉一半以上）
               for r in ev[(ev["日期"] >= cut) & (ev["分點"].isin(anyf) | big)].sort_values("日期", ascending=False).itertuples()]
+    # 布局表「累計庫存走勢」小圖：最近 24 個交易日，每個（分點, 股票）每天在前15大的買賣超張數（不在前15大＝0，頁面畫灰點）
+    inv = None
+    if br is not None:
+        d24 = days[-24:]
+        pr = {(e[3], e[1]) for e in recent}
+        sub = br[br["日期"].isin(d24)]
+        sub = sub[[(b, c) in pr for b, c in zip(sub["分點"], sub["代號"])]]
+        di = {d: i for i, d in enumerate(d24)}
+        ser = {}
+        for r in sub.itertuples():
+            a = ser.setdefault(f"{r.分點}|{r.代號}", [0] * len(d24))
+            a[di[r.日期]] += int(round(r.淨))
+        inv = {"days": d24, "s": ser}
     # 每個分點「平常抱幾天」：每趟布局到賣掉一半的交易日數取中位數（抱超過 120 天沒賣算 121，還沒滿 120 天又還沒賣的不算）
     hd = ev["賣天"].where(ev["賣天"].notna(), np.where(ev["剩"] >= max(HS), max(HS) + 1, np.nan))
     hold = {b: int(v) for b, v in hd.groupby(ev["分點"]).median().dropna().items() if b in keep}
@@ -228,7 +241,7 @@ def report(ev, k, days):
            "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real, "spec": spec}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real, "spec": spec, "inv": inv}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
