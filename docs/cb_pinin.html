@@ -617,7 +617,7 @@ function ckEl(){let m=$('ckm');if(m)return m;
   c.addEventListener('mouseleave',()=>{CK.hov=-1;ckDraw();});
   addEventListener('resize',()=>{if(!m.hidden)ckDraw();});
   return m;}
-function ckClose(){const m=$('ckm');if(m)m.hidden=true;CK.id=null;document.body.style.overflow='';}
+function ckClose(){const m=$('ckm');if(m)m.hidden=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();CK.id=null;document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CK.id)ckClose();});
 async function ckOpen(id){
   const r=byId[id];if(!r)return;const m=ckEl();CK.id=id;CK.hov=-1;m.hidden=false;document.body.style.overflow='hidden';
