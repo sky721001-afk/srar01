@@ -231,7 +231,13 @@ def report(ev, k, days, br=None):
         for r in sub.itertuples():
             a = ser.setdefault(f"{r.分點}|{r.代號}", [0] * len(d24))
             a[di[r.日期]] += int(round(r.淨))
-        inv = {"days": d24, "s": ser}
+        # 每檔那 24 天的成交量（張），網頁用「當天買超佔成交量 %」畫柱子高度，各檔同一把尺（12/26）
+        cs = {c for _, c in pr}
+        kv = k[k["代號"].isin(cs) & k["日期"].isin(d24)]
+        vol = {}
+        for r in kv.itertuples():
+            vol.setdefault(r.代號, [0] * len(d24))[di[r.日期]] = int(round(r.張))
+        inv = {"days": d24, "s": ser, "v": vol}
     # 每個分點「平常抱幾天」：每趟布局到賣掉一半的交易日數取中位數（抱超過 120 天沒賣算 121，還沒滿 120 天又還沒賣的不算）
     hd = ev["賣天"].where(ev["賣天"].notna(), np.where(ev["剩"] >= max(HS), max(HS) + 1, np.nan))
     hold = {b: int(v) for b, v in hd.groupby(ev["分點"]).median().dropna().items() if b in keep}
