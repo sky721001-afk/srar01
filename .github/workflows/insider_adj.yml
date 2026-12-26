@@ -45,11 +45,13 @@ jobs:
         run: python -u corpact_old.py "${{ github.event.inputs.y0 || 2014 }}" "${{ github.event.inputs.y1 || 2023 }}"
       - name: 重做內部人頁資料（含還原因子）
         run: python -u insider_web.py
+      - name: 飛龍策內部人欄（近一年淨買賣＋逐人明細）
+        run: python -u insider_1y.py
       - name: 存回 GitHub
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/insider_web
+          git add data/insider_web data/insider_1y.json
           [ -f data/k/corpact_old.csv ] && git add -f data/k/corpact_old.csv
           [ -f data/k/parchg_old.csv ] && git add -f data/k/parchg_old.csv
           git diff --cached --quiet && exit 0
