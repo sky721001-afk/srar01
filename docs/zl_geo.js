@@ -61,10 +61,11 @@ function rows(){
 const SK={net:r=>r.cap!=null?r.cap:-1e9,share:r=>r.share,sync:r=>r.sync,dmin:r=>r.dmin,trk:r=>r.tn?r.tw/r.tn:null,chg:r=>r.chg,gr:r=>r.gr,ma:r=>r.ma,hi:r=>r.hi};
 const SK0={dmin:1};
 function th(k,label,sub){const on=S.sk===k;return `<th class="nos srt${on?' on':''}" data-k="${k}">${label}${on?(S.sd<0?' ▼':' ▲'):''}${sub?`<small>${sub}</small>`:''}</th>`}
+// 12/26 預覽：累計買超淡底＋暗金線、股價線改暗灰（不用亮白）
 function spark(cum,px){const w=108,h=28,n=cum.length;if(n<2)return '';
   const c0=Math.min(0,...cum),c1=Math.max(1,...cum),p0=Math.min(...px),p1=Math.max(...px);
   const X=i=>(i/(n-1)*w).toFixed(1),Y=v=>(h-1-(v-c0)/(c1-c0)*(h-2)).toFixed(1),PY=v=>(h-1-(v-p0)/((p1-p0)||1)*(h-2)).toFixed(1);
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M0 ${Y(0)} ${cum.map((v,i)=>`L${X(i)} ${Y(v)}`).join(' ')} L${w} ${Y(0)}Z" fill="rgba(243,195,91,.18)"/><path d="${cum.map((v,i)=>`${i?'L':'M'}${X(i)} ${Y(v)}`).join(' ')}" fill="none" stroke="#f3c35b" stroke-width="1.4"/><path d="${px.map((v,i)=>`${i?'L':'M'}${X(i)} ${PY(v)}`).join(' ')}" fill="none" stroke="#c5ccd6" stroke-width="1" opacity=".8"/></svg>`}
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M0 ${Y(0)} ${cum.map((v,i)=>`L${X(i)} ${Y(v)}`).join(' ')} L${w} ${Y(0)}Z" fill="rgba(201,164,83,.07)"/><path d="${cum.map((v,i)=>`${i?'L':'M'}${X(i)} ${Y(v)}`).join(' ')}" fill="none" stroke="#c9a453" stroke-width="1.4" stroke-linejoin="round"/><path d="${px.map((v,i)=>`${i?'L':'M'}${X(i)} ${PY(v)}`).join(' ')}" fill="none" stroke="#7d8692" stroke-width="1" stroke-linejoin="round"/></svg>`}
 function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
   return r.dh.slice(0,3).map(x=>{const t=[];if(x[10])t.push(window.Badge?Badge('z',`戰：在這檔偷吃 ${x[10][0]} 次有結果、${x[10][1]} 次賣在成本上面${x[10][2]!=null?'，平均 +'+x[10][2]+'%':''}`,null,1):`<i class="dhb zh">戰</i>`);if(x[11])t.push(`<i class="dhb fy" title="在這檔低買高賣：${x[11][0]} 趟有結果、${x[11][1]} 趟賣在成本上面，平均 ${x[11][2]>0?'+':''}${x[11][2]}%">${x[11][0]}趟 ${x[11][2]>0?'+':''}${Math.round(x[11][2])}%</i>`);const few=false;
     return `<span style="color:#ff5d52;font-weight:700" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}">${esc(x[0])}</span> <small style="display:inline;color:#c78a85">${f1(x[1])}km</small>${t.join('')}`}).join('<br>')}
