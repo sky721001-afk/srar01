@@ -1,0 +1,27 @@
+name: CB歷史資料試抓（只測不存）
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 試抓程式
+        default: cb_tpex_probe.py
+      args:
+        description: 參數
+        default: ""
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /probe/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pandas beautifulsoup4 lxml
+      - run: python -u probe/${{ github.event.inputs.script }} ${{ github.event.inputs.args }}
