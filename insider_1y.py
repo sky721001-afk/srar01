@@ -3,11 +3,11 @@
 資料：data/insider_web/<代號>.json（大人蹤同一份，已歸戶去重；只算「自有股數（集中）」買賣，
       其它原因移轉、私募、信託不算；疑似非市場買進的法人大額增加（insider_web 的排除標記）也不算）。
 私募：data/pp/pp_detail.csv 的繳款日（公開資訊觀測站私募資料）＋內部人申報裡的私募增加，最近 3 年內有就標記。
-金色（頁面判斷，用即時股價）：股價 < 20、近一年淨買 ≥ 50 張、3 年內沒有私募。
-  來源：私募驗證任務回測（沒私募、股價<20、內部人淨買≥50張 → 抱3年勝率約 8 成；近12月合計版約 79–81%）。
+股本：data/capital.csv 發行張數（頁面顯示 淨張數 ÷ 發行張數 × 100，純數字）。
+12/26 使用者改用股本比；回測（股價<20、沒私募，抱3年）佔股本 0.2～1% 勝率約 82%，一般 77.6%，差距小 → 頁面不標金色。
 
 輸出 data/insider_1y.json：
-  {"from": "11412", "to": "11511", "upd": "...", "s": {代號: [淨張數, 3年內有私募(0/1), [[姓名, 身分, 淨張數], ...前 8 人], 其餘人數, 其餘淨張數]}}
+  {"from": "11412", "to": "11511", "upd": "...", "s": {代號: [淨張數, 3年內有私募(0/1), [[姓名, 身分, 淨張數], ...前 8 人], 其餘人數, 其餘淨張數, 發行張數]}}
 """
 import glob, json, os
 from datetime import datetime, timedelta, timezone
@@ -43,6 +43,10 @@ def main():
         t = pd.to_datetime(d["繳款日"], errors="coerce")
         cut = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None) - timedelta(days=3 * 365 + 31)
         pp = set(d.loc[t >= cut, "代號"])
+    cap = {}
+    if os.path.exists("data/capital.csv"):
+        c = pd.read_csv("data/capital.csv", dtype={"代號": str}, encoding="utf-8-sig")
+        cap = dict(zip(c["代號"], c["發行張數"]))
     out = {}
     for f in glob.glob(f"{SRC}/*.json"):
         if f.endswith("index.json"):
@@ -75,7 +79,7 @@ def main():
         ppl.sort(key=lambda x: -abs(x[2]))
         top, rest = ppl[:TOP], ppl[TOP:]
         out[co] = [rnd(tot), 1 if has_pp else 0, [[n, r, rnd(v)] for n, r, v in top],
-                   len(rest), rnd(sum(x[2] for x in rest))]
+                   len(rest), rnd(sum(x[2] for x in rest)), int(cap[co]) if co in cap and cap[co] == cap[co] else None]
     now = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%Y/%m/%d %H:%M")
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"from": first, "to": last, "upd": now, "s": out}, fh, ensure_ascii=False, separators=(",", ":"))

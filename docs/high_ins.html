@@ -157,12 +157,12 @@ td.b{font-weight:700}
 td.h20{white-space:nowrap;text-align:right;line-height:1}
 .ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
 .ztk.hl i.on{background:#9a7f45}.ztk.dn i.on{background:#3f7a5c}
-td.ic{cursor:default}td.ic .ig{color:#d6b062;font-weight:600}
+td.ic{cursor:default}
 #itip{position:fixed;z-index:60;display:none;min-width:240px;max-width:340px;background:#13171c;border:1px solid #2a3038;border-radius:8px;padding:8px 11px;font-size:12px;color:#8a93a0;box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:none;line-height:1.55}
 #itip .ih{color:#a9b1bb;margin-bottom:4px}#itip .ih b{font-weight:500;color:#b9c0c9}
 #itip table{width:100%;border-collapse:collapse}#itip td{padding:1px 0;border:0;font-size:12px;white-space:nowrap;background:none;text-align:left}
 #itip td.in{color:#a3abb5;max-width:150px;overflow:hidden;text-overflow:ellipsis}#itip td.ir{color:#646d78;padding:0 8px;max-width:110px;overflow:hidden;text-overflow:ellipsis}#itip td.iv{text-align:right;padding-left:6px}
-#itip .u{color:#cf5148}#itip .d{color:#3aa56c}#itip .it{border-top:1px solid #232930;margin-top:5px;padding-top:4px}#itip .ig2{color:#b8994f}#itip .im{color:#5b636d}
+#itip .u{color:#cf5148}#itip .d{color:#3aa56c}#itip .it{border-top:1px solid #232930;margin-top:5px;padding-top:4px}#itip tr.ihd td{color:#4f5761;font-size:11px}#itip .im{color:#5b636d}
 </style>
 <style>.pill{font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;background:#14181e;border:1px solid #2a3139;border-radius:999px;color:#9aa4b0;padding:2px 12px 2px 9px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}.pill .pi{width:15px;height:15px;flex:none}.pill:hover{color:#c9d1d9;border-color:#3a424d}.pill.nb .pi{color:#8d96a1}.pill.nb.on{color:#f1dcb4;border-color:#c48a32;background:#21180d}.pill.nb.on .pi{color:#e0a145}.pill[hidden]{display:none}</style>
 </head>
@@ -208,7 +208,7 @@ td.ic{cursor:default}td.ic .ig{color:#d6b062;font-weight:600}
   </section>
   <p class="note">點上面四個數字切換清單；點欄位名稱排序，再點一次反過來；點一列打開那檔股票的潛龍鏡。<br>
   創新高 = 今天收盤 ≥ 前 100 個（1年 = 240 個）交易日每天的收盤，打平也算；創新低反過來。只算一般上市櫃個股，和 Excel 雲端彙總的「創100日新高」「創1年新高」同一套算法。<br>
-  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。創100日高紀錄 = 最近 20 個交易日裡有幾天創 100 日新高（暗金刻痕越多越強，一格一天；新低清單改成近20日創低，綠色刻痕）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>（公開資訊觀測站，資料從 2002 年起；金色「歷史」= 上市櫃以來最高，低於 12 灰色）。內部人 = 近一年（最近 12 個申報月）內部人在集中市場的淨買賣張數<span id="insm"></span>，只算自己買賣，不含贈與、私募、信託；滑鼠停上去看是誰買賣、各多少張。金色數字 = 股價 20 元以下、近一年淨買 50 張以上、3 年內沒有私募（回測抱 3 年勝率約 8 成）。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外（和金翠榜同一套）。處置欄 = 證交所／櫃買公告的處置股，紅字寫幾分盤和出關日（「12/18起」= 明天起處置），黃字是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
+  主5、主10、主20 = 近 5／10／20 日主力買賣超 ÷ 發行張數 × 100。乖離 = 離 20MA 的幅度。量比 = 今天成交量 ÷ 5日均量。創100日高紀錄 = 最近 20 個交易日裡有幾天創 100 日新高（暗金刻痕越多越強，一格一天；新低清單改成近20日創低，綠色刻痕）。離1年高 = 離近 1 年最高收盤的幅度。營收創高 = 月營收創幾個月新高<span id="revm"></span>（公開資訊觀測站，資料從 2002 年起；金色「歷史」= 上市櫃以來最高，低於 12 灰色）。內部人 = 近一年（最近 12 個申報月）內部人在集中市場的淨買賣佔股本<span id="insm"></span>（張數 ÷ 發行張數 × 100），只算自己買賣，不含贈與、私募、信託；滑鼠停上去看是誰買賣、各多少張。設質 = 最近 12 個月設質增減（張）。股名後面的 CB 標籤 = 這檔有可轉債，看 CB 走到哪個階段：新N月 = 發行還沒滿一年，滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外（和金翠榜同一套）。處置欄 = 證交所／櫃買公告的處置股，紅字寫幾分盤和出關日（「12/18起」= 明天起處置），黃字是快處置（下一個交易日再被列注意就會處置；連2 = 連續兩次、9中5 = 九個營業日已有五次），滑鼠停上去看完整期間。被投資 = 投資這家公司的上市櫃公司。所有比例都是一般數字，6.1 就是 6.1%。<br>
   產業欄是細產業（富邦產業併成固定 150 個名稱），黃色數字 = 這個細產業今天的熱度排名（前 10）；題材欄的小圓標是 FinLab 公開概念股清單的題材（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。熱門產業、漲停產業都可以切「題材」看。分類每天收盤後自動更新<span id="thd"></span>，舊分類版留在 high_oldclass.html。名字旁的新高標籤只顯示最高的一級：灰色「1年」「2年」「5年」、金色「歷史」（上市櫃以來最高收盤；上市櫃太早、資料看不到全部歷史的股票不標），算法都是收盤打平也算，綠色「1年」= 同時創 1 年新低。高手有買等內部人資料做好再補上。</p>
 </main>
 <script src="live/feed.js?v=7"></script>
@@ -237,7 +237,7 @@ const CL=()=>window.Cls&&Cls.S;
 
 // ---------- 畫布工具 ----------
 // 高度只看這裡定好的固定值，不讀畫布自己的大小，換螢幕縮放（125%、150%）或切換幾次都不會變
-const VER='12/26 內部人近一年預覽';
+const VER='12/26 內部人佔股本預覽';
 const CVH={'cv-br':330,'cv-ix':200,'tk-k0':54,'tk-k1':54,'tk-k2':54,'tk-sp0':28,'tk-sp1':28,'tk-sp2':28};
 function prep(cv){const r=window.devicePixelRatio||1,h=CVH[cv.id]||34,w=cv.clientWidth||300;
   cv.style.height=h+'px';cv.width=Math.round(w*r);cv.height=Math.round(h*r);
@@ -484,7 +484,7 @@ function cell(r,c){
   if(d==='cb'||d==='dp'||d==='inv')return `<td class="${d}">${v??''}</td>`;
   if(k==='h20'){const lo=ST.list==='L'||ST.list==='W',n=lo?r.l20:v,m=Math.min(n||0,20);let t='';for(let j=0;j<20;j++)t+=`<i${j<m?' class="on"':''}></i>`;
     return `<td class="h20" title="近 20 個交易日有 ${n||0} 天"><span class="ztk ${lo?'dn':'hl'}">${t}</span></td>`;}   // 12/19 數字改暗色刻痕（和美股一樣；舊版 high_preh20.html）   // 12/17 晚：圓點改數字（舊版 high_dots.html）
-  if(k==='ins'){if(v==null)return '<td></td>';return `<td class="ic" data-c="${r.c}">${insGold(r)?`<span class="ig">${fmt(v,0)}</span>`:sgn(v,0)}</td>`;}   // 12/26 近一年＋金色＋滑鼠明細（insider_1y.json）
+  if(k==='ins'){if(v==null)return '<td></td>';return `<td class="ic" data-c="${r.c}">${insCell(v)}</td>`;}   // 12/26 近一年淨買賣佔股本＋滑鼠明細（insider_1y.json）
   if(k==='rev'){if(revA(r.c))return `<td class="hl"><span class="rvA" title="月營收創歷史新高：上市櫃（含興櫃）以來每個月都比過（${v} 個月）">歷史</span></td>`;return `<td class="${v!=null&&v<12?'dim':'hl'}">${v??''}</td>`;}   // 12/19 營收創高：歷史新高 → 金色「歷史」；低於 12 個月灰色（舊版 high_prerevh.html）
   // 主5／主10／主20 買超 ≥2%：紅色膠囊底＋粗體，一眼看得到
   // 漲停：漲幅欄紅色圓角底＋白色粗體（盤中用即時價對漲停價判斷；收盤資料用收盤價反推昨收）
@@ -500,7 +500,7 @@ function cell(r,c){
 function table(){
   const L=LISTS.find(x=>x.k===ST.list);
   $('list').style.setProperty('--c',`var(${L.c})`);$('lt').textContent=L.name;
-  if(INS)D.rows.forEach(r=>{const x=INS.s[r.c];r.ins=x&&x[0]?x[0]:null;});
+  if(INS)D.rows.forEach(r=>{const x=INS.s[r.c];r.ins=x&&x[0]&&x[5]?Math.round(x[0]/x[5]*1e4)/100:null;});
   let rows=D.rows.filter(r=>r.f.includes(L.k));
   const tot=rows.length;
   if(ST.m)rows=rows.filter(r=>r.m===ST.m);
@@ -561,25 +561,26 @@ if(window.DispMarks)DispMarks.load().then(()=>{if(D){marks();table();}});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 if(window.Cls)Cls.load().then(m=>{if(!m)return;const n=$('thd');if(n)n.textContent='（'+Cls.label()+'）';if(D)all();});
-// 12/26 內部人欄：近一年淨買賣（雲端 insider_1y.py 算好），金色 = 股價<20、淨買≥50張、3年內沒私募
+// 12/26 內部人欄：近一年淨買賣佔股本（純數字，×100；雲端 insider_1y.py 算好），滑鼠停上去看逐人明細
 let INS=null;
 const ymTxt=ym=>`${String(ym).slice(0,3)}年${+String(ym).slice(3)}月`;
 function insM(){const n=$('insm');if(n&&INS)n.textContent=`（${ymTxt(INS.from)}～${ymTxt(INS.to)}）`;}
-function insGold(r){const x=INS&&INS.s[r.c];return !!(x&&!x[1]&&x[0]>=50&&r.px!=null&&r.px<20);}
+const insPct=(lots,sh)=>sh?lots/sh*100:null;
+const pfD=v=>{const a=Math.abs(v);return a>=10?0:a>=1?1:2;};
+function insCell(v){if(Math.abs(v)<0.005)return '<span class="dim">0.00</span>';return sgn(v,pfD(v));}
 fetch(BASE+'insider_1y.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;INS=j;insM();if(D)table();}).catch(()=>{});
 const insTip=document.createElement('div');insTip.id='itip';document.body.appendChild(insTip);
 const insEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nv=v=>`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':''}${fmt(v,Math.abs(v)<10&&v!==Math.round(v)?1:0)}</span>`;
+const pv=v=>v==null?'':`<span class="${v>0?'u':v<0?'d':''}">${Math.abs(v)<0.005?'0.00':(v>0?'+':'')+fmt(v,pfD(v))}</span>`;
 function tipHtml(c){
   const x=INS&&INS.s[c];if(!x)return '';
-  const r=D&&D.rows.find(z=>z.c===c);
-  let h=`<div class="ih"><b>${c} ${insEsc(r?r.n:'')}</b>　近一年內部人 ${nv(x[0])} 張</div><table>`;
-  h+=x[2].map(p=>`<tr><td class="in">${insEsc(p[0])}</td><td class="ir">${insEsc(p[1])}</td><td class="iv">${nv(p[2])}</td></tr>`).join('');
-  if(x[3])h+=`<tr><td class="in">另外 ${x[3]} 人</td><td class="ir"></td><td class="iv">${nv(x[4])}</td></tr>`;
-  h+='</table><div class="it">';
-  if(r&&insGold(r))h+='<div class="ig2">股價 20 元以下、近一年淨買 50 張以上、3 年內沒私募（回測抱 3 年勝率約 8 成）</div>';
-  else if(x[1])h+='<div class="im">3 年內有私募，不標金色</div>';
-  h+=`<div class="im">${ymTxt(INS.from)}～${ymTxt(INS.to)} 申報，只算集中市場買賣（張）</div></div>`;
+  const r=D&&D.rows.find(z=>z.c===c),sh=x[5];
+  let h=`<div class="ih"><b>${c} ${insEsc(r?r.n:'')}</b>　近一年內部人 ${nv(x[0])} 張${sh?`，佔股本 ${pv(insPct(x[0],sh))}`:''}</div><table>`;
+  h+=`<tr class="ihd"><td></td><td></td><td class="iv">張</td><td class="iv">佔股本</td></tr>`;
+  h+=x[2].map(p=>`<tr><td class="in">${insEsc(p[0])}</td><td class="ir">${insEsc(p[1])}</td><td class="iv">${nv(p[2])}</td><td class="iv">${pv(insPct(p[2],sh))}</td></tr>`).join('');
+  if(x[3])h+=`<tr><td class="in">另外 ${x[3]} 人</td><td class="ir"></td><td class="iv">${nv(x[4])}</td><td class="iv">${pv(insPct(x[4],sh))}</td></tr>`;
+  h+=`</table><div class="it"><div class="im">${ymTxt(INS.from)}～${ymTxt(INS.to)} 申報，只算集中市場買賣；佔股本 = 張數 ÷ 發行張數 × 100</div></div>`;
   return h;
 }
 $('tb').addEventListener('mouseover',e=>{
