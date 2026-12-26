@@ -16,7 +16,8 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 D = "data/pp"
 LIST = f"{D}/pp_list.csv"
 DET = f"{D}/pp_detail.csv"
-LCOLS = ["市場", "代號", "名稱", "種類", "stock_kind", "決議日", "決議類型", "年度", "期別", "繳款type"]
+LCOLS = ["市場", "代號", "名稱", "種類", "stock_kind", "決議日", "決議類型", "年度", "期別", "繳款type", "tk"]
+EXTRA = f"{D}/extra_codes.txt"   # 已下市（目前清單查不到）的代號，逐檔查
 DCOLS = ["代號", "決議日", "年度", "期別", "狀態", "實收資本額", "繳款日", "交付日", "定價日", "股數", "單價", "金額", "應募人原文"]
 local = threading.local()
 
@@ -49,12 +50,19 @@ def post(data, tries=6):
 
 def get_list():
     rows = []
-    last = None
-    for tk, mk in (("sii", "上市"), ("otc", "上櫃")):
+    jobs = [("sii", "上市", ""), ("otc", "上櫃", "")]
+    if os.path.exists(EXTRA):
+        jobs += [("all", "下市", c.strip()) for c in open(EXTRA, encoding="utf-8") if c.strip()]
+    for tk, mk, code in jobs:
+        last = None
         t = post(dict(encodeURIComponent="1", step="1", firstin="1", off="1", queryName="co_id", inpuType="co_id",
-                      TYPEK=tk, isnew="false", co_id=""))
+                      TYPEK=tk, isnew="false", co_id=code), tries=3 if code else 6)
         if not t:
+            if code:
+                continue
             sys.exit(f"{mk} 清單抓不到")
+        m = re.search(r"t116sb01_fm[\s\S]{0,400}?name='TYPEK' value='(\w+)'", t)
+        ftk = m.group(1) if m else tk
         for tr in re.findall(r"<tr[^>]*>([\s\S]*?)</tr>", t):
             tds = re.findall(r"<td[^>]*>([\s\S]*?)</td>", tr)
             if not tds or "<th" in tr:
@@ -71,7 +79,7 @@ def get_list():
             prs = re.findall(r"report_type\.value='(3(?:_1)?)';[^\"]*?decide_date\.value='(\d+)';[^\"]*?stock_kind\.value='(\w+)';[^\"]*?year\.value='(\d+)';[^\"]*?seq_no\.value='(\d+)'", tr)
             dd = m1.group(2) if m1 else (pays[0][1] if pays else (prs[0][1] if prs else ""))
             sk = m1.group(3) if m1 else (pays[0][2] if pays else (prs[0][2] if prs else ""))
-            base = dict(市場=mk, 代號=co, 名稱=name, 種類=kind, stock_kind=sk, 決議日=dd, 決議類型=m1.group(1) if m1 else "")
+            base = dict(tk=ftk, 市場=mk, 代號=co, 名稱=name, 種類=kind, stock_kind=sk, 決議日=dd, 決議類型=m1.group(1) if m1 else "")
             seen = set()
             for rt, d2, s2, y, q in pays:
                 rows.append(dict(base, 決議日=d2 or dd, 年度=y, 期別=q, 繳款type=rt)); seen.add((y, q))
@@ -80,8 +88,10 @@ def get_list():
                     rows.append(dict(base, 決議日=d2 or dd, 年度=y, 期別=q, 繳款type=""))
             if not pays and not prs and (m1 or re.fullmatch(r"\d{4}[A-Z]?", txt(tds[0]))):
                 rows.append(dict(base, 年度="", 期別="", 繳款type=""))
-        print(f"{mk} 清單 {sum(1 for r in rows if r['市場'] == mk)} 列", flush=True)
-        time.sleep(3)
+        if not code:
+            print(f"{mk} 清單 {sum(1 for r in rows if r['市場'] == mk)} 列", flush=True)
+        time.sleep(1.5 if code else 3)
+    print(f"下市逐檔 {sum(1 for r in rows if r['市場'] == '下市')} 列", flush=True)
     # 同一列年度/期別欄可能沒按鈕：上一列決議接續的期別會出現在 odd/even 的下一列，已用正則從整列抓
     with open(LIST, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, LCOLS); w.writeheader(); w.writerows(rows)
@@ -153,7 +163,7 @@ def main():
             stop[0] = True
             return
         k = (r["代號"], r["決議日"], r["年度"], r["期別"])
-        t = post(dict(firstin="true", TYPEK="sii" if r["市場"] == "上市" else "otc", step="2", report_type=r["繳款type"],
+        t = post(dict(firstin="true", TYPEK=r.get("tk") or ("sii" if r["市場"] == "上市" else "otc"), step="2", report_type=r["繳款type"],
                       co_id=r["代號"], decide_date=r["決議日"], stock_kind=r["stock_kind"], year=r["年度"], seq_no=r["期別"], ys=""))
         d = dict(代號=k[0], 決議日=k[1], 年度=k[2], 期別=k[3], 狀態="ok" if t else "fail")
         if t:
