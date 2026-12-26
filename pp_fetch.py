@@ -41,6 +41,8 @@ def post(data, tries=6):
             t = r.text
             if r.status_code == 200 and ("公開資訊觀測站" in t) and ("安全性" not in t[:3000]) and len(t) > 1500:
                 return t
+            if r.status_code == 200 and re.search(r"查無|無符合|不存在|請輸入", t) and "安全性" not in t:
+                return t
             print(f"  第{k+1}次 HTTP {r.status_code} len={len(t)} {txt(t)[:80]}", flush=True)
         except Exception as e:
             print(f"  第{k+1}次 {type(e).__name__}", flush=True)
