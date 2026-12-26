@@ -149,6 +149,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 .tabs button:hover{color:var(--ink);border-color:#3a424d}
 .tabs button.on{color:var(--gold);border-color:#5a4a22;background:#1d1910}
 </style>
+<style>.pill{font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;background:#14181e;border:1px solid #2a3139;border-radius:999px;color:#9aa4b0;padding:2px 12px 2px 9px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}.pill .pi{width:15px;height:15px;flex:none}.pill:hover{color:#c9d1d9;border-color:#3a424d}.pill.nb .pi{color:#8d96a1}.pill.nb.on{color:#f1dcb4;border-color:#c48a32;background:#21180d}.pill.nb.on .pi{color:#e0a145}.pill[hidden]{display:none}</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -167,7 +168,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
       <span class="grp">排序看 <div class="seg" id="segK"><button data-k="r" class="on">股本比</button><button data-k="s">張數</button></div></span>
       <span class="grp"><div class="seg" id="segV"><button data-v="vol" class="on">今日量</button><button data-v="a5">5日均量</button></div> ≥ <input class="num-in" id="minv" type="number" min="0" step="100" inputmode="numeric" aria-label="最低成交量"> 張</span>
       <button class="lnk" id="duo" title="只列出相對強勢也在前 30 名的股票">只看雙強</button>
-      <button class="lnk ny" id="cold" title="只排還沒漲的：離 20MA 不遠、也還沒碰到近 100 日高點">還沒漲</button>
+      <button class="pill nb" id="cold" title="尚未發動：只排離 20MA 不遠、也還沒碰到近 100 日高點的"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5c5.5.6 11.4 6.5 12 12"/><path d="M6.5 4.5 5 6M18.5 16.5 20 15"/><path d="M5 6c1.4 4.6 8.4 11.6 13 13" opacity=".55"/><path d="M4.5 19.5 18 6"/><path d="M14.5 5.5H18.5V9.5"/><path d="M4.5 19.5 4 16.8M4.5 19.5 7.2 20"/></svg>尚未發動</button>
       <span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"> 離100高 ≤ <input class="num-in" id="cb2" type="number" step="1" inputmode="decimal" aria-label="離100高上限"></span>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋">
     </div>
@@ -177,7 +178,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
   <p class="note">主力 = 富邦主力進出「買超前 15 分點 − 賣超前 15 分點」的張數，N 日是最近 N 個交易日加總；股本比 = N 日主力 ÷ 發行張數，一般數字 1.2 就是 1.2%（和飛龍策、CB專區的主5、主10 同一套）。每格大字是排序用的那個（股本比或張數），小字是另一個。<br>
   點上面四張卡或欄位名稱換週期，同一張卡再點一次變成賣超排行。成交量、排序設定會記在這台電腦。<br>
   <b style="color:var(--gold)">雙強</b> = 這個週期主力排得前面，相對強勢也在前 30 名（5日主力對 3日相對強勢，10、20、60 日各對同週期）。相對強勢欄的小圈 = 哪幾個週期在相對強勢前 30 名，金色那顆是對應現在這個週期的；前 30 名照你在相對強勢頁的市場、成交量設定算，和那一頁看到的一樣。<br>
-  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和飛龍策同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#7fd3ff">還沒漲</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、還沒漲、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
+  籌碼線 = 近 60 個交易日主力每天加起來的累積線，往上 = 主力一路在買，淡底色是目前選的週期。連買 = 主力連續買超幾天（負的是連賣）。離100高 = 收盤離近 100 日最高收盤幾 %，紅色「新高」= 今天創 100 日新高，紅字 = 5% 以內，灰字 = 更遠。乖離 = 收盤離 20MA 幾 %（和飛龍策同一套）：10 以下亮色清楚顯示，10 以上（漲太多）暗灰。<b style="color:#e0a145">尚未發動</b> = 只排主力在買、但股價還沒跑掉的：預設乖離 ≤ 5、離100高 ≤ −5（今天創新高的不算），開啟後旁邊可以改門檻，會記在這台電腦。<b style="color:var(--dn)">盤中</b>：平日 09:00 開始，現價、漲幅、成交量、離100高、乖離、尚未發動、CB 價內外會跟著即時報價更新（你電腦的元大 RTD 優先，沒開就用鉅亨），上面綠色或金色標籤說明現在用哪一個；主力張數、股本比、籌碼線、連買、相對強勢還是前一天盤後的，收盤後雲端算好今天的就自動換成收盤版。舊版（只有收盤資料）留在 zl_close.html。<br>
   CB 標籤 = 這檔有可轉債：新N月 = 發行還沒滿一年（N 是幾個月，淡色），滿1年 = 發行滿一年、離到期還超過一年，剩N月 = 到期剩不到一年，N 是離到期還有幾個月（不到一個月寫剩N天），最後是價內／價外 %，滑鼠停上去看每檔 CB 的日期和價內外。產業 = 細產業（富邦產業併成固定 150 個名稱，每檔一個），後面黃色數字 = 這個細產業今天的熱度排名（前 10）。題材 = FinLab 公開概念股清單，一檔可以有好幾個（最多顯示 3 個，點 +N 展開全部、點「收起」收回），題材裡今天有股票創 100 日新高就亮 🔥。滑鼠停在產業或題材上會看到營收比重，只當參考。分類每天收盤後自動更新（<span id="thd"></span>），舊分類版留在 zl_oldclass.html。點一列打開那檔股票的潛龍鏡。</p>
   </div>
 </main>
@@ -320,7 +321,7 @@ function table(){
     `<td class="rsc">${['3','10','20','60'].map((t,i)=>`<span class="chip${r.top[i]?(i===RSP[P]?' m':' y'):''}" title="${t}日相對強勢${r.top[i]?'在':'不在'}前${TOP}名">${t}</span>`).join('')}</td>`+
     dispCell(r.c)+
     '</tr>'}).join('')
-    :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或還沒漲的門檻看看</td></tr>`;
+    :`<tr><td colspan="${C.length}" class="empty">沒有符合的股票，放寬成交量或尚未發動的門檻看看</td></tr>`;
   $('tb').innerHTML=head+'<tbody>'+body+'</tbody>';
   const left=R.length-show.length;
   $('more').hidden=left<=0;$('more').textContent=`再顯示 ${Math.min(PAGE,left)} 檔（還有 ${left} 檔）`;
@@ -486,9 +487,9 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=25"></script>
+<script src="zl_hw.js?v=26"></script>
 <script src="geomap.js?v=5"></script>
-<script src="zl_geo.js?v=18"></script>
+<script src="zl_geo.js?v=19"></script>
 <script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
 </body>

@@ -158,6 +158,7 @@ td.h20{white-space:nowrap;text-align:right;line-height:1}
 .ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
 .ztk.hl i.on{background:#9a7f45}.ztk.dn i.on{background:#3f7a5c}
 </style>
+<style>.pill{font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;background:#14181e;border:1px solid #2a3139;border-radius:999px;color:#9aa4b0;padding:2px 12px 2px 9px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}.pill .pi{width:15px;height:15px;flex:none}.pill:hover{color:#c9d1d9;border-color:#3a424d}.pill.nb .pi{color:#8d96a1}.pill.nb.on{color:#f1dcb4;border-color:#c48a32;background:#21180d}.pill.nb.on .pi{color:#e0a145}.pill[hidden]{display:none}</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -193,7 +194,7 @@ td.h20{white-space:nowrap;text-align:right;line-height:1}
 
   <section class="list" id="list">
     <div class="bar"><h2 id="lt"></h2><span class="n" id="ln"></span><span id="fchip"></span>
-      <span class="flt"><button class="tg2 ny" id="cold" title="只看還沒漲的：收盤離 20MA 不遠，預設乖離 10% 以內，旁邊可以改">還沒漲</button><span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"></span></span>
+      <span class="flt"><button class="pill nb" id="cold" title="尚未發動：只看收盤離 20MA 不遠的，預設乖離 10% 以內，旁邊可以改"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5c5.5.6 11.4 6.5 12 12"/><path d="M6.5 4.5 5 6M18.5 16.5 20 15"/><path d="M5 6c1.4 4.6 8.4 11.6 13 13" opacity=".55"/><path d="M4.5 19.5 18 6"/><path d="M14.5 5.5H18.5V9.5"/><path d="M4.5 19.5 4 16.8M4.5 19.5 7.2 20"/></svg>尚未發動</button><span class="cold" id="coldp">乖離 ≤ <input class="num-in" id="cb1" type="number" step="1" inputmode="decimal" aria-label="乖離上限"></span></span>
       <span class="flt vf">成交量 ≥ <input class="num-in" id="minv" type="number" min="0" step="100" inputmode="numeric" placeholder="不限" aria-label="最低成交量"> 張<span class="vp" id="vp"><button data-v="0">不限</button><button data-v="500">500</button><button data-v="1000">1000</button><button data-v="3000">3000</button></span></span>
       <div class="seg" id="segM" style="margin-left:auto"><button data-m="" class="on">全部</button><button data-m="上市">上市</button><button data-m="上櫃">上櫃</button></div>
       <input id="q" type="search" placeholder="代號、名稱、產業" aria-label="搜尋"></div>
