@@ -1,0 +1,61 @@
+name: 回補CB歷史行情和轉換資訊（含已下市）
+
+# 櫃買中心每日檔：行情從 2007 年、轉換價/賣回/贖回/餘額從 2009/12。只寫 data/cb_hist/。
+# 手動開始；每次最多跑 minutes 分鐘，沒補完自己接著跑（chain=否 就停）。
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "這次最多跑幾分鐘"
+        required: false
+        default: "300"
+      chain:
+        description: "沒補完自動接著跑下一輪（是／否）"
+        required: false
+        default: "是"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cb-hist
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*.py
+            /requirements.txt
+            /data/cb_hist/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - id: go
+        run: python -u cb_hist.py --minutes "${{ inputs.minutes }}"
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/cb_hist 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "cb hist backfill"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1
+      - name: 還沒補完就接著跑
+        if: success() && steps.go.outputs.left != '0' && inputs.chain == '是'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cb_hist.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是
