@@ -122,6 +122,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .spn button.zr{border-color:rgba(255,176,32,.55);color:var(--amb)}
 .spn button.on{border-color:var(--amb);color:var(--amb);background:var(--amb2)}
 .sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px var(--mono);margin-left:5px;opacity:.75}
+#tdw{display:inline-flex;gap:6px;align-items:center;letter-spacing:.04em;color:#6b7079}#tdw[hidden]{display:none}.tdseg{padding:2px}.sub .tdseg button{min-height:24px;padding:0 9px;font:600 11.5px var(--mono);color:#6b7079}.sub .tdseg button.on{background:rgba(160,166,176,.10);color:#a6aab1}.tdk{display:inline-block;width:10px;height:2px;border-radius:1px;vertical-align:3px;margin-right:5px;opacity:.35}.sub .tdseg button.on .tdk{opacity:1}
 #cmpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;letter-spacing:0}#cmpw[hidden]{display:none}
 #cmpc{width:130px;min-height:32px;padding:0 10px;font:600 13px var(--mono);background:var(--pan2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;outline:none}
 #cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
@@ -197,7 +198,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="tools">
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
       <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="hl" title="平行線：在圖上點一下，整張圖畫一條水平線，標出價位">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離，再點頸線，從頸線往上或往下畫滿足價；旁邊的格子填要畫幾倍">等幅</button></span><span class="eqn" title="等幅畫到幾倍（1～5，預設 1）"><input id="eqn" inputmode="numeric" maxlength="1" aria-label="等幅倍數">倍</span><span class="seg"><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
-      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span></div>
+      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
     </div>
     <span id="subinfo"></span>
     <span id="newsl"></span>
@@ -320,6 +321,15 @@ const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.
   $('upd').textContent=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'分點資料讀不到';
 });
 
+// 集保股權分散表：每週一筆（總股東人數、400／1000 張以上大戶人數與持股比），data/tdcc/前兩碼.csv
+let TD=[],tdFor='',TDS=new Set(['400','1000']);try{const v=localStorage.getItem('chipk_tdshow');if(v!=null)TDS=new Set(v.split(',').filter(t=>t==='400'||t==='1000'))}catch(e){}
+async function loadTd(c){TD=[];tdFor='';const t=await get(`tdcc/${c.slice(0,2)}.csv`);if(c!==code)return;
+  const a=[];if(t)for(const r of parseCSV(t))if(r['代號']===c)a.push({d:r['日期'],p:+r['總人數'],b4:+r['大400人'],r4:+r['大400比'],b10:+r['大1000人'],r10:+r['大1000比'],s4:r['大400張']?+r['大400張']:null,s10:r['大1000張']?+r['大1000張']:null});
+  a.sort((p,q)=>p.d<q.d?-1:1);a.forEach((x,i)=>x.dp=i?x.p-a[i-1].p:null);TD=a;tdFor=c;draw()}
+function tdUI(){document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.classList.toggle('on',TDS.has(b.dataset.t)))}
+const tdAt=d=>{let r=null;for(const x of TD){if(x.d>d)break;r=x}return r};   // 那天（含）以前最近一週
+const tdMon=d=>{const t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));return t-((new Date(t).getUTCDay()+6)%7)*864e5};
+const tdWk=k=>{if(PER==='m')return tdAt(k.d);const m=tdMon(k.d);for(let i=TD.length-1;i>=0;i--){const t=tdMon(TD[i].d);if(t===m)return TD[i];if(t<m)break}return null};   // 那根K棒所在那一週
 let zl=new Map();
 async function loadZL(c){
   // 主力淨買超_年.csv 是寬表：代號,名稱,日期1,日期2,...；只取這一檔那一列
@@ -331,7 +341,7 @@ async function loadZL(c){
     for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
   }
 }
-let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信',mg:'融資',cmp:'比對K線'};
+let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信',mg:'融資',td:'集保',cmp:'比對K線'};
 const MAC=['#e8ebef','#5ab0ff','#c77dff','#ffb347'];let maP=[5,20,60,0];
 try{const m=JSON.parse(localStorage.getItem('chipk_ma'));if(Array.isArray(m)&&m.length===4)maP=m.map(v=>v>=2&&v<=240?Math.floor(v):0)}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('chipk_subs')||'null');if(Array.isArray(v))subs=v.filter(m=>SUBN[m]).slice(0,4);else{const m=localStorage.getItem('chipk_mode');if(SUBN[m])subs=[m]}}catch(e){}
@@ -344,7 +354,7 @@ function renderPicks(){try{geoMap()}catch(e){}const pk=[...picks()],bar=$('pkbar
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
 // 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
 const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>mob()?330:420,CH=()=>mob()?200:260;
-const rowH=m=>m==='cmp'?CH():RH(),subsH=()=>subs.reduce((t,m)=>t+rowH(m),0);
+const rowH=m=>m==='cmp'?CH():m==='td'?(mob()?120:150):RH(),subsH=()=>subs.reduce((t,m)=>t+rowH(m),0);
 // 比對K線：大盤（加權、櫃買）或另一檔股票，和主圖同一條時間軸
 const IDX={'加權':'加權','大盤':'加權','加權指數':'加權','TAIEX':'加權','TWA00':'加權','櫃買':'櫃買','櫃買指數':'櫃買','OTC':'櫃買','TPEX':'櫃買'};
 let cmpKey=localStorage.getItem('chipk_cmp')||'加權',cmpMap=new Map(),cmpName='',cmpErr='',cmpFor='';
@@ -360,7 +370,7 @@ async function loadCmp(k){
   draw();
 }
 function subUI(){document.querySelectorAll('.sub button[data-m]').forEach(b=>{const i=subs.indexOf(b.dataset.m);b.classList.toggle('on',i>=0);b.dataset.k=i>=0&&subs.length>1?i+1:''});
-  $('cmpw').hidden=!subs.includes('cmp');cv.style.height=H0()+subsH()+'px'}
+  $('cmpw').hidden=!subs.includes('cmp');$('tdw').hidden=!subs.includes('td');tdUI();cv.style.height=H0()+subsH()+'px'}
 function toggleSub(m,force){const i=subs.indexOf(m);if(i>=0&&!force)subs.splice(i,1);else if(i<0){subs.push(m);if(subs.length>4)subs.shift()}
   try{localStorage.setItem('chipk_subs',JSON.stringify(subs))}catch(e){}
   subUI();if(subs.includes('br'))loadViewBr();if(subs.includes('cmp'))loadCmp();draw()}
@@ -415,7 +425,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
-  showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);
+  showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);loadTd(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   if(PEND&&PEND.c===c){const a=PEND.a,b=PEND.b;PEND=null;if(selRange(a,b))return}
   setLast(+(document.querySelector('.chip.on')?.dataset.n||20));setTimeout(liveK,0);
@@ -614,6 +624,52 @@ function drawMg(R,data,x,W,zh,sa,sb2){
   const s0=pv&&pv.shb!=null?pv.shb:f.shb-(f.sh||0),ds=l.shb-s0,ratio=l.mgb?l.shb/l.mgb*100:0;
   return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
 }
+// 集保副圖（照使用者習慣的看法）：暗灰藍柱子＝每週總股東人數（右邊上下兩個數字是畫面裡最多、最少），
+// 暗橘線＝400 張以上大戶持有率、暗青線＝1000 張以上，兩條共用一個百分比刻度、每週一個小圓點，尾端寫目前的數字；
+// 人數變少＝籌碼往大戶集中。週線、月線用那段期間最後一週
+const TDC={bar:'rgba(98,122,150,.34)',barH:'rgba(120,148,180,.6)',p:'#8fa3b8',l4:'#c47a3e',l10:'#4e9db0'};
+function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
+  zh=R.h-2;const top=R.zt+4,bot=R.zt+zh-1;
+  ctx.fillStyle='#7d828c';ctx.fillText('集保',W-PAD.r+6,R.zt+10);
+  if(tdFor!==code){ctx.fillText('讀取中…',PAD.l+6,R.zt+14);return ''}
+  if(!TD.length){ctx.fillText('這檔還沒有集保資料',PAD.l+6,R.zt+14);return '集保 這檔還沒有集保資料'}
+  // 時間軸和上面K線同一條（XQ 的畫法）：每週一筆，那一週的每一根K棒都用同一週的數字（日線＝一週 5 根一樣高）
+  // 週線就是那一週；月線用那個月最後一週
+  const st=data.map(k=>k.d0||k.d),recs=data.map(tdWk);
+  const idx=recs.map((r,i)=>r?i:-1).filter(i=>i>=0);
+  if(!idx.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+14);return `集保 這段畫面沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`}
+  // 一週一組：那週在畫面上的第一根、最後一根K棒
+  const wk=[];for(const i of idx){const r=recs[i],g=wk.at(-1);if(g&&g.r===r)g.b=i;else wk.push({r,a:i,b:i})}
+  // 柱子：總股東人數（暗灰藍），每根K棒一根，同一週一樣高；游標那週亮一點
+  let pl=Math.min(...wk.map(g=>g.r.p)),ph=Math.max(...wk.map(g=>g.r.p));{const pd=Math.max(1,(ph-pl)*.25);pl=Math.max(0,pl-pd);ph+=pd*.35}
+  const yp=v=>bot-(v-pl)/(ph-pl)*(bot-top-6);
+  const hr=hover>=0?recs[hover]:null,bwd=Math.max(1,Math.min(bw-1,Math.max(w,bw*.82)));
+  for(const i of idx){const r=recs[i];ctx.fillStyle=r===hr?TDC.barH:TDC.bar;ctx.fillRect(x(i)-bwd/2,yp(r.p),bwd,bot-yp(r.p))}
+  ctx.fillStyle='#5f7186';ctx.fillText(fmt(ph),W-PAD.r+6,R.zt+24);ctx.fillText(fmt(pl),W-PAD.r+6,R.zt+zh-2);
+  // 兩條大戶線：共用百分比刻度，每週一個點，點在那週K棒的正中間，週和週之間連線
+  const ls=[['400',r=>r.r4,TDC.l4],['1000',r=>r.r10,TDC.l10]].filter(l=>TDS.has(l[0]));
+  if(ls.length){const vs=ls.flatMap(([,f])=>wk.map(g=>f(g.r)));let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+    const yy=v=>top+2+(hi-v)/(hi-lo)*(bot-top-14),cx=g=>(x(g.a)+x(g.b))/2,dots=wk.length<2||(cx(wk.at(-1))-cx(wk[0]))/(wk.length-1)>=7;
+    ctx.fillStyle='#5d626b';ctx.fillText(hi.toFixed(1),PAD.l+3,top+10);ctx.fillText(lo.toFixed(1),PAD.l+3,bot-2);
+    const used=[];
+    for(const[,f,col]of ls){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.beginPath();wk.forEach((g,q)=>{q?ctx.lineTo(cx(g),yy(f(g.r))):ctx.moveTo(cx(g),yy(f(g.r)))});ctx.stroke();
+      if(dots)for(const g of wk){ctx.beginPath();ctx.arc(cx(g),yy(f(g.r)),2.2,0,7);ctx.fillStyle='#101113';ctx.fill();ctx.lineWidth=1.2;ctx.stroke()}ctx.restore();
+      const lg=wk.at(-1),t=f(lg.r).toFixed(1),tw=ctx.measureText(t).width;let ty=yy(f(lg.r))-6,tx=Math.min(cx(lg)-tw-4,W-PAD.r-tw-4);
+      for(const u of used)if(Math.abs(ty-u)<12)ty=u+(ty<u?-12:12);ty=Math.min(Math.max(ty,R.zt+10),R.zt+zh-2);used.push(ty);
+      ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-10,tw+6,13);ctx.fillStyle=col;ctx.fillText(t,tx,ty)}}
+  // 集保資料起點：畫面裡有更早的日子時，這排畫一條淡灰虛線
+  {const m0=tdMon(TD[0].d),fi=st.findIndex(d=>tdMon(d)>=m0);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5;ctx.save();ctx.strokeStyle='rgba(125,130,140,.45)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(lx,R.zt-3);ctx.lineTo(lx,R.zt+zh);ctx.stroke();ctx.restore();
+    const t='集保從 '+TD[0].d.slice(2)+' 起',tw=ctx.measureText(t).width;if(lx-tw-6>PAD.l){ctx.fillStyle='#5d626b';ctx.fillText(t,lx-tw-6,R.zt+14)}}}
+  // 下方一行：選取區間的人數增減、兩條大戶比增減（起點＝區間開始前最近一週）
+  const a0=all[sa],a9=all[sb2];if(!a0||!a9)return '';
+  const s0=a0.d0||a0.d,end=tdAt(a9.d);let base=null;for(const r of TD){if(r.d>=s0)break;base=r}
+  if(!end||end.d<s0&&!base)return `集保 這段期間沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`;
+  if(!base)base=TD.find(r=>r.d>=s0);
+  const dp=end.p-base.p,wd=t=>t<0?'集中':t>0?'分散':'',ch=(a,b2)=>{const d=a-b2;return `<b class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d.toFixed(2)}</b>`};
+  return `<span style="color:${TDC.p}">集保股東</span> ${fmt(end.p)} 人 · 區間 <b class="${dp<0?'up':dp>0?'dn':''}">${sgn(dp)} 人</b>${dp?` <small style="color:#6b7079">${wd(dp)}</small>`:''}`
+    +` · <span style="color:${TDC.l4}">400張</span> ${end.r4.toFixed(2)}（${ch(end.r4,base.r4)}）· <span style="color:${TDC.l10}">1000張</span> ${end.r10.toFixed(2)}（${ch(end.r10,base.r10)}）`
+    +` <span style="color:#5d6672">· ${base.d.slice(5)} → ${end.d.slice(5)} · 每週五公布，資料從 ${TD[0].d.slice(2)} 起</span>`;
+}
 // 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
 // 分點資料只有每天前15大，沒進前15大的日子當 0 算
 let brInv=new Map();
@@ -784,11 +840,11 @@ function draw(){
   const dayBr1=d=>{const br=brMap.get(d);if(!br)return null;let b=0,s=0;for(const[n,x,y]of br)if(pk.has(n)){b+=x;s+=y}const f=sfd(d);return[b*f,s*f]};
   const dayBr=d=>{const ds=BARD.get(d);if(!ds)return dayBr1(d);let b=0,s=0,any=false;for(const x of ds){const r=dayBr1(x);if(r){any=true;b+=r[0];s+=r[1]}}return any?[b,s]:null};
   const kOf=new Map(data.map(k=>[k.d,k]));
-  const valOf=(m,d)=>m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zlv(d)||0);
+  const valOf=(m,d)=>m==='td'||m==='cmp'?0:m==='br'?(pk.size&&dayBr(d)?dayBr(d)[0]-dayBr(d)[1]:0):m==='fx'||m==='it'||m==='mg'?(kOf.get(d)?.[m]||0):(zlv(d)||0);
   let off=0;const rows=subs.map(m=>{const zt=vb+12+off,h=rowH(m)-14;off+=rowH(m);return{m,zt,h,z0:zt+h/2,zm:m==='cmp'?1:Math.max(1,...data.map(k=>Math.abs(valOf(m,k.d))))}});
   for(const R of rows){
     ctx.strokeStyle='#22252b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
-    if(R.m==='cmp')continue;
+    if(R.m==='cmp'||R.m==='td')continue;
     ctx.strokeStyle='#33363d';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.z0)+.5);ctx.lineTo(W-PAD.r,Math.round(R.z0)+.5);ctx.stroke();
     ctx.fillStyle='#7d828c';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+zh-2);
   }
@@ -800,7 +856,7 @@ function draw(){
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if((BARD.get(k.d)||[k.d]).some(x=>brDays.has(x))){ctx.fillStyle='rgba(150,156,166,.45)';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),1)}
     if((BARD.get(k.d)||[k.d]).some(x=>GEO.news[x])){const ny=PAD.t+kh+4;ctx.fillStyle='#f3c35b';ctx.beginPath();ctx.moveTo(x(i),ny-3.5);ctx.lineTo(x(i)+3.5,ny);ctx.lineTo(x(i),ny+3.5);ctx.lineTo(x(i)-3.5,ny);ctx.closePath();ctx.fill();ctx.fillStyle=ctx.strokeStyle=col}
-    for(const R of rows){if(R.m==='cmp')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
+    for(const R of rows){if(R.m==='cmp'||R.m==='td')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
   if(firstBr){const fi=data.findIndex(k=>k.d>=firstBr);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5,lb=rows.length?rows.at(-1).zt+rows.at(-1).h:vb;
@@ -829,6 +885,7 @@ function draw(){
     if(R.m==='cmp'){infos.push(drawCmp(R,data,x,w,W,sa,sb2,hk));continue}
     if(R.m==='zl'){infos.push(drawZl(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
+    if(R.m==='td'){infos.push(drawTd(R,data,x,W,zh,sa,sb2,w,bw));continue}
     if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
     if(R.m==='br'){infos.push(drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk));continue}
     let cum=0,cnt=0,tb=0,ts=0,pts=[];
@@ -863,7 +920,14 @@ function draw(){
     if(subs.includes('mg')){r2+=cl('融資',ch2(k.mg),sc(k.mg),6);if(k.mgb!=null)r2+=cl('資餘',`<span style="color:#5ad1e6">${fmt(k.mgb)}</span>`,'',6)+cl('券餘',`<span style="color:#aa96ff">${fmt(k.shb)}</span>`,'',5)}
     if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
     const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
-    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
+    let r4='';if(subs.includes('td')&&tdFor===code&&TD.length){const t=tdWk(k)||tdAt(k.d);
+      // 大戶人數、持股張數（淡灰小字，跟在比率後面）
+      const nb=(n,z)=>` <small style="color:#6b7079">${fmt(n)}人${z!=null?' '+fmt(z)+'張':''}</small>`;
+      if(t){const pv=TD[TD.indexOf(t)-1],cc=(v,f)=>{const d=pv?f(t)-f(pv):null;return `<span style="color:${v}">${f(t).toFixed(2)}</span>${d!=null?` <small class="${d>0?'up':d<0?'dn':'z'}">${d>0?'+':''}${d.toFixed(2)}</small>`:''}`};
+        r4=`<span class="c"><i>${esc(t.d.slice(5))}</i></span>`+cl('股東',`<span style="color:${TDC.p}">${fmt(t.p)}</span>${t.dp!=null?` <small class="${t.dp<0?'up':t.dp>0?'dn':'z'}">${sgn(t.dp)}</small>`:''}`,'',14)
+          +cl('400張',cc(TDC.l4,r=>r.r4)+nb(t.b4,t.s4),'',12)+cl('1000張',cc(TDC.l10,r=>r.r10)+nb(t.b10,t.s10),'',12)}
+      else r4=`<span class="c"><i>這天以前還沒有集保資料（從 ${esc(TD[0].d.slice(2))} 起）</i></span>`}
+    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r4?`<div class="r" title="集保股權分散表，每週一筆；人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率"><em>集保</em>${r4}</div>`:'')+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
@@ -966,6 +1030,7 @@ icv.addEventListener('click',e=>{const[px0,py0]=ix(e);let best=null,bd=1e9;for(c
 document.querySelectorAll('#mas input').forEach((el,i)=>{el.style.color=MAC[i];el.style.borderColor=MAC[i]+'66';el.value=maP[i]||'';
   el.addEventListener('change',()=>{const v=Math.floor(+el.value);maP[i]=v>=2&&v<=240?v:0;el.value=maP[i]||'';try{localStorage.setItem('chipk_ma',JSON.stringify(maP))}catch(e){}draw()})});
 document.querySelectorAll('.sub button[data-m]').forEach(b=>b.addEventListener('click',()=>toggleSub(b.dataset.m)));
+document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.t;TDS.has(t)?TDS.delete(t):TDS.add(t);try{localStorage.setItem('chipk_tdshow',[...TDS].join(','))}catch(e){}tdUI();draw()}));
 document.querySelectorAll('.sub button.q').forEach(b=>b.addEventListener('click',()=>loadCmp(b.dataset.q)));
 $('cmpc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadCmp(e.target.value)}});
 $('cmpc').addEventListener('change',e=>loadCmp(e.target.value));
