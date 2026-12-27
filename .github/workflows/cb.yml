@@ -42,7 +42,7 @@ jobs:
         run: python -u cb_k.py
         continue-on-error: true   # 出錯也不要影響存檔
       - name: CB 歷史走勢查詢（櫃買每日檔補最近幾天，含已下市；CB專區歷史查詢用）
-        run: python -u cb_hist.py --recent 7 --minutes 15 && python -u cb_hk.py
+        run: python -u cb_hist.py --recent 7 --minutes 15 && (python -u cb_margin.py --recent 10 --minutes 6 || true) && python -u cb_hk.py
         continue-on-error: true   # 出錯也不要影響存檔
       - name: 存回 GitHub
         run: |
