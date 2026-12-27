@@ -271,19 +271,19 @@ function draw(){
       g.lineWidth=1.2;for(let i=1;i<n;i++){if(prem[i]==null||prem[i-1]==null)continue;const gd=ok[i]&&ok[i-1];g.strokeStyle=gd?'#d9b44a':'#4a4f57';g.globalAlpha=gd?.85:.8;
         g.beginPath();g.moveTo(X(i-1),PY(prem[i-1]));g.lineTo(X(i),PY(prem[i]));g.stroke();}g.globalAlpha=1;g.lineWidth=1;
       g.fillStyle='#5d6570';for(let i=0;i<n;i++){const v=prem[i];if(v!=null&&(v>b||v<a))g.fillRect(X(i)-1,v>b?y0:y0+h-2,2,2);}
-      lab('溢價率','#8c7a46');g.textBaseline='bottom';g.fillStyle='#6b5f3d';g.fillText(b.toFixed(0),x0+pw+6,y0+h*.5);g.fillText(a.toFixed(0),x0+pw+6,y0+h);}
+      lab('溢價率','#8c7a46');g.textBaseline='bottom';g.fillStyle='#6b5f3d';g.fillText(((a+b)/2).toFixed(0),x0+pw+6,y0+h*.5+6);g.fillText(a.toFixed(0),x0+pw+6,y0+h);}
     if(m==='bal'){const BY=p=>y0+(100-p)/100*(h-4)+2,bv=K.map(q=>balAt(o,q.d));
       g.globalAlpha=.14;g.fillStyle='#9f8fd0';g.beginPath();let st=false;bv.forEach((v,i)=>{if(v==null)return;const x=X(i);if(!st){g.moveTo(x,BY(0));st=true;}g.lineTo(x,BY(v));});if(st){g.lineTo(X(n-1),BY(0));g.closePath();g.fill();}g.globalAlpha=1;
       g.strokeStyle='#9f8fd0';g.globalAlpha=.85;g.lineWidth=1.2;g.beginPath();st=false;let py=null;bv.forEach((v,i)=>{if(v==null)return;const x=X(i),y=BY(v);if(!st){g.moveTo(x,y);st=true;}else{g.lineTo(x,py);g.lineTo(x,y);}py=y;});g.stroke();g.globalAlpha=1;g.lineWidth=1;
-      lab('轉換餘額','#7a6fa3');g.textBaseline='bottom';g.fillStyle='#5f5880';g.fillText('50',x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
+      lab('轉換餘額','#7a6fa3');g.textBaseline='bottom';g.fillStyle='#5f5880';g.fillText('50',x0+pw+6,y0+h*.5+6);g.fillText('0',x0+pw+6,y0+h);}
     if(m==='stk'){const S=scale(K.map(q=>q.s),.08);if(!S)return;line(g,K.map((q,i)=>q.s==null?null:[X(i),S.Y(q.s)]),'#e0a458',1.3,.85);
-      lab('母股價','#a07a48');g.textBaseline='bottom';g.fillStyle='#7a6040';g.fillText(f2(S.b),x0+pw+6,y0+h*.5);g.fillText(f2(S.a),x0+pw+6,y0+h);}
+      lab('母股價','#a07a48');g.textBaseline='bottom';g.fillStyle='#7a6040';g.fillText(f2((S.a+S.b)/2),x0+pw+6,y0+h*.5+6);g.fillText(f2(S.a),x0+pw+6,y0+h);}
     if(m==='mg'){const S=scale(K.map(q=>q.ma),.08),D=scale(K.map(q=>q.md),.05,true);if(!S)return;
       if(D){const z=D.Y(0);K.forEach((q,i)=>{if(q.md==null||!q.md)return;g.fillStyle=q.md>0?'#f0443a':'#1fbf6b';g.globalAlpha=.5;const y=D.Y(q.md);g.fillRect(X(i)-bw/2,Math.min(y,z),bw,Math.max(1,Math.abs(y-z)));g.globalAlpha=1;});}
-      line(g,K.map((q,i)=>q.ma==null?null:[X(i),S.Y(q.ma)]),'#5ab0ff',1.3,.85);lab('融資','#4d7fae');g.textBaseline='bottom';g.fillStyle='#3f668a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText(Math.round(S.a).toLocaleString(),x0+pw+6,y0+h);}
+      line(g,K.map((q,i)=>q.ma==null?null:[X(i),S.Y(q.ma)]),'#5ab0ff',1.3,.85);lab('融資','#4d7fae');g.textBaseline='bottom';g.fillStyle='#3f668a';g.fillText(Math.round((S.a+S.b)/2).toLocaleString(),x0+pw+6,y0+h*.5+6);g.fillText(Math.round(S.a).toLocaleString(),x0+pw+6,y0+h);}
     if(m==='ms'){const S=scale(K.map(q=>q.sa),.08,true),R=scale(K.map(q=>q.sr),0,true);if(!S)return;
       if(R&&R.b>0){const RY=v=>y0+h-(v/R.b)*h*.9;K.forEach((q,i)=>{if(!q.sr)return;g.fillStyle='#d2a24c';g.globalAlpha=.55;const y=RY(q.sr);g.fillRect(X(i)-bw/2,y,bw,y0+h-y);g.globalAlpha=1;});}
-      line(g,K.map((q,i)=>q.sa==null?null:[X(i),S.Y(q.sa)]),'#b48cff',1.3,.85);lab('融券','#8770b0');g.textBaseline='bottom';g.fillStyle='#6a5a8a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
+      line(g,K.map((q,i)=>q.sa==null?null:[X(i),S.Y(q.sa)]),'#b48cff',1.3,.85);lab('融券','#8770b0');g.textBaseline='bottom';g.fillStyle='#6a5a8a';g.fillText(Math.round((S.a+S.b)/2).toLocaleString(),x0+pw+6,y0+h*.5+6);g.fillText('0',x0+pw+6,y0+h);}
   });
   // 事件
   if(shEv){const d0=K[0].d0||K[0].d,d1=K[n-1].d;const idxOf=d=>{let j=K.findIndex(q=>q.d>=d);return j<0?(d<=d1?n-1:-1):j;};
