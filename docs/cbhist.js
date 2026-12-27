@@ -105,7 +105,7 @@ function shell(host){
       </div>
       <div class="ci" id="cbh-ci"></div>
       <canvas id="cbh-c" aria-label="CB 歷史K線圖"></canvas>
-      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。藍線 MA20、紫線 MA60、灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價可以另外打開（左邊刻度）。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
+      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價可以另外打開（左邊刻度）。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
     </div>
     <div class="tw2" id="cbh-tw2"><div class="th2"><h3>曾飆破200</h3><span class="n" id="cbh-n"></span>
         <span class="seg" id="cbh-flt"><button data-f="all">全部</button><button data-f="del">已下市</button><button data-f="live">掛牌中</button></span></div>
@@ -187,7 +187,7 @@ function draw(){
   const s0d=ln[0].d;let s0=all.findIndex(x=>x.d>=s0d);if(s0<0)s0=0;
   const K=all.slice(s0),n=K.length;
   const ma=m=>all.map((_,i)=>{if(i<m-1)return null;let s=0;for(let j=i-m+1;j<=i;j++)s+=all[j].c;return s/m;});
-  const M=[[20,'#5ab0ff'],[60,'#c77dff']].map(([m,col])=>({m,col,v:ma(m)}));
+  const M=[];   // 12/27 使用者：均線拿掉
   const cv=K.map(q=>q.cp&&q.s?100/q.cp*q.s:null),prem=K.map((q,i)=>cv[i]?(q.c/cv[i]-1)*100:null);
   const shCv=ST.show.cv&&hasCp,shPrem=ST.show.prem&&hasCp,shBal=ST.show.bal&&hasBal,shStk=ST.show.stk||ST.show.cv&&K.some(q=>q.s!=null&&!q.cp),shEv=ST.show.ev;
   const W=c.clientWidth,dpr=devicePixelRatio||1;
