@@ -51,6 +51,28 @@ def load_branch():
     br["淨"] = br["買進"].fillna(0) - br["賣出"].fillna(0)
     return br.groupby(["代號","分點","日期"], as_index=False)["淨"].sum()
 
+def geo_km(recent):
+    """布局表「大額」旁的公里數（12/27 使用者）：{"分點|代號": [離公司幾公里, 分點在台北(台北市/新北市)=1]}，找不到地址就不放"""
+    try:
+        b = pd.read_csv("data/geo/branch.csv", dtype=str, encoding="utf-8")
+        c = pd.read_csv("data/geo/company.csv", dtype=str, encoding="utf-8")
+    except Exception as e:
+        print("geo_km 讀不到地址檔：", e)
+        return {}
+    bp = {r.分點: (float(r.lat), float(r.lng), int(any(t in str(r.地址) for t in ("台北市", "臺北市", "新北市"))))
+          for r in b.itertuples() if r.lat == r.lat and r.lng == r.lng}
+    cp = {r.代號: (float(r.lat), float(r.lng)) for r in c.itertuples() if r.lat == r.lat and r.lng == r.lng}
+    out = {}
+    for e in recent:
+        bb, cc = bp.get(e[3]), cp.get(e[1])
+        if not bb or not cc:
+            continue
+        la1, lo1, la2, lo2 = map(math.radians, (bb[0], bb[1], cc[0], cc[1]))
+        h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+        out[f"{e[3]}|{e[1]}"] = [round(2 * 6371 * math.asin(math.sqrt(h)), 1), bb[2]]
+    return out
+
+
 def main():
     t0 = time.time()
     k = load_k(); br = load_branch()
@@ -241,13 +263,14 @@ def report(ev, k, days, br=None):
     # 每個分點「平常抱幾天」：每趟布局到賣掉一半的交易日數取中位數（抱超過 120 天沒賣算 121，還沒滿 120 天又還沒賣的不算）
     hd = ev["賣天"].where(ev["賣天"].notna(), np.where(ev["剩"] >= max(HS), max(HS) + 1, np.nan))
     hold = {b: int(v) for b, v in hd.groupby(ev["分點"]).median().dropna().items() if b in keep}
+    kmd = geo_km(recent)
     out = {"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "range": [days[0], days[-1]], "days": len(days),
            "H": HS, "HN": HN, "TH": TH, "rule": {"ratio": MIN_RATIO, "value": MIN_VALUE, "w": W, "min_n": MIN_N,
            "min_stocks": MIN_STOCKS, "mult": 1.5, "events": int(len(ev)),
            "dt_days": DT_DAYS, "dt_share": DT_SHARE, "dt_min": DT_MIN},
            "base": {str(h): base[h] for h in HS}, "valid": {str(h): valid[h] for h in HS},
            "fly": {str(h): len(fly[h]) for h in HS}, "ranked": {str(h): len(ranks[h]) for h in HS},
-           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real, "spec": spec, "inv": inv}
+           "br": rows, "examples": ex, "recent": recent, "dt": sorted(dt & keep), "hold": hold, "back": back, "real": real, "spec": spec, "inv": inv, "km": kmd}
     os.makedirs(OUT, exist_ok=True)
     with open(f"{OUT}/fly.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
