@@ -52,7 +52,7 @@ def load_branch():
     return br.groupby(["代號","分點","日期"], as_index=False)["淨"].sum()
 
 def geo_km(recent):
-    """布局表「大額」旁的公里數（12/27 使用者）：{"分點|代號": [離公司幾公里, 分點在台北(台北市/新北市)=1]}，找不到地址就不放"""
+    """布局表「大額」旁的公里數（12/27 使用者）：{"分點|代號": [離公司幾公里, 分點在台北(台北市/新北市)=1, 這家公司的地緣半徑]}，找不到地址就不放"""
     try:
         b = pd.read_csv("data/geo/branch.csv", dtype=str, encoding="utf-8")
         c = pd.read_csv("data/geo/company.csv", dtype=str, encoding="utf-8")
@@ -62,6 +62,10 @@ def geo_km(recent):
     bp = {r.分點: (float(r.lat), float(r.lng), int(any(t in str(r.地址) for t in ("台北市", "臺北市", "新北市"))))
           for r in b.itertuples() if r.lat == r.lat and r.lng == r.lng}
     cp = {r.代號: (float(r.lat), float(r.lng)) for r in c.itertuples() if r.lat == r.lat and r.lng == r.lng}
+    try:   # 每家公司的地緣半徑（group_scan.py 算的：最近第 10 家分點的距離，3～15 公里）
+        nr = {k: v for k, v in json.load(open("data/geo/near_r.json", encoding="utf-8")).items() if not k.startswith("_")}
+    except Exception:
+        nr = {}
     out = {}
     for e in recent:
         bb, cc = bp.get(e[3]), cp.get(e[1])
@@ -69,7 +73,7 @@ def geo_km(recent):
             continue
         la1, lo1, la2, lo2 = map(math.radians, (bb[0], bb[1], cc[0], cc[1]))
         h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-        out[f"{e[3]}|{e[1]}"] = [round(2 * 6371 * math.asin(math.sqrt(h)), 1), bb[2]]
+        out[f"{e[3]}|{e[1]}"] = [round(2 * 6371 * math.asin(math.sqrt(h)), 1), bb[2], nr.get(e[1])]
     return out
 
 

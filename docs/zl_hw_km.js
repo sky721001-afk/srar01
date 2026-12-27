@@ -255,10 +255,10 @@ document.addEventListener('click',e=>{const pp=document.getElementById('flPop');
 // 一檔一列版（預覽：網址加 ?grp）：同一檔有幾個飆股手在買排前面，同數量比合計金額；點一列展開各分點
 const GRP=!/[?&]old/.test(location.search);   // 12-22 上線：預設一檔一列，網址加 ?old 看舊的逐筆版
 let GBIG=1;try{const v=localStorage.getItem('fl_g_big2');if(v!==null)GBIG=v===''?0:+v}catch(e){}   // 12/26 起預設 1 億（換新的記憶鍵，舊的 5 億設定不沿用）
-// 大額旁的公里數（12/27 使用者：大額搭配淺淺的公里數；非台北換顏色，台北分點太密集；只顯示 15 公里以內）：分點在台北市／新北市＝暗灰，其他縣市＝暗青
-const KMC=['#6e9a8a','#5d6672'];
+// 大額旁的公里數（12/27 使用者：大額搭配淺淺的公里數，只顯示 15 公里內；顏色三段：1 公里內綠點綠字、這家公司的地緣半徑內暗綠、半徑外暗灰）
+const KMC=['#4fae86','#5f8f78','#5d6672'];
 const kmOf=(b,c)=>{const k=D&&D.km&&D.km[b+'|'+c];return k||null};
-const KMT=k=>k&&k[0]<=15?`<span class="kmt" title="${k[1]?'台北市／新北市的分點（分點密集，公里數參考就好）':'台北以外的分點'}：離公司 ${k[0]} 公里" style="font-size:9.5px;color:${KMC[k[1]?1:0]};cursor:help;white-space:nowrap">${k[0]}km</span>`:'';
+const KMT=k=>{if(!k||k[0]>15)return '';const r=k[2],tr=k[0]<1?0:(r!=null&&k[0]<=r?1:2);const tip=`離公司 ${k[0]} 公里${r!=null?`；這家公司的地緣半徑 ${r} 公里`:''}：${['公司隔壁（1 公里內）','在地緣半徑內','附近，但在地緣半徑外（不算地緣）'][tr]}`;return `<span class="kmt" title="${tip}" style="font-size:9.5px;color:${KMC[tr]};cursor:help;white-space:nowrap">${tr===0?'<i style="display:inline-block;width:4px;height:4px;border-radius:50%;background:#4fae86;margin-right:2px;vertical-align:2px"></i>':''}${k[0]}km</span>`};
 // 有公里數時「大額」和公里數疊成上下兩行，欄寬不變（12/27：不撐開頁面）
 const BIGK=k=>{const t=KMT(k);return t?`<span style="display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:10px;margin-left:5px;width:19px;overflow:visible"><span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="font-size:9.5px;color:#9b8f78;cursor:help">大額</span>${t}</span>`:BIGT};
 const BIGT='<span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="margin-left:5px;font-size:10px;color:#9b8f78;cursor:help">大額</span>';
