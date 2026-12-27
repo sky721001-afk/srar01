@@ -70,9 +70,8 @@ main{padding:14px 16px 40px}
 .zrow .zbar i:hover,.zrow .zbar.drag i{background:#7e848d}
 .zrow .zh{position:absolute;left:0;top:-4px;font-size:11.5px;color:#3d444e;white-space:nowrap}
 .zrow .zbar:not(.off) .zh{display:none}
-.zseg{display:inline-flex;border:1px solid #2a313b;border-radius:7px;overflow:hidden}
-.zseg button{font:inherit;font-size:12px;padding:2px 9px;background:transparent;border:0;color:#6b7480;cursor:pointer}
-.zseg button.on{background:#1f242c;color:var(--gold)}
+#adjb{background:transparent;border:1px solid #2a2d33;color:var(--mute);font:600 12px "JetBrains Mono",ui-monospace,Consolas,monospace;min-height:26px;padding:0 10px;border-radius:7px;cursor:pointer}
+#adjb.on{border-color:#ffb020;color:#ffb020;background:rgba(255,176,32,.14)}   /* 跟潛龍鏡的「還原」鈕同一個樣子 */
 .zall{font:inherit;font-size:12px;padding:2px 9px;border-radius:7px;border:1px solid #2a313b;background:transparent;color:#8a93a0;cursor:pointer}
 .zall:hover{color:#cfd5dc;border-color:#3a424d}
 .zall[hidden]{display:none}
@@ -194,7 +193,7 @@ let chartN=0,names={},list=[],code='',doc=null,per=+(localStorage.getItem('ins_p
 if(![36,60,120].includes(per)){per=36;localStorage.setItem('ins_per',36)}
 let sortKey='score',sortAsc=false,showAll=false,openSet=new Set();
 /* 六張圖共用：縮放範圍 ZM={a,b}（cms 的索引，null = 全部）、游標所在月份 HOV、還原價開關 ADJ */
-let ZM=null,HOV=-1,CMS=[],ADJ=localStorage.getItem('ins_adj')!=='0';
+let ZM=null,HOV=-1,CMS=[],ADJ=localStorage.getItem('chipk_adj')!=='0';   // 跟潛龍鏡共用：那邊切原始，這邊也是原始
 const ZMIN=12;
 
 function fmt(v,d){if(v===null||v===undefined||Number.isNaN(v))return '';const a=Math.abs(v);
@@ -255,7 +254,7 @@ function render(){
     <div class="k"><span>期間董監整體${lots2(tot(3))}</span><span>董事長${lots2(tot(0))}</span><span>總經理${lots2(tot(1))}</span><span>財務主管${lots2(tot(2))}</span>${short}</div>
     <a class="go" href="./#${esc(code)}">看潛龍鏡 ›</a></div>
   <div class="g6">${AGG.map((t,i)=>`<div class="card"><div class="lb"><b>${t}</b><span class="sum">${per/12}年合計<em class="${sgn(tot(i))}">${fmt(tot(i))||0}</em> 張</span></div><canvas data-i="${i}"></canvas></div>`).join('')}</div>
-  <div class="zrow"><span class="zseg" id="adj" title="還原價：除權息、減資、變更面額都補回去，股價線才接得起來；原始價：當時真正的成交價"><button data-a="1">還原價</button><button data-a="0">原始價</button></span><span class="zt" id="zt"></span><div class="zbar off" id="zbar"><span class="zh">滑鼠滾輪放大縮小，六張圖一起動</span><i id="zth"></i></div><button class="zall" id="zall" hidden title="回到整段期間">看全部</button><div class="zbtn" id="zb"><button type="button" data-z="out" title="拉遠：月份變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：月份變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
+  <div class="zrow"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格換算成現在的基準（點一下切換原始股價）；跟潛龍鏡共用同一個設定">還原</button><span class="zt" id="zt"></span><div class="zbar off" id="zbar"><span class="zh">滑鼠滾輪放大縮小，六張圖一起動</span><i id="zth"></i></div><button class="zall" id="zall" hidden title="回到整段期間">看全部</button><div class="zbtn" id="zb"><button type="button" data-z="out" title="拉遠：月份變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：月份變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
   <section class="list">
     <div class="bar"><h3>內部人戰績表</h3><span class="n">${ppl.length} 位有買賣｜點一列看這個人的買賣點</span>
       <div class="rt"><button class="lnk${showAll?' on':''}" id="all">含只賣不買、法人</button></div></div>
@@ -330,7 +329,7 @@ function detail(s){
     if(m.pset)other.push(`設質${fmt(m.pset)}`);if(m.unp)other.push(`解質${fmt(m.unp)}`);if(m.excl)other.push(`疑非市場買進 ${fmt(m.excl)} 不算`);
     return `<tr><td class="l">${ymT(m.ym)}</td><td>${m.net?lots(m.net):'<span class="z">0</span>'}</td><td class="hl">${price(doc.cl[m.ym]??null)}</td><td class="l dim">${[...m.acc].map(a=>a==='家人'?'配偶子女':a).join('、')}</td><td class="l dim">${other.join('　')}</td></tr>`}).join('');
   return `<div class="dbox"><div><canvas data-n="${esc(s.name)}"></canvas>
-    <div class="lg"><span><i style="background:var(--up);border-radius:50%"></i>買進（點越大張數越多，下方是當月收盤${chartN>48?'；5年以上一季合成一個點':''}）</span><span><i style="background:var(--dn);border-radius:50%"></i>賣出</span><span><i style="background:var(--gold);height:2px"></i>月收盤（${ADJ?'還原價':'原始價'}）</span>${s.avgCost?'<span><i style="background:transparent;border-top:2px dashed #ffd23f;height:0"></i>買進成本</span>':''}</div>
+    <div class="lg"><span><i style="background:var(--up);border-radius:50%"></i>買進（點越大張數越多，下方是當月收盤${chartN>48?'；5年以上一季合成一個點':''}）</span><span><i style="background:var(--dn);border-radius:50%"></i>賣出</span><span><i style="background:var(--gold);height:2px"></i>月收盤（${ADJ?'還原':'原始'}）</span>${s.avgCost?'<span><i style="background:transparent;border-top:2px dashed #ffd23f;height:0"></i>買進成本</span>':''}</div>
     ${facts(s)}
     ${s.real!==null?`<div class="pts"><span>先買後賣</span><span>已實現<b class="${sgn(s.real)}">${s.real>0?'+':''}${s.real.toFixed(1)}</b></span><span>賣掉<b>${Math.round(s.soldPct)}</b>%</span>${s.sellAfter!==null?`<span>賣後6月<b class="${sgn(s.sellAfter)}">${s.sellAfter>0?'+':''}${s.sellAfter.toFixed(1)}</b></span>`:''}${s.sellHigh!==null?`<span>賣在高檔<b>${Math.round(s.sellHigh)}</b>%</span>`:''}</div>`:''}
     ${p?`<div class="pts"><span>評分拆解</span><span>整趟報酬<b>${Math.round(p.tripPt)}</b>/50</span><span>買後短期<b>${Math.round(p.shortPt)}</b>/15</span><span>低檔買<b>${Math.round(p.lowPt)}</b>/15</span><span>張數<b>${p.sizePt}</b>/12</span><span>買進月數<b>${p.perPt}</b>/8</span><span>周轉加分<b>${Math.round(p.turnPt)}</b>/20</span></div>`:''}
@@ -420,7 +419,7 @@ function drawSix(){
   zt.innerHTML=`<b>${ymT(CMS[a])}</b> – <b>${ymT(CMS[b])}</b>　${b-a+1} 個月${b-a+1>48?'，一季合成一個點':''}`;
   bar.classList.toggle('off',!ZM);$('zall').hidden=!ZM;
   if(ZM){th.style.left=a/L*100+'%';th.style.width=(b-a+1)/L*100+'%'}
-  document.querySelectorAll('#adj button').forEach(x=>x.classList.toggle('on',(x.dataset.a==='1')===ADJ));
+  {const ab=$('adjb');ab.textContent=ADJ?'還原':'原始';ab.classList.toggle('on',ADJ)}
 }
 function setZoom(na,nb){const L=CMS.length;na=Math.max(0,na);nb=Math.min(L-1,nb);ZM=(na<=0&&nb>=L-1)?null:{a:na,b:nb};drawSix()}
 function zoomAt(f,dir){const{a,b}=zv(),L=CMS.length,len=b-a+1,anchor=a+f*len;
@@ -456,7 +455,7 @@ function bindSix(){
     if(z==='end'){if(ZM)setZoom(L-len,L-1);return}
     let nl=Math.round(len*(z==='in'?0.8:1.25));nl=Math.max(Math.min(ZMIN,L),Math.min(L,nl));if(nl===len)return;
     let nb=b,na=nb-nl+1;if(na<0){na=0;nb=nl-1}setZoom(na,nb)};   // 跟潛龍鏡一樣：以最右邊那個月為準
-  $('adj').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;ADJ=bt.dataset.a==='1';localStorage.setItem('ins_adj',ADJ?'1':'0');render()};
+  $('adjb').onclick=()=>{ADJ=!ADJ;try{localStorage.setItem('chipk_adj',ADJ?'1':'0')}catch(e){}render()};
 }
 function drawPerson(cv,ms,s){
   const{g,W,H}=setup(cv);const by={};for(const m of s.months)by[m.ym]=m;
