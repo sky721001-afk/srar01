@@ -306,8 +306,9 @@ function draw(){
   const pv=hv>0?K[hv-1]:(s0>0?all[s0-1]:null),ch=pv?(q.c/pv.c-1)*100:null,cls=ch==null?'':ch>0?'up':ch<0?'dn':'';
   const bvv=balAt(o,q.d),nf=v=>Math.round(v).toLocaleString();
   const gi=s0+hv;let v10=null;if(gi>=9){let t=0;for(let k=gi-9;k<=gi;k++)t+=all[k].v;v10=t/10;}
-  const r1=`<span style="color:#d9b660">${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 <b class="up">${f2(q.h)}</b></span><span>低 <b class="dn">${f2(q.l)}</b></span><span>收 <b class="${cls}">${f2(q.c)}</b></span>`+
-    (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>`+(v10!=null?`<span>10日均量 ${nf(v10)}</span>`:'');
+  const vUp=q.c>q.o||q.c===q.o&&!(pv&&q.c<pv.c);
+  const r1=`<span>${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 ${f2(q.h)}</span><span>低 ${f2(q.l)}</span><span>收 ${f2(q.c)}</span>`+
+    (ch==null?'':`<span>${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 <b style="color:${vUp?'#e0504a':'#2fb873'}">${q.v.toLocaleString()}</b> 張</span>`+(v10!=null?`<span style="color:#b8964e">10日均量 ${nf(v10)}</span>`:'');
   const r2=(q.s!=null?`<span style="color:#c08a4e">母股 ${f2(q.s)}</span>`:'')+(q.cp?`<span>轉換價 ${(+q.cp).toFixed(2).replace(/\.?0+$/,'')}</span>`:'')+
     (cv[hv]!=null?`<span style="color:${cv[hv]>=100?'#4fc3d9':'#7a818b'}">轉換價值 ${cv[hv].toFixed(2)}</span><span style="color:${cv[hv]>=ST.cvth?'#d9b44a':'#6b7380'}" title="${cv[hv]>=ST.cvth?'':'轉換價值低於門檻，溢價率參考價值低'}">溢價率 ${prem[hv].toFixed(1)}</span>`:'')+
     (bvv!=null?`<span style="color:#9f8fd0">餘額 ${bvv.toFixed(1)}</span>`:'');
