@@ -1,7 +1,7 @@
 name: 集保股權分散表回補（約一年）
 
 # 手動開始。集保網站查詢頁只留最近約 51 週，一檔一週查一次；股票分 4 份同時跑，從新往舊補。
-# 每份最多跑約 5 小時，沒補完會自己接著跑下一輪（chain=否 就停）。只寫 data/tdcc/。
+# 每份最多跑約 5 小時，沒補完會自己接著跑下一輪（chain=否 就停；程式出錯或一筆都查不到也會停）。只寫 data/tdcc/。
 on:
   workflow_dispatch:
     inputs:
@@ -78,6 +78,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=0; for f in lefts/*/left.txt; do v=$(cat "$f"); [ -z "$v" ] && v=1; T=$((T + v)); done
+          T=0; for f in lefts/*/left.txt; do v=$(cat "$f"); [ -z "$v" ] && v=0; T=$((T + v)); done
           echo "還剩 $T 筆"
           if [ "$T" != "0" ]; then gh workflow run tdcc_backfill.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是; fi
