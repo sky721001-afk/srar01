@@ -658,7 +658,7 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
       for(const u of used)if(Math.abs(ty-u)<12)ty=u+(ty<u?-12:12);ty=Math.min(Math.max(ty,R.zt+10),R.zt+zh-2);used.push(ty);
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-10,tw+6,13);ctx.fillStyle=col;ctx.fillText(t,tx,ty)}}
   // 集保資料起點：畫面裡有更早的日子時，這排畫一條淡灰虛線
-  {const fi=st.findIndex(d=>d>=TD[0].d);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5;ctx.save();ctx.strokeStyle='rgba(125,130,140,.45)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(lx,R.zt-3);ctx.lineTo(lx,R.zt+zh);ctx.stroke();ctx.restore();
+  {const m0=tdMon(TD[0].d),fi=st.findIndex(d=>tdMon(d)>=m0);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5;ctx.save();ctx.strokeStyle='rgba(125,130,140,.45)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(lx,R.zt-3);ctx.lineTo(lx,R.zt+zh);ctx.stroke();ctx.restore();
     const t='集保從 '+TD[0].d.slice(2)+' 起',tw=ctx.measureText(t).width;if(lx-tw-6>PAD.l){ctx.fillStyle='#5d626b';ctx.fillText(t,lx-tw-6,R.zt+14)}}}
   // 下方一行：選取區間的人數增減、兩條大戶比增減（起點＝區間開始前最近一週）
   const a0=all[sa],a9=all[sb2];if(!a0||!a9)return '';
