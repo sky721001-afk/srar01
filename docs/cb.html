@@ -26,9 +26,15 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.06em}
 .pills button.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pills button.on span{background:#17130a;color:var(--gold)}
 .pills button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
-.b-gold{background:#3a2e10;color:var(--gold)}.b-cyan{background:#0f2f36;color:var(--cyan)}.b-line{border:1px solid var(--line);color:var(--mute);font-weight:500}
+.badges{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+/* 12/27 使用者設計的膠囊：細框圓角＋小圖示，只有淡底、不發光（舊版 cb_prestyle.html） */
+.badge{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 14px;border:1px solid;border-radius:999px;font-size:13.5px;font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.badge svg{width:16px;height:16px;flex:none}
+.b-gold{color:#d4b05c;border-color:rgba(201,160,70,.55);background:rgba(201,160,70,.08)}
+.b-cyan{color:#6eb3c0;border-color:rgba(79,180,200,.42);background:rgba(79,180,200,.06)}
+.b-both{color:#b9c0cd;border-color:rgba(128,138,190,.48);background:rgba(120,130,185,.07)}.b-both svg{color:#8e99c2}
+.b-today{border-color:transparent;padding:0 6px;color:#8a93a0;font-weight:500}.b-today i{width:8px;height:8px;border-radius:50%;background:#3aa776}
+.b-line{border-color:var(--line);color:var(--mute);font-weight:500}
 main{padding:14px 16px;max-width:1800px;margin:auto}
 /* 策略清單：兩張表各自照內容寬度並排、置中；螢幕放不下兩張就上下排，每張都整張看得到，不用左右捲 */
 .grid{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:center}
@@ -128,16 +134,16 @@ td.dp{text-align:left;color:#ff9d94;font-size:13px;white-space:nowrap}td.dp.w{co
 .rvA{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:14px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#fff2b0,#f3c35b 45%,#e39a1c);color:#2a1700;box-shadow:0 0 8px rgba(243,195,91,.75);vertical-align:1px}
 /* 12/19 切換鈕改成和金翠榜一樣：平常灰、選到的金字＋圖亮起來（圖是使用者給的，保留原色） */
 /* 12/27 使用者自己設計的切換按鈕：選中 = 暗金底＋金框＋金字金圖示；沒選 = 暗灰底＋灰框＋灰藍字（舊版 cb_pretabs.html） */
-#cbtabs{display:flex;gap:10px;margin:12px 0 0}
-#cbtabs button{font:inherit;font-size:15px;font-weight:600;letter-spacing:.06em;display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 20px;border-radius:9px;cursor:pointer;
-  background:linear-gradient(180deg,#191d24,#13161b);border:1px solid #2b313a;color:#8b97a8;transition:border-color .15s,color .15s,background .15s}
+#cbtabs{display:flex;gap:12px;margin:14px 0 0}
+#cbtabs button{font:inherit;font-size:16px;font-weight:600;letter-spacing:.08em;display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 26px 0 24px;border-radius:8px;cursor:pointer;
+  background:linear-gradient(180deg,#1a1e25,#14171c);border:1px solid #2f3540;color:#8e9aab;transition:border-color .15s,color .15s,background .15s}
 #cbtabs button:hover{color:#a9b4c3;border-color:#3a424d}
-#cbtabs button.on{background:linear-gradient(180deg,#2a2112,#1d170c);border-color:#c99534;color:#e6c26a;box-shadow:inset 0 0 12px rgba(212,160,60,.12)}
+#cbtabs button.on{background:radial-gradient(120% 140% at 50% 45%,#33280f 0%,#231a0a 70%,#1c1509 100%);border-color:#e0a43c;color:#f0c86a;box-shadow:inset 0 0 0 1px rgba(224,164,60,.35),inset 0 0 18px rgba(230,170,60,.16);text-shadow:0 0 6px rgba(240,190,90,.18)}
 #cbtabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#cbtabs .ti{width:21px;height:21px;flex:none;color:#7f8b9c}
+#cbtabs .ti{width:24px;height:24px;flex:none;color:#8794a6}
 #cbtabs button:hover .ti{color:#9aa6b6}
-#cbtabs button.on .ti{color:#d9a845}
-#cbtabs button span{margin-left:3px;font-size:14px;font-weight:600;letter-spacing:0;color:inherit;font-variant-numeric:tabular-nums}
+#cbtabs button.on .ti{color:#e0aa45}
+#cbtabs button span{margin-left:6px;font-size:15px;font-weight:600;letter-spacing:0;color:inherit;font-variant-numeric:tabular-nums}
 /* 12/19 將下市：公司行使贖回權（提前收回）的 CB。細框紅字；收回日 7 天內改實心提醒；已過收回日變灰 */
 .cbx{display:inline-block;margin-left:5px;vertical-align:1px;padding:0 4px;border:1px solid rgba(255,106,95,.6);border-radius:4px;font-size:10.5px;line-height:13px;font-weight:700;color:#ff8a80;cursor:help;white-space:nowrap}
 .cbx.now{background:linear-gradient(180deg,#ff6a5f,#d8322a);border-color:#d8322a;color:#fff}
@@ -156,32 +162,28 @@ body .cbt>i.m.out{color:#3b8a68}
 body .cbt>i.m.eq{color:#737b87}
 body .cbt.near{box-shadow:none}
 /* 12/19 上方文字調暗：選到的切換鈕字、兩個統計小框改成暗金／暗青，底色更淡 */
-#cbtabs button.on{color:#c9a54a;border-color:#4a3e1e;background:#17140c}
-#cbtabs button.on span{color:#9c8040}
-#cbtabs button.on .ti{filter:drop-shadow(0 0 2px rgba(245,176,65,.3)) brightness(.85)}
-.badge.b-gold{color:#b8963f;background:rgba(201,165,74,.09)}
-.badge.b-cyan{color:#5ea3b0;background:rgba(79,195,217,.08)}
-.badge.b-line{color:#8a93a0}
 /* 12/19 再調暗：兩張卡片上方色條、債券名稱白字 */
 section.gold{border-top-color:#8a7232}section.cyan{border-top-color:#2f7d8a}section.rose{border-top-color:#8a4f5a}
 #t-new20 td:first-child b,#t-volup td:first-child b{color:#c3c8cf}
 #t-all td b,#t-all td:nth-child(3){color:#c3c8cf}
 /* 12/19 CB公告欄：提前收回（將下市）、一個月內賣回／到期。不跑動、暗色，點一行開潛龍鏡 */
-.board{margin-top:10px;border:1px solid #222a33;border-radius:8px;background:#0f1318;padding:6px 10px 6px;font-size:12.5px;color:#8a93a0}
-.board .bh{display:flex;align-items:center;gap:10px;margin-bottom:3px;color:#7c8592;font-size:12px}
-.board .bh b{color:#a8adb5;font-weight:700;letter-spacing:.06em}
-.board .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1px 18px}
-.board .bi{display:flex;align-items:baseline;gap:7px;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board{margin-top:12px;border:1px solid #232a33;border-left:2px solid #a07e38;border-radius:8px;background:linear-gradient(180deg,#11151a,#0e1216);padding:8px 12px 6px;font-size:13px;color:#8a93a0}
+.board .bh{display:flex;align-items:center;gap:9px;margin-bottom:5px;color:#7c8592;font-size:12.5px}
+.board .bh svg{width:17px;height:17px;flex:none;color:#b8923f}
+.board .bh b{color:#c3c8cf;font-size:13.5px;font-weight:700;letter-spacing:.06em}
+.board .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:2px 20px;overflow:hidden}
+.board .bi{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 16px;margin-left:-10px;border-left:1px solid #29303a;border-radius:0 4px 4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board .bi:hover{background:#161c23;color:#b9bfc7}
-.board .k{flex:none;font-size:11px;font-weight:700;padding:0 4px;border:1px solid;border-radius:3px;line-height:15px}
-.board .k.call{color:#c06a62;border-color:rgba(192,106,98,.45)}
-.board .k.put{color:#b8963f;border-color:rgba(184,150,63,.4)}
-.board .k.mat{color:#7c8592;border-color:#39414c}
-.board .nm{color:#b3b9c1;font-weight:600}
-.board .dd{color:#9aa1aa}
-.board .w{color:#c06a62}
-.board .more{margin-top:2px;background:none;border:0;color:#6f7782;font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
-.board .more:hover{color:#a8adb5}
+.board .k{flex:none;font-size:11.5px;font-weight:600;padding:0 7px;border:1px solid;border-radius:999px;line-height:18px}
+.board .k.call{color:#d0756c;border-color:rgba(208,117,108,.55);background:rgba(208,117,108,.06)}
+.board .k.put{color:#93a3c4;border-color:rgba(128,145,190,.55);background:rgba(128,145,190,.07)}
+.board .k.mat{color:#8a93a0;border-color:#3b434e}
+.board .nm{color:#c3c8cf;font-weight:600}
+.board .dd{color:#a7adb5}
+.board .w{color:#d4b05c}
+.board .more{margin-top:3px;background:none;border:0;color:#a88a45;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 4px}
+.board .more::after{content:" ▾";font-size:10px}.board .more.up::after{content:" ▴"}
+.board .more:hover{color:#d4b05c}
 /* 12/22 近20日創高（CB 自己的收盤）：暗色細刻痕 20 格，和飛龍策同一套 */
 td.h20{white-space:nowrap;line-height:1}
 .ztk{display:inline-flex;gap:2px;vertical-align:middle}.ztk i{display:block;width:2px;height:11px;border-radius:1px;background:#262c35}
@@ -215,8 +217,8 @@ td.h20{white-space:nowrap;line-height:1}
   <div class="top"><h1><img src="img/ic_cb.png" alt="" width="34" height="34" style="vertical-align:middle;margin-right:8px">CB專區</h1><span class="upd" id="upd">讀取資料中…</span>
     <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html" class="on"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav></div>
   <div class="tabs" id="cbtabs" role="tablist">
-    <button role="tab" data-t="st" class="on"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l6.3 2.5v5.1c0 4.1-2.7 7.3-6.3 8.9-3.6-1.6-6.3-4.8-6.3-8.9V6.1z"/><path d="M12 .8v2M12 20.3v2.6M1.6 11.6h3M19.4 11.6h3"/><path d="M14.7 8.9l-1.5 3.9-3.9 1.5 1.5-3.9z"/><path d="M14.7 8.9l-3.9 1.5 2.4 2.4z" fill="currentColor" stroke="none"/></svg>策略清單<span id="c-st">–</span></button>
-    <button role="tab" data-t="all"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="4" rx="1"/><path d="M12 7.5v4"/><rect x="4" y="13" width="4" height="7.5" rx="1"/><rect x="10" y="13" width="4" height="7.5" rx="1"/><rect x="16" y="13" width="4" height="7.5" rx="1"/></svg>CB選股總表<span id="c-all">–</span></button>
+    <button role="tab" data-t="st" class="on"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5H7.2c-.9 0-1.7.8-1.7 1.7V21l6-4.6 6 4.6v-8.3"/><path d="M17.6 2.6c.4 2.6 1 3.2 3.6 3.6-2.6.4-3.2 1-3.6 3.6-.4-2.6-1-3.2-3.6-3.6 2.6-.4 3.2-1 3.6-3.6z"/></svg>策略清單<span id="c-st">–</span></button>
+    <button role="tab" data-t="all"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="4.2" rx="1.2"/><rect x="4.5" y="13" width="3.6" height="7.5" rx="1"/><rect x="10.2" y="11" width="3.6" height="9.5" rx="1"/><rect x="15.9" y="13" width="3.6" height="7.5" rx="1"/></svg>CB選股總表<span id="c-all">–</span></button>
   </div>
   <div class="badges" id="badges"></div>
   <div class="board" id="board" hidden></div>
@@ -299,9 +301,9 @@ function drawBoard(d){
   it.sort((a,b)=>a.n-b.n);
   if(!it.length){el.hidden=true;return;}
   const N=6,show=boardAll?it:it.slice(0,N);
-  el.innerHTML=`<div class="bh"><b>CB公告欄</b><span>提前收回、30 天內賣回或到期，共 ${it.length} 則・點一行開潛龍鏡</span></div><div class="bl">`+
+  el.innerHTML=`<div class="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3.5 8.5A9 9 0 0 1 6 4M20.5 8.5A9 9 0 0 0 18 4"/></svg><b>CB公告欄</b><span>提前收回、30 天內賣回或到期，共 ${it.length} 則・點一行開潛龍鏡</span></div><div class="bl">`+
     show.map(x=>`<div class="bi" data-c="${x.r.code}" title="${x.t}">${x.h}</div>`).join('')+'</div>'+
-    (it.length>N?`<button class="more">${boardAll?'收起':`顯示全部 ${it.length} 則`}</button>`:'');
+    (it.length>N?`<button class="more${boardAll?' up':''}">${boardAll?'收起':`顯示全部 ${it.length} 則`}</button>`:'');
   el.hidden=false;
   el.onclick=e=>{const m=e.target.closest('.more');if(m){boardAll=!boardAll;drawBoard(d);return;}const b=e.target.closest('.bi');if(b)location.href='./#'+b.dataset.c;};
 }
@@ -519,9 +521,9 @@ function drawLists(d){
   const both=new Set(d.new20.filter(i=>d.volup.includes(i)));
   $('c-st').textContent=new Set([...d.new20,...d.volup]).size;
   $('c-all').textContent=d.rows.length;
-  $('badges').innerHTML=`<span class="badge b-gold">創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan">量增 ${d.volup.length} 檔</span>`+
-    (both.size?`<span class="badge b-line">兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
-    `<span class="badge b-line">今天有行情 ${d.rows.filter(r=>r.qd===(LV?tpeD().d:d.date)).length} 檔 CB</span>`;
+  $('badges').innerHTML=`<span class="badge b-gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg>創20日新高 ${d.new20.length} 檔</span><span class="badge b-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 19v-5M12 19V9M18 19V5"/></svg>量增 ${d.volup.length} 檔</span>`+
+    (both.size?`<span class="badge b-both"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>兩邊都有：${[...both].map(i=>byId[i].name).join('、')}</span>`:'')+
+    `<span class="badge b-today"><i></i>今天有行情 ${d.rows.filter(r=>r.qd===(LV?tpeD().d:d.date)).length} 檔 CB</span>`;
   drawBoard(d);
   draw('new20');draw('volup');drawAll();
 }
