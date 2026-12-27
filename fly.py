@@ -21,7 +21,7 @@ MIN_N, MIN_STOCKS = 10, 5
 DT_DAYS, DT_SHARE, DT_MIN = 6, 0.5, 5
 OUT_DAYS = 3   # 「已出」：布局後 3 個交易日內就賣掉一半以上（多半是隔日衝，不是布局）
 OUT = os.environ.get("HIWIN_OUT", "data/hiwin")   # 預覽時改寫到 data/hiwin_pre
-SPEC_SOLD = float(os.environ.get("SPEC_SOLD", "0"))   # 期望值那檔只算「這批賣掉 ≥ 這個比例」的趟數（12/28 預覽 0.5；0＝照舊，沒賣的帳面獲利也算）
+SPEC_SOLD = float(os.environ.get("SPEC_SOLD", "0.5"))   # 期望值那檔只算「這批賣掉 ≥ 一半」的趟數（12/28 使用者「換上」；沒賣的帳面獲利不算，設 0＝舊算法）
 ADJ = os.environ.get("ADJ", "0") == "1"           # 1＝還原除權息、減資（adjust.py，讀 data/k/corpact.csv）
 def wl(w, n, z=1.96):
     if n == 0: return 0.0
