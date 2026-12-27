@@ -36,6 +36,21 @@ def codes():
         return sorted(r["代號"] for r in csv.DictReader(f) if re.fullmatch(r"\d{4}", r["代號"]))
 
 
+def shard_codes(shard, nsh):
+    """同一個前兩碼的股票一定分在同一份：每份只寫自己的檔案，幾份同時存回才不會互相蓋掉"""
+    by = {}
+    for c in codes():
+        by.setdefault(c[:2], []).append(c)
+    load_ = [0] * nsh
+    mine = []
+    for p in sorted(by, key=lambda p: -len(by[p])):   # 大的先分，分給目前最少的那份
+        k = load_.index(min(load_))
+        load_[k] += len(by[p])
+        if k == shard:
+            mine += by[p]
+    return sorted(mine)
+
+
 def summarize(lv):
     """lv: {分級: (人數, 股數)} → 一列的數字；沒有合計就回 None"""
     if 17 not in lv and all(k in lv for k in range(1, 16)):   # 沒有合計列就自己加
@@ -182,7 +197,7 @@ def backfill(shard, nsh, minutes, dates_limit=None, only=None):
     q = Qry()
     q.refresh()
     dates = q.dates[: dates_limit] if dates_limit else q.dates   # 網站給的順序：新 → 舊
-    cs = only or [c for i, c in enumerate(codes()) if i % nsh == shard]
+    cs = only or shard_codes(shard, nsh)
     pre = sorted({c[:2] for c in cs})
     store = {p: load(p) for p in pre}
     none_path = os.path.join(DIR, f"_none_{shard}.txt")   # 查過、確定沒資料的（新上市前的週）

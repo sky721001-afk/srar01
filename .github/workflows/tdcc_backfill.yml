@@ -68,7 +68,7 @@ jobs:
           path: left.txt
   next:
     needs: run
-    if: always() && inputs.chain == '是'
+    if: (success() || failure()) && inputs.chain == '是'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
