@@ -46,7 +46,7 @@ const CSS=`
 #cbh .tg i{display:inline-block;width:12px;height:2px;border-radius:1px;background:currentColor;opacity:.5}
 #cbh .tg.on{color:#b9c0c9;border-color:#343b45}
 #cbh .tg.on i{opacity:1}
-#cbh .ci{font-size:12.5px;color:#8a93a0;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 12px;min-height:20px;margin:2px 0 2px}
+#cbh .ci{font-size:12.5px;color:#8a93a0;font-variant-numeric:tabular-nums;min-height:20px;margin:2px 0 4px;padding:3px 0;border-top:1px solid #1d2229;border-bottom:1px solid #1d2229;line-height:1.75}#cbh .ci .r{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px}#cbh .ci .r>em{flex:none;width:30px;font-size:11px;color:#555a62;letter-spacing:.08em;font-style:normal}#cbh .ci .r>span{white-space:nowrap}
 #cbh .ci b{font-weight:600}
 #cbh .up{color:var(--up)}#cbh .dn{color:var(--dn)}
 #cbh canvas{display:block;width:100%;cursor:crosshair;touch-action:none}
@@ -132,7 +132,7 @@ function shell(host){
       <div class="ci" id="cbh-ci"></div>
       <div class="cvw"><canvas id="cbh-c" aria-label="CB 歷史K線圖"></canvas><div class="zbtn" id="cbh-zb"><button data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
       <div class="zbar" id="cbh-zbar" hidden><i id="cbh-zth"></i></div>
-      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價放在副圖。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %；轉換價值低於門檻（預設 85，副圖旁的小框可以改）的日子 CB 是靠債券底撐著，溢價率再高也沒意義，畫成暗灰，刻度也只照亮色的部分，超出刻度的灰點貼在邊上。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>副圖像潛龍鏡一樣，按一下加一排、再按一下拿掉，按鈕上的數字是順序，最多 4 排：融資 = 母股融資餘額（藍線）和每天增減（紅增綠減柱子）；融資融券是證交所、櫃買每天公布的官方資料。融券 = 母股融券餘額（紫線）和每天融券現券償還張數（琥珀柱子）。滑鼠滾輪可以放大縮小（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍；K線右下角三顆鈕是拉遠、放大、回到最新。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
+      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。灰色虛線 = 面額 100；量柱上的暗金細線 = 10日均量。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價放在副圖。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %；轉換價值低於門檻（預設 85，副圖旁的小框可以改）的日子 CB 是靠債券底撐著，溢價率再高也沒意義，畫成暗灰，刻度也只照亮色的部分，超出刻度的灰點貼在邊上。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>副圖像潛龍鏡一樣，按一下加一排、再按一下拿掉，按鈕上的數字是順序，最多 4 排：融資 = 母股融資餘額（藍線）和每天增減（紅增綠減柱子）；融資融券是證交所、櫃買每天公布的官方資料。融券 = 母股融券餘額（紫線）和每天融券現券償還張數（琥珀柱子）。滑鼠滾輪可以放大縮小（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍；K線右下角三顆鈕是拉遠、放大、回到最新。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
     </div>
     <div class="tw2" id="cbh-tw2"><div class="th2"><h3>曾飆破200</h3><span class="n" id="cbh-n"></span>
         <span class="seg" id="cbh-flt"><button data-f="all">全部</button><button data-f="del">已下市</button><button data-f="live">掛牌中</button></span></div>
@@ -257,6 +257,8 @@ function draw(){
     g.fillStyle='#d0675e';g.textBaseline='bottom';g.fillText(f2(K[hiI].h),Math.min(Math.max(X(hiI),x0+20),x0+pw-20),Y(K[hiI].h)-3);
     g.fillStyle='#3fa878';g.textBaseline='top';g.fillText(f2(K[loI].l),Math.min(Math.max(X(loI),x0+20),x0+pw-20),Y(K[loI].l)+3);g.textAlign='left';}
   sepLine(g,x0,pw,yV-gap/2);g.fillStyle='#5d6570';g.textBaseline='top';g.fillText('量 '+Math.round(vm).toLocaleString(),x0+pw+6,yV);
+  // 10日均量線（暗金細線，和量柱同一個刻度）
+  {const vma=K.map((q,i)=>{const j=s0+i;if(j<9)return null;let t=0;for(let k=j-9;k<=j;k++)t+=all[k].v;return t/10;});line(g,vma.map((v,i)=>v==null?null:[X(i),yV+hVol-Math.min(v,vm)/vm*(hVol-2)]),'#b39148',1.1,.55);}
   // 副圖
   const hv0=ST.hov>=0&&ST.hov<n?ST.hov:n-1;
   subs.forEach((m,si)=>{const y0=ySub+si*(SUBH+gap),h=SUBH;sepLine(g,x0,pw,y0-gap/2);
@@ -303,13 +305,15 @@ function draw(){
   {const cw=c.closest('.cw'),tw=$('cbh-tw2');if(tw&&cw)tw.style.height=Math.max(420,Math.min(900,(c.getBoundingClientRect().bottom-cw.getBoundingClientRect().top)))+'px';}
   const pv=hv>0?K[hv-1]:(s0>0?all[s0-1]:null),ch=pv?(q.c/pv.c-1)*100:null,cls=ch==null?'':ch>0?'up':ch<0?'dn':'';
   const bvv=balAt(o,q.d),nf=v=>Math.round(v).toLocaleString();
-  $('cbh-ci').innerHTML=`<span style="color:#d9b660">${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 <b class="up">${f2(q.h)}</b></span><span>低 <b class="dn">${f2(q.l)}</b></span><span>收 <b class="${cls}">${f2(q.c)}</b></span>`+
-    (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>`+
-    (q.s!=null?`<span style="color:#c08a4e">母股 ${f2(q.s)}</span>`:'')+(q.cp?`<span>轉換價 ${(+q.cp).toFixed(2).replace(/\.?0+$/,'')}</span>`:'')+
+  const gi=s0+hv;let v10=null;if(gi>=9){let t=0;for(let k=gi-9;k<=gi;k++)t+=all[k].v;v10=t/10;}
+  const r1=`<span style="color:#d9b660">${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 <b class="up">${f2(q.h)}</b></span><span>低 <b class="dn">${f2(q.l)}</b></span><span>收 <b class="${cls}">${f2(q.c)}</b></span>`+
+    (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>`+(v10!=null?`<span style="color:#a08a55">10日均量 ${nf(v10)}</span>`:'');
+  const r2=(q.s!=null?`<span style="color:#c08a4e">母股 ${f2(q.s)}</span>`:'')+(q.cp?`<span>轉換價 ${(+q.cp).toFixed(2).replace(/\.?0+$/,'')}</span>`:'')+
     (cv[hv]!=null?`<span style="color:#4fc3d9">轉換價值 ${cv[hv].toFixed(2)}</span><span style="color:${cv[hv]>=ST.cvth?'#d9b44a':'#6b7380'}" title="${cv[hv]>=ST.cvth?'':'轉換價值低於門檻，溢價率參考價值低'}">溢價率 ${prem[hv].toFixed(1)}</span>`:'')+
-    (bvv!=null?`<span style="color:#9f8fd0">餘額 ${bvv.toFixed(1)}</span>`:'')+
-    (q.ma!=null?`<span style="color:#5ab0ff">資餘 ${nf(q.ma)}${q.md!=null?`（<span class="${q.md>0?'up':q.md<0?'dn':''}">${q.md>0?'+':''}${nf(q.md)}</span>）`:''}</span>`:'')+
-    (q.sa!=null?`<span style="color:#b48cff">券餘 ${nf(q.sa)}</span>`:'')+(q.sr?`<span style="color:#d2a24c">券償 ${nf(q.sr)}</span>`:'');
+    (bvv!=null?`<span style="color:#9f8fd0">餘額 ${bvv.toFixed(1)}</span>`:'');
+  const r3=hasM?((q.ma!=null?`<span style="color:#5ab0ff">資餘 ${nf(q.ma)}${q.md!=null?`（<span class="${q.md>0?'up':q.md<0?'dn':''}">${q.md>0?'+':''}${nf(q.md)}</span>）`:''}</span>`:'<span style="color:#555a62">資餘 —</span>')+
+    (q.sa!=null?`<span style="color:#b48cff">券餘 ${nf(q.sa)}</span>`:'')+(q.sr?`<span style="color:#d2a24c">券償 ${nf(q.sr)}</span>`:'')):'';
+  $('cbh-ci').innerHTML=`<div class="r"><em>CB</em>${r1}</div>`+(r2||hasCp?`<div class="r"><em>轉換</em>${r2||'<span style="color:#555a62">—</span>'}</div>`:'')+(r3?`<div class="r" title="母股融資融券，單位張"><em>信用</em>${r3}</div>`:'');
 }
 function line(g,pts,col,w,a){g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=a;g.beginPath();let st=false;pts.forEach(p=>{if(!p){st=false;return;}st?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);st=true;});g.stroke();g.globalAlpha=1;g.lineWidth=1;}
 function sepLine(g,x0,pw,y){g.strokeStyle='#1d2229';g.beginPath();g.moveTo(x0,Math.round(y)+.5);g.lineTo(x0+pw,Math.round(y)+.5);g.stroke();}
