@@ -269,7 +269,8 @@ def rise(index, px):
                 fv["age"] = days(k[0][0], row[0])
             if sc and cp:
                 cv = 100 / cp * sc
-                fv["prem"] = round((c / cv - 1) * 100, 2); fv["parity"] = round(cv - 100, 2)
+                if 5 < cv < 5000 and -60 < (c / cv - 1) * 100 < 500:      # 資料怪的（換股、代號沿用）不算
+                    fv["prem"] = round((c / cv - 1) * 100, 2); fv["parity"] = round(cv - 100, 2)
             sp_ = stockpos(row[0])
             if sp_:
                 fv.update(sp_)
@@ -292,13 +293,12 @@ def rise(index, px):
                 life_time[band(days(first, k[i][0]), days(k[i][0], mat))] += 1
         hc_all = max(range(len(k)), key=lambda i: (k[i][4], -i))
         if 150 <= r["max"] < 200 and not r["live"] and not obj.get("pre07"):
-            lo_ = max(0, hc_all - 250); si = min(range(lo_, hc_all + 1), key=lambda i: (k[i][4], -i))
+            si = start_of(k, hc_all)
             stage150.append(stage(k, si, hc_all, first, mat, puts, obj.get("cs")))
         if r["max"] < 200:
             continue
         hc = max(range(len(k)), key=lambda i: (k[i][4], -i))
-        lo_from = max(0, hc - 250)
-        st_i = min(range(lo_from, hc + 1), key=lambda i: (k[i][4], -i))
+        st_i = start_of(k, hc)
         fv = feat(st_i)
         # 起漲點隔天才買；一價鎖漲停買不到 → 順延到第一天能成交
         bi = st_i + 1
@@ -325,6 +325,18 @@ def rise(index, px):
            "stage": stage_summary(feats, stage150, life_time)}
     write_if_changed(f"{OUT}/rise.json", out)
     print(f"起漲統計：{len(feats)} 檔（有溢價率 {out['n_prem']}），基準 {len(base)} 天")
+
+
+def start_of(k, hc):
+    """起漲日：最高收盤往前一年內的收盤低點當底，從底往後最後一天收盤還在「底 × 1.08」以內的那天
+    （就是真的離開底部、開始一路漲上去的前一天；不會被掛牌第一天的低價卡住）。"""
+    lo_from = max(0, hc - 250)
+    base = min(k[i][4] for i in range(lo_from, hc + 1))
+    st = lo_from
+    for i in range(lo_from, hc + 1):
+        if k[i][4] <= base * 1.08:
+            st = i
+    return st
 
 
 BANDS = ["發行3個月內", "3~12個月", "第2年", "第3年起", "最後一年"]

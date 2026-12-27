@@ -22,6 +22,7 @@ QCOLS = ["日期", "代號", "名稱", "開", "高", "低", "收", "單位", "�
 DCOLS = ["日期", "代號", "名稱", "轉換起日", "轉換迄日", "轉換價格", "下次轉換價生效日", "賣回起日", "賣回迄日", "賣回價",
          "贖回起日", "贖回迄日", "贖回價", "終止日", "原始發行總額", "上月底餘額", "參考價", "標的價", "停止起日", "停止迄日", "票面利率"]
 S = requests.Session(); S.headers.update(H)
+XLS_IDX = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]   # 多兩欄「最近停止轉換起迄日」的版本
 
 
 def today_tw():
@@ -93,7 +94,13 @@ def parse_d(text, ds):
     for r in rows(text):
         if len(r) < 20 or not r[0]:
             continue
+        if len(r) >= 22:            # 2017 年初的檔多兩欄「最近停止轉換起迄日」（和舊 xls 一樣）
+            r = [r[x] for x in XLS_IDX]
         v = [ds] + r[:20]
+        for i in (4, 5, 7, 8, 9, 10, 11, 13, 14, 19, 20):      # 日期欄：沒有斜線的 20170409 補成 2017/04/09
+            x = v[i].replace("/", "")
+            if len(x) == 8 and x.isdigit():
+                v[i] = f"{x[:4]}/{x[4:6]}/{x[6:]}"
         for i in (5, 9, 12, 14, 15, 16, 17, 20):
             n = num(v[i]); v[i] = fmt(n) if n is not None else ""
         out.append(dict(zip(DCOLS, v)))
@@ -101,7 +108,6 @@ def parse_d(text, ds):
 
 
 XLS = "https://www.tpex.org.tw/storage/bond_zone/tradeinfo/cb/{y}/{y}{m:02d}/CBdrs001.{y}{m:02d}{d:02d}-C.xls"
-XLS_IDX = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]   # 舊的 xls 多兩欄「最近停止轉換起迄日」
 
 
 def get_xls(dt, ds):

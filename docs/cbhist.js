@@ -296,7 +296,7 @@ async function rise(){
     <table><thead><tr><th style="text-align:left">起漲那天</th><th>曾飆破200（中位數 25~75%）</th><th>所有 CB 平常日子</th></tr></thead><tbody>${rows}</tbody></table>
     <table><thead><tr><th style="text-align:left">符合的比例</th><th>起漲那天</th><th>平常日子</th><th>差幾倍</th></tr></thead><tbody>${sh}</tbody></table>
     <div class="rc"><table><thead><tr><th>CB</th><th>起漲日</th><th>起漲價</th><th>溢價率</th><th>母股位置</th><th>最高</th><th>天數</th><th>隔天買到最高</th></tr></thead><tbody>${cs}</tbody></table></div></div>
-    <p class="nt" data-fold>起漲日 = 這檔最高收盤往前一年內收盤最低的那天；起漲到最高的天數是交易日。「隔天買到最高」= 起漲日隔天開盤買、抱到最高收盤的漲幅；那天一價鎖漲停買不到，就順延到第一天能成交的價。平常日子 = 2009/12 以後所有 CB 每 20 個交易日取一天。階段表：數字是佔幾成（每欄加起來 100），「平常時間佔比」= 已下市 CB 一生裡每個階段佔的時間，起漲的比例明顯高過時間佔比，才代表那個階段特別容易噴；「最後一年」= 離到期一年內（三年期 CB 的第3年就算這格），一生的位置 0 = 發行日、100 = 到期日；階段表只算 2009/12 以後、知道到期日的 CB。破150 = 最高 150~200 之間、已下市的。溢價率、價內外要有轉換價，2009/12 前的 CB 沒有，所以那幾格樣本比較少。這是事後統計，看長相用，不是買賣訊號；起漲日是知道最高點之後才回頭找的，當下看不出來。</p>`;
+    <p class="nt" data-fold>起漲日 = 這檔最高收盤往前一年內的收盤低點當底，從底往後最後一天收盤還在底的 1.08 倍以內的那天（真的離開底部、一路漲上去的前一天）；起漲到最高的天數是交易日。「隔天買到最高」= 起漲日隔天開盤買、抱到最高收盤的漲幅；那天一價鎖漲停買不到，就順延到第一天能成交的價。平常日子 = 2009/12 以後所有 CB 每 20 個交易日取一天。階段表：數字是佔幾成（每欄加起來 100），「平常時間佔比」= 已下市 CB 一生裡每個階段佔的時間，起漲的比例明顯高過時間佔比，才代表那個階段特別容易噴；「最後一年」= 離到期一年內（三年期 CB 的第3年就算這格），一生的位置 0 = 發行日、100 = 到期日；階段表只算 2009/12 以後、知道到期日的 CB。破150 = 最高 150~200 之間、已下市的。溢價率、價內外要有轉換價，2009/12 前的 CB 沒有，所以那幾格樣本比較少。這是事後統計，看長相用，不是買賣訊號；起漲日是知道最高點之後才回頭找的，當下看不出來。</p>`;
   $('cbh-rb').querySelectorAll('.rc tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>{load(tr.dataset.id);$('cbh').scrollIntoView({behavior:'smooth',block:'start'});}));
 }
 const fmt=v=>v==null?'–':Math.abs(v)>=1000?Math.round(v).toLocaleString():Math.abs(v)>=100?v.toFixed(0):v.toFixed(1);
