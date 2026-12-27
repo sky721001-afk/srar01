@@ -1,7 +1,7 @@
 """集保股權分散表（集保結算所 TDCC，免費、官方）→ 潛龍鏡「集保」副圖。
 
 每檔每週一列：總股東人數、400 張以上大戶人數與持股比、1000 張以上大戶人數與持股比。
-  data/tdcc/前兩碼.csv  欄位：代號,日期,總人數,大400人,大400比,大1000人,大1000比
+  data/tdcc/前兩碼.csv  欄位：代號,日期,總人數,大400人,大400比,大1000人,大1000比,大400張,大1000張
   （比例＝那級持股股數 ÷ 集保總股數 × 100，小數兩位；日期 YYYY/MM/DD，和 data/k 一樣）
 
 兩種抓法：
@@ -25,7 +25,7 @@ import time
 import requests
 
 DIR = "data/tdcc"
-COLS = ["代號", "日期", "總人數", "大400人", "大400比", "大1000人", "大1000比"]
+COLS = ["代號", "日期", "總人數", "大400人", "大400比", "大1000人", "大1000比", "大400張", "大1000張"]
 QRY = "https://www.tdcc.com.tw/portal/zh/smWeb/qryStock"
 OD = "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
@@ -61,7 +61,8 @@ def summarize(lv):
     tot_p, tot_s = lv[17]
     g = lambda ks, i: sum(lv.get(k, (0, 0))[i] for k in ks)
     big4, big10 = (12, 13, 14, 15), (15,)
-    return [tot_p, g(big4, 0), round(g(big4, 1) / tot_s * 100, 2), g(big10, 0), round(g(big10, 1) / tot_s * 100, 2)]
+    return [tot_p, g(big4, 0), round(g(big4, 1) / tot_s * 100, 2), g(big10, 0), round(g(big10, 1) / tot_s * 100, 2),
+            g(big4, 1) // 1000, g(big10, 1) // 1000]
 
 
 def load(prefix):
@@ -70,7 +71,7 @@ def load(prefix):
     if os.path.exists(path):
         with open(path, encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
-                rows[(r["代號"], r["日期"])] = [r[c] for c in COLS]
+                rows[(r["代號"], r["日期"])] = [r.get(c) or "" for c in COLS]
     return rows
 
 
@@ -211,7 +212,8 @@ def backfill(shard, nsh, minutes, dates_limit=None, only=None):
     for d8 in dates:
         d = fmt_date(d8)
         for c in cs:
-            if (c, d) in store[c[:2]] or f"{c}|{d8}" in nodata:
+            old = store[c[:2]].get((c, d))
+            if (old and old[-1] != "") or f"{c}|{d8}" in nodata:   # 舊格式（沒有張數）的列也重抓
                 continue
             if stop or time.time() - t0 > minutes * 60:
                 stop = True
