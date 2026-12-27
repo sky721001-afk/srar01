@@ -38,6 +38,9 @@ def codes():
 
 def summarize(lv):
     """lv: {分級: (人數, 股數)} → 一列的數字；沒有合計就回 None"""
+    if 17 not in lv and all(k in lv for k in range(1, 16)):   # 沒有合計列就自己加
+        lv = dict(lv)
+        lv[17] = (sum(lv[k][0] for k in range(1, 17) if k in lv), sum(lv[k][1] for k in range(1, 17) if k in lv))
     if 17 not in lv or not lv[17][1]:
         return None
     tot_p, tot_s = lv[17]
@@ -160,10 +163,17 @@ def parse(html):
     lv = {}
     for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
         td = [re.sub(r"<[^>]+>|\s|,", "", x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
-        if len(td) >= 5 and td[0].isdigit() and 1 <= int(td[0]) <= 17:
-            p = int(td[2]) if td[2].isdigit() else 0
-            s = int(td[3]) if td[3].isdigit() else 0
-            lv[int(td[0])] = (p, s)
+        if len(td) < 5:
+            continue
+        if "合計" in td[1]:
+            k = 17
+        elif "差異" in td[1]:
+            k = 16
+        elif td[0].isdigit() and 1 <= int(td[0]) <= 15:
+            k = int(td[0])
+        else:
+            continue
+        lv[k] = (int(td[2]) if td[2].isdigit() else 0, int(td[3]) if td[3].isdigit() else 0)
     return lv
 
 
@@ -222,6 +232,9 @@ def backfill(shard, nsh, minutes, dates_limit=None, only=None):
         save(p, store[p])
     os.makedirs(DIR, exist_ok=True)
     open(none_path, "w").write("\n".join(sorted(nodata)))
+    if done == 0 and left:
+        print("這次一筆都沒查到，先停下不接著跑（可能網站擋了或改版）")
+        left = 0
     print(f"這次查了 {done} 筆，失敗 {errs}，還剩 {left} 筆；網站可查 {fmt_date(dates[-1])} ～ {fmt_date(dates[0])}")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
@@ -237,8 +250,15 @@ def test():
     for c in ("2330", "3617"):
         for d8 in (q.dates[0], q.dates[-1]):
             lv = q.one(c, d8)
-            print(c, d8, sorted(lv)[:3], len(lv), summarize(lv))
+            print(c, d8, sorted(lv), summarize(lv))
     print("查無", q.one("9999", q.dates[0]))
+    r = requests.get(OD, headers=UA, timeout=120)
+    lv = {}
+    for x in csv.reader(io.StringIO(r.content.decode("utf-8-sig", "replace"))):
+        if len(x) >= 6 and x[1].strip() in ("2330", "3617") and x[2].strip().isdigit():
+            lv.setdefault(x[1].strip(), {})[int(x[2])] = (int(x[3] or 0), int(x[4] or 0))
+    for c, v in lv.items():
+        print("開放資料", c, sorted(v), summarize(v))
 
 
 if __name__ == "__main__":
