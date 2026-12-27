@@ -101,7 +101,7 @@ function stat(p,doc,mset){
   const mon=Object.values(by).sort((a,b)=>a.ym<b.ym?-1:1);
   let buyLots=0,sellLots=0,costW=0,costN=0,sellW=0,sellN=0,lowW=0,lowN=0,buyMonths=0,hitN=0,hitY=0,dd=null,costA=0,sellA=0;
   const R={1:[0,0],3:[0,0],6:[0,0],12:[0,0]},S6=[0,0];
-  const Q=[];let tCost=0,tProc=0,bSh=0,mSh=0,mCost=0;const M6=[0,0],HI=[0,0];
+  const Q=[];let tCost=0,tProc=0,bSh=0,mSh=0,mCost=0,mLots=0;const M6=[0,0],HI=[0,0];
   for(const m of mon){
     const c=ca[m.ym],raw=cl[m.ym],f=fsm[m.ym]||1;
     if(m.net>0){
@@ -123,7 +123,7 @@ function stat(p,doc,mset){
         let left=-m.net*f,got=0,gc=0;
         while(left>1e-9&&Q.length){const a=Math.min(left,Q[0][0]);got+=a;gc+=a*Q[0][1];Q[0][0]-=a;left-=a;if(Q[0][0]<=1e-9)Q.shift()}
         if(got>0){
-          mSh+=got;mCost+=gc;tProc+=got*c;
+          mSh+=got;mCost+=gc;tProc+=got*c;mLots+=got/f;
           let c6b=null;for(const k of [6,5,4,3]){const y=ymAdd(m.ym,k);if(y<=last&&ca[y]){c6b=ca[y];break}}
           if(c6b){M6[0]+=got*(c6b/c-1)*100;M6[1]+=got}
           const prev=[];for(let k=1;k<=25;k++){const x=ca[ymAdd(m.ym,-k)];if(x)prev.push(x)}
@@ -140,7 +140,7 @@ function stat(p,doc,mset){
   const s={name:p.n,roles:p.r,company:!!p.co,months:mon,buyLots,sellLots,net:buyLots-sellLots,buyMonths,
     avgCost:costN?costW/costN:null,avgSell:sellN?sellW/sellN:null,ret,hit6:hitN?hitY/hitN*100:null,dd,
     low:lowN?lowW/lowN*100:null,sell6:S6[1]?S6[0]/S6[1]:null,score:null,
-    avgCostAdj:costN?costA/costN:null,avgSellAdj:sellN?sellA/sellN:null,unreal,openPct:bSh?Math.max(0,Math.min(100,openSh/bSh*100)):0,trip,real,soldPct:bSh?Math.min(100,mSh/bSh*100):0,sellAfter:M6[1]?M6[0]/M6[1]:null,sellHigh:HI[1]?HI[0]/HI[1]*100:null,
+    avgCostAdj:costN?costA/costN:null,avgSellAdj:sellN?sellA/sellN:null,unreal,openPct:bSh?Math.max(0,Math.min(100,openSh/bSh*100)):0,trip,real,realCost:mSh?mCost/mSh:null,realSell:mSh?tProc/mSh:null,realLots:mLots,preLots:Math.max(0,Math.round(sellLots-mLots)),soldPct:bSh?Math.min(100,mSh/bSh*100):0,sellAfter:M6[1]?M6[0]/M6[1]:null,sellHigh:HI[1]?HI[0]/HI[1]*100:null,
     accounts:[...new Set(p.e.filter(e=>mset.has(e[0])).map(e=>e[1]))]};
   if(buyLots>=10){
     const tripPt=trip===null?25:trip<0?clamp(15*(1+trip/30),0,15):15+35*Math.min(trip,100)/100;
