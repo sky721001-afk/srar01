@@ -100,13 +100,45 @@ def parse_d(text, ds):
     return out
 
 
-def fetch_day(dt):
+XLS = "https://www.tpex.org.tw/storage/bond_zone/tradeinfo/cb/{y}/{y}{m:02d}/CBdrs001.{y}{m:02d}{d:02d}-C.xls"
+XLS_IDX = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]   # 舊的 xls 多兩欄「最近停止轉換起迄日」
+
+
+def get_xls(dt, ds):
+    """2009/12～2017/01 看板只有 xls 檔。"""
+    url = XLS.format(y=dt.year, m=dt.month, d=dt.day)
+    for i in range(4):
+        try:
+            r = S.get(url, timeout=40)
+            if r.status_code == 404 or r.content[:4] != b"\xd0\xcf\x11\xe0":
+                return None
+            import xlrd
+            sh = xlrd.open_workbook(file_contents=r.content).sheet_by_index(0)
+            out = []
+            for j in range(sh.nrows):
+                v = [str(x).strip() for x in sh.row_values(j)]
+                if len(v) < 22 or not v[0] or not v[0][:4].isdigit():
+                    continue
+                v[0] = v[0].split(".")[0]
+                row = [ds] + [v[x] for x in XLS_IDX]
+                for x in (5, 9, 12, 14, 15, 16, 17, 20):
+                    n = num(row[x]); row[x] = fmt(n) if n is not None else ""
+                out.append(dict(zip(DCOLS, row)))
+            return out or None
+        except Exception:
+            time.sleep(2 + 3 * i)
+    raise RuntimeError("抓不到 " + url)
+
+
+def fetch_day(dt, skip_q=False):
     ds = dt.strftime("%Y%m%d")
-    q = get(BASE.format(y=dt.year, m=dt.month, d=dt.day, f="RSta0113"))
-    res = {"date": ds, "q": parse_q(q, ds) if q else None, "d": None}
+    res = {"date": ds, "q": None, "d": None, "skip_q": skip_q}
+    if not skip_q:
+        q = get(BASE.format(y=dt.year, m=dt.month, d=dt.day, f="RSta0113"))
+        res["q"] = parse_q(q, ds) if q else None
     if dt >= START_D:
         d = get(BASE.format(y=dt.year, m=dt.month, d=dt.day, f="RSdrs001"))
-        res["d"] = parse_d(d, ds) if d else None
+        res["d"] = parse_d(d, ds) if d else get_xls(dt, ds)
     return res
 
 
@@ -136,6 +168,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--minutes", type=float, default=300)
     ap.add_argument("--recent", type=int, default=0, help="只重抓最近 N 天（每日排程用）")
+    ap.add_argument("--fix-d", action="store_true", help="只補看板（d）還是 none 的日子（舊的 xls 檔）")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     t0 = time.time()
@@ -146,7 +179,11 @@ def main():
         if d.weekday() < 5:
             ds = d.strftime("%Y%m%d")
             recent = a.recent and (end - d).days <= a.recent
-            if recent or ds not in done:
+            if a.fix_d:
+                r0 = done.get(ds)
+                if r0 and r0["q"] == "ok" and r0["d"] == "none" and d >= START_D:
+                    days.append(d)
+            elif recent or ds not in done:
                 days.append(d)
         d += timedelta(days=1)
     print(f"要抓 {len(days)} 天", flush=True)
@@ -163,6 +200,8 @@ def main():
             if v["q"]: save_year("q", y, v["q"], QCOLS)
             if v["d"]: save_year("d", y, v["d"], DCOLS)
         for res in pending.values():
+            if res.get("skip_q"):
+                done[res["date"]]["d"] = "ok" if res["d"] else "none"; continue
             done[res["date"]] = {"日期": res["date"], "q": "ok" if res["q"] else "none",
                                  "d": "ok" if res["d"] else ("none" if res["date"] >= START_D.strftime("%Y%m%d") else "-")}
         with open(f"{OUT}/done.csv", "w", encoding="utf-8", newline="") as f:
@@ -176,11 +215,11 @@ def main():
             if (time.time() - t0) / 60 > a.minutes:
                 break
             chunk = days[i:i + 40]
-            for dt, res in zip(chunk, ex.map(lambda x: _safe(x), chunk)):
+            for dt, res in zip(chunk, ex.map(lambda x: _safe(x, a.fix_d), chunk)):
                 if res is None:
                     fails += 1; continue
                 # 今天的檔還沒出來就不記成 none，下次再抓
-                if res["q"] is None and (end - dt).days <= 3:
+                if not a.fix_d and res["q"] is None and (end - dt).days <= 3:
                     continue
                 pending[res["date"]] = res
                 left -= 1
@@ -188,16 +227,16 @@ def main():
                 flush()
     if pending:
         flush()
-    left = max(0, sum(1 for x in days if x.strftime("%Y%m%d") not in done and (end - x).days > 3))
+    left = 0 if a.fix_d else max(0, sum(1 for x in days if x.strftime("%Y%m%d") not in done and (end - x).days > 3))
     print(f"這次失敗 {fails} 天，還剩 {left} 天", flush=True)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"left={left}\n")
 
 
-def _safe(dt):
+def _safe(dt, skip_q=False):
     try:
-        return fetch_day(dt)
+        return fetch_day(dt, skip_q)
     except Exception as e:
         print("  失敗", dt, e, flush=True)
         return None

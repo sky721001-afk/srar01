@@ -13,6 +13,10 @@ on:
         description: "沒補完自動接著跑下一輪（是／否）"
         required: false
         default: "是"
+      extra:
+        description: "其他參數（例如 --fix-d 只補舊的看板 xls）"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -37,9 +41,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install requests xlrd
       - id: go
-        run: python -u cb_hist.py --minutes "${{ inputs.minutes }}"
+        run: python -u cb_hist.py --minutes "${{ inputs.minutes }}" ${{ inputs.extra }}
       - name: 存回 GitHub
         if: always()
         run: |
