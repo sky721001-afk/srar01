@@ -230,12 +230,12 @@ function draw(){
   let subs=ST.subs.filter(m=>!(m==='prem'&&!hasCp||m==='bal'&&!hasBal||(m==='mg'||m==='ms')&&!hasM));
   if(!hasCp&&!subs.includes('stk'))subs=['stk',...subs].slice(0,4);   // 沒有轉換價的 CB，母股價自動放一排
   const shCv=ST.show.cv&&hasCp,shEv=ST.show.ev;
-  const W=c.clientWidth,dpr=devicePixelRatio||1,hMain=360,hVol=50,gap=8,top=shEv?18:6,bottom=20;
+  const W=c.clientWidth,dpr=devicePixelRatio||1,hMain=360,hVol=50,gap=8,top=shEv?18:6,bottom=26;
   const yM=top,yV=yM+hMain+gap,ySub=yV+hVol+gap,H=ySub+subs.length*(SUBH+gap)+bottom;
   c.style.height=H+'px';c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   const padR=54,x0=8,pw=W-padR-x0,step=pw/Math.max(n,1),bw=Math.max(1,Math.min(9,step*.64)),X=i=>x0+step*(i+.5);
   ST.g={x0,step,n,pw,ev:[]};
-  {const zb=$('cbh-zb');zb.style.top=Math.round(yV+hVol-24)+'px';zb.style.right=(padR+2)+'px';}
+  {const zb=$('cbh-zb');zb.style.top=Math.round(H-bottom+2)+'px';zb.style.right='2px';}   // 跟潛龍鏡一樣：三顆鈕放在最下面日期列的右邊
   g.font='11px system-ui,"Noto Sans TC",sans-serif';
   let hi=-1e9,lo=1e9,vm=1;K.forEach((q,i)=>{hi=Math.max(hi,q.h);lo=Math.min(lo,q.l);vm=Math.max(vm,q.v);if(shCv&&cv[i]!=null){hi=Math.max(hi,cv[i]);lo=Math.min(lo,cv[i]);}});
   const pd=(hi-lo)*.06||1;hi+=pd;lo-=pd;const Y=p=>yM+(hi-p)/(hi-lo)*hMain;
@@ -247,7 +247,7 @@ function draw(){
   g.textBaseline='alphabetic';let lm=-1,lx=-99;const span=(dnum(K[n-1].d)-dnum(K[0].d))/864e5;
   K.forEach((q,i)=>{const mo=Math.floor(q.d/100),yr=Math.floor(q.d/10000),key=span>900?yr:mo;
     if(key!==lm){lm=key;const x=X(i);g.strokeStyle='#14181e';g.beginPath();g.moveTo(Math.round(x)+.5,yM);g.lineTo(Math.round(x)+.5,H-bottom);g.stroke();
-      if(x-lx>52){g.fillStyle='#5d6570';g.fillText(span>900?String(yr):(mo%100===1?String(yr):(mo%100)+'月'),x+3,H-5);lx=x;}}});
+      if(x-lx>52&&x<x0+pw-70){g.fillStyle='#5d6570';g.fillText(span>900?String(yr):(mo%100===1?String(yr):(mo%100)+'月'),x+3,H-5);lx=x;}}});
   if(shCv)line(g,cv.map((v,i)=>v==null?null:[X(i),Y(v)]),'#4fc3d9',1.4,.85);
   K.forEach((q,i)=>{const pv=i>0?K[i-1]:(s0>0?all[s0-1]:null),up=q.c>q.o||q.c===q.o&&!(pv&&q.c<pv.c),col=up?'#f0443a':'#1fbf6b',x=X(i);
     g.strokeStyle=g.fillStyle=col;g.beginPath();g.moveTo(Math.round(x)+.5,Y(q.h));g.lineTo(Math.round(x)+.5,Y(q.l));g.stroke();
@@ -275,7 +275,7 @@ function draw(){
     if(m==='bal'){const BY=p=>y0+(100-p)/100*(h-4)+2,bv=K.map(q=>balAt(o,q.d));
       g.globalAlpha=.14;g.fillStyle='#9f8fd0';g.beginPath();let st=false;bv.forEach((v,i)=>{if(v==null)return;const x=X(i);if(!st){g.moveTo(x,BY(0));st=true;}g.lineTo(x,BY(v));});if(st){g.lineTo(X(n-1),BY(0));g.closePath();g.fill();}g.globalAlpha=1;
       g.strokeStyle='#9f8fd0';g.globalAlpha=.85;g.lineWidth=1.2;g.beginPath();st=false;let py=null;bv.forEach((v,i)=>{if(v==null)return;const x=X(i),y=BY(v);if(!st){g.moveTo(x,y);st=true;}else{g.lineTo(x,py);g.lineTo(x,y);}py=y;});g.stroke();g.globalAlpha=1;g.lineWidth=1;
-      lab('轉換餘額','#7a6fa3');g.textBaseline='bottom';g.fillStyle='#5f5880';g.fillText('100',x0+pw+6,y0+14);g.fillText('0',x0+pw+6,y0+h);}
+      lab('轉換餘額','#7a6fa3');g.textBaseline='bottom';g.fillStyle='#5f5880';g.fillText('50',x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
     if(m==='stk'){const S=scale(K.map(q=>q.s),.08);if(!S)return;line(g,K.map((q,i)=>q.s==null?null:[X(i),S.Y(q.s)]),'#e0a458',1.3,.85);
       lab('母股價','#a07a48');g.textBaseline='bottom';g.fillStyle='#7a6040';g.fillText(f2(S.b),x0+pw+6,y0+h*.5);g.fillText(f2(S.a),x0+pw+6,y0+h);}
     if(m==='mg'){const S=scale(K.map(q=>q.ma),.08),D=scale(K.map(q=>q.md),.05,true);if(!S)return;
@@ -283,7 +283,7 @@ function draw(){
       line(g,K.map((q,i)=>q.ma==null?null:[X(i),S.Y(q.ma)]),'#5ab0ff',1.3,.85);lab('融資','#4d7fae');g.textBaseline='bottom';g.fillStyle='#3f668a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText(Math.round(S.a).toLocaleString(),x0+pw+6,y0+h);}
     if(m==='ms'){const S=scale(K.map(q=>q.sa),.08,true),R=scale(K.map(q=>q.sr),0,true);if(!S)return;
       if(R&&R.b>0){const RY=v=>y0+h-(v/R.b)*h*.9;K.forEach((q,i)=>{if(!q.sr)return;g.fillStyle='#d2a24c';g.globalAlpha=.55;const y=RY(q.sr);g.fillRect(X(i)-bw/2,y,bw,y0+h-y);g.globalAlpha=1;});}
-      line(g,K.map((q,i)=>q.sa==null?null:[X(i),S.Y(q.sa)]),'#b48cff',1.3,.85);lab('融券｜券償','#8770b0');g.textBaseline='bottom';g.fillStyle='#6a5a8a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
+      line(g,K.map((q,i)=>q.sa==null?null:[X(i),S.Y(q.sa)]),'#b48cff',1.3,.85);lab('融券','#8770b0');g.textBaseline='bottom';g.fillStyle='#6a5a8a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
   });
   // 事件
   if(shEv){const d0=K[0].d0||K[0].d,d1=K[n-1].d;const idxOf=d=>{let j=K.findIndex(q=>q.d>=d);return j<0?(d<=d1?n-1:-1):j;};
