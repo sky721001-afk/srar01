@@ -9,7 +9,7 @@ const ST={idx:null,byId:{},cache:{},cur:null,rng:LS.get('rng',0),per:LS.get('per
   show:Object.assign({cv:true,stk:false,ev:true,bal:true,prem:true},LS.get('show',{})),
   sort:LS.get('sort',{k:'max',d:-1}),flt:LS.get('flt','all'),open:LS.get('open',true)};
 const EVC={cp:['轉','#7f9cc0','轉換價調整'],put:['賣','#d2a24c','賣回'],callann:['贖','#e0705f','提前贖回公告'],stop:['停','#8a93a0','停止交易'],end:['終','#8a93a0','最後交易日']};
-const OUTC={'提前贖回':'#d98a7e','轉換完':'#c9a85a','到期':'#8a93a0','賣回':'#9db0c7','提前下櫃':'#8a93a0','掛牌中':'#6fb7c7','早期無資料':'#5d6570'};
+const OUTC={'提前贖回':'#d98a7e','轉換完':'#c9a85a','到期':'#8a93a0','賣回':'#9db0c7','提前下櫃':'#8a93a0','掛牌中':'#6fb7c7','—':'#5d6570'};
 const f2=v=>v==null?'–':(+v).toFixed(2), fd=n=>{n=String(n);return n.slice(0,4)+'/'+n.slice(4,6)+'/'+n.slice(6);};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dnum=n=>{n=String(n);return new Date(+n.slice(0,4),+n.slice(4,6)-1,+n.slice(6));};
@@ -29,9 +29,9 @@ const CSS=`
 #cbh .hbtn{font:inherit;font-size:12.5px;padding:3px 11px;border-radius:7px;border:1px solid #2a313b;background:transparent;color:#8a93a0;cursor:pointer}
 #cbh .hbtn:hover{color:#cfd5dc;border-color:#3a424d}
 #cbh .hh .sp{margin-left:auto}
-#cbh .bd{display:flex;gap:12px;padding:10px 12px 12px;align-items:stretch}
+#cbh .bd{display:flex;gap:12px;padding:10px 12px 12px;align-items:flex-start}
 #cbh .cw{flex:1 1 auto;min-width:0}
-#cbh .tw2{flex:0 0 548px;display:flex;flex-direction:column;border:1px solid #1f252d;border-radius:8px;overflow:hidden}
+#cbh .tw2{flex:0 0 590px;display:flex;flex-direction:column;border:1px solid #1f252d;border-radius:8px;overflow:hidden;height:640px}
 #cbh[data-closed] .bd,#cbh[data-closed] .rise{display:none}
 #cbh .ti{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:13px;color:#8a93a0;font-variant-numeric:tabular-nums}
 #cbh .ti b{color:#cfd5dc;font-size:17px;font-weight:700;margin-right:2px}
@@ -59,11 +59,11 @@ const CSS=`
 #cbh .th2 .seg{margin-left:auto}
 #cbh .tb{overflow:auto;flex:1 1 auto}
 #cbh table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#cbh thead th{position:sticky;top:0;background:#171c22;color:#6b7380;font-weight:500;text-align:right;padding:6px 7px;font-size:12px;cursor:pointer;user-select:none;border-bottom:1px solid #222830}
+#cbh thead th{position:sticky;top:0;background:#171c22;color:#6b7380;font-weight:500;text-align:right;padding:6px 6px;font-size:12px;cursor:pointer;user-select:none;border-bottom:1px solid #222830}
 #cbh thead th:hover{color:#b9c0c9}
 #cbh thead th.s{color:#d9b660}
 #cbh thead th:first-child,#cbh tbody td:first-child{text-align:left}
-#cbh tbody td{padding:5px 7px;border-bottom:1px solid #1a1f26;text-align:right;color:#a9b1bb}
+#cbh tbody td{padding:5px 6px;border-bottom:1px solid #1a1f26;text-align:right;color:#a9b1bb}
 #cbh tbody tr{cursor:pointer}
 #cbh tbody tr:hover td{background:#181d24}
 #cbh tbody tr.on td{background:#1b1f26}
@@ -107,7 +107,7 @@ function shell(host){
       <canvas id="cbh-c" aria-label="CB 歷史K線圖"></canvas>
       <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。藍線 MA20、紫線 MA60、灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價可以另外打開（左邊刻度）。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
     </div>
-    <div class="tw2"><div class="th2"><h3>曾飆破200</h3><span class="n" id="cbh-n"></span>
+    <div class="tw2" id="cbh-tw2"><div class="th2"><h3>曾飆破200</h3><span class="n" id="cbh-n"></span>
         <span class="seg" id="cbh-flt"><button data-f="all">全部</button><button data-f="del">已下市</button><button data-f="live">掛牌中</button></span></div>
       <div class="tb"><table><thead><tr id="cbh-th"></tr></thead><tbody id="cbh-tb"></tbody></table></div></div>
   </div>
@@ -118,7 +118,7 @@ function shell(host){
 }
 
 // ---------- 表格 ----------
-const COLS=[{k:'name',t:'CB'},{k:'max',t:'最高'},{k:'maxd',t:'最高日'},{k:'d2max',t:'發行到最高'},{k:'stkchg',t:'母股同期'},{k:'outcome',t:'結局'}];
+const COLS=[{k:'name',t:'CB'},{k:'max',t:'最高'},{k:'maxd',t:'最高日'},{k:'d2max',t:'發行→最高'},{k:'stkchg',t:'母股同期'},{k:'outcome',t:'結局'}];
 function drawTable(){
   const rows=ST.idx.rows.filter(r=>r.max>=200&&(ST.flt==='all'||(ST.flt==='del'?!r.live:r.live)));
   const s=ST.sort,ok=s.k;
@@ -130,7 +130,7 @@ function drawTable(){
     return `<tr data-id="${r.id}" class="${ST.cur===r.id?'on':''}"><td><span class="nm">${esc(r.name)}</span><span class="cd">${r.id}</span>${r.live?'':'<span class="dl">已下市</span>'}</td>
     <td class="up">${f2(r.max)}</td><td>${fd(r.maxd)}</td><td>${r.d2max==null?'<span style="color:#5d6570" title="櫃買每日檔從 2007/01 起，這檔在那之前就掛牌了">2007前發行</span>':r.d2max.toLocaleString()+' 天'}</td>
     <td class="${sc==null?'':sc>0?'up':sc<0?'dn':''}">${sc==null?'–':(sc>0?'+':'')+sc.toFixed(1)}</td>
-    <td><span style="color:${OUTC[r.outcome]||'#8a93a0'}">${r.outcome}</span></td></tr>`;}).join('');
+    <td><span style="color:${OUTC[r.outcome]||'#8a93a0'}"${r.outcome==='—'?' title="2009/12 前櫃買還沒有轉換公司債資訊看板，看不出怎麼下櫃的"':''}>${r.outcome}</span></td></tr>`;}).join('');
 }
 
 // ---------- 查詢 ----------
@@ -259,6 +259,7 @@ function draw(){
   const pv=hv>0?K[hv-1]:(s0>0?all[s0-1]:null),ch=pv?(q.c/pv.c-1)*100:null,cls=ch==null?'':ch>0?'up':ch<0?'dn':'';
   const mav=M.map(m=>{const v=m.v[s0+hv];return v==null?'':`<span style="color:${m.col}">MA${m.m} ${v.toFixed(2)}</span>`;}).join('');
   const bvv=balAt(o,q.d);
+  {const cw=c.parentNode,tw=$('cbh-tw2');if(tw)tw.style.height=Math.max(420,c.offsetTop+c.offsetHeight-cw.offsetTop)+'px';}
   $('cbh-ci').innerHTML=`<span style="color:#d9b660">${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 <b class="up">${f2(q.h)}</b></span><span>低 <b class="dn">${f2(q.l)}</b></span><span>收 <b class="${cls}">${f2(q.c)}</b></span>`+
     (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>${mav}`+
     (q.s!=null?`<span style="color:#c08a4e">母股 ${f2(q.s)}</span>`:'')+(q.cp?`<span>轉換價 ${(+q.cp).toFixed(2).replace(/\.?0+$/,'')}</span>`:'')+

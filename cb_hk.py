@@ -215,7 +215,7 @@ def main():
         elif rows:
             outcome = "提前下櫃"
         else:
-            outcome = "早期無資料"
+            outcome = "—"
         hi_i = max(range(len(k)), key=lambda i: (k[i][2], -i))
         hc_i = max(range(len(k)), key=lambda i: (k[i][4], -i))
         pre07 = first <= 20070110          # 櫃買每日檔從 2007/01 起，在那之前就掛牌的不知道發行日
