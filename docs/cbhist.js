@@ -189,7 +189,7 @@ function draw(){
   const ma=m=>all.map((_,i)=>{if(i<m-1)return null;let s=0;for(let j=i-m+1;j<=i;j++)s+=all[j].c;return s/m;});
   const M=[[20,'#5ab0ff'],[60,'#c77dff']].map(([m,col])=>({m,col,v:ma(m)}));
   const cv=K.map(q=>q.cp&&q.s?100/q.cp*q.s:null),prem=K.map((q,i)=>cv[i]?(q.c/cv[i]-1)*100:null);
-  const shCv=ST.show.cv&&hasCp,shPrem=ST.show.prem&&hasCp,shBal=ST.show.bal&&hasBal,shStk=ST.show.stk||!hasCp&&ST.show.cv,shEv=ST.show.ev;
+  const shCv=ST.show.cv&&hasCp,shPrem=ST.show.prem&&hasCp,shBal=ST.show.bal&&hasBal,shStk=ST.show.stk||ST.show.cv&&K.some(q=>q.s!=null&&!q.cp),shEv=ST.show.ev;
   const W=c.clientWidth,dpr=devicePixelRatio||1;
   const hMain=360,hVol=56,hPrem=shPrem?78:0,hBal=shBal?56:0,gap=10,top=shEv?18:6,bottom=20;
   const H=top+hMain+gap+(shPrem?hPrem+gap:0)+(shBal?hBal+gap:0)+hVol+bottom;
