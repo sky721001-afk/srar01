@@ -608,10 +608,10 @@ function ckEl(){let m=$('ckm');if(m)return m;
   m=document.createElement('div');m.id='ckm';m.hidden=true;
   m.innerHTML=`<div class="ckp" role="dialog" aria-modal="true" aria-labelledby="ckt"><div class="ckh"><b id="ckt"></b><span id="cks" class="cks"></span>
     <span class="ckr">${[[60,'3月'],[120,'6月'],[250,'1年'],[0,'全部']].map(([n,t])=>`<button data-r="${n}">${t}</button>`).join('')}</span>
-    <a id="ckq" class="ckq" title="打開母股的潛龍鏡">母股潛龍鏡</a><button class="ckx" aria-label="關閉" title="關閉（Esc）">×</button></div>
+    <a id="ckh" class="ckq" href="#" title="在上面的「CB歷史走勢查詢」打開這檔：疊母股、轉換價值、溢價率、事件、餘額">完整歷史</a><a id="ckq" class="ckq" title="打開母股的潛龍鏡">母股潛龍鏡</a><button class="ckx" aria-label="關閉" title="關閉（Esc）">×</button></div>
     <div class="cki" id="cki"></div><canvas id="ckc"></canvas><div class="ckn">CB 自己的日K（櫃買中心每日行情），每天收盤後更新<span id="ckl"></span>；灰色虛線 = 面額 100。</div></div>`;
   document.body.appendChild(m);
-  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.ckx')){ckClose();return;}
+  m.addEventListener('click',e=>{if(e.target.closest('#ckh')){e.preventDefault();const id=CK.id;ckClose();if(window.CBHist&&id)CBHist.open(id);return;}if(e.target===m||e.target.closest('.ckx')){ckClose();return;}
     const b=e.target.closest('[data-r]');if(b){CK.rng=+b.dataset.r;localStorage.setItem('cb_krng',CK.rng);CK.hov=-1;ckDraw();}});
   const c=$('ckc');
   c.addEventListener('mousemove',e=>{const R=c.getBoundingClientRect(),x=e.clientX-R.left;if(!CK.g)return;const i=Math.round((x-CK.g.x0)/CK.g.step);CK.hov=i>=0&&i<CK.g.n?i:-1;ckDraw();});
@@ -705,6 +705,8 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
   ['new20','volup','all'].forEach(k=>$('t-'+k).innerHTML='<tr><td class="empty">資料讀不到</td></tr>');});
 }
 </script>
+<script>window.CBH_BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';</script>
+<script src="cbhist.js?v=8"></script>
 <script src="leapalert.js?v=5"></script>
 <script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
