@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests pandas beautifulsoup4 lxml
+      - run: pip install -q requests pandas beautifulsoup4 lxml xlrd
       - run: python -u probe/${{ github.event.inputs.script }} ${{ github.event.inputs.args }}
