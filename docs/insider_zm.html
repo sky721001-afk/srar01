@@ -200,7 +200,7 @@ const ZMIN=12;
 
 function fmt(v,d){if(v===null||v===undefined||Number.isNaN(v))return '';const a=Math.abs(v);
   if(d!==undefined)return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-  return a>=100?Math.round(v).toLocaleString('en-US'):(+v.toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3})}
+  return Math.round(v).toLocaleString('en-US')}   // 張數一律整數（零股不顯示小數，免得 70.173 看起來像七萬）
 const sgn=v=>v>0?'up':v<0?'dn':'z';
 const lots=v=>v?`<span class="${sgn(v)}">${fmt(v)}</span>`:'<span class="z">0</span>';
 const pct=v=>v===null||v===undefined?'<span class="z">—</span>':`<span class="${sgn(v)}">${v>0?'+':''}${v.toFixed(1)}</span>`;
