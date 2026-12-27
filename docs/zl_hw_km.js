@@ -258,7 +258,7 @@ let GBIG=1;try{const v=localStorage.getItem('fl_g_big2');if(v!==null)GBIG=v===''
 // 大額旁的公里數（12/27 使用者：大額搭配淺淺的公里數；非台北換顏色，台北分點太密集）：分點在台北市／新北市＝暗灰，其他縣市＝暗青
 const KMC=['#6e9a8a','#5d6672'];
 const kmOf=(b,c)=>{const k=D&&D.km&&D.km[b+'|'+c];return k||null};
-const KMT=k=>k?`<span class="kmt" title="${k[1]?'台北市／新北市的分點（分點密集，公里數參考就好）':'台北以外的分點'}：離公司 ${k[0]} 公里" style="margin-left:4px;font-size:10px;color:${KMC[k[1]?1:0]};cursor:help">${k[0]}km</span>`:'';
+const KMT=k=>k?`<span class="kmt" title="${k[1]?'台北市／新北市的分點（分點密集，公里數參考就好）':'台北以外的分點'}：離公司 ${k[0]} 公里" style="margin-left:3px;font-size:10px;color:${KMC[k[1]?1:0]};cursor:help;white-space:nowrap">${k[0]>=10?Math.round(k[0]):k[0]}<small style="font-size:8px;margin-left:1px">km</small></span>`:'';
 const BIGT='<span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="margin-left:5px;font-size:10px;color:#9b8f78;cursor:help">大額</span>';
 let EVB=15,EVN=2,EVM=20;try{const v=JSON.parse(localStorage.getItem('fl_g_ev')||'null');if(v){EVB=+v[0];EVN=+v[1];EVM=+v[2]}}catch(e){}let EVOPEN=false;
 const evp=e=>{const r=D.real&&D.real[e[3]],p=D.spec&&D.spec[e[3]]&&D.spec[e[3]][e[1]];return EVB>0&&r&&r[1]!=null&&r[1]>=EVB&&p&&p[0]>=EVN&&p[1]>50&&p[2]>=EVM?p:null};
