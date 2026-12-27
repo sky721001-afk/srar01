@@ -1,0 +1,83 @@
+name: 集保股權分散表回補（約一年）
+
+# 手動開始。集保網站查詢頁只留最近約 51 週，一檔一週查一次；股票分 4 份同時跑，從新往舊補。
+# 每份最多跑約 5 小時，沒補完會自己接著跑下一輪（chain=否 就停）。只寫 data/tdcc/。
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "這次最多跑幾分鐘"
+        required: false
+        default: "290"
+      chain:
+        description: "沒補完自動接著跑下一輪（是／否）"
+        required: false
+        default: "是"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tdcc-backfill
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    outputs:
+      left0: ${{ steps.go.outputs.left }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*.py
+            /requirements.txt
+            /data/k/names.csv
+            /data/tdcc/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+      - id: go
+        run: python -u tdcc.py --backfill --shard ${{ matrix.shard }}/4 --minutes "${{ inputs.minutes }}"
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git add data/tdcc 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -q -m "tdcc backfill shard ${{ matrix.shard }}"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep $((10 + RANDOM % 30)); done
+          exit 1
+      - name: 記下還剩多少
+        if: always()
+        run: echo "${{ steps.go.outputs.left }}" > left.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: left-${{ matrix.shard }}
+          path: left.txt
+  next:
+    needs: run
+    if: always() && inputs.chain == '是'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: lefts
+      - name: 還沒補完就接著跑
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=0; for f in lefts/*/left.txt; do v=$(cat "$f"); [ -z "$v" ] && v=1; T=$((T + v)); done
+          echo "還剩 $T 筆"
+          if [ "$T" != "0" ]; then gh workflow run tdcc_backfill.yml -R "${{ github.repository }}" -f minutes="${{ inputs.minutes }}" -f chain=是; fi

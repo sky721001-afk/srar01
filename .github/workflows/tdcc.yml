@@ -1,0 +1,52 @@
+name: 集保股權分散表（每週）
+
+# 集保結算所開放資料，一次拿全市場最新一週（總股東人數、400／1000 張以上大戶），潛龍鏡「集保」副圖用。
+# 週五晚上公布：台灣時間 週五 22:17、週六 09:17、週日 10:17（後兩次是補漏，資料沒變就不存）。
+on:
+  schedule:
+    - cron: "17 14 * * 5"
+    - cron: "17 1 * * 6"
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "weekly＝抓最新一週存檔；test＝只印解析結果不存"
+        required: false
+        default: "weekly"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  tdcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*.py
+            /requirements.txt
+            /data/k/names.csv
+            /data/tdcc/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: 抓集保
+        run: python -u tdcc.py --${{ github.event.inputs.mode || 'weekly' }}
+      - name: 存回 GitHub
+        if: (github.event.inputs.mode || 'weekly') == 'weekly'
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/tdcc
+          git diff --cached --quiet && exit 0
+          git commit -q -m "update tdcc weekly"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep $((10 + RANDOM % 20)); done
+          exit 1
