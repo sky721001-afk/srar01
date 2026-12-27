@@ -639,7 +639,7 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   if(!pts.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+12)}
   const mx=Math.max(1,...pts.map(([,b])=>Math.abs(b.dp)));
   const bwid=PER==='d'?Math.max(w,Math.min(bw*3,9)):Math.max(w,3);
-  for(const[i,b]of pts){if(!b.has||!b.dp)continue;const hz=Math.max(1,Math.abs(b.dp)/mx*(zh/2-2));ctx.fillStyle=b.dp<0?TDC.bar[0]:TDC.bar[1];ctx.fillRect(x(i)-bwid/2,b.dp<0?z0-hz:z0,bwid,hz)}
+  for(const[i,b]of pts){if(!b.has||!b.dp)continue;const hz=Math.max(1,Math.abs(b.dp)/mx*(zh/2-2));ctx.fillStyle=b.dp<0?TDC.bar[0]:TDC.bar[1];ctx.fillRect(x(i)+w/2-bwid,b.dp<0?z0-hz:z0,bwid,hz)}
   const line=(f,col,dash,lw)=>{if(pts.length<2)return;const v=pts.map(([,b])=>f(b.r));let lo=Math.min(...v),hi=Math.max(...v);if(hi===lo){hi+=1;lo-=1}const pd=(hi-lo)*.1;lo-=pd;hi+=pd;
     const yy=t=>top+(hi-t)/(hi-lo)*(bot-top);ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();
     pts.forEach(([i,b],q)=>{const yv=yy(f(b.r));q?ctx.lineTo(x(i),yv):ctx.moveTo(x(i),yv)});ctx.stroke();ctx.restore()};
