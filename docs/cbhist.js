@@ -6,7 +6,7 @@ const BASE=(window.CBH_BASE||'../data/')+'cb_hk/';
 const $=id=>document.getElementById(id);
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('cbh_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem('cbh_'+k,JSON.stringify(v));}catch(e){}}};
 const ST={idx:null,byId:{},cache:{},cur:null,rng:LS.get('rng',0),per:LS.get('per','d'),hov:-1,
-  show:Object.assign({cv:true,stk:false,ev:true,bal:true,prem:true},LS.get('show',{})),
+  show:Object.assign({cv:true,ev:true},LS.get('show',{})),subs:LS.get('subs',['prem','bal']),zm:null,cvth:LS.get('cvth',85),
   sort:LS.get('sort',{k:'max',d:-1}),flt:LS.get('flt','all'),open:LS.get('open',true)};
 const EVC={cp:['轉','#7f9cc0','轉換價調整'],put:['賣','#d2a24c','賣回'],callann:['贖','#e0705f','提前贖回公告'],stop:['停','#8a93a0','停止交易'],end:['終','#8a93a0','最後交易日']};
 const OUTC={'提前贖回':'#d98a7e','轉換完':'#c9a85a','到期':'#8a93a0','賣回':'#9db0c7','提前下櫃':'#8a93a0','掛牌中':'#6fb7c7','—':'#5d6570'};
@@ -49,7 +49,32 @@ const CSS=`
 #cbh .ci{font-size:12.5px;color:#8a93a0;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 12px;min-height:20px;margin:2px 0 2px}
 #cbh .ci b{font-weight:600}
 #cbh .up{color:var(--up)}#cbh .dn{color:var(--dn)}
-#cbh canvas{display:block;width:100%}
+#cbh canvas{display:block;width:100%;cursor:crosshair;touch-action:none}
+#cbh .spn{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:#7d828c}
+#cbh .spn button{background:transparent;border:1px solid #2a2d33;color:#7d828c;font:600 12px "JetBrains Mono",ui-monospace,Consolas,monospace;min-height:28px;padding:0 9px;border-radius:7px;cursor:pointer}
+#cbh .spn button.on{border-color:#ffb020;color:#ffb020;background:rgba(255,176,32,.14)}
+#cbh .spn button.zr{border-color:rgba(255,176,32,.55);color:#ffb020}
+#cbh .spn button[hidden]{display:none}
+#cbh .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#7d828c;letter-spacing:.08em;margin:2px 0 4px}
+#cbh .sub .seg{display:inline-flex;background:#16171a;border:1px solid #2a2d33;border-radius:9px;padding:3px;gap:2px;overflow:visible}
+#cbh .sub .seg button{background:transparent;color:#7d828c;font-weight:500;font-size:13px;min-height:30px;padding:0 12px;border-radius:6px;border:0;cursor:pointer;letter-spacing:0}
+#cbh .sub .seg button+button{border-left:0}
+#cbh .sub .seg button:hover{color:#90949b}
+#cbh .sub .seg button.on{background:rgba(255,176,32,.14);color:#ffb020}
+#cbh .sub .seg button:disabled{opacity:.35;cursor:default}
+#cbh .sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px "JetBrains Mono",ui-monospace,monospace;margin-left:5px;opacity:.75}
+#cbh .cvw{position:relative}
+#cbh .pinr{font-size:12px;color:#6b7380;letter-spacing:0;margin-left:6px}
+#cbh .pinr input{font:inherit;font-size:12px;width:3em;padding:0 2px;margin-left:3px;background:transparent;border:0;border-bottom:1px dashed #3a424d;color:#b9c0c9;text-align:center;outline:none;border-radius:0}
+#cbh .pinr input:focus{border-bottom:1px solid #6b7a8c;color:#cfd5dc}
+#cbh .zbtn{position:absolute;display:flex;gap:4px;z-index:2;opacity:.6;transition:opacity .15s}#cbh .zbtn:hover{opacity:1}
+#cbh .zbtn button{width:26px;height:22px;display:grid;place-items:center;background:rgba(13,15,18,.78);border:1px solid #2a2d33;border-radius:6px;color:#8d939c;padding:0;cursor:pointer}
+#cbh .zbtn button:hover{color:#c3c8cf;border-color:#4a4f57}
+#cbh .zbtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#cbh .zbar{position:relative;height:8px;margin:2px 54px 6px 8px;background:#1d2025;border-radius:999px;cursor:pointer}
+#cbh .zbar[hidden]{display:none}
+#cbh .zbar i{position:absolute;top:0;bottom:0;background:#5b6069;border-radius:999px;cursor:grab;min-width:14px}
+#cbh .zbar i:hover,#cbh .zbar.drag i{background:#7e848d}
 #cbh .tip{position:fixed;z-index:40;max-width:300px;background:#151a20;border:1px solid #2e353f;border-radius:7px;padding:6px 9px;font-size:12.5px;color:#b9c0c9;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45);line-height:1.55}
 #cbh .tip em{font-style:normal;font-weight:700}
 #cbh .nt{font-size:12px;color:#474d55;margin-top:6px;line-height:1.6}
@@ -99,13 +124,15 @@ function shell(host){
   <div class="bd"><div class="cw">
       <div class="ti" id="cbh-ti">讀取中…</div>
       <div class="tl">
-        <span class="seg" id="cbh-rng">${[[0,'全部'],[750,'近3年'],[250,'近1年'],[120,'近6月'],[60,'近3月']].map(([n,t])=>`<button data-r="${n}">${t}</button>`).join('')}</span>
-        <span class="seg" id="cbh-per">${[['d','日K'],['w','週K'],['m','月K']].map(([n,t])=>`<button data-p="${n}">${t}</button>`).join('')}</span>
-        <span id="cbh-sw">${[['cv','轉換價值','#4fc3d9'],['stk','母股價','#e0a458'],['prem','溢價率','#d9b44a'],['bal','轉換餘額','#9f8fd0'],['ev','事件','#8a93a0']].map(([k,t,c])=>`<button class="tg" data-s="${k}" style="--c:${c}"><i style="background:${c}"></i>${t}</button>`).join(' ')}</span>
+        <span id="cbh-sw">${[['cv','轉換價值','#4fc3d9'],['ev','事件','#8a93a0']].map(([k,t,c])=>`<button class="tg" data-s="${k}"><i style="background:${c}"></i>${t}</button>`).join(' ')}</span>
+        <span class="spn" id="cbh-per" title="K棒週期：日線、週線、月線" style="margin-left:auto">${[['d','日'],['w','週'],['m','月']].map(([n,t])=>`<button data-p="${n}">${t}</button>`).join('')}</span>
+        <span class="spn" id="cbh-rng" title="圖上顯示多長的期間">顯示${[[0,'全部'],[750,'3年'],[250,'1年'],[120,'半年'],[60,'3月']].map(([n,t])=>`<button data-r="${n}">${t}</button>`).join('')}<button id="cbh-zr" class="zr" hidden title="回到原本的範圍">還原</button></span>
       </div>
+      <div class="sub" id="cbh-sub">副圖<span class="seg">${[['prem','溢價率'],['bal','轉換餘額'],['stk','母股價'],['mg','融資'],['ms','融券']].map(([k,t])=>`<button data-m="${k}">${t}</button>`).join('')}</span><span class="pinr" title="轉換價值低於這個數字時，CB 價格是靠債券底撐住，溢價率沒有意義，畫成暗灰；直接打數字，記在這台裝置">溢價率亮色：轉換價值 ≥<input id="cbh-cvth" inputmode="decimal" aria-label="溢價率亮色的轉換價值門檻"></span></div>
       <div class="ci" id="cbh-ci"></div>
-      <canvas id="cbh-c" aria-label="CB 歷史K線圖"></canvas>
-      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價可以另外打開（左邊刻度）。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
+      <div class="cvw"><canvas id="cbh-c" aria-label="CB 歷史K線圖"></canvas><div class="zbtn" id="cbh-zb"><button data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
+      <div class="zbar" id="cbh-zbar" hidden><i id="cbh-zth"></i></div>
+      <p class="nt" data-fold>K棒 = CB 自己的價格（櫃買中心每日行情，含已下市；沒有等價成交、只有議價的日子用議價收市畫一字線）。灰色虛線 = 面額 100。<br>青線「轉換價值」= 母股價 × 100 ÷ 轉換價，代表 CB 照母股算該值多少；K棒跑在青線上面越多 = 溢價越高（CB 自己被炒），貼著青線走 = 母股拉上來的。母股價放在副圖。<br>溢價率 = CB 收盤 ÷ 轉換價值 − 1，乘 100、不加 %；轉換價值低於門檻（預設 85，副圖旁的小框可以改）的日子 CB 是靠債券底撐著，溢價率再高也沒意義，畫成暗灰，刻度也只照亮色的部分，超出刻度的灰點貼在邊上。轉換餘額 = 還沒轉換的比例（櫃買看板的上月底餘額 ÷ 原始發行額，一個月變一次），掉得快通常是母股大漲、大家搶著轉換。<br>副圖像潛龍鏡一樣，按一下加一排、再按一下拿掉，按鈕上的數字是順序，最多 4 排：融資 = 母股融資餘額（藍線）和每天增減（紅增綠減柱子）；融資融券是證交所、櫃買每天公布的官方資料。融券 = 母股融券餘額（紫線）和每天融券現券償還張數（琥珀柱子）。滑鼠滾輪可以放大縮小（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍；K線右下角三顆鈕是拉遠、放大、回到最新。<br>上方小字：轉 = 轉換價調整、賣 = 賣回日、贖 = 提前贖回公告、停 = 停止交易、終 = 最後交易日，滑鼠停上去看說明。轉換價、賣回、贖回、餘額來自櫃買「轉換公司債資訊看板」，2009/12 起才有，更早的 CB 只有K線和母股價。</p>
     </div>
     <div class="tw2" id="cbh-tw2"><div class="th2"><h3>曾飆破200</h3><span class="n" id="cbh-n"></span>
         <span class="seg" id="cbh-flt"><button data-f="all">全部</button><button data-f="del">已下市</button><button data-f="live">掛牌中</button></span></div>
@@ -144,7 +171,7 @@ function sugg(q){
 // ---------- 資料 ----------
 async function load(id){
   if(!ST.byId[id])return;
-  ST.cur=id;ST.hov=-1;LS.set('last',id);
+  ST.cur=id;ST.hov=-1;ST.zm=null;LS.set('last',id);
   document.querySelectorAll('#cbh-tb tr').forEach(tr=>tr.classList.toggle('on',tr.dataset.id===id));
   $('cbh-ti').textContent='讀取中…';
   if(!ST.cache[id]){try{const r=await fetch(BASE+id+'.json',{cache:'no-cache'});if(!r.ok)throw r.status;ST.cache[id]=prep(await r.json());}
@@ -152,7 +179,7 @@ async function load(id){
   if(ST.cur===id){title();draw();}
 }
 function prep(o){
-  o.bars=o.k.map(a=>({d:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5],s:a[6],cp:a[7]}));
+  o.bars=o.k.map(a=>({d:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5],s:a[6],cp:a[7],ma:a[8],md:a[9],sa:a[10],sr:a[11]}));
   return o;
 }
 function balAt(o,d){let v=null;for(const b of o.bal){if(b[0]<=d)v=b[1];else break;}return v;}
@@ -160,8 +187,9 @@ function agg(bars,per){
   if(per==='d')return bars;
   const key=per==='w'?(b=>{const t=dnum(b.d);const m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return m.getTime();}):(b=>Math.floor(b.d/100));
   const out=[];let cur=null,ck=null;
-  for(const b of bars){const k=key(b);if(k!==ck){cur&&out.push(cur);ck=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,s:b.s,cp:b.cp,d0:b.d};}
-    else{cur.d=b.d;cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v;if(b.s!=null)cur.s=b.s;if(b.cp!=null)cur.cp=b.cp;}}
+  for(const b of bars){const k=key(b);if(k!==ck){cur&&out.push(cur);ck=k;cur=Object.assign({},b,{d0:b.d});}
+    else{cur.d=b.d;cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v;['s','cp','ma','sa'].forEach(f=>{if(b[f]!=null)cur[f]=b[f];});
+      ['md','sr'].forEach(f=>{if(b[f]!=null)cur[f]=(cur[f]||0)+b[f];});}}
   cur&&out.push(cur);return out;
 }
 function title(){
@@ -175,96 +203,113 @@ function title(){
 }
 
 // ---------- 畫圖 ----------
+const SUBH=84,SUBN={prem:'溢價率',bal:'轉換餘額',stk:'母股價',mg:'融資',ms:'融券'};
+function subUI(o){const hasCp=o&&o.bars.some(x=>x.cp),hasBal=o&&o.bal.length>0,hasM=o&&o.bars.some(x=>x.ma!=null);
+  document.querySelectorAll('#cbh-sub button[data-m]').forEach(b=>{const m=b.dataset.m,i=ST.subs.indexOf(m);
+    const dis=m==='prem'&&!hasCp||m==='bal'&&!hasBal||(m==='mg'||m==='ms')&&!hasM;
+    b.disabled=!!dis;b.title=dis?(m==='mg'||m==='ms'?'這檔的母股還沒有融資融券資料':'這檔 CB 在 2009/12 之前，櫃買還沒有轉換價／餘額資料'):'';
+    b.classList.toggle('on',i>=0&&!dis);b.dataset.k=i>=0&&!dis&&ST.subs.length>1?i+1:'';});
+  document.querySelectorAll('#cbh-sw .tg').forEach(b=>{const k=b.dataset.s,dis=k==='cv'&&!hasCp;b.classList.toggle('on',!!ST.show[k]&&!dis);b.disabled=dis;b.style.opacity=dis?.35:'';
+    b.title=dis?'這檔 CB 在 2009/12 之前，櫃買還沒有轉換價資料，可以在副圖打開母股價':'';});}
+function view(o){
+  const all=agg(o.bars,ST.per),L=all.length;let a;
+  if(ST.rng){const d0=o.bars[Math.max(0,o.bars.length-ST.rng)].d;a=all.findIndex(x=>x.d>=d0);if(a<0)a=0;}else a=0;
+  ST.def=a;
+  if(ST.zm){const z=ST.zm;return {all,a:Math.max(0,Math.min(L-1,z.a)),b:Math.max(0,Math.min(L-1,z.b))};}
+  return {all,a,b:L-1};}
+function zUI(L){const z=ST.zm,bar=$('cbh-zbar');$('cbh-zr').hidden=!z;bar.hidden=!z;if(!z)return;
+  const th=$('cbh-zth');th.style.left=z.a/L*100+'%';th.style.width=(z.b-z.a+1)/L*100+'%';}
 function draw(){
   const o=ST.cache[ST.cur],c=$('cbh-c');if(!o||!c)return;
-  document.querySelectorAll('#cbh-rng button').forEach(b=>b.classList.toggle('on',+b.dataset.r===ST.rng));
+  document.querySelectorAll('#cbh-rng button[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===ST.rng&&!ST.zm));
   document.querySelectorAll('#cbh-per button').forEach(b=>b.classList.toggle('on',b.dataset.p===ST.per));
-  const hasCp=o.bars.some(x=>x.cp),hasBal=o.bal.length>0;
-  document.querySelectorAll('#cbh-sw .tg').forEach(b=>{const k=b.dataset.s,dis=(k==='cv'||k==='prem')&&!hasCp||k==='bal'&&!hasBal;
-    b.classList.toggle('on',!!ST.show[k]&&!dis);b.disabled=dis;b.style.opacity=dis?.35:'';b.title=dis?'這檔 CB 在 2009/12 之前，櫃買還沒有轉換價／餘額資料':'';});
-  const ln=ST.rng?o.bars.filter(x=>x.d>=o.bars[Math.max(0,o.bars.length-ST.rng)].d):o.bars;
-  const all=agg(o.bars,ST.per);
-  const s0d=ln[0].d;let s0=all.findIndex(x=>x.d>=s0d);if(s0<0)s0=0;
-  const K=all.slice(s0),n=K.length;
-  const ma=m=>all.map((_,i)=>{if(i<m-1)return null;let s=0;for(let j=i-m+1;j<=i;j++)s+=all[j].c;return s/m;});
-  const M=[];   // 12/27 使用者：均線拿掉
+  subUI(o);
+  const hasCp=o.bars.some(x=>x.cp),hasBal=o.bal.length>0,hasM=o.bars.some(x=>x.ma!=null);
+  const V=view(o),all=V.all,s0=V.a,K=all.slice(V.a,V.b+1),n=K.length;ST.V=V;zUI(all.length);
   const cv=K.map(q=>q.cp&&q.s?100/q.cp*q.s:null),prem=K.map((q,i)=>cv[i]?(q.c/cv[i]-1)*100:null);
-  const shCv=ST.show.cv&&hasCp,shPrem=ST.show.prem&&hasCp,shBal=ST.show.bal&&hasBal,shStk=ST.show.stk||ST.show.cv&&K.some(q=>q.s!=null&&!q.cp),shEv=ST.show.ev;
-  const W=c.clientWidth,dpr=devicePixelRatio||1;
-  const hMain=360,hVol=56,hPrem=shPrem?78:0,hBal=shBal?56:0,gap=10,top=shEv?18:6,bottom=20;
-  const H=top+hMain+gap+(shPrem?hPrem+gap:0)+(shBal?hBal+gap:0)+hVol+bottom;
+  let subs=ST.subs.filter(m=>!(m==='prem'&&!hasCp||m==='bal'&&!hasBal||(m==='mg'||m==='ms')&&!hasM));
+  if(!hasCp&&!subs.includes('stk'))subs=['stk',...subs].slice(0,4);   // 沒有轉換價的 CB，母股價自動放一排
+  const shCv=ST.show.cv&&hasCp,shEv=ST.show.ev;
+  const W=c.clientWidth,dpr=devicePixelRatio||1,hMain=360,hVol=50,gap=8,top=shEv?18:6,bottom=20;
+  const yM=top,yV=yM+hMain+gap,ySub=yV+hVol+gap,H=ySub+subs.length*(SUBH+gap)+bottom;
   c.style.height=H+'px';c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const padL=shStk?46:6,padR=54,x0=padL,pw=W-padR-x0,step=pw/Math.max(n,1),bw=Math.max(1,Math.min(9,step*.64));
-  const X=i=>x0+step*(i+.5);
-  const yM=top,yP=yM+hMain+gap,yB=yP+(shPrem?hPrem+gap:0),yV=yB+(shBal?hBal+gap:0);
-  ST.g={x0,step,n,K,s0,top,yM,hMain,yP,hPrem,yB,hBal,yV,hVol,W,H,ev:[]};
+  const padR=54,x0=8,pw=W-padR-x0,step=pw/Math.max(n,1),bw=Math.max(1,Math.min(9,step*.64)),X=i=>x0+step*(i+.5);
+  ST.g={x0,step,n,pw,ev:[]};
+  {const zb=$('cbh-zb');zb.style.top=Math.round(yV+hVol-24)+'px';zb.style.right=(padR+2)+'px';}
   g.font='11px system-ui,"Noto Sans TC",sans-serif';
-  // 主圖刻度
-  let hi=-1e9,lo=1e9,vm=1;K.forEach((q,i)=>{hi=Math.max(hi,q.h);lo=Math.min(lo,q.l);vm=Math.max(vm,q.v);
-    M.forEach(m=>{const v=m.v[s0+i];if(v!=null){hi=Math.max(hi,v);lo=Math.min(lo,v);}});
-    if(shCv&&cv[i]!=null){hi=Math.max(hi,cv[i]);lo=Math.min(lo,cv[i]);}});
+  let hi=-1e9,lo=1e9,vm=1;K.forEach((q,i)=>{hi=Math.max(hi,q.h);lo=Math.min(lo,q.l);vm=Math.max(vm,q.v);if(shCv&&cv[i]!=null){hi=Math.max(hi,cv[i]);lo=Math.min(lo,cv[i]);}});
   const pd=(hi-lo)*.06||1;hi+=pd;lo-=pd;const Y=p=>yM+(hi-p)/(hi-lo)*hMain;
-  const nice=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;};
+  const nice=r=>{const p=Math.pow(10,Math.floor(Math.log10(r||1))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;};
   const tk=nice((hi-lo)/5);g.textBaseline='middle';
   for(let p=Math.ceil(lo/tk)*tk;p<=hi;p+=tk){const y=Math.round(Y(p))+.5;g.strokeStyle='#1a1f26';g.beginPath();g.moveTo(x0,y);g.lineTo(x0+pw,y);g.stroke();g.fillStyle='#5d6570';g.fillText(p.toFixed(tk<1?1:0),x0+pw+6,y);}
   if(100>lo&&100<hi){const y=Math.round(Y(100))+.5;g.setLineDash([4,4]);g.strokeStyle='#454d59';g.beginPath();g.moveTo(x0,y);g.lineTo(x0+pw,y);g.stroke();g.setLineDash([]);}
   // 時間格
   g.textBaseline='alphabetic';let lm=-1,lx=-99;const span=(dnum(K[n-1].d)-dnum(K[0].d))/864e5;
-  K.forEach((q,i)=>{const mo=Math.floor(q.d/100),yr=Math.floor(q.d/10000);const key=span>900?yr:mo;
-    if(key!==lm){lm=key;const x=X(i);g.strokeStyle='#14181e';g.beginPath();g.moveTo(Math.round(x)+.5,yM);g.lineTo(Math.round(x)+.5,yV+hVol);g.stroke();
+  K.forEach((q,i)=>{const mo=Math.floor(q.d/100),yr=Math.floor(q.d/10000),key=span>900?yr:mo;
+    if(key!==lm){lm=key;const x=X(i);g.strokeStyle='#14181e';g.beginPath();g.moveTo(Math.round(x)+.5,yM);g.lineTo(Math.round(x)+.5,H-bottom);g.stroke();
       if(x-lx>52){g.fillStyle='#5d6570';g.fillText(span>900?String(yr):(mo%100===1?String(yr):(mo%100)+'月'),x+3,H-5);lx=x;}}});
-  // 母股價（左刻度）
-  if(shStk){const sv=K.map(q=>q.s).filter(v=>v!=null);if(sv.length){let sh=Math.max(...sv),sl=Math.min(...sv);const sp=(sh-sl)*.06||1;sh+=sp;sl-=sp;const SY=p=>yM+(sh-p)/(sh-sl)*hMain;
-    const st2=nice((sh-sl)/5);g.fillStyle='#8b6c45';g.textBaseline='middle';g.textAlign='right';for(let p=Math.ceil(sl/st2)*st2;p<=sh;p+=st2)g.fillText(p.toFixed(st2<1?1:0),x0-6,SY(p));g.textAlign='left';
-    line(g,K.map((q,i)=>q.s==null?null:[X(i),SY(q.s)]),'#e0a458',1.1,.75);ST.g.SY=SY;}}
-  // 轉換價值
   if(shCv)line(g,cv.map((v,i)=>v==null?null:[X(i),Y(v)]),'#4fc3d9',1.4,.85);
-  // K棒與量
   K.forEach((q,i)=>{const pv=i>0?K[i-1]:(s0>0?all[s0-1]:null),up=q.c>q.o||q.c===q.o&&!(pv&&q.c<pv.c),col=up?'#f0443a':'#1fbf6b',x=X(i);
     g.strokeStyle=g.fillStyle=col;g.beginPath();g.moveTo(Math.round(x)+.5,Y(q.h));g.lineTo(Math.round(x)+.5,Y(q.l));g.stroke();
     const yt=Y(Math.max(q.o,q.c)),yb=Y(Math.min(q.o,q.c));g.fillRect(x-bw/2,yt,bw,Math.max(1,yb-yt));
-    const vv=q.v/vm*(hVol-2);g.globalAlpha=.5;g.fillRect(x-bw/2,yV+hVol-vv,bw,vv);g.globalAlpha=1;});
-  M.forEach(m=>line(g,K.map((_,i)=>{const v=m.v[s0+i];return v==null?null:[X(i),Y(v)];}),m.col,1.1,.75));
-  // 最高、最低標籤
+    const vv=q.v/vm*(hVol-2);g.globalAlpha=.45;g.fillRect(x-bw/2,yV+hVol-vv,bw,vv);g.globalAlpha=1;});
   {let hiI=0,loI=0;K.forEach((q,i)=>{if(q.h>K[hiI].h)hiI=i;if(q.l<K[loI].l)loI=i;});g.textAlign='center';
     g.fillStyle='#d0675e';g.textBaseline='bottom';g.fillText(f2(K[hiI].h),Math.min(Math.max(X(hiI),x0+20),x0+pw-20),Y(K[hiI].h)-3);
     g.fillStyle='#3fa878';g.textBaseline='top';g.fillText(f2(K[loI].l),Math.min(Math.max(X(loI),x0+20),x0+pw-20),Y(K[loI].l)+3);g.textAlign='left';}
-  sepLine(g,x0,pw,yV-.5);g.fillStyle='#5d6570';g.textBaseline='top';g.fillText('量 '+Math.round(vm).toLocaleString(),x0+pw+6,yV);
-  // 溢價率
-  if(shPrem){const pv=prem.filter(v=>v!=null);if(pv.length){let ph=Math.max(...pv,5),pl=Math.min(...pv,0);const pp=(ph-pl)*.1||1;ph+=pp;pl-=pp;const PY=p=>yP+(ph-p)/(ph-pl)*hPrem;
-    sepLine(g,x0,pw,yP-gap/2);const z=Math.round(PY(0))+.5;g.setLineDash([3,3]);g.strokeStyle='#353c46';g.beginPath();g.moveTo(x0,z);g.lineTo(x0+pw,z);g.stroke();g.setLineDash([]);
-    g.globalAlpha=.12;g.fillStyle='#d9b44a';g.beginPath();let st=false;prem.forEach((v,i)=>{if(v==null)return;const x=X(i);if(!st){g.moveTo(x,z);st=true;}g.lineTo(x,PY(v));});if(st){g.lineTo(X(n-1),z);g.closePath();g.fill();}g.globalAlpha=1;
-    line(g,prem.map((v,i)=>v==null?null:[X(i),PY(v)]),'#d9b44a',1.2,.85);
-    g.fillStyle='#7d6a3a';g.textBaseline='top';g.fillText('溢價率',x0+pw+6,yP);g.textBaseline='bottom';g.fillText(ph.toFixed(0),x0+pw+6,yP+hPrem*.45);g.fillText(pl.toFixed(0),x0+pw+6,yP+hPrem);ST.g.PY=PY;ST.g.prem=prem;}}
-  // 轉換餘額
-  if(shBal){const BY=p=>yB+(100-p)/100*(hBal-4)+2;sepLine(g,x0,pw,yB-gap/2);
-    const bv=K.map(q=>balAt(o,q.d));g.globalAlpha=.14;g.fillStyle='#9f8fd0';g.beginPath();let st=false;bv.forEach((v,i)=>{if(v==null)return;const x=X(i);if(!st){g.moveTo(x,BY(0));st=true;}g.lineTo(x,BY(v));});if(st){g.lineTo(X(n-1),BY(0));g.closePath();g.fill();}g.globalAlpha=1;
-    g.strokeStyle='#9f8fd0';g.globalAlpha=.85;g.lineWidth=1.2;g.beginPath();st=false;let py=null;bv.forEach((v,i)=>{if(v==null)return;const x=X(i),y=BY(v);if(!st){g.moveTo(x,y);st=true;}else{g.lineTo(x,py);g.lineTo(x,y);}py=y;});g.stroke();g.globalAlpha=1;g.lineWidth=1;
-    g.fillStyle='#6c6290';g.textBaseline='top';g.fillText('餘額',x0+pw+6,yB);g.textBaseline='bottom';g.fillText('100',x0+pw+6,yB+12);g.fillText('0',x0+pw+6,yB+hBal);ST.g.bv=bv;}
+  sepLine(g,x0,pw,yV-gap/2);g.fillStyle='#5d6570';g.textBaseline='top';g.fillText('量 '+Math.round(vm).toLocaleString(),x0+pw+6,yV);
+  // 副圖
+  const hv0=ST.hov>=0&&ST.hov<n?ST.hov:n-1;
+  subs.forEach((m,si)=>{const y0=ySub+si*(SUBH+gap),h=SUBH;sepLine(g,x0,pw,y0-gap/2);
+    const lab=(t,col)=>{g.fillStyle=col;g.textBaseline='top';g.fillText(t,x0+pw+6,y0);};
+    const scale=(vals,pad,inc0)=>{let a=Infinity,b=-Infinity;vals.forEach(v=>{if(v!=null){a=Math.min(a,v);b=Math.max(b,v);}});if(a===Infinity)return null;if(inc0){a=Math.min(a,0);b=Math.max(b,0);}const p=(b-a)*pad||1;return {a:a-p,b:b+p,Y:v=>y0+(b+p-v)/(b-a+2*p)*h};};
+    if(m==='prem'){const th=ST.cvth,ok=K.map((q,i)=>cv[i]!=null&&cv[i]>=th);
+      // 刻度只看「轉換價值 ≥ 門檻」那些天；暗灰的天數值太大就貼在邊上（小點標出被截掉的）
+      const good=prem.filter((v,i)=>v!=null&&ok[i]);let a=0,b=good.length?Math.max(5,...good):Math.min(100,Math.max(5,...prem.filter(v=>v!=null)));a=Math.min(0,...(good.length?good:prem.filter(v=>v!=null)));
+      const p=(b-a)*.1||1;a-=p;b+=p;const PY=v=>y0+(b-Math.max(a,Math.min(b,v)))/(b-a)*h,z=Math.round(PY(0))+.5;
+      g.setLineDash([3,3]);g.strokeStyle='#353c46';g.beginPath();g.moveTo(x0,z);g.lineTo(x0+pw,z);g.stroke();g.setLineDash([]);
+      g.globalAlpha=.12;g.fillStyle='#d9b44a';for(let i=0;i<n;i++){if(!ok[i]||prem[i]==null)continue;const y=PY(prem[i]);g.fillRect(X(i)-step/2,Math.min(y,z),step,Math.abs(y-z));}g.globalAlpha=1;
+      g.lineWidth=1.2;for(let i=1;i<n;i++){if(prem[i]==null||prem[i-1]==null)continue;const gd=ok[i]&&ok[i-1];g.strokeStyle=gd?'#d9b44a':'#4a4f57';g.globalAlpha=gd?.85:.8;
+        g.beginPath();g.moveTo(X(i-1),PY(prem[i-1]));g.lineTo(X(i),PY(prem[i]));g.stroke();}g.globalAlpha=1;g.lineWidth=1;
+      g.fillStyle='#5d6570';for(let i=0;i<n;i++){const v=prem[i];if(v!=null&&(v>b||v<a))g.fillRect(X(i)-1,v>b?y0:y0+h-2,2,2);}
+      lab('溢價率','#8c7a46');g.textBaseline='bottom';g.fillStyle='#6b5f3d';g.fillText(b.toFixed(0),x0+pw+6,y0+h*.5);g.fillText(a.toFixed(0),x0+pw+6,y0+h);}
+    if(m==='bal'){const BY=p=>y0+(100-p)/100*(h-4)+2,bv=K.map(q=>balAt(o,q.d));
+      g.globalAlpha=.14;g.fillStyle='#9f8fd0';g.beginPath();let st=false;bv.forEach((v,i)=>{if(v==null)return;const x=X(i);if(!st){g.moveTo(x,BY(0));st=true;}g.lineTo(x,BY(v));});if(st){g.lineTo(X(n-1),BY(0));g.closePath();g.fill();}g.globalAlpha=1;
+      g.strokeStyle='#9f8fd0';g.globalAlpha=.85;g.lineWidth=1.2;g.beginPath();st=false;let py=null;bv.forEach((v,i)=>{if(v==null)return;const x=X(i),y=BY(v);if(!st){g.moveTo(x,y);st=true;}else{g.lineTo(x,py);g.lineTo(x,y);}py=y;});g.stroke();g.globalAlpha=1;g.lineWidth=1;
+      lab('轉換餘額','#7a6fa3');g.textBaseline='bottom';g.fillStyle='#5f5880';g.fillText('100',x0+pw+6,y0+14);g.fillText('0',x0+pw+6,y0+h);}
+    if(m==='stk'){const S=scale(K.map(q=>q.s),.08);if(!S)return;line(g,K.map((q,i)=>q.s==null?null:[X(i),S.Y(q.s)]),'#e0a458',1.3,.85);
+      lab('母股價','#a07a48');g.textBaseline='bottom';g.fillStyle='#7a6040';g.fillText(f2(S.b),x0+pw+6,y0+h*.5);g.fillText(f2(S.a),x0+pw+6,y0+h);}
+    if(m==='mg'){const S=scale(K.map(q=>q.ma),.08),D=scale(K.map(q=>q.md),.05,true);if(!S)return;
+      if(D){const z=D.Y(0);K.forEach((q,i)=>{if(q.md==null||!q.md)return;g.fillStyle=q.md>0?'#f0443a':'#1fbf6b';g.globalAlpha=.5;const y=D.Y(q.md);g.fillRect(X(i)-bw/2,Math.min(y,z),bw,Math.max(1,Math.abs(y-z)));g.globalAlpha=1;});}
+      line(g,K.map((q,i)=>q.ma==null?null:[X(i),S.Y(q.ma)]),'#5ab0ff',1.3,.85);lab('融資','#4d7fae');g.textBaseline='bottom';g.fillStyle='#3f668a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText(Math.round(S.a).toLocaleString(),x0+pw+6,y0+h);}
+    if(m==='ms'){const S=scale(K.map(q=>q.sa),.08,true),R=scale(K.map(q=>q.sr),0,true);if(!S)return;
+      if(R&&R.b>0){const RY=v=>y0+h-(v/R.b)*h*.9;K.forEach((q,i)=>{if(!q.sr)return;g.fillStyle='#d2a24c';g.globalAlpha=.55;const y=RY(q.sr);g.fillRect(X(i)-bw/2,y,bw,y0+h-y);g.globalAlpha=1;});}
+      line(g,K.map((q,i)=>q.sa==null?null:[X(i),S.Y(q.sa)]),'#b48cff',1.3,.85);lab('融券｜券償','#8770b0');g.textBaseline='bottom';g.fillStyle='#6a5a8a';g.fillText(Math.round(S.b).toLocaleString(),x0+pw+6,y0+h*.5);g.fillText('0',x0+pw+6,y0+h);}
+  });
   // 事件
   if(shEv){const d0=K[0].d0||K[0].d,d1=K[n-1].d;const idxOf=d=>{let j=K.findIndex(q=>q.d>=d);return j<0?(d<=d1?n-1:-1):j;};
     const used=[];g.textBaseline='middle';g.textAlign='center';g.font='bold 11px system-ui,"Noto Sans TC",sans-serif';
-    o.ev.forEach(e=>{if(e[0]<d0||e[0]>d1&&e[1]!=='put')return;let i=idxOf(e[0]);if(i<0){if(e[1]!=='put')return;i=n-1;}
-      const [ch,col]=EVC[e[1]]||['•','#8a93a0'];let x=X(i),row=0;while(used.some(u=>u.r===row&&Math.abs(u.x-x)<13))row++;used.push({x,r:row});
-      const y=top-9+(row?-0:0);if(row>1)return;const yy=row?yM+10:y;
+    o.ev.forEach(e=>{if(e[0]<d0||e[0]>d1)return;let i=idxOf(e[0]);if(i<0)return;
+      const [ch,col]=EVC[e[1]]||['•','#8a93a0'];let x=X(i),row=0;while(used.some(u=>u.r===row&&Math.abs(u.x-x)<13))row++;if(row>1)return;used.push({x,r:row});
+      const yy=row?yM+10:top-9;
       g.globalAlpha=.32;g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(Math.round(x)+.5,yy+6);g.lineTo(Math.round(x)+.5,yV+hVol);g.stroke();g.setLineDash([]);g.globalAlpha=1;
       g.fillStyle='#14181d';g.fillRect(x-7,yy-7,14,14);g.strokeStyle=col;g.globalAlpha=.7;g.strokeRect(x-6.5,yy-6.5,13,13);g.globalAlpha=1;g.fillStyle=col;g.fillText(ch,x,yy+.5);
       ST.g.ev.push({x,y:yy,e});});
     g.textAlign='left';g.font='11px system-ui,"Noto Sans TC",sans-serif';}
   // 十字線
-  const hv=ST.hov>=0&&ST.hov<n?ST.hov:n-1,q=K[hv];
-  if(ST.hov>=0){const x=Math.round(X(hv))+.5;g.strokeStyle='#3a424d';g.setLineDash([3,3]);g.beginPath();g.moveTo(x,yM);g.lineTo(x,yV+hVol);g.stroke();
+  const hv=hv0,q=K[hv];
+  if(ST.hov>=0){const x=Math.round(X(hv))+.5;g.strokeStyle='#3a424d';g.setLineDash([3,3]);g.beginPath();g.moveTo(x,yM);g.lineTo(x,H-bottom);g.stroke();
     const y=Math.round(Y(q.c))+.5;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+pw,y);g.stroke();g.setLineDash([]);
     g.fillStyle='#232931';g.fillRect(x0+pw+1,y-8,padR-2,16);g.fillStyle='#c3c8cf';g.textBaseline='middle';g.fillText(q.c.toFixed(2),x0+pw+5,y);}
+  {const cw=c.closest('.cw'),tw=$('cbh-tw2');if(tw&&cw)tw.style.height=Math.max(420,Math.min(900,(c.getBoundingClientRect().bottom-cw.getBoundingClientRect().top)))+'px';}
   const pv=hv>0?K[hv-1]:(s0>0?all[s0-1]:null),ch=pv?(q.c/pv.c-1)*100:null,cls=ch==null?'':ch>0?'up':ch<0?'dn':'';
-  const mav=M.map(m=>{const v=m.v[s0+hv];return v==null?'':`<span style="color:${m.col}">MA${m.m} ${v.toFixed(2)}</span>`;}).join('');
-  const bvv=balAt(o,q.d);
-  {const cw=c.parentNode,tw=$('cbh-tw2');if(tw)tw.style.height=Math.max(420,c.offsetTop+c.offsetHeight-cw.offsetTop)+'px';}
+  const bvv=balAt(o,q.d),nf=v=>Math.round(v).toLocaleString();
   $('cbh-ci').innerHTML=`<span style="color:#d9b660">${ST.per!=='d'&&q.d0&&q.d0!==q.d?fd(q.d0)+'~'+fd(q.d).slice(5):fd(q.d)}</span><span>開 ${f2(q.o)}</span><span>高 <b class="up">${f2(q.h)}</b></span><span>低 <b class="dn">${f2(q.l)}</b></span><span>收 <b class="${cls}">${f2(q.c)}</b></span>`+
-    (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>${mav}`+
+    (ch==null?'':`<span class="${cls}">${ch>0?'+':''}${ch.toFixed(2)}</span>`)+`<span>量 ${q.v.toLocaleString()} 張</span>`+
     (q.s!=null?`<span style="color:#c08a4e">母股 ${f2(q.s)}</span>`:'')+(q.cp?`<span>轉換價 ${(+q.cp).toFixed(2).replace(/\.?0+$/,'')}</span>`:'')+
-    (cv[hv]!=null?`<span style="color:#4fc3d9">轉換價值 ${cv[hv].toFixed(2)}</span><span style="color:#d9b44a">溢價率 ${prem[hv].toFixed(1)}</span>`:'')+
-    (bvv!=null?`<span style="color:#9f8fd0">餘額 ${bvv.toFixed(1)}</span>`:'');
+    (cv[hv]!=null?`<span style="color:#4fc3d9">轉換價值 ${cv[hv].toFixed(2)}</span><span style="color:${cv[hv]>=ST.cvth?'#d9b44a':'#6b7380'}" title="${cv[hv]>=ST.cvth?'':'轉換價值低於門檻，溢價率參考價值低'}">溢價率 ${prem[hv].toFixed(1)}</span>`:'')+
+    (bvv!=null?`<span style="color:#9f8fd0">餘額 ${bvv.toFixed(1)}</span>`:'')+
+    (q.ma!=null?`<span style="color:#5ab0ff">資餘 ${nf(q.ma)}${q.md!=null?`（<span class="${q.md>0?'up':q.md<0?'dn':''}">${q.md>0?'+':''}${nf(q.md)}</span>）`:''}</span>`:'')+
+    (q.sa!=null?`<span style="color:#b48cff">券餘 ${nf(q.sa)}</span>`:'')+(q.sr?`<span style="color:#d2a24c">券償 ${nf(q.sr)}</span>`:'');
 }
 function line(g,pts,col,w,a){g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=a;g.beginPath();let st=false;pts.forEach(p=>{if(!p){st=false;return;}st?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);st=true;});g.stroke();g.globalAlpha=1;g.lineWidth=1;}
 function sepLine(g,x0,pw,y){g.strokeStyle='#1d2229';g.beginPath();g.moveTo(x0,Math.round(y)+.5);g.lineTo(x0+pw,Math.round(y)+.5);g.stroke();}
@@ -311,10 +356,27 @@ function bind(el){
       const tw=tip.offsetWidth;tip.style.left=Math.min(innerWidth-tw-8,e.clientX+12)+'px';tip.style.top=(e.clientY+14)+'px';}else tip.hidden=true;});
   c.addEventListener('mouseleave',()=>{ST.hov=-1;tip.hidden=true;draw();});
   addEventListener('resize',()=>{if(ST.cur)draw();});
+  // 滾輪放大縮小：游標停在哪根K棒就以那根為中心（和潛龍鏡一樣）；放大後底下有細捲軸可以左右拖，「還原」回到原本範圍
+  c.addEventListener('wheel',e=>{const V=ST.V,G=ST.g;if(!V||!G)return;e.preventDefault();
+    const L=V.all.length,a=V.a,len=V.b-V.a+1,r=c.getBoundingClientRect();
+    const f=Math.max(0,Math.min(1,(e.clientX-r.left-G.x0)/G.pw)),anchor=a+f*len;
+    let nl=Math.round(len*(e.deltaY<0?0.8:1.25));nl=Math.max(20,Math.min(L,nl));if(nl===len&&e.deltaY<0)nl=Math.max(20,len-1);
+    let na=Math.round(anchor-f*nl);na=Math.max(0,Math.min(L-nl,na));const nb=na+nl-1;
+    ST.zm=nb>=L-1&&na<=ST.def?null:{a:na,b:nb};ST.hov=-1;draw();},{passive:false});
+  {const bar=$('cbh-zbar');let st=null;
+    bar.addEventListener('pointerdown',e=>{const z=ST.zm,V=ST.V;if(!z||!V)return;const r=bar.getBoundingClientRect(),L=V.all.length,len=z.b-z.a+1;
+      if(e.target.id!=='cbh-zth'){const a=Math.max(0,Math.min(L-len,Math.round((e.clientX-r.left)/r.width*L-len/2)));ST.zm={a,b:a+len-1};draw();}
+      st={x:e.clientX,a:ST.zm.a,w:r.width};bar.setPointerCapture(e.pointerId);bar.classList.add('drag');});
+    bar.addEventListener('pointermove',e=>{if(!st||!ST.zm)return;const L=ST.V.all.length,len=ST.zm.b-ST.zm.a+1;
+      const a=Math.max(0,Math.min(L-len,Math.round(st.a+(e.clientX-st.x)/st.w*L)));if(a!==ST.zm.a){ST.zm={a,b:a+len-1};draw();}});
+    const end=()=>{st=null;bar.classList.remove('drag');};bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);}
   el.addEventListener('click',e=>{
     const b=e.target.closest('button');
-    if(b&&b.dataset.r!=null){ST.rng=+b.dataset.r;LS.set('rng',ST.rng);ST.hov=-1;draw();}
-    else if(b&&b.dataset.p){ST.per=b.dataset.p;LS.set('per',ST.per);ST.hov=-1;draw();}
+    if(b&&b.dataset.r!=null){ST.rng=+b.dataset.r;LS.set('rng',ST.rng);ST.hov=-1;ST.zm=null;draw();}
+    else if(b&&b.id==='cbh-zr'){ST.zm=null;draw();}
+    else if(b&&b.dataset.p){ST.per=b.dataset.p;LS.set('per',ST.per);ST.hov=-1;ST.zm=null;draw();}
+    else if(b&&b.dataset.m){const m=b.dataset.m,i=ST.subs.indexOf(m);if(i>=0)ST.subs.splice(i,1);else{ST.subs.push(m);if(ST.subs.length>4)ST.subs.shift();}LS.set('subs',ST.subs);draw();}
+    else if(b&&b.dataset.z){zoomBtn(b.dataset.z);}
     else if(b&&b.dataset.s){ST.show[b.dataset.s]=!ST.show[b.dataset.s];LS.set('show',ST.show);draw();}
     else if(b&&b.dataset.f){ST.flt=b.dataset.f;LS.set('flt',ST.flt);drawTable();}
     else if(b&&b.id==='cbh-tg'){ST.open=!ST.open;LS.set('open',ST.open);el.toggleAttribute('data-closed',!ST.open);b.textContent=ST.open?'收起走勢圖':'打開走勢圖';if(ST.open&&ST.cur)draw();}
@@ -322,6 +384,7 @@ function bind(el){
     const tr=e.target.closest('#cbh-tb tr[data-id]');if(tr)load(tr.dataset.id);
     const sg=e.target.closest('#cbh-sug div[data-id]');if(sg){$('cbh-sug').hidden=true;$('cbh-q').value='';pick(sg.dataset.id);}
   });
+  {const ti=$('cbh-cvth');ti.value=ST.cvth;ti.addEventListener('input',()=>{const v=parseFloat(ti.value);if(isFinite(v)&&v>0&&v<1000){ST.cvth=v;LS.set('cvth',v);draw();}});}
   const qi=$('cbh-q');
   qi.addEventListener('input',()=>sugg(qi.value));
   qi.addEventListener('keydown',e=>{const box=$('cbh-sug'),it=[...box.querySelectorAll('div[data-id]')];let k=it.findIndex(x=>x.classList.contains('on'));
@@ -330,6 +393,12 @@ function bind(el){
     else if(e.key==='Escape'){box.hidden=true;}});
   document.addEventListener('click',e=>{if(!e.target.closest('#cbh .q'))$('cbh-sug').hidden=true;});
 }
+// K線右下角：拉遠、放大（以最右邊那根為準）、回到最新（和潛龍鏡一樣）
+function zoomBtn(z){const V=ST.V;if(!V)return;const L=V.all.length,a=V.a,b=V.b,len=b-a+1;
+  if(z==='end'){if(ST.zm)ST.zm=b-a+1>=L||L-len<=ST.def?null:{a:L-len,b:L-1};draw();return;}
+  let nl=Math.round(len*(z==='in'?0.8:1.25));nl=Math.max(20,Math.min(L,nl));if(nl===len)return;
+  let nb=b,na=nb-nl+1;if(na<0){na=0;nb=nl-1;}
+  ST.zm=nb>=L-1&&na<=ST.def?null:{a:na,b:nb};ST.hov=-1;draw();}
 function pick(id){if(!ST.open){ST.open=true;LS.set('open',true);$('cbh').removeAttribute('data-closed');$('cbh-tg').textContent='收起走勢圖';}load(id);}
 window.CBHist={open:id=>{pick(id);$('cbh').scrollIntoView({behavior:'smooth',block:'start'});}};
 

@@ -1,6 +1,6 @@
 """CB 歷史走勢查詢（含已下市）的網頁資料。讀 cb_hist.py 存的櫃買每日檔 + 股價，寫：
   data/cb_hk/<代號>.json   每檔一個：
-     k   = [[日期, 開, 高, 低, 收, 量, 母股收盤, 轉換價], ...]  （CB 有成交的日子；沒等價成交、只有議價就用議價收市畫一字線）
+     k   = [[日期, 開, 高, 低, 收, 量, 母股收盤, 轉換價, 母股資餘, 資增, 券餘, 券償], ...]  （CB 有成交的日子；沒等價成交、只有議價就用議價收市畫一字線）
      bal = [[日期, 轉換餘額%], ...]  只記有變的那天（看板的「上月底發行餘額」÷ 原始發行總額）
      ev  = [[日期, 類別, 說明], ...]  轉換價調整 / 賣回 / 提前贖回公告 / 贖回 / 停止轉換 / 下櫃
   data/cb_hk/index.json    所有 CB 一列（查詢、飆破200 表用）
@@ -103,6 +103,23 @@ def load_stock(codes):
     return px
 
 
+def load_margin(codes):
+    """母股融資融券（cb_margin.py）：{代號: {日期: [資餘, 資增, 券餘, 券償]}}；資增 = 和母股前一個有資料的交易日比。"""
+    raw = defaultdict(dict)
+    for r in read_gz(f"{H}/m_*.csv.gz"):
+        if r["代號"] in codes:
+            raw[r["代號"]][int(r["日期"])] = (int(r["資餘"]), int(r["券餘"]), int(r["券償"]) if r["券償"] not in ("", None) else None)
+    out = {}
+    for c, m in raw.items():
+        prev, o = None, {}
+        for d in sorted(m):
+            a, b, rp = m[d]
+            o[d] = [a, None if prev is None else a - prev, b, rp]
+            prev = a
+        out[c] = o
+    return out
+
+
 def stock_of(cid, board_rows):
     return cid[:4]
 
@@ -159,6 +176,7 @@ def main():
     last_market = max((v[-1][0] for v in q.values() if v), default=today)
     codes = {stock_of(c, None) for c in q}
     px = load_stock(codes)
+    mg = load_margin(codes)
     sname = {}
     for cid, n in names.items():          # 母股名稱：CB 名稱去掉後面的「一二三…」「KY」「永」
         sname.setdefault(stock_of(cid, None), re.sub(r"(KY)?[一二三四五六七八九十]+(KY)?$", "", re.sub(r"([A-Z]\d*)?永$", "", n.strip())) or n)
@@ -168,6 +186,7 @@ def main():
             continue
         stk = stock_of(cid, None)
         sp = px.get(stk, {})
+        mgs = mg.get(stk, {})
         rows = board.get(cid, [])
         bmap = {int(r["日期"]): r for r in rows}
         # 每天的轉換價（看板那天沒有就沿用前一天）
@@ -184,7 +203,8 @@ def main():
             if s is None and sdays:            # 母股那天沒成交 → 用之前最近一天
                 j = bisect.bisect_right(sdays, d) - 1
                 s = sp[sdays[j]] if j >= 0 and days(sdays[j], d) <= 10 else None
-            out_k.append(row[:6] + [s[0] if s else None, cur])
+            m = mgs.get(d)
+            out_k.append(row[:6] + [s[0] if s else None, cur] + (m if m else [None, None, None, None]))
         bal, lastb = [], None
         orig = None
         for r in rows:
