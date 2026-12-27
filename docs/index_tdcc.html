@@ -324,7 +324,7 @@ const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.
 // 集保股權分散表：每週一筆（總股東人數、400／1000 張以上大戶人數與持股比），data/tdcc/前兩碼.csv
 let TD=[],tdFor='',TDS=new Set(['400','1000']);try{const v=localStorage.getItem('chipk_tdshow');if(v!=null)TDS=new Set(v.split(',').filter(t=>t==='400'||t==='1000'))}catch(e){}
 async function loadTd(c){TD=[];tdFor='';const t=await get(`tdcc/${c.slice(0,2)}.csv`);if(c!==code)return;
-  const a=[];if(t)for(const r of parseCSV(t))if(r['代號']===c)a.push({d:r['日期'],p:+r['總人數'],b4:+r['大400人'],r4:+r['大400比'],b10:+r['大1000人'],r10:+r['大1000比']});
+  const a=[];if(t)for(const r of parseCSV(t))if(r['代號']===c)a.push({d:r['日期'],p:+r['總人數'],b4:+r['大400人'],r4:+r['大400比'],b10:+r['大1000人'],r10:+r['大1000比'],s4:r['大400張']?+r['大400張']:null,s10:r['大1000張']?+r['大1000張']:null});
   a.sort((p,q)=>p.d<q.d?-1:1);a.forEach((x,i)=>x.dp=i?x.p-a[i-1].p:null);TD=a;tdFor=c;draw()}
 function tdUI(){document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.classList.toggle('on',TDS.has(b.dataset.t)))}
 const tdAt=d=>{let r=null;for(const x of TD){if(x.d>d)break;r=x}return r};   // 那天（含）以前最近一週
@@ -921,9 +921,11 @@ function draw(){
     if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
     const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
     let r4='';if(subs.includes('td')&&tdFor===code&&TD.length){const t=tdWk(k)||tdAt(k.d);
+      // 大戶人數、持股張數（淡灰小字，跟在比率後面）
+      const nb=(n,z)=>` <small style="color:#6b7079">${fmt(n)}人${z!=null?' '+fmt(z)+'張':''}</small>`;
       if(t){const pv=TD[TD.indexOf(t)-1],cc=(v,f)=>{const d=pv?f(t)-f(pv):null;return `<span style="color:${v}">${f(t).toFixed(2)}</span>${d!=null?` <small class="${d>0?'up':d<0?'dn':'z'}">${d>0?'+':''}${d.toFixed(2)}</small>`:''}`};
         r4=`<span class="c"><i>${esc(t.d.slice(5))}</i></span>`+cl('股東',`<span style="color:${TDC.p}">${fmt(t.p)}</span>${t.dp!=null?` <small class="${t.dp<0?'up':t.dp>0?'dn':'z'}">${sgn(t.dp)}</small>`:''}`,'',14)
-          +cl('400張',cc(TDC.l4,r=>r.r4),'',12)+cl('1000張',cc(TDC.l10,r=>r.r10),'',12)}
+          +cl('400張',cc(TDC.l4,r=>r.r4)+nb(t.b4,t.s4),'',12)+cl('1000張',cc(TDC.l10,r=>r.r10)+nb(t.b10,t.s10),'',12)}
       else r4=`<span class="c"><i>這天以前還沒有集保資料（從 ${esc(TD[0].d.slice(2))} 起）</i></span>`}
     $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r4?`<div class="r" title="集保股權分散表，每週一筆；人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率"><em>集保</em>${r4}</div>`:'')+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
 }
