@@ -260,7 +260,7 @@ const KMC=['#6e9a8a','#5d6672'];
 const kmOf=(b,c)=>{const k=D&&D.km&&D.km[b+'|'+c];return k||null};
 const KMT=k=>k&&k[0]<=15?`<span class="kmt" title="${k[1]?'台北市／新北市的分點（分點密集，公里數參考就好）':'台北以外的分點'}：離公司 ${k[0]} 公里" style="font-size:9.5px;color:${KMC[k[1]?1:0]};cursor:help;white-space:nowrap">${k[0]}km</span>`:'';
 // 有公里數時「大額」和公里數疊成上下兩行，欄寬不變（12/27：不撐開頁面）
-const BIGK=k=>{const t=KMT(k);return t?`<span style="display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:10px;margin-left:5px"><span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="font-size:9.5px;color:#9b8f78;cursor:help">大額</span>${t}</span>`:BIGT};
+const BIGK=k=>{const t=KMT(k);return t?`<span style="display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:10px;margin-left:5px;width:19px;overflow:visible"><span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="font-size:9.5px;color:#9b8f78;cursor:help">大額</span>${t}</span>`:BIGT};
 const BIGT='<span class="bigt" title="大額布局：不在飆股手名單，但單筆布局金額 ≥ 門檻（預設 1 億）" style="margin-left:5px;font-size:10px;color:#9b8f78;cursor:help">大額</span>';
 let EVB=15,EVN=2,EVM=20;try{const v=JSON.parse(localStorage.getItem('fl_g_ev')||'null');if(v){EVB=+v[0];EVN=+v[1];EVM=+v[2]}}catch(e){}let EVOPEN=false;
 const evp=e=>{const r=D.real&&D.real[e[3]],p=D.spec&&D.spec[e[3]]&&D.spec[e[3]][e[1]];return EVB>0&&r&&r[1]!=null&&r[1]>=EVB&&p&&p[0]>=EVN&&p[1]>50&&p[2]>=EVM?p:null};
