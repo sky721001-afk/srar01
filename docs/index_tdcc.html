@@ -328,6 +328,8 @@ async function loadTd(c){TD=[];tdFor='';const t=await get(`tdcc/${c.slice(0,2)}.
   a.sort((p,q)=>p.d<q.d?-1:1);a.forEach((x,i)=>x.dp=i?x.p-a[i-1].p:null);TD=a;tdFor=c;draw()}
 function tdUI(){document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.classList.toggle('on',TDS.has(b.dataset.t)))}
 const tdAt=d=>{let r=null;for(const x of TD){if(x.d>d)break;r=x}return r};   // 那天（含）以前最近一週
+const tdMon=d=>{const t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));return t-((new Date(t).getUTCDay()+6)%7)*864e5};
+const tdWk=k=>{if(PER==='m')return tdAt(k.d);const m=tdMon(k.d);for(let i=TD.length-1;i>=0;i--){const t=tdMon(TD[i].d);if(t===m)return TD[i];if(t<m)break}return null};   // 那根K棒所在那一週
 let zl=new Map();
 async function loadZL(c){
   // 主力淨買超_年.csv 是寬表：代號,名稱,日期1,日期2,...；只取這一檔那一列
@@ -631,28 +633,28 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   ctx.fillStyle='#7d828c';ctx.fillText('集保',W-PAD.r+6,R.zt+10);
   if(tdFor!==code){ctx.fillText('讀取中…',PAD.l+6,R.zt+14);return ''}
   if(!TD.length){ctx.fillText('這檔還沒有集保資料',PAD.l+6,R.zt+14);return '集保 這檔還沒有集保資料'}
-  // 每週落到哪根K棒：那週日期（含）以前、最後一根開始的K棒（日線就是同一天；週線、月線是包含那天的那根）
-  const st=data.map(k=>k.d0||k.d),bars=new Map();let j=0;
-  for(const r of TD){if(r.d<st[0]||r.d>data.at(-1).d)continue;while(j+1<st.length&&st[j+1]<=r.d)j++;bars.set(j,r)}
-  const pts=[...bars].sort((p,q)=>p[0]-q[0]);
-  if(!pts.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+14);return `集保 這段畫面沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`}
-  // 柱子：一週一根，從上一週接到這一週（日線看起來是連在一起的直條）
-  let pl=Math.min(...pts.map(([,r])=>r.p)),ph=Math.max(...pts.map(([,r])=>r.p));{const pd=Math.max(1,(ph-pl)*.25);pl=Math.max(0,pl-pd);ph+=pd*.35}
+  // 時間軸和上面K線同一條（XQ 的畫法）：每週一筆，那一週的每一根K棒都用同一週的數字（日線＝一週 5 根一樣高）
+  // 週線就是那一週；月線用那個月最後一週
+  const st=data.map(k=>k.d0||k.d),recs=data.map(tdWk);
+  const idx=recs.map((r,i)=>r?i:-1).filter(i=>i>=0);
+  if(!idx.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+14);return `集保 這段畫面沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`}
+  // 一週一組：那週在畫面上的第一根、最後一根K棒
+  const wk=[];for(const i of idx){const r=recs[i],g=wk.at(-1);if(g&&g.r===r)g.b=i;else wk.push({r,a:i,b:i})}
+  // 柱子：總股東人數（暗灰藍），每根K棒一根，同一週一樣高；游標那週亮一點
+  let pl=Math.min(...wk.map(g=>g.r.p)),ph=Math.max(...wk.map(g=>g.r.p));{const pd=Math.max(1,(ph-pl)*.25);pl=Math.max(0,pl-pd);ph+=pd*.35}
   const yp=v=>bot-(v-pl)/(ph-pl)*(bot-top-6);
-  const hw=hover>=0?st[hover]:null;
-  const gap=q=>q>0?x(pts[q][0])-x(pts[q-1][0]):pts.length>1?x(pts[1][0])-x(pts[0][0]):(PER==='d'?bw*5:bw);
-  pts.forEach(([i,r],q)=>{const bwd=Math.max(1,Math.min(gap(q),q<pts.length-1?gap(q+1):gap(q))*.82),xl=Math.max(PAD.l,x(i)-bwd/2),xr=Math.min(W-PAD.r,x(i)+bwd/2);
-    const on=hw!=null&&(q===pts.length-1?hw>=st[i]:hw>=st[i]&&hw<st[pts[q+1][0]])||false;
-    ctx.fillStyle=on?TDC.barH:TDC.bar;ctx.fillRect(xl,yp(r.p),Math.max(1,xr-xl),bot-yp(r.p))});
+  const hr=hover>=0?recs[hover]:null,bwd=Math.max(1,Math.min(bw-1,Math.max(w,bw*.82)));
+  for(const i of idx){const r=recs[i];ctx.fillStyle=r===hr?TDC.barH:TDC.bar;ctx.fillRect(x(i)-bwd/2,yp(r.p),bwd,bot-yp(r.p))}
   ctx.fillStyle='#5f7186';ctx.fillText(fmt(ph),W-PAD.r+6,R.zt+24);ctx.fillText(fmt(pl),W-PAD.r+6,R.zt+zh-2);
-  // 兩條大戶線：共用百分比刻度
+  // 兩條大戶線：共用百分比刻度，每週一個點，點在那週K棒的正中間，週和週之間連線
   const ls=[['400',r=>r.r4,TDC.l4],['1000',r=>r.r10,TDC.l10]].filter(l=>TDS.has(l[0]));
-  if(ls.length){const vs=ls.flatMap(([,f])=>pts.map(([,r])=>f(r)));let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
-    const yy=v=>top+2+(hi-v)/(hi-lo)*(bot-top-14);const dots=pts.length<2||(x(pts.at(-1)[0])-x(pts[0][0]))/(pts.length-1)>=7;
+  if(ls.length){const vs=ls.flatMap(([,f])=>wk.map(g=>f(g.r)));let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+    const yy=v=>top+2+(hi-v)/(hi-lo)*(bot-top-14),cx=g=>(x(g.a)+x(g.b))/2,dots=wk.length<2||(cx(wk.at(-1))-cx(wk[0]))/(wk.length-1)>=7;
+    ctx.fillStyle='#5d626b';ctx.fillText(hi.toFixed(1),PAD.l+3,top+10);ctx.fillText(lo.toFixed(1),PAD.l+3,bot-2);
     const used=[];
-    for(const[,f,col]of ls){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.beginPath();pts.forEach(([i,r],q)=>{q?ctx.lineTo(x(i),yy(f(r))):ctx.moveTo(x(i),yy(f(r)))});ctx.stroke();
-      if(dots)for(const[i,r]of pts){ctx.beginPath();ctx.arc(x(i),yy(f(r)),2.2,0,7);ctx.fillStyle='#101113';ctx.fill();ctx.lineWidth=1.2;ctx.stroke()}ctx.restore();
-      const [li,lr]=pts.at(-1),t=f(lr).toFixed(1),tw=ctx.measureText(t).width;let ty=yy(f(lr))-6,tx=Math.min(x(li)-tw-4,W-PAD.r-tw-4);
+    for(const[,f,col]of ls){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.beginPath();wk.forEach((g,q)=>{q?ctx.lineTo(cx(g),yy(f(g.r))):ctx.moveTo(cx(g),yy(f(g.r)))});ctx.stroke();
+      if(dots)for(const g of wk){ctx.beginPath();ctx.arc(cx(g),yy(f(g.r)),2.2,0,7);ctx.fillStyle='#101113';ctx.fill();ctx.lineWidth=1.2;ctx.stroke()}ctx.restore();
+      const lg=wk.at(-1),t=f(lg.r).toFixed(1),tw=ctx.measureText(t).width;let ty=yy(f(lg.r))-6,tx=Math.min(cx(lg)-tw-4,W-PAD.r-tw-4);
       for(const u of used)if(Math.abs(ty-u)<12)ty=u+(ty<u?-12:12);ty=Math.min(Math.max(ty,R.zt+10),R.zt+zh-2);used.push(ty);
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-10,tw+6,13);ctx.fillStyle=col;ctx.fillText(t,tx,ty)}}
   // 集保資料起點：畫面裡有更早的日子時，這排畫一條淡灰虛線
@@ -918,7 +920,7 @@ function draw(){
     if(subs.includes('mg')){r2+=cl('融資',ch2(k.mg),sc(k.mg),6);if(k.mgb!=null)r2+=cl('資餘',`<span style="color:#5ad1e6">${fmt(k.mgb)}</span>`,'',6)+cl('券餘',`<span style="color:#aa96ff">${fmt(k.shb)}</span>`,'',5)}
     if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
     const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
-    let r4='';if(subs.includes('td')&&tdFor===code&&TD.length){const t=tdAt(k.d);
+    let r4='';if(subs.includes('td')&&tdFor===code&&TD.length){const t=tdWk(k)||tdAt(k.d);
       if(t){const pv=TD[TD.indexOf(t)-1],cc=(v,f)=>{const d=pv?f(t)-f(pv):null;return `<span style="color:${v}">${f(t).toFixed(2)}</span>${d!=null?` <small class="${d>0?'up':d<0?'dn':'z'}">${d>0?'+':''}${d.toFixed(2)}</small>`:''}`};
         r4=`<span class="c"><i>${esc(t.d.slice(5))}</i></span>`+cl('股東',`<span style="color:${TDC.p}">${fmt(t.p)}</span>${t.dp!=null?` <small class="${t.dp<0?'up':t.dp>0?'dn':'z'}">${sgn(t.dp)}</small>`:''}`,'',14)
           +cl('400張',cc(TDC.l4,r=>r.r4),'',12)+cl('1000張',cc(TDC.l10,r=>r.r10),'',12)}
