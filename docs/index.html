@@ -69,6 +69,7 @@ canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;
 .hkp button.on{border-color:#6b5a32;color:var(--ink)}
 .hkp i{width:8px;height:8px;border-radius:50%;background:#4a4f58;display:inline-block}.hkp button.on i{background:var(--amb)}
 .hkp .r{color:#8a919c;font-size:12px}.hkp .sc{font-family:var(--mono);font-weight:600}
+.hkp .yl{color:#6b717b;font-size:11.5px}.hkp .yl.sep{border-left:1px solid var(--line2);padding-left:8px;margin-left:2px}
 .hkp .a{color:#f0443a}.hkp .b{color:#ff8a3d}.hkp .c{color:#e2c15a}.hkp .d{color:#8a919c}.hkp .t{color:#f0443a;font-size:12px}
 .hkl{font-size:13px;margin:12px 0 0}.hkl b{color:var(--ink)}.hkl small{color:var(--mute);margin-left:8px}
 #icv{height:210px;cursor:url("data:image/png;base64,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") 4 5,pointer}
@@ -211,7 +212,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <p class="hkl" id="hkl"></p>
       <canvas id="icv"></canvas>
       <p class="hki" id="hki"></p>
-      <p data-fold class="hint">分數 50 分以上的內部人預設挑前兩名一起畫；近 6 個月單月買進 100 張以上的人不管分數也列進來，標「大額買進」。點名字可以取消或疊加其他人。點圖上的點，上面K線會選取那個申報月，右邊重算那個月的前15大分點。分數和大人蹤的戰績表同一套算法（近3年），法人、疑非市場買進不算。疑似下單分點要等分點資料回補滿3年再加。</p>
+      <p data-fold class="hint">分數 50 分以上的內部人預設挑前兩名一起畫；近 6 個月單月買進 100 張以上的人不管分數也列進來，標「大額買進」。點名字可以取消或疊加其他人。點圖上的點，上面K線會選取那個申報月，右邊重算那個月的前15大分點。分數和大人蹤的戰績表同一套算法（近3年），法人、疑非市場買進不算。旁邊的「10年」是同一套算法、還原價，用近10年重算的分數，只給你參考，不影響挑誰上來；滑鼠停在上面看10年整趟報酬。疑似下單分點要等分點資料回補滿3年再加。</p>
     </div>
     <div class="t10" id="t10" hidden></div>
   </section>
@@ -653,7 +654,7 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
 }
 const nz=v=>v===''||v==null?null:+v;
 // 高手經理人買賣點：分數 ≥50 + 近6個月單月買進 ≥100 張，預設前兩名；每月淨買賣畫在該月最後一個交易日（資料和大人蹤同一份）
-let insDoc=null,insFor='',insCand=[],insSel=new Set(),insPts=[];
+let insDoc=null,insFor='',insCand=[],insSel=new Set(),insPts=[],insSpan='';
 const ymT=ym=>(+ym.slice(0,-2)+1911)+'/'+ym.slice(-2);
 async function loadIns(c){
   if(insFor===c||!window.Insider)return;insFor=c;insDoc=null;insCand=[];insSel=new Set();$('hk').hidden=true;
@@ -662,18 +663,25 @@ async function loadIns(c){
   insDoc=doc;$('icv').hidden=false;
   const ms=Insider.months(doc,36);   // 分數用近3年，和大人蹤預設、MUSE 同口徑
   const r6=Insider.ymAdd(doc.to,-5),ppl=Insider.people(doc,ms).filter(s=>!s.company);
+  // 十年績效：同一套算法（還原價），用 10 年（120 個月）重算一次，只拿來顯示，不影響挑人
+  const ms10=Insider.months(doc,120),p10=new Map(Insider.people(doc,ms10).map(x=>[x.name,x]));
+  for(const s of ppl)s.y10=p10.get(s.name)||null;
+  insSpan=ms10.length?`${ymT(ms10[0])}–${ymT(ms10[ms10.length-1])}`:'';
   for(const s of ppl){let big=null,b6=0;for(const m of s.months)if(m.ym>=r6&&m.net>0){b6+=m.net;if(m.net>=100&&(!big||m.net>big.net))big=m}s.big=big;s.b6=b6}
   const hi=ppl.filter(s=>s.score!=null&&s.score>=50),bg=ppl.filter(s=>s.big&&!hi.includes(s));
   insCand=[...hi,...bg];let note='';
   if(!insCand.length){insCand=ppl.filter(s=>s.score!=null).slice(0,2);note=insCand.length?'這檔沒有 50 分以上、也沒有近6個月大額買進的內部人，先列分數最高的。':'這檔近3年沒有買進夠多、可以算分數的內部人。'}
   insCand.forEach((s,i)=>{if(i<2)insSel.add(s.name)});
-  const b=x=>`<b>${esc(x.name)}</b> <span class="${x.rating.c}">${x.score}分</span>`;
+  const b=x=>`<b>${esc(x.name)}</b> <span class="${x.rating.c}">${x.score}分</span>${x.y10&&x.y10.score!=null?`<span class="d">（10年 </span><span class="${x.y10.rating.c}">${x.y10.score}分</span><span class="d">）</span>`:''}`;
   $('hkw').innerHTML=note?esc(note):(hi.length?`這檔 50 分以上 ${hi.length} 位：${hi.slice(0,4).map(b).join('、')}${hi.length>4?' 等':''}`:'這檔沒有 50 分以上的內部人')+(bg.length?`；另有近6個月大額買進：${bg.map(x=>`${b(x)}（${esc(x.big.ym)} 買 ${fmt(x.big.net)} 張）`).join('、')}`:'')+(insCand.length>1?'，預設前兩位一起畫。':'。');
   $('hk').hidden=false;pills();draw();
 }
+function y10(s){const t=s.y10;if(!t)return '<span class="yl sep">10年</span><span class="d">—</span>';
+  const tip=`近10年（${insSpan}）同一套算法、還原價重算`+(t.trip!=null?`；整趟 ${t.trip>0?'+':''}${t.trip.toFixed(1)}%`:'')+(t.score==null?'；買進不到 10 張，不評分':'');
+  return `<span class="yl sep" title="${esc(tip)}">10年</span><span class="sc ${t.score==null?'d':t.rating.c}" title="${esc(tip)}">${t.score??'—'}分</span>${t.score!=null?`<span class="${t.rating.c}">${esc(t.rating.t)}</span>`:''}`}
 function pills(){
   $('hkp').innerHTML=insCand.map((s,i)=>{const tag=s.big?`大額買進 ${s.big.ym} 買${fmt(s.big.net)}張`:s.b6?`近6月有買 ${fmt(s.b6)}張`:'';
-    return `<button type="button" data-i="${i}" class="${insSel.has(s.name)?'on':''}"><i></i><b>${esc(s.name)}</b><span class="r">${esc(s.roles.slice(0,2).join('、'))}</span><span class="sc ${s.rating.c}">${s.score??'—'}分</span><span class="${s.rating.c}">${esc(s.rating.t)}</span>${tag?`<span class="t">${esc(tag)}</span>`:''}</button>`}).join('');
+    return `<button type="button" data-i="${i}" class="${insSel.has(s.name)?'on':''}"><i></i><b>${esc(s.name)}</b><span class="r">${esc(s.roles.slice(0,2).join('、'))}</span><span class="yl">3年</span><span class="sc ${s.rating.c}">${s.score??'—'}分</span><span class="${s.rating.c}">${esc(s.rating.t)}</span>${y10(s)}${tag?`<span class="t">${esc(tag)}</span>`:''}</button>`}).join('');
   const sl=insCand.filter(s=>insSel.has(s.name));
   $('hkl').innerHTML=sl.length?`<b>${sl.map(s=>esc(s.name)).join('、')} 買賣點</b><small>紅點買進、綠點賣出，點越大張數越多</small>`:'<small>點上面的名字選人</small>';
 }
