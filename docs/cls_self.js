@@ -12,6 +12,7 @@
     '.cpl.on{border-color:#e8b931;color:#ffd75e;background:#3a2e10}.cind.on{color:#ffd75e}'+
     '#clschip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;background:#2a2410f2;border:1px solid #e8b931;color:#ffd75e;border-radius:999px;padding:7px 10px 7px 15px;font-size:13.5px;box-shadow:0 6px 20px #000b}'+
     '.cself{display:inline-block;font-size:10.5px;line-height:1;padding:2px 5px;border-radius:999px;margin-left:5px;border:1px solid;background:none;font-weight:400;vertical-align:1px;white-space:nowrap}.cself.hi{color:#d4b25e;border-color:#5a4a24}.cself.lu{color:#cf8f78;border-color:#5a3429}.cpl.hot.dimf{color:#8f99a6;border-color:#343c46;background:#1a2028;font-weight:400}.cpl.hot.dimf[data-cf]:hover{color:#c9d1db;border-color:#55606d}.fz,.cfire.dimf{filter:grayscale(1);opacity:.55}'+
+    '.cpl.wh{color:#b8a5d6;border-color:#463a62;background:#1d1a27}.cpl.wh[data-cf]:hover{color:#d3c4ee;border-color:#66578a;background:#252034}.cpl.wl{color:#93bfa2;border-color:#2e4f3c;background:#16211b}.cpl.wl[data-cf]:hover{color:#b2d8bf;border-color:#46705a;background:#1c2a22}.cpl.wh.on,.cpl.wl.on,.cpl.hot.on{border-color:#e8b931;color:#ffd75e;background:#3a2e10}'+
     '.cfire{margin-right:2px}.cpl.nw{color:#d9b866;border:1px dashed #5c4c22;background:none}.cpl.nw[data-cf]:hover{color:#f0d488;border-color:#8a7232;background:none}'+
     '#clschip button{font:inherit;background:#e8b93133;border:0;color:#ffd75e;border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}';
   document.head.appendChild(st);
@@ -27,7 +28,7 @@
   C.thAll=c=>C.S&&C.S[c]?(C.S[c][2]||[]):[];
   // 題材和細產業同名（例如工業電腦）就不重複列小圓標，🔥 改亮在細產業上
   C.th=c=>{const i=C.ind(c);return C.thAll(c).filter(t=>t!==i).sort((x,y)=>(C.HOT[y]||0)-(C.HOT[x]||0));};
-  C.pillsOf=function(a,max,cc){const me=cc&&C.SELF?C.SELF[cc]||{}:null;if(!a||!a.length)return '';
+  C.pillsOf=function(a,max,cc){const me=cc&&C.selfOn&&C.SELF?C.SELF[cc]||{}:null;if(!a||!a.length)return '';
     const on=t=>C.flt&&C.flt.k==='題材'&&C.flt.v===t?' on':'';
     const one=(t,k)=>{const x=k>=max&&max?' cx':'';if(t[0]==='\u2027'){t=t.slice(1);const q=(C.N_[t]||'');return `<span class="cpl nw${on(t)}${x}" data-cf="題材|${t}" title="新聞候選題材（還沒列入正式題材）${q}・點一下只看${t}">${t}</span>`;}return C.HOT[t]?(me&&!me.hi?`<span class="cpl hot dimf${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高，這檔自己還沒創高（同族群還沒跟上）・點一下只看${t}"><span class="fz">🔥</span>${t}</span>`:`<span class="cpl hot${on(t)}${x}" data-cf="題材|${t}" title="${t}：今天 ${C.HOT[t]} 檔創 100 日新高${me?'，這檔自己也創高':''}・點一下只看${t}">🔥${t}</span>`):`<span class="cpl${on(t)}${x}" data-cf="題材|${t}" title="點一下只看${t}">${t}</span>`;};
     if(!max)return a.map((t,k)=>one(t,k)).join('');
@@ -38,7 +39,7 @@
   C.pills=(c,max)=>{(C.N[c]||[]).forEach(a=>C.N_[a[0]]=`：近 30 天新聞 ${a[1]} 篇、${a[2]} 家，第 ${a[3]||1}/3 天過門檻（3 天自動升正式）`);return C.pillsOf(C.th(c).concat(C.nw(c).map(t=>'\u2027'+t)),max,c);};
   // 細產業文字（可點）＋熱度名次；名次的樣式由頁面自己的 i 標籤決定
   C.indHtml=(c,withHeat)=>{const t=C.ind(c);if(!t)return '';const h=withHeat===false?null:C.heat(c);const on=C.flt&&C.flt.k==='產業'&&C.flt.v===t?' on':'';
-    const me=C.SELF?C.SELF[c]||{}:null;const f=C.HOT[t]&&C.thAll(c).includes(t)?(me&&!me.hi?`<span class="cfire dimf" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高，這檔自己還沒創高">🔥</span>`:`<span class="cfire" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高">🔥</span>`):'';
+    const me=C.selfOn&&C.SELF?C.SELF[c]||{}:null;const f=C.HOT[t]&&C.thAll(c).includes(t)?(me&&!me.hi?`<span class="cfire dimf" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高，這檔自己還沒創高">🔥</span>`:`<span class="cfire" title="${t} 題材今天 ${C.HOT[t]} 檔創 100 日新高">🔥</span>`):'';
     return `${f}<span class="cind${on}" data-cf="產業|${t}" title="點一下只看${t}">${t}</span>${h?`<i>${h}</i>`:''}`;};
   // ---- 點標籤篩選：點細產業或題材 → 只看那個，再點一次或按 ✕ 取消。頁面設 Cls.onFilter = 重畫函式，清單用 Cls.match(代號) 過濾 ----
   C.flt=null;C.onFilter=null;C.chip=true;
@@ -124,8 +125,11 @@
       A.push({c,hi:a[6]!=null&&px>=a[6],lu:a[5]>0&&px>=C.limUp(a[5])-1e-9,chg:q.pc!=null?q.pc:(a[5]?(px/a[5]-1)*100:null)});}
     if(A.length<100)return false;const S={};A.forEach(x=>S[x.c]=x);C.SELF=S;C.live(A,t);return true;};
   // 12/28 預覽：每一檔自己今天的盤中狀態（和飛龍策同一份門檻）。自己創 100 日新高＝暗金「新高」，漲停＝暗橘「漲停」；族群 🔥 但自己還沒創高 → 🔥 變灰
-  C.SELF=null;
-  C.selfTag=(c,noHi)=>{const s=C.SELF&&C.SELF[c];if(!s)return '';if(s.lu)return `<span class="cself lu" title="盤中漲停${s.hi?'，也創 100 日新高':''}（${C.liveT}）">漲停</span>`;if(s.hi&&!noHi)return `<span class="cself hi" title="盤中自己創 100 日新高（${C.liveT}）">新高</span>`;return '';};
+  C.SELF=null;C.selfOn=/[?&]self\b/.test(location.search);   // 每檔標記先收起來（網址加 ?self 才看）
+  // 12/28 預覽（使用者設計）：熱門族群膠囊照「為什麼熱」上色：有股票創 100 日新高＝暗紫，只有漲停＝暗綠；點了（篩選中）才亮金色
+  C.why=(k,t)=>{const g=k==='產業'?C.F[t]:C.T[t];if(!g)return {c:'',s:''};const hi=k==='產業'?g[3]:g[2],lu=k==='產業'?g[4]:g[3];
+    return {c:hi>0?' wh':lu>0?' wl':'',s:[hi>0?`今天 ${hi} 檔創 100 日新高`:'',lu>0?`${lu} 檔漲停`:''].filter(Boolean).join('、')};};
+  C.selfTag=(c,noHi)=>{const s=C.selfOn&&C.SELF&&C.SELF[c];if(!s)return '';if(s.lu)return `<span class="cself lu" title="盤中漲停${s.hi?'，也創 100 日新高':''}（${C.liveT}）">漲停</span>`;if(s.hi&&!noHi)return `<span class="cself hi" title="盤中自己創 100 日新高（${C.liveT}）">新高</span>`;return '';};
   // 12/28：沒有自己盤中迴圈的頁面（潛龍鏡、CB專區、處置、題材表…）叫 C.autoLive()：平日 9:00 後、收盤版資料還不是今天的時候，
   // 每 30 秒抓全市場即時報價（live/feed.js：RTD 優先、鉅亨備援），照飛龍策同一套重排熱度，頁面聽 'cls-live' 事件重畫
   C.autoLive=function(){

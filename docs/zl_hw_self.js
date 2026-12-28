@@ -280,7 +280,7 @@ function gHot(codes){let el=document.getElementById('flHot');const cn=document.g
   const pick=(k,list)=>list.map(t=>[t,cnt(k,t)]).filter(([t,n])=>n>=2||on(k,t)).slice(0,5);
   const fiAll=Cls.fineHeat.slice(0,10).map(x=>x[1]),fi=pick('產業',fiAll),fn=fi.map(x=>x[0]);
   const th=pick('題材',(Cls.themeHeat||[]).slice(0,10).map(x=>x[1]));   // 12/28：題材順序和飛龍策一樣，產業有同名的也照列
-  const chip=(k,[t,n])=>`<span class="cpl${k==='題材'&&Cls.HOT[t]?' hot':''}${on(k,t)}" data-cf="${k}|${esc(t)}" title="今天熱門${k}・布局表裡有 ${n} 檔・點一下只看${esc(t)}，再點一次取消">${esc(t)}<i class="hn">${n}</i></span>`;
+  const chip=(k,[t,n])=>{const w=Cls.why?Cls.why(k,t):{c:k==='題材'&&Cls.HOT[t]?' hot':'',s:''};return `<span class="cpl${w.c}${on(k,t)}" data-cf="${k}|${esc(t)}" title="今天熱門${k}${w.s?'：'+w.s:''}・布局表裡有 ${n} 檔・點一下只看${esc(t)}，再點一次取消">${esc(t)}<i class="hn">${n}</i></span>`};
   el.hidden=!fi.length&&!th.length;
   el.innerHTML=el.hidden?'':'<span class="hl">熱門族群</span>'+(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin:0 8px 0 -2px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?'<span class="hk">產業</span>'+fi.map(x=>chip('產業',x)).join(''):'')+(th.length?'<span class="hk">題材</span>'+th.map(x=>chip('題材',x)).join(''):'')}
 // 「累計庫存走勢」小圖：最近 24 個交易日，金色＝買超、暗綠＝賣超、灰點＝那天沒買賣（不在前15大），金線＝從第一天累加的庫存
