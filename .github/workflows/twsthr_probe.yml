@@ -8,5 +8,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: {sparse-checkout: probe}
+        with: {sparse-checkout: "probe\ndata/tdcc"}
       - run: python3 probe/twsthr_probe.py ${{ inputs.codes }}
