@@ -59,9 +59,9 @@
     if(!v)return `<i class="z">0</i>`;
     return `<i class="${v>0?'u':'d'}">${v>0?'+':''}${p?v.toFixed(2):fmt(v)}</i>`;
   }
-  function hbOf(code,name){   // 這檔對到的大股東分點（holder.js 的資料）
+  function hbOf(code,name,d){   // d＝這份名冊基準日：只在對到的那一年標   // 這檔對到的大股東分點（holder.js 的資料）
     const T=window.HolderBr&&HolderBr.data&&HolderBr.data();const m=T&&T.codes&&T.codes[code];if(!m)return '';
-    const out=[];for(const b in m){if(!b.includes('-'))continue;for(const x of m[b]){if((window.HB_STRICT?x.s:(x.conf==='確認'||x.conf==='高'))&&name.startsWith(x.short)){out.push(b);break}}}
+    const out=[];for(const b in m){if(!b.includes('-'))continue;for(const x of m[b]){if((window.HB_STRICT?x.s:(x.conf==='確認'||x.conf==='高'))&&name.startsWith(x.short)&&(!d||!x.to||x.to===d)){out.push(b);break}}}
     return out.length?`<span class="hb" title="同期這個分點買超和他增加的張數接近">≈ ${esc(out.join('、'))}</span>`:'';
   }
   // 這份名冊對應的區間：前一份名冊基準日 → 這份基準日；沒有前一份就往前推一年
@@ -83,7 +83,7 @@
       <span class="t10y"><button type="button" data-k="-1" ${ix>=L.length-1?'disabled':''} aria-label="前一年">◀</button><span>${R.y}年</span><button type="button" data-k="1" ${ix<=0?'disabled':''} aria-label="後一年">▶</button></span>
       ${window.QLrange?`<button type="button" class="t10r" title="K線選取這份名冊和前一份名冊之間，右邊前15大分點就是這段">框選 ${rng(L,ix)[0]}–${rng(L,ix)[1]}${rng(L,ix)[2]?'（往前推一年）':''}</button>`:''}</div>
       <table class="t10t"><thead><tr><th>股東</th><th>持有張數<br>張數增減</th><th>持股比率<br>比率增減</th></tr></thead><tbody>
-      ${R.r.map(x=>`<tr><td title="${esc(x[0])}">${esc(x[0])}${hbOf(cur.code,x[0])}</td><td>${fmt(x[1])}${R.f?'':chg(x[3])}</td><td>${x[2]==null?'':x[2].toFixed(2)}${R.f?'':chg(x[4],1)}</td></tr>`).join('')}
+      ${R.r.map(x=>`<tr><td title="${esc(x[0])}">${esc(x[0])}${hbOf(cur.code,x[0],R.d)}</td><td>${fmt(x[1])}${R.f?'':chg(x[3])}</td><td>${x[2]==null?'':x[2].toFixed(2)}${R.f?'':chg(x[4],1)}</td></tr>`).join('')}
       <tr class="sum"><td>合計</td><td>${fmt(sumL)}${dL===null?'':chg(dL)}</td><td>${sumP.toFixed(2)}</td></tr></tbody></table>
       ${R.o.length?`<p class="t10o">下榜：${R.o.map(x=>`${esc(x[0])} ${fmt(x[1])} 張`).join('、')}（去年的張數）</p>`:''}
       ${R.f?'<p class="t10o">這是我們最早的一份名冊，沒有前一年可以比。</p>':''}${same?'<p class="t10o">這份和前一年一模一樣（公司沒更新名冊），當作這年沒變動。</p>':''}`;
