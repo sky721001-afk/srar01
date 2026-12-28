@@ -340,7 +340,7 @@ td.gp{font-size:12.5px;color:var(--mute)}
 <script src="marks.js?v=6"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="z4.js?v=2"></script>
-<script src="cls.js?v=14"></script>
+<script src="cls.js?v=18"></script>
 <script src="live/feed.js"></script>
 <script src="leapalert.js?v=6"></script>
 <script>
@@ -813,7 +813,9 @@ fetch(BASE+'leap_web.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).
   addEventListener('resize',()=>spark());
   if(window.DispMarks)DispMarks.load().then(()=>{render();history();});
   if(window.CBTag)CBTag.load().then(()=>render());
-  if(window.Cls){Cls.onFilter=()=>render();Cls.load().then(m=>{if(m)render();});}
+  if(window.Cls){Cls.onFilter=()=>render();Cls.load().then(m=>{if(m)render();if(Cls.autoLive)Cls.autoLive();});
+    // 12/28 族群熱度盤中：題材 🔥 用即時報價重算（cls.js autoLive），算完重畫
+    document.addEventListener('cls-live',()=>render());}
   if(typeof LiveFeed!=='undefined')liveLoop();
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
