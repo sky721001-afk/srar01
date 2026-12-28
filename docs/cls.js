@@ -112,7 +112,15 @@
     document.dispatchEvent(new Event('cls-live'));
   };
   C.liveClose=function(){if(!L0)return;C.F=L0.F;C.T=L0.T;C.HOT=L0.HOT;C.fineHeat=L0.fh;C.themeHeat=L0.th;L0=null;C.liveT='';document.dispatchEvent(new Event('cls-live'));};
-  // 漲停價：昨收 × 1.1 往下取到跳動單位
-  C.limUp=pc=>{const x=pc*1.1,t=x<10?0.01:x<50?0.05:x<100?0.1:x<500?0.5:x<1000?1:5;return Math.floor(x/t+1e-9)*t;};
+  // 漲停價：昨收 × 1.1 往下取到跳動單位（和飛龍策 limUp 一樣）
+  C.limUp=pc=>{const x=pc*1.1,t=x<10?0.01:x<50?0.05:x<100?0.1:x<500?0.5:x<1000?1:5;return Math.floor(x/t+1e-6)*t;};
+  // 12/28：和飛龍策完全同一份門檻（high_live_ref.json：每檔昨收、前100日最高收盤），排名才會一模一樣
+  let RP=null;C.liveRef=null;
+  C.loadRef=()=>RP||(RP=fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/high_live_ref.json?t='+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{C.liveRef=d&&d.ref||null;return C.liveRef;}));
+  // Qs = {代號: 即時報價 {p 現價, pc 漲跌%, v 量}}；照飛龍策 liveTick 同樣算 hi／lu／chg，再丟進 C.live
+  C.liveQ=function(Qs,t){const R=C.liveRef;if(!R)return false;const A=[];
+    for(const c in R){const a=R[c],q=Qs[c];if(!q||!(q.v>0))continue;const px=q.p;
+      A.push({c,hi:a[6]!=null&&px>=a[6],lu:a[5]>0&&px>=C.limUp(a[5])-1e-9,chg:q.pc!=null?q.pc:(a[5]?(px/a[5]-1)*100:null)});}
+    if(A.length<100)return false;C.live(A,t);return true;};
   window.Cls=C;
 })();

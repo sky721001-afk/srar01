@@ -78,7 +78,7 @@ function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
     const hi=!!(x[10]||x[11]),near=x[1]!=null&&x[1]<1;
     return `${hi?`<span title="地緣高手：離公司近，又是「戰」或在這檔低買高賣">${GCROWN}</span>`:(anyHi?'<i class="gsp"></i>':'')}<span class="gbn" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}">${esc(x[0])}</span><small class="gkm${near?' nr':''}">${f1(x[1])}km</small>${t.join('')}`}).join('<br>')}
 function hotBtns(){const el=$('gHotB');if(!el||!window.Cls||!Cls.fineHeat)return;const f=Cls.flt,on=(k,v)=>f&&f.k===k&&f.v===v?' on':'';
-  const fi=Cls.fineHeat.slice(0,6).map(x=>x[1]),th=Cls.themeHeat.map(x=>x[1]).filter(t=>!fi.includes(t)).slice(0,6);
+  const fi=Cls.fineHeat.slice(0,6).map(x=>x[1]),th=Cls.themeHeat.map(x=>x[1]).slice(0,6);   // 12/28：題材和飛龍策題材熱度同順序，產業有同名的也照列
   el.innerHTML=(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin-right:8px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?`<span class="hk">產業</span>`+fi.map(t=>`<span class="cpl${on('產業',t)}" data-cf="產業|${esc(t)}" title="熱門產業・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'')+(th.length?`<span class="hk">題材</span>`+th.map(t=>`<span class="cpl${Cls.HOT[t]?' hot':''}${on('題材',t)}" data-cf="題材|${esc(t)}" title="熱門題材・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'');}
 function render(){
   $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';$('gArG').style.display=S.sp?'none':'';
