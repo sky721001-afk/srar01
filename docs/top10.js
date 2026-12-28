@@ -61,7 +61,7 @@
   }
   function hbOf(code,name){   // 這檔對到的大股東分點（holder.js 的資料）
     const T=window.HolderBr&&HolderBr.data&&HolderBr.data();const m=T&&T.codes&&T.codes[code];if(!m)return '';
-    const out=[];for(const b in m){if(!b.includes('-'))continue;for(const x of m[b]){if((x.conf==='確認'||(x.conf==='高'&&!window.HB_STRICT))&&name.startsWith(x.short)){out.push(b);break}}}
+    const out=[];for(const b in m){if(!b.includes('-'))continue;for(const x of m[b]){if((window.HB_STRICT?x.s:(x.conf==='確認'||x.conf==='高'))&&name.startsWith(x.short)){out.push(b);break}}}
     return out.length?`<span class="hb" title="同期這個分點買超和他增加的張數接近">≈ ${esc(out.join('、'))}</span>`:'';
   }
   // 這份名冊對應的區間：前一份名冊基準日 → 這份基準日；沒有前一份就往前推一年
