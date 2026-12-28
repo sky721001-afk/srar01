@@ -6,11 +6,14 @@ for c in sys.argv[1:]:
     u=f'https://norway.twsthr.info/StockHolders.aspx?stock={c}'
     b=urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=60).read().decode('utf-8','replace')
     t=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',re.sub(r'<script.*?</script>','',b,flags=re.S))))
-    m=pat.findall(t)
-    print(c,'weeks',len(m),'newest',m[0][0] if m else '-','oldest',m[-1][0] if m else '-')
-    for r in m[:2]+m[-2:]:print(' R',r)
-    for x in re.findall(r'(?:全部|顯示|more|all|__VIEWSTATE|__doPostBack\([^)]*\))',b,re.I)[:0]:pass
-    print(' ctl',sorted(set(re.findall(r'__doPostBack\(&#39;([^&]+)&#39;',b)))[:15], 'forms',len(re.findall(r'<form',b)),'viewstate','__VIEWSTATE' in b)
-    print(' links',sorted(set(re.findall(r'href="([^"]*StockHolders[^"]*)"',b)))[:10])
-    print(' btns',re.findall(r'<input[^>]*type="(?:submit|button)"[^>]*>',b)[:6])
+    i=t.find('>400張 大股東 持有張數');j=t.find('小於 1張',i)
+    m=pat.findall(t[i:j])
+    print(c,'detail weeks',len(m),'newest',m[0][0],'oldest',m[-1][0])
+    for s in re.findall(r'<script.*?</script>',b,flags=re.S):
+        nm=re.search(r'var (\w+);',s)
+        if not nm:continue
+        cats=re.search(r'categories:\s*\[([^\]]*)\]',s)
+        cl=cats.group(1).split(',') if cats else []
+        ser=re.findall(r"name:\s*'([^']*)'[^\[]*?data:\s*\[([^\]]*)\]",s,re.S)
+        print(' S',nm.group(1),'cats',len(cl),cl[:1],cl[-1:],[(n,len(d.split(',')),d.split(',')[-1].strip()) for n,d in ser][:6])
     time.sleep(5)
