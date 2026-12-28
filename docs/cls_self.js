@@ -126,9 +126,9 @@
     if(A.length<100)return false;const S={};A.forEach(x=>S[x.c]=x);C.SELF=S;C.live(A,t);return true;};
   // 12/28 預覽：每一檔自己今天的盤中狀態（和飛龍策同一份門檻）。自己創 100 日新高＝暗金「新高」，漲停＝暗橘「漲停」；族群 🔥 但自己還沒創高 → 🔥 變灰
   C.SELF=null;C.selfOn=/[?&]self\b/.test(location.search);   // 每檔標記先收起來（網址加 ?self 才看）
-  // 12/28 預覽（使用者設計）：熱門族群膠囊照「為什麼熱」上色：有股票創 100 日新高＝暗紫，只有漲停＝暗綠；點了（篩選中）才亮金色
+  // 12/28 預覽（使用者設計）：熱門族群膠囊照「為什麼熱」上色：創高家數 ≥ 漲停家數＝暗紫，漲停比創高多＝暗綠；點了（篩選中）才亮金色
   C.why=(k,t)=>{const g=k==='產業'?C.F[t]:C.T[t];if(!g)return {c:'',s:''};const hi=k==='產業'?g[3]:g[2],lu=k==='產業'?g[4]:g[3];
-    return {c:hi>0?' wh':lu>0?' wl':'',s:[hi>0?`今天 ${hi} 檔創 100 日新高`:'',lu>0?`${lu} 檔漲停`:''].filter(Boolean).join('、')};};
+    return {c:lu>hi?' wl':hi>0?' wh':lu>0?' wl':'',s:[hi>0?`今天 ${hi} 檔創 100 日新高`:'',lu>0?`${lu} 檔漲停`:''].filter(Boolean).join('、')};};
   C.selfTag=(c,noHi)=>{const s=C.selfOn&&C.SELF&&C.SELF[c];if(!s)return '';if(s.lu)return `<span class="cself lu" title="盤中漲停${s.hi?'，也創 100 日新高':''}（${C.liveT}）">漲停</span>`;if(s.hi&&!noHi)return `<span class="cself hi" title="盤中自己創 100 日新高（${C.liveT}）">新高</span>`;return '';};
   // 12/28：沒有自己盤中迴圈的頁面（潛龍鏡、CB專區、處置、題材表…）叫 C.autoLive()：平日 9:00 後、收盤版資料還不是今天的時候，
   // 每 30 秒抓全市場即時報價（live/feed.js：RTD 優先、鉅亨備援），照飛龍策同一套重排熱度，頁面聽 'cls-live' 事件重畫
