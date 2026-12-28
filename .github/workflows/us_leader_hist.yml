@@ -1,0 +1,40 @@
+name: 一次性 美股龍頭＋加權櫃買 歷史日K
+# 手動執行一次：抓美股題材龍頭 2014 起、^TWII/^TWOII 2013 起日K，寫 data/us/us_leader_hist.csv（回測用）。
+# 不動其他檔案與排程。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: us-leader-hist
+  cancel-in-progress: false
+jobs:
+  hist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+            /data/us/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas yfinance
+      - run: python -u us_leader_hist.py
+      - name: 存回 GitHub
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/us/us_leader_hist.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "add US leader + TWII/TWOII history (one-time)"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
