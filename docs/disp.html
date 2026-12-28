@@ -163,7 +163,7 @@ canvas.sp{display:block;width:150px;height:40px}
   </section>
   <div class="foot" id="foot"></div>
 </main>
-<script src="cls.js?v=14"></script>
+<script src="cls.js?v=18"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
@@ -577,7 +577,9 @@ fetch(BASE+'disp_web.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'}).t
   $('foot').innerHTML=`資料：證交所、櫃買中心公告的處置股、注意累計名單與每日價量（${esc(d.built)} 整理）。處置名單每天收盤後與早上 8 點各更新一次。<br>位階、月斜、累幅、主力等數字為盤後計算，僅供觀察，不是買賣建議。`;
   const s=sessions();if(TAB0&&TABS[TAB0])TAB=TAB0;else if(!TABS.today.rows().length&&TABS.jail.rows().length)TAB='jail';
   render();
-  if(window.Cls)Cls.load().then(m=>{if(m)render();});
+  if(window.Cls)Cls.load().then(m=>{if(m)render();if(Cls.autoLive)Cls.autoLive();});
+  // 12/28 族群熱度盤中：題材 🔥 用即時報價重算（cls.js autoLive），算完重畫
+  if(window.Cls)document.addEventListener('cls-live',()=>{if(D)render();});
   if(window.CBTag)CBTag.load().then(()=>{if(D)render();});
   liveTick();setInterval(liveTick,5000);
 }).catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
