@@ -56,7 +56,7 @@ section{background:var(--pan);padding:16px 18px}
 .pk button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0 6px;line-height:1.6}
 .pk button.clr{color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
 .pk button:hover{color:#fff}
-#subinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 8px;margin-top:8px;font:12px/1.7 var(--mono);color:var(--mute);min-height:20px}#subinfo b{font-weight:500}.cd{border:1px solid #1e2126;border-left:2px solid color-mix(in srgb,var(--k) 50%,transparent);border-radius:7px;background:#0e1013;padding:3px 10px 3px 9px;min-width:0}.cd .l1,.cd .l2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;color:#a6aab1}.cd .cap{font:11px/1.55 "Noto Sans TC",sans-serif;color:color-mix(in srgb,var(--k) 75%,#777);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-radius:999px;padding:0 8px;letter-spacing:.04em}.cd .c{white-space:nowrap}.cd .c i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:6px}.cd .nt{margin-left:auto;color:#4c5158;font:11px/1.7 "Noto Sans TC",sans-serif;white-space:nowrap}.cd .dim{color:#5d626b;font:11.5px "Noto Sans TC",sans-serif}.cd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}.cd .nm{font-family:"Noto Sans TC",sans-serif}
+#subinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 8px;margin-top:8px;font:12px/1.7 var(--mono);color:var(--mute);min-height:20px}#subinfo b{font-weight:500}.cd{border:1px solid #1e2126;border-left:2px solid color-mix(in srgb,var(--k) 50%,transparent);border-radius:7px;background:#0e1013;padding:3px 10px 3px 9px;min-width:0}.cd .l1,.cd .l2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;color:#a6aab1}.cd .cap{font:11px/1.55 "Noto Sans TC",sans-serif;color:color-mix(in srgb,var(--k) 75%,#777);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-radius:999px;padding:0 8px;letter-spacing:.04em}.cd .c{white-space:nowrap}.cd .c i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:6px}.cd .nt{margin-left:auto;color:#4c5158;font:11px/1.7 "Noto Sans TC",sans-serif;white-space:nowrap}.cd .dim{color:#5d626b;font:11.5px "Noto Sans TC",sans-serif}.cd b.v{color:#c3c7cd}.cd b.up{color:#b39a62}.cd b.dn{color:#6a9a9a}.cd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}.cd .nm{font-family:"Noto Sans TC",sans-serif}
 canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
 .hint{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.7}
 .hk{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2)}
@@ -267,7 +267,8 @@ const CD=(lab,col,l1,n1,l2,n2)=>{const j=a=>(a||[]).filter(Boolean).join('');ret
 const KC={zl:'#a6aab1',br:'#b39148',fx:'#7f9ab8',it:'#9b8fc4',mg:'#5ad1e6',td:'#7d93ab',cmp:'#ffb020'};
 const SR=(lab,cells,note)=>CD(lab,'#6b7079',cells,note);
 const DIM=t=>`<span class="dim">${t}</span>`;
-const UD=(v,u)=>`<b class="${v>0?'up':v<0?'dn':''}">${sgn(v)}${u?' '+u:''}</b>`;
+// 卡片裡的數字不用紅綠（使用者：別用紅色、要別種暗色）：增加暗金、減少暗青灰，0 淡灰
+const UD=(v,u)=>`<b class="${v>0?'up':v<0?'dn':'v'}">${sgn(v)}${u?' '+u:''}</b>`;
 
 // core-start（計算部分，和網頁畫面分開，方便測試）
 function parseCSV(t){const L=t.replace(/^﻿/,'').trim().split(/\r?\n/);const h=L.shift().split(',');return L.map(l=>{const v=l.split(',');const o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
@@ -675,7 +676,7 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   if(!end||end.d<s0&&!base)return CD('集保',KC.td,[DIM('這段期間沒有集保資料')],`資料從 ${TD[0].d.slice(2)} 起`);
   if(!base)base=TD.find(r=>r.d>=s0);
   const dp=end.p-base.p,wd=t=>t<0?'集中':t>0?'分散':'',ch=(a,b2)=>{const d=a-b2;return `<b class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d.toFixed(2)}</b>`};
-  return CD('集保',KC.td,[`<span class="c" style="color:${TDC.p}">${fmt(end.p)} 人</span>`,SC('區間',`<b class="${dp<0?'up':dp>0?'dn':''}">${sgn(dp)} 人</b>${dp?` <small class="dim">${wd(dp)}</small>`:''}`)],`${base.d.slice(5)} → ${end.d.slice(5)}　每週五公布`,
+  return CD('集保',KC.td,[`<span class="c" style="color:${TDC.p}">${fmt(end.p)} 人</span>`,SC('區間',`<b class="${dp>0?'up':dp<0?'dn':'v'}">${sgn(dp)} 人</b>${dp?` <small class="dim">${wd(dp)}</small>`:''}`)],`${base.d.slice(5)} → ${end.d.slice(5)}　每週五公布`,
       [SC(`<i class="dot" style="background:${TDC.l4}"></i>400張`,`${end.r4.toFixed(2)} ${ch(end.r4,base.r4)}`),SC(`<i class="dot" style="background:${TDC.l10}"></i>1000張`,`${end.r10.toFixed(2)} ${ch(end.r10,base.r10)}`)],`資料從 ${TD[0].d.slice(2)} 起`);
 }
 // 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
