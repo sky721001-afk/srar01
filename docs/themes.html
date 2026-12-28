@@ -86,7 +86,8 @@ td.nw .cpl{margin:2px 4px 2px 0}
 <table><thead><tr><th>股票</th><th>細產業＋題材</th><th class="mx">營收比重（參考）</th></tr></thead><tbody id="tb"></tbody></table>
 <button class="lnk more" id="more" hidden>再顯示 300 檔</button>
 </main>
-<script src="cls.js?v=14"></script>
+<script src="live/feed.js?v=8"></script>
+<script src="cls.js?v=18"></script>
 <script>
 const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
 const $=id=>document.getElementById(id);
@@ -100,20 +101,24 @@ Promise.all([Cls.load(),fetch(RAW+'revenue_mix.json?t='+Date.now()).then(r=>r.ok
   if(!s){$('upd').textContent='讀不到資料';return}
   M=m||{};FINE=s.fine||[];
   $('upd').textContent=`價量 ${s.date||'—'} · 題材資料 FinLab ${s.src||'—'}`;
-  const lit=Object.keys(Cls.HOT).length;
-  $('tsub').textContent=`${(s.theme||[]).length} 個，今天亮火 ${lit} 個 · 點一下只看那個`;
+  NT=(s.theme||[]).length;BASEUPD=`價量 ${s.date||'—'} · 題材資料 FinLab ${s.src||'—'}`;tsub();
   const bigs=[...new Set(FINE.map(r=>r[2]))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
   $('big').innerHTML+=bigs.map(b=>`<option>${esc(b)}</option>`).join('');
   ROWS=Object.entries(s.s).map(([c,v])=>({c,n:v[0],f:v[1],b:Cls.big(c),t:v[2]||[]}));
-  const hot=r=>r.t.filter(x=>Cls.HOT[x]).length;
-  ROWS.sort((a,b)=>(hot(b)-hot(a))||a.c.localeCompare(b.c));
+  sortRows();
   render();
+  if(Cls.autoLive)Cls.autoLive();
 });
+// 12/28 族群熱度盤中：題材 🔥、細產業前 15 用即時報價重算（cls.js autoLive，約 30 秒一次），算完重排重畫
+let NT=0,BASEUPD='';
+function tsub(){const lit=Object.keys(Cls.HOT).length;$('tsub').textContent=`${NT} 個，今天亮火 ${lit} 個${Cls.liveT?`（盤中 ${Cls.liveT}）`:''} · 點一下只看那個`;$('upd').textContent=Cls.liveT?`盤中 ${Cls.liveT} 即時報價重算熱度 · ${BASEUPD}`:BASEUPD;}
+function sortRows(){const hot=r=>r.t.filter(x=>Cls.HOT[x]).length;ROWS.sort((a,b)=>(hot(b)-hot(a))||a.c.localeCompare(b.c));}
+document.addEventListener('cls-live',()=>{if(!ROWS.length)return;tsub();sortRows();render();});
 function panels(){
   const F=Cls.flt,T=[...Object.values(Cls.T)].sort((a,b)=>(Cls.HOT[b[1]]||0)-(Cls.HOT[a[1]]||0)||(b[4]-a[4]));
   $('themes').innerHTML=T.map(r=>{const t=r[1],h=Cls.HOT[t],on=F&&F.v===t?' on':'';
     return `<button class="pill${h?' hot':''}${on}" data-cf="題材|${esc(t)}" title="${r[4]} 檔">${h?'🔥':''}${esc(t)}${h?`<b>${h}</b>`:''}</button>`}).join('');
-  $('fine').innerHTML=FINE.slice(0,15).map(r=>{const on=F&&F.k==='產業'&&F.v===r[1]?' on':'';
+  $('fine').innerHTML=(Cls.fineHeat&&Cls.fineHeat.length?Cls.fineHeat:FINE).slice(0,15).map(r=>{const on=F&&F.k==='產業'&&F.v===r[1]?' on':'';
     return `<div class="r">${r[0]||''}</div><div class="${on}" data-cf="產業|${esc(r[1])}">${esc(r[1])} <span class="b">${esc(r[2])}</span></div><div class="h">${r[3]?'創高 '+r[3]:''}</div><div class="b">${r[4]?'漲停 '+r[4]:''}</div>`}).join('');
 }
 function list(){
