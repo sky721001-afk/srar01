@@ -247,7 +247,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script src="hiwin.js?v=8"></script>
 <script src="holder.js?v=6"></script>
 <script src="flytag.js?v=3"></script>
-<script src="cls.js?v=14"></script>
+<script src="cls.js?v=17"></script>
 <script src="insider.js?v=2"></script>
 <script src="top10.js?v=7"></script>
 <script src="geomap.js?v=8"></script>
@@ -407,7 +407,7 @@ const CB_TAG=true;
 function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
 if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{Cls.flt=null;if(f)location.href='themes.html?'+(f.k==='題材'?'t=':'i=')+encodeURIComponent(f.v)}}
 function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.HiWin?HiWin.html(code):'')+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code)}
-if(window.Cls)Cls.load().then(setTitle);
+if(window.Cls){Cls.load().then(()=>{setTitle();if(Cls.autoLive)Cls.autoLive()});document.addEventListener('cls-live',setTitle)}   // 12/28 上線（備份 index_prehot.html）：題材 🔥 盤中跟著即時報價（和飛龍策同一套）
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
 if(window.HiWin)HiWin.load().then(()=>{setTitle();hwMark();flMark();});

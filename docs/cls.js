@@ -122,5 +122,28 @@
     for(const c in R){const a=R[c],q=Qs[c];if(!q||!(q.v>0))continue;const px=q.p;
       A.push({c,hi:a[6]!=null&&px>=a[6],lu:a[5]>0&&px>=C.limUp(a[5])-1e-9,chg:q.pc!=null?q.pc:(a[5]?(px/a[5]-1)*100:null)});}
     if(A.length<100)return false;C.live(A,t);return true;};
+  // 12/28：沒有自己盤中迴圈的頁面（潛龍鏡、CB專區、處置、題材表…）叫 C.autoLive()：平日 9:00 後、收盤版資料還不是今天的時候，
+  // 每 30 秒抓全市場即時報價（live/feed.js：RTD 優先、鉅亨備援），照飛龍策同一套重排熱度，頁面聽 'cls-live' 事件重畫
+  C.autoLive=function(){
+    if(C._al||typeof LiveFeed==='undefined')return;C._al=1;
+    const tp=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+      return {d:p.year+p.month+p.day,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday,t:String(+p.hour%24).padStart(2,'0')+':'+p.minute};};
+    const day=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000)).replace(/-/g,'');
+    let busy=false;
+    async function tick(){
+      if(busy)return;const t=tp();
+      if(['Sat','Sun'].includes(t.wd)||t.m<9*60||String(C.date||'').replace(/\D/g,'')===t.d)return;   // 週末、開盤前、收盤版已經是今天 → 不動
+      busy=true;
+      try{
+        const R=C.liveRef||await C.loadRef();if(!R)return;
+        const codes=Object.keys(R),Qs={},bs=[];for(let i=0;i<codes.length;i+=200)bs.push(codes.slice(i,i+200));
+        await Promise.all(bs.map(b=>LiveFeed.quotes(b).then(r=>{for(const d of r.data)if(d&&d.p!=null)Qs[d.c]=d;}).catch(()=>{})));
+        let newest=0;for(const c in Qs)if(Qs[c].t>newest)newest=Qs[c].t;
+        if(!newest||day(newest)!==t.d)return;   // 報價不是今天的（假日）
+        C.liveQ(Qs,t.t);
+      }catch(e){console.warn(e);}finally{busy=false;}
+    }
+    tick();setInterval(tick,30000);
+  };
   window.Cls=C;
 })();
