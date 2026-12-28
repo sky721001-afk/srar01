@@ -10,5 +10,3 @@ jobs:
       - uses: actions/checkout@v4
         with: {sparse-checkout: probe}
       - run: python3 probe/twsthr_probe.py ${{ inputs.codes }}
-      - uses: actions/upload-artifact@v4
-        with: {name: pages, path: out, retention-days: 1}
