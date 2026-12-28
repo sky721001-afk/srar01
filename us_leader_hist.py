@@ -26,9 +26,37 @@ def fetch(t, start):
         time.sleep(5 * (k + 1))
     return None
 
+def tpex_official(start_year=2013):
+    """Yahoo 沒有櫃買指數時的後備：櫃買中心官方月資料（和 index_price.py 同來源），沒有成交量。"""
+    from datetime import date
+    from index_price import TPEX_URL, TPEX_OLD_URL, get_json, parse_ohlc
+    res, today = {}, date.today()
+    y, m = start_year, 1
+    while (y, m) <= (today.year, today.month):
+        d1 = date(y, m, 1)
+        b = parse_ohlc(get_json(TPEX_URL.format(slash=d1.strftime("%Y/%m/%d").replace("/", "%2F"))))
+        if not b:
+            b = parse_ohlc(get_json(TPEX_OLD_URL.format(roc=f"{y - 1911}/{m:02d}")))
+        if not b:
+            print(f"  櫃買 {y}/{m:02d} 官方也沒資料")
+        res.update(b)
+        time.sleep(1.0)
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+    if not res:
+        return None
+    ks = sorted(res)
+    return pd.DataFrame({"Open": [res[k][0] for k in ks], "High": [res[k][1] for k in ks],
+                         "Low": [res[k][2] for k in ks], "Close": [res[k][3] for k in ks],
+                         "Volume": 0}, index=pd.to_datetime(ks, format="%Y/%m/%d"))
+
 rows, missing = [], []
 for t, start in [(x, "2014-01-01") for x in US] + [(x, "2013-01-01") for x in IDX]:
     d = fetch(t, start)
+    if (d is None or not len(d)) and t == "^TWOII":
+        print("^TWOII Yahoo 沒回，改抓櫃買中心官方月資料")
+        d = tpex_official()
     if d is None or not len(d):
         print(f"{t}: 沒有資料"); missing.append(t); continue
     d = d.dropna(subset=["Close"])

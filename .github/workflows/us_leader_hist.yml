@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pandas yfinance
+      - run: pip install pandas yfinance requests
       - run: python -u us_leader_hist.py
       - name: 存回 GitHub
         run: |
