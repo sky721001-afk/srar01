@@ -184,7 +184,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 </main>
 <script src="marks.js?v=6"></script>
 <script src="z4.js?v=2"></script>
-<script src="cls.js?v=16"></script>
+<script src="cls.js?v=18"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=8"></script>
 <script src="flytag.js?v=3"></script>
@@ -307,7 +307,7 @@ function table(){
   const body=show.length?show.map((r,j)=>{const duo=r.top[RSP[P]]&&r[ST.k][P]>0;
     return `<tr tabindex="0" data-c="${r.c}" class="${duo?'dual':''}" title="打開 ${r.c} ${r.n} 的潛龍鏡">`+
     `<td class="rk">${j+1}</td><td class="l cd">${r.c}</td>`+
-    `<td class="l nm"><b>${r.n}</b>${window.Z4&&Z4.ok(r.s)?Z4.html():''}${window.HiWin?HiWin.html(r.c):''}${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
+    `<td class="l nm"><b>${r.n}</b>${window.Cls&&Cls.selfTag?Cls.selfTag(r.c,true):''}${window.Z4&&Z4.ok(r.s)?Z4.html():''}${window.HiWin?HiWin.html(r.c):''}${duo?'<span class="duo">雙強</span>':''}${cbLine(r.c)}</td>`+
     `<td class="tg${r.src==='f'?' fb':''}" data-m="${r.c}">${window.Cls&&Cls.S&&Cls.S[r.c]?Cls.indHtml(r.c):(r.tag||r.ind||'')+(r.heat?`<i>${r.heat}</i>`:'')}</td>`+
     `<td class="tt" data-m="${r.c}">${window.Cls&&Cls.S?Cls.pills(r.c,3):pills(r.th,3)}</td>`+
     `<td>${fmt(r.px,2)}</td><td>${sgn(r.chg,2)}</td><td>${fmt(r.vol,0)}</td>`+
@@ -379,7 +379,7 @@ function loadMix(){return mixP||(mixP=get('revenue_mix.json').then(m=>MIX=m).cat
 function mixTip(c){const r=D.rows.find(x=>x.c===c);if(!r)return '';
   const raw=MIX&&MIX[c],yr=raw&&(raw.match(/\((\d{4})年\)\s*$/)||[])[1];
   const items=raw?raw.replace(/\(\d{4}年\)\s*$/,'').split('、').map(z=>{const m=z.match(/^(.*?)([\d.]+)%\s*$/);return m?[m[1],+m[2]]:[z,null];}):[];
-  return `<div class="h">${r.n}<small>${r.ind||''}${r.big?' · '+r.big:''}</small></div>`+(r.th&&r.th.length?`<div class="t">${window.Cls&&Cls.S?Cls.indHtml(c,false)+' '+Cls.pillsOf(Cls.th(c)):pills(r.th)}</div>`:'')+
+  return `<div class="h">${r.n}<small>${r.ind||''}${r.big?' · '+r.big:''}</small></div>`+(r.th&&r.th.length?`<div class="t">${window.Cls&&Cls.S?Cls.indHtml(c,false)+' '+Cls.pillsOf(Cls.th(c),0,c):pills(r.th)}</div>`:'')+
     (items.length?items.map(([n,v])=>`<div class="r"><b>${n}</b><i>${v==null?'':v.toFixed(1)}</i></div>${v==null?'':`<div class="bar" style="width:${Math.min(100,v)}%"></div>`}`).join('')+`<div class="f">營收比重 %${yr?'（'+yr+' 年）':''}・富邦基本資料</div>`
       :`<div class="f">${MIX?'這檔沒有營收比重資料':'營收比重讀取中…'}</div>`);
 }
@@ -493,9 +493,9 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=30"></script>
+<script src="zl_hw.js?v=31"></script>
 <script src="geomap.js?v=5"></script>
-<script src="zl_geo.js?v=23"></script>
+<script src="zl_geo.js?v=24"></script>
 <script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
 </body>
