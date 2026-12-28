@@ -676,7 +676,7 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   if(!end||end.d<s0&&!base)return CD('集保',KC.td,[DIM('這段期間沒有集保資料')],`資料從 ${TD[0].d.slice(2)} 起`);
   if(!base)base=TD.find(r=>r.d>=s0);
   const dp=end.p-base.p,wd=t=>t<0?'集中':t>0?'分散':'',ch=(a,b2)=>{const d=a-b2;return `<b class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d.toFixed(2)}</b>`};
-  return CD('集保',KC.td,[`<span class="c" style="color:${TDC.p}">${fmt(end.p)} 人</span>`,SC('區間',`<b class="${dp>0?'up':dp<0?'dn':'v'}">${sgn(dp)} 人</b>${dp?` <small class="dim">${wd(dp)}</small>`:''}`)],`${base.d.slice(5)} → ${end.d.slice(5)}　每週五公布`,
+  return CD('集保',KC.td,[`<span class="c" style="color:${TDC.p}">${fmt(end.p)} 人</span>`,SC('區間',`<b class="${dp<0?'up':dp>0?'dn':'v'}">${sgn(dp)} 人</b>${dp?` <small class="dim">${wd(dp)}</small>`:''}`)],`${base.d.slice(5)} → ${end.d.slice(5)}　每週五公布`,
       [SC(`<i class="dot" style="background:${TDC.l4}"></i>400張`,`${end.r4.toFixed(2)} ${ch(end.r4,base.r4)}`),SC(`<i class="dot" style="background:${TDC.l10}"></i>1000張`,`${end.r10.toFixed(2)} ${ch(end.r10,base.r10)}`)],`資料從 ${TD[0].d.slice(2)} 起`);
 }
 // 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
