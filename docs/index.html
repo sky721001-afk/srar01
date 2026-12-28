@@ -37,14 +37,14 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1p
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
 section{background:var(--pan);padding:16px 18px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
-.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}
+.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}.ctl{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}.ctl .spn{margin-left:0}.ctl .seg{padding:2px}.ctl .chip{min-height:28px;padding:0 10px;font-size:12.5px}.ctl .spn button{min-height:28px;padding:0 8px;font-size:12px}.ctl .chip.on{background:rgba(201,166,90,.06);color:#b59c66;box-shadow:inset 0 0 0 1px rgba(201,166,90,.2)}.ctl .spn button.on{border-color:rgba(201,166,90,.35);color:#b59c66;background:rgba(201,166,90,.06)}.ctl .spn button.zr{border-color:rgba(201,166,90,.3);color:#b59c66;font-size:14px;padding:0 7px}
 .seg{display:inline-flex;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:2px}
 .chip,.sub button{background:transparent;color:var(--mute);font-weight:500;font-size:13px;min-height:32px;padding:0 12px;border-radius:6px}
 .chip:hover,.sub button:hover{color:var(--ink)}
 .chip.on,.sub button.on{background:var(--amb2);color:var(--amb)}
 .ohlc{font:12px/1.8 var(--mono);color:var(--mute);min-height:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0 8px}
 .ohlc .r{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;color:#a6aab1}.ohlc .r>em{flex:none;width:30px;font:11px/1.8 var(--mono);color:#555a62;letter-spacing:.08em;font-style:normal}.ohlc .c{white-space:nowrap}.ohlc .c i{font-style:normal;color:#6b7079;margin-right:6px}.ohlc .c b{display:inline-block;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}.ohlc .c b.z{color:#5d626b}.ohlc .bk{display:inline-flex;column-gap:12px;border:1px solid rgba(179,145,72,.32);border-radius:999px;padding:0 10px;line-height:1.55}.ohlc .bk .c i{color:#8c7a52}.ohlc .c u{text-decoration:none;color:#b39148;margin-left:8px}
-.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.tgl{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid #23262c;border-radius:999px;color:#5d626b;font:11px "Noto Sans TC",sans-serif;padding:3px 9px 3px 7px;cursor:pointer;letter-spacing:.04em}.tgl:hover{color:#90949b;border-color:#2e3238}.tgl span{display:none}.tgl svg{transition:transform .15s}.tools.fold .tgl span{display:inline}.tools.fold .tgl svg{transform:rotate(-90deg)}.tools.fold #mas,.tools.fold #drw{display:none}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
 .mas span{letter-spacing:0}
@@ -56,8 +56,7 @@ section{background:var(--pan);padding:16px 18px}
 .pk button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0 6px;line-height:1.6}
 .pk button.clr{color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
 .pk button:hover{color:#fff}
-#subinfo{display:block;font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}
-#subinfo b{font-family:var(--mono)}
+#subinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 8px;margin-top:8px;font:12px/1.7 var(--mono);color:var(--mute);min-height:20px}#subinfo b{font-weight:500}.cd{border:1px solid #1e2126;border-left:2px solid color-mix(in srgb,var(--k) 50%,transparent);border-radius:7px;background:#0e1013;padding:3px 10px 3px 9px;min-width:0}.cd .l1,.cd .l2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;color:#a6aab1}.cd .cap{font:11px/1.55 "Noto Sans TC",sans-serif;color:color-mix(in srgb,var(--k) 75%,#777);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-radius:999px;padding:0 8px;letter-spacing:.04em}.cd .c{white-space:nowrap}.cd .c i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:6px}.cd .nt{margin-left:auto;color:#4c5158;font:11px/1.7 "Noto Sans TC",sans-serif;white-space:nowrap}.cd .dim{color:#5d626b;font:11.5px "Noto Sans TC",sans-serif}.cd b.v{color:#c3c7cd}.cd b.up{color:#b39a62}.cd b.dn{color:#6a9a9a}.cd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}.cd .nm{font-family:"Noto Sans TC",sans-serif}
 canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
 .hint{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.7}
 .hk{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2)}
@@ -123,6 +122,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .spn button.on{border-color:var(--amb);color:var(--amb);background:var(--amb2)}
 .sub button[data-k]:not([data-k=""])::after{content:attr(data-k);font:600 10px var(--mono);margin-left:5px;opacity:.75}
 #tdw{display:inline-flex;gap:6px;align-items:center;letter-spacing:.04em;color:#6b7079}#tdw[hidden]{display:none}.tdseg{padding:2px}.sub .tdseg button{min-height:24px;padding:0 9px;font:600 11.5px var(--mono);color:#6b7079}.sub .tdseg button.on{background:rgba(160,166,176,.10);color:#a6aab1}.tdk{display:inline-block;width:10px;height:2px;border-radius:1px;vertical-align:3px;margin-right:5px;opacity:.35}.sub .tdseg button.on .tdk{opacity:1}
+.sub button[data-m].on{background:rgba(201,166,90,.06);color:#b59c66;box-shadow:inset 0 0 0 1px rgba(201,166,90,.2)}
 #cmpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;letter-spacing:0}#cmpw[hidden]{display:none}
 #cmpc{width:130px;min-height:32px;padding:0 10px;font:600 13px var(--mono);background:var(--pan2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;outline:none}
 #cmpc:focus{border-color:var(--amb);box-shadow:0 0 0 3px var(--amb2)}
@@ -158,7 +158,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .gcard .ft button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
 .gcard .ft button:hover{color:var(--ink)}
 .gnone{font-size:12.5px;color:var(--mute);margin:8px 2px}
-#newsl{display:block;font-size:12.5px;color:var(--mute);min-height:20px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#newsl{display:block;font:12px/1.85 var(--mono);color:var(--mute);min-height:20px;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/1.85 "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
 #newsl b{color:#b39148;font-weight:600;font-family:var(--mono);margin-right:6px}
 #newsl a{color:#90949b;text-decoration:none}#newsl a:hover{color:#b8bbc1;text-decoration:underline}
 #newsl i{font-style:normal;color:#5d636d;margin:0 8px}
@@ -191,11 +191,12 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <main>
   <section>
     <div class="bar"><b id="title"></b>
-      <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="perb" title="K棒週期：日線、週線、月線" style="margin-left:auto"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
+      <span class="ctl"><span class="seg"><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
+      <span class="spn" id="perb" title="K棒週期：日線、週線、月線"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間（也可以用滾輪放大縮小）">顯示<button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="放大過了，點一下回到原本的範圍">↺</button></span></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
-    <div class="tools">
+    <div class="tools" id="tools">
+      <button type="button" id="tgl" class="tgl" title="收起／展開均線和畫線（記在這台電腦）"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>均線・畫線</span></button>
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
       <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="hl" title="平行線：在圖上點一下，整張圖畫一條水平線，標出價位">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離，再點頸線，從頸線往上或往下畫滿足價；旁邊的格子填要畫幾倍">等幅</button></span><span class="eqn" title="等幅畫到幾倍（1～5，預設 1）"><input id="eqn" inputmode="numeric" maxlength="1" aria-label="等幅倍數">倍</span><span class="seg"><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="cmp">比對K線</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
@@ -260,6 +261,15 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 const sgn=n=>(n>0?'+':'')+fmt(n);
 const d1=n=>(Math.round(n*10)/10).toFixed(1);
 const px=n=>String(+n.toFixed(2));
+// 副圖摘要一排一個：左邊暗灰小標（主力、分點、集保…），後面「名稱 數字」一格一格；說明性的字（白線從哪天起算、資料從哪天起）放滑鼠提示
+const SC=(l,v)=>`<span class="c">${l?`<i>${l}</i>`:''}${v}</span>`;
+// 卡片：左邊細色邊＋淡框標籤（顏色和那排副圖一樣），第一行重點、第二行細項，右邊暗灰小字是說明
+const CD=(lab,col,l1,n1,l2,n2)=>{const j=a=>(a||[]).filter(Boolean).join('');return `<div class="cd" style="--k:${col}"><div class="l1"><span class="cap">${lab}</span>${j(l1)}${n1?`<span class="nt">${n1}</span>`:''}</div>${j(l2)||n2?`<div class="l2">${j(l2)}${n2?`<span class="nt">${n2}</span>`:''}</div>`:''}</div>`};
+const KC={zl:'#a6aab1',br:'#b39148',fx:'#7f9ab8',it:'#9b8fc4',mg:'#5ad1e6',td:'#7d93ab',cmp:'#ffb020'};
+const SR=(lab,cells,note)=>CD(lab,'#6b7079',cells,note);
+const DIM=t=>`<span class="dim">${t}</span>`;
+// 卡片裡的數字不用紅綠（使用者：別用紅色、要別種暗色）：增加暗金、減少暗青灰，0 淡灰
+const UD=(v,u)=>`<b class="${v>0?'up':v<0?'dn':'v'}">${sgn(v)}${u?' '+u:''}</b>`;
 
 // core-start（計算部分，和網頁畫面分開，方便測試）
 function parseCSV(t){const L=t.replace(/^﻿/,'').trim().split(/\r?\n/);const h=L.shift().split(',');return L.map(l=>{const v=l.split(',');const o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
@@ -353,7 +363,8 @@ function renderPicks(){try{geoMap()}catch(e){}const pk=[...picks()],bar=$('pkbar
   bar.innerHTML='已勾選'+pk.map(n=>`<span class="${shown.has(n)?'':'out'}" title="${shown.has(n)?'':'這段期間不在前15'}">${esc(n)}<button type="button" data-x="${esc(n)}" aria-label="拿掉${esc(n)}">✕</button></span>`).join('')+(pk.length>1?'<button type="button" class="clr" data-x="">全部清除</button>':'')}
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
 // 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
-const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>mob()?330:420,CH=()=>mob()?200:260;
+let TFOLD=false;try{TFOLD=localStorage.getItem('chipk_tfold')==='1'}catch(e){}
+const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>(mob()?330:420)+(TFOLD?44:0),CH=()=>mob()?200:260;
 const rowH=m=>m==='cmp'?CH():m==='td'?(mob()?120:150):RH(),subsH=()=>subs.reduce((t,m)=>t+rowH(m),0);
 // 比對K線：大盤（加權、櫃買）或另一檔股票，和主圖同一條時間軸
 const IDX={'加權':'加權','大盤':'加權','加權指數':'加權','TAIEX':'加權','TWA00':'加權','櫃買':'櫃買','櫃買指數':'櫃買','OTC':'櫃買','TPEX':'櫃買'};
@@ -604,7 +615,7 @@ function newsList(){
 }
 function newsLine(d){
   const a=GEO.news[d];
-  $('newsl').innerHTML=a&&a.length?`<b>${esc(d.slice(5))} 新聞</b>`+a.slice(0,3).map(x=>`${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])}（${esc(x[1])}）`).join('<i>｜</i>'):'';
+  $('newsl').innerHTML=a&&a.length?`<div class="r"><em>新聞</em><span class="nd">${esc(d.slice(5))}</span><span class="t">`+a.slice(0,3).map(x=>`${x[3]?`<a href="${esc(x[3])}" target="_blank" rel="noopener noreferrer">${esc(x[2])}</a>`:esc(x[2])} <span style="color:#5d636d">${esc(x[1])}</span>`).join('<i>｜</i>')+'</span></div>':'';
 }
 
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -619,10 +630,10 @@ function drawMg(R,data,x,W,zh,sa,sb2){
     data.forEach((k,i)=>{const t=k[key];if(t==null){on=false;return}on?ctx.lineTo(x(i),yy(t)):(ctx.moveTo(x(i),yy(t)),on=true)});ctx.stroke();ctx.restore()};
   line('shb','rgba(170,150,255,.85)',1);line('mgb','#5ad1e6',0);
   const at=j=>all[j]||{},seg=all.slice(sa,sb2+1).filter(k=>k.mgb!=null);
-  if(!seg.length)return '融資 這段期間還沒有融資資料（官方資料從 2023/12 起陸續補）';
+  if(!seg.length)return CD('融資',KC.mg,[DIM('這段期間還沒有融資資料')],'官方資料從 2023/12 起陸續補');
   const f=seg[0],l=seg.at(-1),pv=all[all.indexOf(f)-1],b0=pv&&pv.mgb!=null?pv.mgb:f.mgb-(f.mg||0),dm=l.mgb-b0;
   const s0=pv&&pv.shb!=null?pv.shb:f.shb-(f.sh||0),ds=l.shb-s0,ratio=l.mgb?l.shb/l.mgb*100:0;
-  return `<span style="color:#5ad1e6">融資餘額</span> ${fmt(l.mgb)} 張 · 區間增減 <b class="${dm>=0?'up':'dn'}">${sgn(dm)} 張</b> · <span style="color:#aa96ff">融券餘額</span> ${fmt(l.shb)} 張（${sgn(ds)}）· 券資比 ${d1(ratio)}${f.d>all[sa].d?` · 融資資料從 ${f.d.slice(5)} 起`:''}`;
+  return CD('融資',KC.mg,[SC('<span style="color:#5ad1e6">餘額</span>',fmt(l.mgb)+' 張'),SC('區間',UD(dm,'張'))],f.d>all[sa].d?`資料從 ${f.d.slice(5)} 起`:'藍線＝融資餘額',[SC('<span style="color:#aa96ff">券餘</span>',`${fmt(l.shb)} 張 <small class="dim">${sgn(ds)}</small>`),SC('券資比',d1(ratio))],'紫點線＝融券餘額');
 }
 // 集保副圖（照使用者習慣的看法）：暗灰藍柱子＝每週總股東人數（右邊上下兩個數字是畫面裡最多、最少），
 // 暗橘線＝400 張以上大戶持有率、暗青線＝1000 張以上，兩條共用一個百分比刻度、每週一個小圓點，尾端寫目前的數字；
@@ -632,12 +643,12 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   zh=R.h-2;const top=R.zt+4,bot=R.zt+zh-1;
   ctx.fillStyle='#7d828c';ctx.fillText('集保',W-PAD.r+6,R.zt+10);
   if(tdFor!==code){ctx.fillText('讀取中…',PAD.l+6,R.zt+14);return ''}
-  if(!TD.length){ctx.fillText('這檔還沒有集保資料',PAD.l+6,R.zt+14);return '集保 這檔還沒有集保資料'}
+  if(!TD.length){ctx.fillText('這檔還沒有集保資料',PAD.l+6,R.zt+14);return CD('集保',KC.td,[DIM('這檔還沒有集保資料')])}
   // 時間軸和上面K線同一條（XQ 的畫法）：每週一筆，那一週的每一根K棒都用同一週的數字（日線＝一週 5 根一樣高）
   // 週線就是那一週；月線用那個月最後一週
   const st=data.map(k=>k.d0||k.d),recs=data.map(tdWk);
   const idx=recs.map((r,i)=>r?i:-1).filter(i=>i>=0);
-  if(!idx.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+14);return `集保 這段畫面沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`}
+  if(!idx.length){ctx.fillText(`集保資料從 ${TD[0].d.slice(2)} 起，往右看`,PAD.l+6,R.zt+14);return CD('集保',KC.td,[DIM('這段畫面沒有集保資料')],`資料從 ${TD[0].d.slice(2)} 起`)}
   // 一週一組：那週在畫面上的第一根、最後一根K棒
   const wk=[];for(const i of idx){const r=recs[i],g=wk.at(-1);if(g&&g.r===r)g.b=i;else wk.push({r,a:i,b:i})}
   // 柱子：總股東人數（暗灰藍），每根K棒一根，同一週一樣高；游標那週亮一點
@@ -663,12 +674,11 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
   // 下方一行：選取區間的人數增減、兩條大戶比增減（起點＝區間開始前最近一週）
   const a0=all[sa],a9=all[sb2];if(!a0||!a9)return '';
   const s0=a0.d0||a0.d,end=tdAt(a9.d);let base=null;for(const r of TD){if(r.d>=s0)break;base=r}
-  if(!end||end.d<s0&&!base)return `集保 這段期間沒有集保資料（資料從 ${TD[0].d.slice(2)} 起）`;
+  if(!end||end.d<s0&&!base)return CD('集保',KC.td,[DIM('這段期間沒有集保資料')],`資料從 ${TD[0].d.slice(2)} 起`);
   if(!base)base=TD.find(r=>r.d>=s0);
   const dp=end.p-base.p,wd=t=>t<0?'集中':t>0?'分散':'',ch=(a,b2)=>{const d=a-b2;return `<b class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d.toFixed(2)}</b>`};
-  return `<span style="color:${TDC.p}">集保股東</span> ${fmt(end.p)} 人 · 區間 <b class="${dp<0?'up':dp>0?'dn':''}">${sgn(dp)} 人</b>${dp?` <small style="color:#6b7079">${wd(dp)}</small>`:''}`
-    +` · <span style="color:${TDC.l4}">400張</span> ${end.r4.toFixed(2)}（${ch(end.r4,base.r4)}）· <span style="color:${TDC.l10}">1000張</span> ${end.r10.toFixed(2)}（${ch(end.r10,base.r10)}）`
-    +` <span style="color:#5d6672">· ${base.d.slice(5)} → ${end.d.slice(5)} · 每週五公布，資料從 ${TD[0].d.slice(2)} 起</span>`;
+  return CD('集保',KC.td,[`<span class="c" style="color:${TDC.p}">${fmt(end.p)} 人</span>`,SC('區間',`<b class="${dp<0?'up':dp>0?'dn':'v'}">${sgn(dp)} 人</b>${dp?` <small class="dim">${wd(dp)}</small>`:''}`)],`${base.d.slice(5)} → ${end.d.slice(5)}　每週五公布`,
+      [SC(`<i class="dot" style="background:${TDC.l4}"></i>400張`,`${end.r4.toFixed(2)} ${ch(end.r4,base.r4)}`),SC(`<i class="dot" style="background:${TDC.l10}"></i>1000張`,`${end.r10.toFixed(2)} ${ch(end.r10,base.r10)}`)],`資料從 ${TD[0].d.slice(2)} 起`);
 }
 // 分點庫存線：勾選分點從畫面第一天有分點資料起，每天買賣超一路累加（白線，自己的刻度），尾端寫目前庫存
 // 分點資料只有每天前15大，沒進前15大的日子當 0 算
@@ -678,7 +688,7 @@ function drawZl(R,data,x,W,zh,sa,sb2){let inv=0,start='';const pts=[];
   data.forEach((k,i)=>{const v=zlv(k.d);if(v!=null){inv+=v;if(!start)start=k.d}if(start)pts.push([i,inv])});
   let cum=0,miss=0;for(let j=sa;j<=sb2;j++){const v=zlv(all[j].d);v!=null?cum+=v:miss++}
   invLine(R,pts,x,W,zh);const last=pts.length?pts.at(-1)[1]:0;
-  return `主力 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`+(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'')}
+  return CD('主力',KC.zl,[SC('區間累計',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'',start?[SC('庫存',UD(last,'張'))]:null,start?`白線，從 ${start.slice(2)} 起算`:'')}
 function invLine(R,pts,x,W,zh){
   if(pts.length>1){
     let lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0,...pts.map(p=>p[1]));if(hi===lo)hi+=1;const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
@@ -705,8 +715,8 @@ function drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk){
   const cum=tb-ts,tot=tb+ts;
   invLine(R,pts,x,W,zh);
   const last=pts.length?pts.at(-1)[1]:0;
-  return `分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
-    +(start?` · 庫存 <b class="${last>=0?'up':'dn'}">${sgn(last)} 張</b>（白線，從 ${start.slice(2)} 起算）`:'');
+  return CD('分點進出',KC.br,[`<span class="c nm" style="color:#c3c7cd">${[...pk].map(esc).join('、')}</span>`],start?`白線，從 ${start.slice(2)} 起算`:'',
+      [SC('區間累計買賣超',UD(cum,'張')),SC('買賣比',`買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`),start?SC('庫存',UD(last,'張')):'']);
 }
 const nz=v=>v===''||v==null?null:+v;
 // 高手經理人買賣點：分數 ≥50 + 近6個月單月買進 ≥100 張，預設前兩名；每月淨買賣畫在該月最後一個交易日（資料和大人蹤同一份）
@@ -786,7 +796,7 @@ function drawCmp(R,data,x,w,W,sa,sb2,hk){
   // 比對K線那一排：自己的價格刻度、紅漲綠跌K棒、上方一行開高低收、最高最低標示；回傳區間漲跌的比較
   const top=R.zt+20,bot=R.zt+R.h-4,ks=data.map(cmpBar);
   ctx.fillStyle='#7d828c';
-  if(!cmpMap.size){ctx.fillText(cmpErr||'讀取中…',PAD.l+6,R.zt+12);return cmpErr?'比對K線：'+esc(cmpErr):''}
+  if(!cmpMap.size){ctx.fillText(cmpErr||'讀取中…',PAD.l+6,R.zt+12);return cmpErr?CD('比對K線',KC.cmp,[DIM(esc(cmpErr))]):''}
   let hi=-Infinity,lo=Infinity;for(const q of ks)if(q){hi=Math.max(hi,q.h);lo=Math.min(lo,q.l)}
   if(hi===-Infinity){ctx.fillText(esc(cmpName)+' 這段期間沒有資料',PAD.l+6,R.zt+12);return ''}
   if(hi===lo){hi+=1;lo-=1}{const mg=(hi-lo)*.08;hi+=mg;lo-=mg}
@@ -807,10 +817,10 @@ function drawCmp(R,data,x,w,W,sa,sb2,hk){
   else{ctx.fillStyle='#7d828c';ctx.fillText(hk.d+' 沒有資料',tx,R.zt+11)}
   // 選取區間：從區間前一天收盤算到區間最後一天，兩邊用同一段日期
   let d0=null,d9=null;for(let j=Math.max(0,sa-1);j<=sb2;j++){const d=all[j].d;if(cmpMap.has(d)){if(!d0)d0=d;d9=d}}
-  if(!d0||d0===d9)return `比對 ${esc(cmpName)}：這段區間沒有可比的資料`;
+  if(!d0||d0===d9)return CD('比對K線',KC.cmp,[DIM(`${esc(cmpName)} 這段區間沒有可比的資料`)]);
   const ix=d=>all.findIndex(k=>k.d===d),a0=all[ix(d0)].c,a9=all[ix(d9)].c,c0=cmpMap.get(d0).c,c9=cmpMap.get(d9).c;
   const mp=(a9-a0)/a0*100,cp=(c9-c0)/c0*100,df=mp-cp;
-  return `比對 ${esc(cmpName)} 區間漲跌 <b class="${cp>=0?'up':'dn'}">${cp>=0?'+':''}${d1(cp)}%</b> · ${esc(code)} <b class="${mp>=0?'up':'dn'}">${mp>=0?'+':''}${d1(mp)}%</b> · ${df>=0?'強':'弱'}於${esc(cmpName)} <b class="${df>=0?'up':'dn'}">${d1(Math.abs(df))}%</b>`;
+  return CD('比對K線',KC.cmp,[SC(`<span style="color:#c9952e">${esc(cmpName)}</span>`,`<b class="${cp>=0?'up':'dn'}">${cp>=0?'+':''}${d1(cp)}%</b>`),SC(esc(code),`<b class="${mp>=0?'up':'dn'}">${mp>=0?'+':''}${d1(mp)}%</b>`),SC(df>=0?'強於':'弱於',`<b class="${df>=0?'up':'dn'}">${d1(Math.abs(df))}%</b>`)],'區間漲跌');
 }
 function draw(){
   const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
@@ -886,7 +896,7 @@ function draw(){
     if(R.m==='zl'){infos.push(drawZl(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
     if(R.m==='td'){infos.push(drawTd(R,data,x,W,zh,sa,sb2,w,bw));continue}
-    if(R.m==='br'&&!pk.size){infos.push('分點進出：在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超');continue}
+    if(R.m==='br'&&!pk.size){infos.push(CD('分點進出',KC.br,[DIM('在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超')]));continue}
     if(R.m==='br'){infos.push(drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk));continue}
     let cum=0,cnt=0,tb=0,ts=0,pts=[];
     for(let j=sa;j<=sb2;j++){
@@ -900,10 +910,10 @@ function draw(){
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#90949b';ctx.fillText(t,tx,ty)}
     const tot=tb+ts,miss=sb2-sa+1-cnt;
     infos.push(R.m==='br'
-      ?`分點進出 ${[...pk].map(esc).join('、')} · 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b> · 買賣比 買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`
-      :`${SUBN[R.m]} 區間累計買賣超 <b class="${cum>=0?'up':'dn'}">${sgn(cum)} 張</b>${miss?` · 其中 ${miss} 天還沒有資料`:''}`);
+      ?CD('分點進出',KC.br,[`<span class="c nm" style="color:#c3c7cd">${[...pk].map(esc).join('、')}</span>`],'',[SC('區間累計買賣超',UD(cum,'張')),SC('買賣比',`買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`)])
+      :CD(SUBN[R.m],KC[R.m]||'#6b7079',[SC('區間累計買賣超',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'白線＝區間累計'));
   }
-  $('subinfo').innerHTML=infos.join('<br>');
+  $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   steady('subinfo');
   ctx.fillStyle='#7d828c';
   for(let i=0;i<n;i+=Math.ceil(n/5)){const tx=x(i)-22;if(tx>W-PAD.r-80)continue;ctx.fillText(data[i].d.slice(2),Math.max(PAD.l,tx),H-6)}
@@ -1030,6 +1040,8 @@ icv.addEventListener('click',e=>{const[px0,py0]=ix(e);let best=null,bd=1e9;for(c
 document.querySelectorAll('#mas input').forEach((el,i)=>{el.style.color=MAC[i];el.style.borderColor=MAC[i]+'66';el.value=maP[i]||'';
   el.addEventListener('change',()=>{const v=Math.floor(+el.value);maP[i]=v>=2&&v<=240?v:0;el.value=maP[i]||'';try{localStorage.setItem('chipk_ma',JSON.stringify(maP))}catch(e){}draw()})});
 document.querySelectorAll('.sub button[data-m]').forEach(b=>b.addEventListener('click',()=>toggleSub(b.dataset.m)));
+$('tools').classList.toggle('fold',TFOLD);
+$('tgl').addEventListener('click',()=>{TFOLD=!TFOLD;try{localStorage.setItem('chipk_tfold',TFOLD?'1':'0')}catch(e){}$('tools').classList.toggle('fold',TFOLD);subUI();draw()});
 document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.t;TDS.has(t)?TDS.delete(t):TDS.add(t);try{localStorage.setItem('chipk_tdshow',[...TDS].join(','))}catch(e){}tdUI();draw()}));
 document.querySelectorAll('.sub button.q').forEach(b=>b.addEventListener('click',()=>loadCmp(b.dataset.q)));
 $('cmpc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadCmp(e.target.value)}});
