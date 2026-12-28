@@ -37,9 +37,9 @@ MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 RADIUS, MIN_SIZE = 70.0, 3
 MIN_CONC = 1.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 1%（大券商總部型分點買什麼都很分散，自然排掉）
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
-NEAR_MAX_S = float(os.environ.get("NEAR_S", NEAR_MAX))   # 南部公司地緣半徑上限（預覽 NEAR_S=20：使用者 12/28「頂多20」，南部分點稀）
-NEAR_FIX_S = os.environ.get("NEAR_SFIX") == "1"   # 南部公司一律用 NEAR_S 公里（12/28 使用者：台南高雄貼近、高雄狹長，公司在台南住高雄的人很多）
-NEAR_TOP = int(os.environ.get("NEAR_TOP", 400))   # 全部地緣每個期間最多列幾檔（南部一律 20 公里會多 130 檔，放到 600 才不會擠掉北、中部）
+NEAR_MAX_S = float(os.environ.get("NEAR_S", 20.0))   # 南部公司地緣半徑（12/28 上線：一律 20 公里，使用者「頂多20」；舊規則 NEAR_S=15 NEAR_SFIX=0 NEAR_TOP=400）
+NEAR_FIX_S = os.environ.get("NEAR_SFIX", "1") == "1"   # 南部公司一律用 NEAR_S 公里（12/28 使用者：台南高雄貼近、高雄狹長，公司在台南住高雄的人很多）
+NEAR_TOP = int(os.environ.get("NEAR_TOP", 600))   # 全部地緣每個期間最多列幾檔（南部一律 20 公里會多 130 檔，放到 600 才不會擠掉北、中部）
 EP_W, EP_GAP, EP_H = 40, 40, 120
 HALL_MIN = 30.0     # 戰績簿門檻：之後 60 日最高漲幅（使用者 12/20 定 30%）
 OUT = "data/geo"
