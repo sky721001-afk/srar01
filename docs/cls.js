@@ -91,5 +91,28 @@
   document.addEventListener('dblclick',e=>{const h=e.target.closest&&e.target.closest('.rzh');if(!h)return;e.stopPropagation();delete RW[h.dataset.key];
     try{localStorage.setItem(RK,JSON.stringify(RW));}catch(x){}document.querySelectorAll('td[data-rzw]').forEach(td=>delete td.dataset.rzw);rzApply();C.fit();},true);
   C.rzReset=()=>{RW={};try{localStorage.removeItem(RK);}catch(x){}document.querySelectorAll('td[data-rzw]').forEach(td=>delete td.dataset.rzw);rzApply();C.fit();};
+  // 12/28 盤中熱度（共用，和飛龍策同一套）：頁面把即時報價整理成 [{c, hi 盤中創100日新高, lu 漲停, chg 漲跌%}] 丟進 C.live(A, '11:17')，
+  // 細產業／題材熱度、🔥、產業旁黃色名次都照收盤版同一條規則重排：創高家數 → 漲停家數 → 平均漲幅；收盤版資料進來或頁面叫 C.liveClose() 就換回
+  let L0=null;C.liveT='';
+  C.live=function(A,t){
+    if(!C.S||!A||!A.length)return;
+    if(!L0)L0={F:C.F,T:C.T,HOT:C.HOT,fh:C.fineHeat,th:C.themeHeat};
+    const gf={},gt={},add=(G,k,x)=>{const g=G[k]||(G[k]={hi:0,lim:0,n:0,s:0,m:0});g.n++;if(x.hi)g.hi++;if(x.lu)g.lim++;if(x.chg!=null){g.s+=x.chg;g.m++;}};
+    A.forEach(x=>{const f=C.ind(x.c);if(f)add(gf,f,x);C.thAll(x.c).forEach(k=>add(gt,k,x));});
+    const anyHi=A.some(x=>x.hi),key=anyHi?'hi':'lim';
+    const rk=G=>{const e=Object.entries(G).map(([k,g])=>[k,g,g.m?g.s/g.m:-99]);
+      const hot=e.filter(x=>x[1][key]>0).sort((a,b)=>(anyHi?b[1].hi-a[1].hi:0)||b[1].lim-a[1].lim||b[2]-a[2]);
+      const r={};hot.forEach((x,i)=>r[x[0]]=i+1);return [e,r];};
+    const [ef,rf]=rk(gf),[et,rt]=rk(gt),F={},T={},HOT={};
+    ef.forEach(([k,g,a])=>F[k]=[rf[k]||0,k,(L0.F[k]||[])[2]||'',g.hi,g.lim,g.n,Math.round(a*100)/100]);
+    et.forEach(([k,g,a])=>{T[k]=[rt[k]||0,k,g.hi,g.lim,g.n,Math.round(a*100)/100];if(g.hi>0)HOT[k]=g.hi;});
+    C.F=F;C.T=T;C.HOT=HOT;C.liveT=t||'';
+    C.fineHeat=Object.values(F).filter(f=>f[0]>0).sort((a,b)=>a[0]-b[0]);
+    C.themeHeat=Object.values(T).filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);
+    document.dispatchEvent(new Event('cls-live'));
+  };
+  C.liveClose=function(){if(!L0)return;C.F=L0.F;C.T=L0.T;C.HOT=L0.HOT;C.fineHeat=L0.fh;C.themeHeat=L0.th;L0=null;C.liveT='';document.dispatchEvent(new Event('cls-live'));};
+  // 漲停價：昨收 × 1.1 往下取到跳動單位
+  C.limUp=pc=>{const x=pc*1.1,t=x<10?0.01:x<50?0.05:x<100?0.1:x<500?0.5:x<1000?1:5;return Math.floor(x/t+1e-9)*t;};
   window.Cls=C;
 })();

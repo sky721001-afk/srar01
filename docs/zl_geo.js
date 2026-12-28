@@ -1,4 +1,5 @@
-/* 金翠榜的「在地伏龍」切換：讀 data/geo/group_rank.json、fingerprints.json、group_bt.json（group_scan.py 每晚算好）。
+/* 12/28 上線：熱門族群盤中重算（cls-live 事件，備份 zl_geo_prehot.js）。
+   金翠榜的「在地伏龍」切換：讀 data/geo/group_rank.json、fingerprints.json、group_bt.json（group_scan.py 每晚算好）。
    只要 HTML 裡有 #tabs 和 #zlSec，這支會自己加按鈕和區塊；網址加 #geo 直接打開。地圖、累計圖用 geomap.js。 */
 (function(){
 const tabs=document.getElementById('tabs');if(!tabs)return;
@@ -78,7 +79,7 @@ function dhCell(r){if(!r.dh||!r.dh.length)return '<span class="dim">—</span>';
     return `${hi?`<span title="地緣高手：離公司近，又是「戰」或在這檔低買高賣">${GCROWN}</span>`:(anyHi?'<i class="gsp"></i>':'')}<span class="gbn" title="${esc(x[0])} 離公司 ${f1(x[1])} km，期間買超 ${x[2]} 張${x[9]!=null?'（約佔它總買進 '+f1(x[9])+'%）':''}">${esc(x[0])}</span><small class="gkm${near?' nr':''}">${f1(x[1])}km</small>${t.join('')}`}).join('<br>')}
 function hotBtns(){const el=$('gHotB');if(!el||!window.Cls||!Cls.fineHeat)return;const f=Cls.flt,on=(k,v)=>f&&f.k===k&&f.v===v?' on':'';
   const fi=Cls.fineHeat.slice(0,6).map(x=>x[1]),th=Cls.themeHeat.map(x=>x[1]).filter(t=>!fi.includes(t)).slice(0,6);
-  el.innerHTML=(fi.length?`<span class="hk">產業</span>`+fi.map(t=>`<span class="cpl${on('產業',t)}" data-cf="產業|${esc(t)}" title="熱門產業・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'')+(th.length?`<span class="hk">題材</span>`+th.map(t=>`<span class="cpl${Cls.HOT[t]?' hot':''}${on('題材',t)}" data-cf="題材|${esc(t)}" title="熱門題材・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'');}
+  el.innerHTML=(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin-right:8px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?`<span class="hk">產業</span>`+fi.map(t=>`<span class="cpl${on('產業',t)}" data-cf="產業|${esc(t)}" title="熱門產業・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'')+(th.length?`<span class="hk">題材</span>`+th.map(t=>`<span class="cpl${Cls.HOT[t]?' hot':''}${on('題材',t)}" data-cf="題材|${esc(t)}" title="熱門題材・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`).join(''):'');}
 function render(){
   $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';$('gArG').style.display=S.sp?'none':'';
   document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display=S.sp?'none':'');
@@ -190,5 +191,6 @@ function cards(){
     低買高賣 = 群組分點過去每次「偷吃」（只算它還抱著的期間，賣到一半就用它的賣出均價，之後的漲跌不算）（40 日、同樣條件）之後 ${R.rule.ep_h} 個交易日內，賣超累計到一半時賣出均價比偷吃成本高 = 高賣；和高勝率分點同一套「賣一半、比價格」的規則，起點換成偷吃，因為地方分點單日很少到 1,000 萬大買門檻。紅字 = 信心下限 ≥ 50、金字 = 高賣過半。<br>
     集團：手動清單（data/geo/conglomerates.csv，每檔寫出處）優先，其他用公司互動的直接投資關係。紫字「同集團＋同組分點」= 你命名過的分點組合，出現在同集團的另一檔。點一列打開地圖和累計買超圖。<br>地緣高手 = 公司附近（最近 10 家分點那個距離，3～15 公里）的分點，期間買超、幾乎不賣，又在這檔是「戰」（偷吃 3 趟以上都賣在成本上面、平均 ≥ 15%），或在這檔低買高賣過（2 趟以上有結果、賣在成本上面的趟數比較多、平均報酬 ≥ 10%，香檳金框寫趟數和平均報酬；名字前的綠皇冠＝地緣高手，1 公里內的距離用綠字加小點）。排序：群組裡有地緣高手的（最強）→ 有地緣高手 → 其他群組。`:'';
 }
+document.addEventListener('cls-live',()=>{const s=$('geoSec');if(!s||s.hidden)return;try{if(open==null)render();else hotBtns()}catch(e){console.warn(e)}});
 {const h=location.hash.slice(1),t0=localStorage.getItem('zl_tab');if(h==='lm'||h==='geo')show(h);else if(!h&&(t0==='lm'||t0==='geo'))show(t0);}
 })();

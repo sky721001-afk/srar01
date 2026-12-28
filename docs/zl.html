@@ -184,7 +184,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 </main>
 <script src="marks.js?v=6"></script>
 <script src="z4.js?v=2"></script>
-<script src="cls.js?v=14"></script>
+<script src="cls.js?v=15"></script>
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=8"></script>
 <script src="flytag.js?v=3"></script>
@@ -429,7 +429,7 @@ async function liveIndex(){
   }catch(e){}
 }
 const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
-function closeBack(){LIVE=false;D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
+function closeBack(){LIVE=false;if(window.Cls&&Cls.liveClose)Cls.liveClose();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
 async function liveTick(){
   await liveIndex();
   const codes=D.rows.filter(r=>r.lpc!=null).map(r=>r.c),bs=[],Qs={};
@@ -452,11 +452,14 @@ async function liveTick(){
     if(window.CBTag&&CBTag.price)CBTag.price(r.c,px);
   }
   LT=t.t;LSRC=st.source==='RTD'?'RTD':'鉅亨';LN=n;
+  // 12/28 上線（備份 zl_prehot.html）：熱門族群／產業熱度盤中跟著即時報價重算（同收盤版規則：創100日新高家數 → 漲停家數 → 平均漲幅），最快 20 秒一次
+  if(window.Cls&&Cls.live&&(first||Date.now()-HEATT>20000)){HEATT=Date.now();
+    Cls.live(D.rows.filter(r=>r.lpc!=null&&r.vol>0&&r.px!=null).map(r=>({c:r.c,hi:!!r.hn,lu:r.lpc>0&&r.px>=Cls.limUp(r.lpc)-1e-9,chg:r.chg})),t.t.slice(0,5));}
   if(first)render();else{head();pers();table();}
   liveBadge(st);
 }
 // RTD 有新報價就馬上重算（最快每 0.4 秒一次、不重疊），計時器只當保險和鉅亨備援用
-let busy=false,again=false,lastRun=0,pend=null;
+let busy=false,again=false,lastRun=0,pend=null;let HEATT=0;
 async function runTick(){
   if(busy){again=true;return;}
   busy=true;
@@ -487,9 +490,9 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=28"></script>
+<script src="zl_hw.js?v=29"></script>
 <script src="geomap.js?v=5"></script>
-<script src="zl_geo.js?v=21"></script>
+<script src="zl_geo.js?v=22"></script>
 <script src="notefold.js?v=4"></script>
 <script src="navsound.js?v=6"></script>
 </body>

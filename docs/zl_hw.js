@@ -1,4 +1,4 @@
-const FLYDIR='hiwin/';   // 12/28 上線：期望值那檔只算賣掉一半以上的布局（備份 zl_hw_preexp.js）// 12/27 上線：大額旁公里數膠囊（備份 zl_hw_prekm.js）// 12/26 第二次上線：尚未發動、柱子佔量%、調暗（預覽 zl_hw_sat.js 讀 hiwin_sat/）
+const FLYDIR='hiwin/';   // 12/28 上線：熱門族群盤中重算（備份 zl_hw_prehot.js） 12/28 上線：期望值那檔只算賣掉一半以上的布局（備份 zl_hw_preexp.js）// 12/27 上線：大額旁公里數膠囊（備份 zl_hw_prekm.js）// 12/26 第二次上線：尚未發動、柱子佔量%、調暗（預覽 zl_hw_sat.js 讀 hiwin_sat/）
 /* 金翠榜上方切換：「高勝率」（分點大買後的勝率排行，data/hiwin/hiwin.json）和「飆股手」（短期布局後波段漲 30%／50%／一倍的比例，data/hiwin/fly.json），兩個都是 hiwin.yml 每晚算好。
    只要 HTML 裡有 #tabs 和 #zlSec，這支會自己加兩個按鈕和區塊（排在第一個按鈕「主力排行」後面）。網址加 #hw 或 #fly 直接打開。 */
 (function(){
@@ -282,7 +282,7 @@ function gHot(codes){let el=document.getElementById('flHot');const cn=document.g
   const th=pick('題材',(Cls.themeHeat||[]).slice(0,10).map(x=>x[1]).filter(t=>!fn.includes(t)));
   const chip=(k,[t,n])=>`<span class="cpl${k==='題材'&&Cls.HOT[t]?' hot':''}${on(k,t)}" data-cf="${k}|${esc(t)}" title="今天熱門${k}・布局表裡有 ${n} 檔・點一下只看${esc(t)}，再點一次取消">${esc(t)}<i class="hn">${n}</i></span>`;
   el.hidden=!fi.length&&!th.length;
-  el.innerHTML=el.hidden?'':'<span class="hl">熱門族群</span>'+(fi.length?'<span class="hk">產業</span>'+fi.map(x=>chip('產業',x)).join(''):'')+(th.length?'<span class="hk">題材</span>'+th.map(x=>chip('題材',x)).join(''):'')}
+  el.innerHTML=el.hidden?'':'<span class="hl">熱門族群</span>'+(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin:0 8px 0 -2px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?'<span class="hk">產業</span>'+fi.map(x=>chip('產業',x)).join(''):'')+(th.length?'<span class="hk">題材</span>'+th.map(x=>chip('題材',x)).join(''):'')}
 // 「累計庫存走勢」小圖：最近 24 個交易日，金色＝買超、暗綠＝賣超、灰點＝那天沒買賣（不在前15大），金線＝從第一天累加的庫存
 // 庫存走勢小圖（12/26 第二版）：柱子高度看當天買超（賣超）佔當天成交量 %，每檔同一把尺，IVCAP % 頂滿（根號放大，小量也看得到）；金線＝累計庫存（細線、不填色、自己一把尺）
 const IVCAP=25;   // 佔當天成交量 25% 頂滿；用根號放大，3% 約到四成高、10% 約到六成（單一分點買超中位數約 3%）
@@ -363,5 +363,6 @@ function drawRecent(keep){
 }
 
 }
+document.addEventListener('cls-live',()=>{const t=document.getElementById('flCn');if(t&&t.offsetParent)try{drawGroup()}catch(e){console.warn(e)}});
 const want=location.hash.slice(1)||localStorage.getItem('zl_tab');if(mine[want]&&!(NOHW&&want==='hw'))show(want);
 })();
