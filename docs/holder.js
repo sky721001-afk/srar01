@@ -24,7 +24,7 @@
     // 只標夠有把握的（確認：兩檔以上對到同一位；高：單檔但數字很接近），中等的不標
     // 總公司、外資（名稱沒有「-」）客戶太多，不標
     if(!String(b).includes('-'))return '';
-    const a=(list(b,c)||[]).filter(x=>window.HB_STRICT?x.s:(x.conf==='確認'||x.conf==='高'));   // HB_STRICT：只標很確定的（s=1，hb_strict.py 算）if(!a.length)return '';
+    const a=(list(b,c)||[]).filter(x=>window.HB_STRICT?x.s:(x.conf==='確認'||x.conf==='高'));if(!a.length)return '';   // HB_STRICT：只標很確定的（s=1，hb_strict.py 算）
     const top=a[0],names=[...new Set(a.map(x=>x.short))];
     const lab=cut(names[0])+(names.length>1?'等':'');
     const ev=a.slice(0,6).map(x=>{
