@@ -142,7 +142,7 @@ body .flt{color:#c0704f;border-color:rgba(255,106,61,.3)}
 <script src="cbtag.js?v=9"></script>
 <script src="hiwin.js?v=8"></script>
 <script src="flytag.js?v=3"></script>
-<script src="cls.js?v=14"></script>
+<script src="cls.js?v=18"></script>
 <script src="live/feed.js?v=7"></script>
 <script>
 {
@@ -311,6 +311,8 @@ function head(){
 }
 function render(){compute();head();segs();ths();pers();table();}
 if(window.Cls)Cls.onFilter=()=>{if(D)render();};   // 點細產業／題材小圓標 → 只看那個
+// 12/28 族群熱度盤中：股名旁產業名次、題材 🔥 用即時報價重算（cls.js autoLive，約 30 秒一次），算完更新名次重畫
+if(window.Cls)document.addEventListener('cls-live',()=>{if(!D||!Cls.S)return;D.rows.forEach(r=>{if(Cls.S[r.c])r.heat=Cls.heat(r.c);});render();});
 function setData(d){D=d;if(window.Cls&&Cls.S)D.rows.forEach(r=>{if(Cls.S[r.c]){r.ind=Cls.ind(r.c);r.tag=null;r.heat=Cls.heat(r.c);}});D.mode=D.mode||'close';render();}
 window.setLive=function(L){
   if(!D)return;
@@ -415,7 +417,7 @@ function liveLoop(){
     setTimeout(go,gap);
   })();
 }
-Promise.all([fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),window.Cls?Cls.load():null]).then(([d])=>{CLOSE=d;setData(d);if(typeof LiveFeed!=='undefined')liveLoop();const n=document.getElementById('thd');if(n&&window.Cls)n.textContent=Cls.label();})
+Promise.all([fetch(SOURCES.close(),{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}),window.Cls?Cls.load():null]).then(([d])=>{CLOSE=d;setData(d);if(typeof LiveFeed!=='undefined')liveLoop();if(window.Cls&&Cls.autoLive)Cls.autoLive();const n=document.getElementById('thd');if(n&&window.Cls)n.textContent=Cls.label();})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
