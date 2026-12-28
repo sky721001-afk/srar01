@@ -37,6 +37,9 @@ MIN_LOT, MIN_SHARE, MAX_SELL, MIN_DAYS = 10, 1.0, 10.0, 3
 RADIUS, MIN_SIZE = 70.0, 3
 MIN_CONC = 1.0        # 地緣高手：期間買超金額至少佔這家分點期間總買進的 1%（大券商總部型分點買什麼都很分散，自然排掉）
 NEAR_MIN, NEAR_MAX, NEAR_K = 3.0, 15.0, 10   # 地緣：離公司最近的 10 家分點那個距離（至少 3、最多 15 公里）；台北密集區自然變小
+NEAR_MAX_S = float(os.environ.get("NEAR_S", NEAR_MAX))   # 南部公司地緣半徑上限（預覽 NEAR_S=20：使用者 12/28「頂多20」，南部分點稀）
+NEAR_FIX_S = os.environ.get("NEAR_SFIX") == "1"   # 南部公司一律用 NEAR_S 公里（12/28 使用者：台南高雄貼近、高雄狹長，公司在台南住高雄的人很多）
+NEAR_TOP = int(os.environ.get("NEAR_TOP", 400))   # 全部地緣每個期間最多列幾檔（南部一律 20 公里會多 130 檔，放到 600 才不會擠掉北、中部）
 EP_W, EP_GAP, EP_H = 40, 40, 120
 HALL_MIN = 30.0     # 戰績簿門檻：之後 60 日最高漲幅（使用者 12/20 定 30%）
 OUT = "data/geo"
@@ -492,7 +495,7 @@ def main():
     near_r = {}
     for c_, (la, lo) in cc.items():
         dd = km(la, lo, bxy[:, 0], bxy[:, 1])
-        near_r[c_] = float(min(NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
+        near_r[c_] = NEAR_MAX_S if NEAR_FIX_S and area(la, lo) == "南部" else float(min(NEAR_MAX_S if area(la, lo) == "南部" else NEAR_MAX, max(NEAR_MIN, np.sort(dd)[NEAR_K - 1])))
     APTS = {}
     if ANCHOR:
         import anchor_pts
@@ -648,7 +651,7 @@ def main():
                 for r in rows:
                     r["tier"] = 2 if any(x[10] or x[11] for x in r["dh"]) else 1
                 rows.sort(key=lambda r: -(r["cap"] or 0))
-                rows = rows[:400]
+                rows = rows[:NEAR_TOP]
             else:
                 rows.sort(key=lambda r: (-r["tier"], -(r["share"] * (0.5 + r["lo"] / 100))))
             rank[str(W)] = rows
@@ -671,7 +674,7 @@ def main():
                    "rank": rank}, f, ensure_ascii=False, separators=(",", ":"))
     with open(f"{WOUT}/group_near.json", "w", encoding="utf-8") as f:
         json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest, "range": [bdays[0], bdays[-1]],
-                   "rule": {"min_lot": MIN_LOT, "alln": 1, "top": 400, "pct": "page"}, "rank": rank_near}, f, ensure_ascii=False, separators=(",", ":"))
+                   "rule": {"min_lot": MIN_LOT, "alln": 1, "top": NEAR_TOP, "pct": "page"}, "rank": rank_near}, f, ensure_ascii=False, separators=(",", ":"))
 
     # ---------- 分點紀錄（給潛龍鏡） ----------
     bt = {}
