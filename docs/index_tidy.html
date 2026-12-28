@@ -37,7 +37,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1p
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
 section{background:var(--pan);padding:16px 18px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
-.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}
+.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}.ctl{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}.ctl .spn{margin-left:0}.ctl .seg{padding:2px}.ctl .chip{min-height:28px;padding:0 10px;font-size:12.5px}.ctl .spn button{min-height:28px;padding:0 8px;font-size:12px}.ctl .chip.on{background:rgba(201,166,90,.06);color:#b59c66;box-shadow:inset 0 0 0 1px rgba(201,166,90,.2)}.ctl .spn button.on{border-color:rgba(201,166,90,.35);color:#b59c66;background:rgba(201,166,90,.06)}.ctl .spn button.zr{border-color:rgba(201,166,90,.3);color:#b59c66;font-size:14px;padding:0 7px}
 .seg{display:inline-flex;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:2px}
 .chip,.sub button{background:transparent;color:var(--mute);font-weight:500;font-size:13px;min-height:32px;padding:0 12px;border-radius:6px}
 .chip:hover,.sub button:hover{color:var(--ink)}
@@ -191,8 +191,8 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <main>
   <section>
     <div class="bar"><b id="title"></b>
-      <span class="seg"><button class="chip" data-n="1">1日</button><button class="chip" data-n="5">5日</button><button class="chip" data-n="10">10日</button><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
-      <span class="spn" id="perb" title="K棒週期：日線、週線、月線" style="margin-left:auto"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間">顯示<button type="button" data-s="125">半年</button><button type="button" data-s="250">1年</button><button type="button" data-s="500">2年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="回到原本的範圍">還原</button></span>
+      <span class="ctl"><span class="seg"><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
+      <span class="spn" id="perb" title="K棒週期：日線、週線、月線"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間（也可以用滾輪放大縮小）">顯示<button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="放大過了，點一下回到原本的範圍">↺</button></span></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
     <div class="tools" id="tools">
