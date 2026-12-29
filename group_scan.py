@@ -877,7 +877,7 @@ def main():
         hall_old = []
     hall = {(h[0], h[2]): h for h in hall_old}
     today_ = datetime.now().strftime("%Y/%m/%d")
-    allseg = []
+    allseg, qj_segs = [], []
     hg_df = pd.DataFrame(hist_groups, columns=["c", "d", "m", "sh", "net"]) if hist_groups else None
     for code, s_ in (hg_df.groupby("c") if hg_df is not None else []):
         d = stock_data.get(code)
@@ -898,6 +898,7 @@ def main():
             core = sorted(b for b, f_ in sg_["f"].items() if f_ >= max(1, nd_ / 2))
             if len(core) < MIN_SIZE or sg_["d1"] not in d["days"]:
                 continue
+            qj_segs.append((code, sg_["d0"], sg_["d1"], core))
             T = d["days"].index(sg_["d1"])
             if T + 60 >= len(d["days"]):
                 continue
@@ -908,6 +909,22 @@ def main():
     hall_rows = sorted(hall.values(), key=lambda h: -h[5])
     with open(hall_p if WOUT == OUT else f"{WOUT}/hall.json", "w", encoding="utf-8") as f:
         json.dump({"v": 2, "updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "min": HALL_MIN, "rows": hall_rows}, f, ensure_ascii=False, separators=(",", ":"))
+    # 千軍績效排行：每一段的已實現／未實現（qj_perf.py，data/geo/qj_perf.json，只加不刪）
+    try:
+        import qj_perf
+
+        def _kn(core_):
+            for kg in known:
+                if len(set(core_) & set(kg["br"])) >= 3:
+                    return kg["name"]
+            return None
+        if os.environ.get("QJ_DUMP"):
+            import pickle
+            pickle.dump(qj_segs, open(os.environ["QJ_DUMP"], "wb"))
+        qj_perf.compute(qj_segs, stock_data, names, WOUT, OUT,
+                        lambda b: "-" not in b or "法人" in b or b in dt_ or b in wide, _kn, ep_w=EP_W, min_size=MIN_SIZE, log=log)
+    except Exception as e:
+        log(f"千軍績效排行失敗：{e!r}")
     # 研究：之後出現的一段，跟「更早已結束」的大賺紀錄有 3 家以上相同核心分點 → 這一段之後 60 日最高漲幅
     study = []
     for sg in allseg:
