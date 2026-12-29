@@ -190,8 +190,13 @@ def main():
         upcoming.sort(key=lambda x: (order[x["st"]], -int((x["price_day"] or x["ann"]).replace("/", ""))))
     out = dict(updated=last_day, ins_month=LAST_INS, upcoming=upcoming, tracked=tracked,
                bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
+    def clean(o):
+        if isinstance(o, dict): return {k: clean(v) for k, v in o.items()}
+        if isinstance(o, list): return [clean(v) for v in o]
+        if isinstance(o, float) and not np.isfinite(o): return None
+        return o
     with open(f"{D}/pp_track.json", "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(clean(out), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print("即將繳款", len(upcoming), "追蹤", len(tracked), "家族在賣", sum(t["selling"] for t in tracked), "剛繳款", sum(t["fresh"] for t in tracked))
 
 
