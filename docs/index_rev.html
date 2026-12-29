@@ -382,7 +382,7 @@ let RV=new Map(),rvFor='',rvLast='';
 async function loadRv(c){RV=new Map();rvFor='';rvLast='';const t=await get(`rev/${c.slice(0,2)}.csv`);if(c!==code)return;
   if(t){const k=c+',';for(const ln of t.split('\n')){if(!ln.startsWith(k))continue;const v=ln.split(',');RV.set(v[1],{m:v[1],r:+v[2],mm:v[3]===''?null:+v[3],yy:v[4]===''?null:+v[4],n:+v[5]})}}
   rvLast=[...RV.keys()].sort().at(-1)||'';rvFor=c;draw()}
-const rvOf=k=>RV.get(k.d.slice(0,7));   // 那根K棒（週線、月線用最後一天）所在的月份
+const rvOf=k=>RV.get(k.d.slice(0,4)+'-'+k.d.slice(5,7));   // 那根K棒（週線、月線用最後一天）所在的月份
 // 私募標記：data/pp/marks/前兩碼.json（pp_marks.py 每晚產生），宣布日暗藍細虛線、繳款日暗金細虛線，游標所在那根有私募事件就在上面多一張卡
 let PPM=new Map(),ppFor='',PPON=true;try{PPON=localStorage.getItem('chipk_ppmk')!=='0'}catch(e){}
 async function loadPP(c){ppFor='';const nn=c.slice(0,2);if(!PPM.has(nn)){const t=await get(`pp/marks/${nn}.json`);let m={};try{m=t?JSON.parse(t):{}}catch(e){}PPM.set(nn,m)}if(c!==code)return;ppFor=c;draw()}
@@ -780,7 +780,7 @@ function drawTd(R,data,x,W,zh,sa,sb2,w,bw){
 // 比上月增加暗紅、減少暗綠，創一年新高（比之前 11 個月都高）暗金；游標那個月亮一點。還沒公布的月份（例如這個月）不畫
 // 柱子底不從 0 起，從畫面最低再往下留一段（XQ 也是），右邊寫畫面裡最高、最低（億）
 const RVC={up:'rgba(160,82,76,.5)',upH:'rgba(190,100,92,.72)',dn:'rgba(78,128,98,.5)',dnH:'rgba(96,156,120,.72)',hi:'rgba(176,144,84,.62)',hiH:'rgba(206,170,100,.85)'};
-const yi=v=>v/1e5,yiT=v=>{const t=yi(v);return t>=100?t.toFixed(0):t>=10?t.toFixed(1):t.toFixed(2)};
+const yi=v=>v/1e5,yiT=v=>{const t=yi(v);return t>=1000?t.toFixed(0):t>=100?t.toFixed(1):t.toFixed(2)};
 function drawRv(R,data,x,W,bw,hk){
   const zh=R.h-2,top=R.zt+6,bot=R.zt+zh-1;
   ctx.fillStyle='#7d828c';ctx.fillText('營收',W-PAD.r+6,R.zt+10);
@@ -796,7 +796,7 @@ function drawRv(R,data,x,W,bw,hk){
     ctx.fillStyle='#5f6670';ctx.fillText(yiT(hi)+'億',W-PAD.r+6,R.zt+24);ctx.fillText(yiT(lo)+'億',W-PAD.r+6,R.zt+zh-2)}
   else{ctx.fillStyle='#5d626b';ctx.fillText('這段畫面沒有月營收資料',PAD.l+6,R.zt+14)}
   // 下方卡片：游標那根K棒所在的月份；那個月還沒公布就寫最新一個月
-  const show=hr||RV.get(rvLast),mo=m=>+m.slice(5)+'月',note=hr?'':(hk?`${mo(hk.d.slice(0,7))}營收還沒公布，先看 ${show.m.slice(2).replace('-','/')}`:'');
+  const show=hr||RV.get(rvLast),mo=m=>+m.slice(5)+'月',note=hr?'':(hk?`${mo(hk.d.slice(0,4)+'-'+hk.d.slice(5,7))}營收還沒公布，先看 ${show.m.slice(2).replace('-','/')}`:'');
   const pc=v=>v==null?'<b class="v">—</b>':`<b class="${v>0?'up':v<0?'dn':'v'}">${v>0?'+':''}${d1(v)}</b>`;
   const tag=show.n>=12?`<span class="c" style="color:#b8975a;border:1px solid rgba(176,144,84,.45);border-radius:999px;padding:0 7px;font:11px/1.55 'Noto Sans TC',sans-serif">${show.n>=24?'創 '+show.n+' 個月新高':'一年新高'}</span>`:'';
   return CD('營收',KC.rv,[SC(show.m.slice(2).replace('-','/'),`<b class="v">${yiT(show.r)}</b> 億`),SC('月增',pc(show.mm)),SC('年增',pc(show.yy)),tag],note||'每月 10 日前公布',[],'')}
