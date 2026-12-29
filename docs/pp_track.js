@@ -1,0 +1,102 @@
+/* 大人蹤「私募」切換：即將繳款＋近 3 年自家人私募追蹤名單。
+   資料：data/pp/pp_track.json（pp_track.py 算好）。用法：PPTrack.show(document.getElementById('pps')) */
+(function () {
+  const RAW = 'https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/pp/pp_track.json';
+  const css = `.pp{margin-top:4px}
+.pp h3{font-size:15px;font-weight:700;letter-spacing:.06em;color:#c9a54e;margin:18px 2px 8px;display:flex;align-items:baseline;gap:10px}
+.pp h3 small{font-size:12px;font-weight:400;color:#6f7782;letter-spacing:0}
+.pp .bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 8px}
+.pp .bar button{font:inherit;font-size:12.5px;background:transparent;border:1px solid var(--line,#262c35);border-radius:14px;color:var(--mute,#8a93a0);padding:2px 11px;cursor:pointer}
+.pp .bar button:hover{color:#c5ccd6;border-color:#3a424d}
+.pp .bar button.on{color:#c9a54e;border-color:#4a3f22;background:#16130c}
+.pp table{width:100%;border-collapse:collapse;font-size:13.5px}
+.pp th{color:#7a828d;font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid #262c35;white-space:nowrap}
+.pp th.l,.pp td.l{text-align:left}
+.pp td{padding:7px 8px;border-bottom:1px solid #1b2027;text-align:right;font-variant-numeric:tabular-nums;color:#cfd4da;vertical-align:top}
+.pp tbody tr{cursor:pointer}.pp tbody tr:hover td{background:#141920}
+.pp td .cd{color:#7a828d;margin-right:6px;font-size:12.5px}
+.pp td .nm{color:#d8dce1}
+.pp .u{color:#e0574e}.pp .d{color:#2fae6b}.pp .z{color:#6f7782}.pp .g{color:#c9a54e;font-weight:600}
+.pp .who{max-width:300px;white-space:normal;line-height:1.45}
+.pp .who span{display:inline-block;margin-right:8px}
+.pp .who i{font-style:normal;color:#7a828d;font-size:12px;margin-left:3px}
+.pp .tg{display:inline-block;font-size:11.5px;line-height:1;padding:3px 7px;border-radius:9px;border:1px solid #2d333b;color:#8a929c;margin:0 4px 2px 0;white-space:nowrap}
+.pp .tg.fresh{border-color:#4a3f22;color:#c9a54e}
+.pp .tg.low{border-color:#3b3344;color:#a497b8}
+.pp .tg.sell{border-color:#2d333b;color:#6f7782}
+.pp .tg.ch{border-color:#3d3422;color:#b39a5e}
+.pp .em{color:#6f7782;font-size:13px;padding:10px 2px}
+.pp .sm{font-size:12px;color:#6f7782}
+.pp .st{font-size:12px;white-space:nowrap}.pp .st0{color:#8a929c}.pp .st1{color:#c9a54e}.pp .st2{color:#b8a46a}.pp .st3{color:#5d646d}
+.pp tr.gone td{color:#5d646d;text-decoration:line-through}
+.pp .more{font:inherit;font-size:12.5px;background:transparent;border:1px solid #23282f;border-radius:12px;color:#6b727c;padding:2px 11px;cursor:pointer;margin:8px 2px 4px}
+.pp .more:hover{color:#c9a54e;border-color:#4a3f22}`;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cls = v => v == null ? 'z' : v > 0 ? 'u' : v < 0 ? 'd' : 'z';
+  const sg = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  const md = d => d ? d.slice(2).replace(/\//g, '/') : '';
+  let D = null, F = localStorage.getItem('pp_f') || 'all';
+
+  function upcoming(el) {
+    const U = D.upcoming || [];
+    const hot = U.filter(u => u.st !== '已通過'), wait = U.filter(u => u.st === '已通過');
+    let h = `<h3>即將繳款<small>申報表勾「應募人含內部人或關係人」或名單有董事長的；真的繳款後才進下面名單</small></h3>`;
+    const row = u => `<tr data-c="${esc(u.c)}" class="${u.st === '逾期未辦' ? 'gone' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}</td>
+<td class="l"><span class="st st${{'已訂價': 1, '已繳款': 2, '已通過': 0, '逾期未辦': 3}[u.st]}">${esc(u.st)}</span></td>
+<td>${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
+<td>${u.price ? esc(u.price) : '—'}</td><td>${u.now ?? '—'}</td><td>${u.sh ? u.sh.toLocaleString() + '張' : '—'}</td>
+<td class="l who"><span class="sm">${esc(u.who)}</span></td></tr>`;
+    const head = `<table><thead><tr><th class="l">股票</th><th class="l">狀態</th><th>董事會</th><th>訂價／期限</th><th>私募價</th><th>現價</th><th>股數</th><th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
+    h += hot.length ? head + hot.map(row).join('') + '</tbody></table>' : '<div class="em">目前沒有已訂價、還沒繳款的</div>';
+    if (wait.length) {
+      const open = localStorage.getItem('pp_wait') === '1';
+      h += `<button class="more" id="ppw">${open ? '收起' : '看'}已通過、還沒訂價的 ${wait.length} 筆</button>`;
+      if (open) h += head + wait.map(row).join('') + '</tbody></table>';
+    }
+    h += `<p class="sm" style="margin:6px 2px 0">已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
+    el.insertAdjacentHTML('beforeend', h);
+    const b = el.querySelector('#ppw'); if (b) b.onclick = () => { try { localStorage.setItem('pp_wait', localStorage.getItem('pp_wait') === '1' ? '0' : '1') } catch (e) { } render(el) };
+  }
+
+  function tracked(el) {
+    const T = D.tracked || [];
+    const want = t => F === 'fam' ? t.fam >= 50 : F === 'low' ? t.low : F === 'chair' ? t.chair : true;
+    const L = T.filter(want);
+    let h = `<h3>近 3 年自家人私募<small>${T.length} 筆，繳款日新的在上面；點一列看潛龍鏡</small></h3>
+<div class="bar">${[['all', '全部'], ['fam', '家族有在市場買'], ['chair', '董事長自己認購'], ['low', '低價大錢']].map(([k, v]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+    h += `<table><thead><tr><th class="l">股票</th><th>繳款日</th><th>私募價</th><th>現價</th><th>離私募價</th><th class="l">誰認購（億）</th><th>佔市值</th><th>家族淨買</th><th class="l">標記</th></tr></thead><tbody>`;
+    for (const t of L) {
+      const who = t.subs.map(s => `<span>${esc(s.k)}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
+      const tags = (t.fresh ? '<span class="tg fresh">剛繳款</span>' : '') + (t.low ? '<span class="tg low" title="繳款時股價 <20、市值 <20 億、私募金額 > 市值 30%">低價大錢</span>' : '') + (t.selling ? '<span class="tg sell" title="最近 3 個申報月家族合計淨賣">家族在賣</span>' : '');
+      h += `<tr data-c="${esc(t.c)}"><td class="l"><span class="cd">${esc(t.c)}</span><span class="nm">${esc(t.n)}</span></td>
+<td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td>
+<td class="l who">${who}</td><td>${t.ratio == null ? '—' : t.ratio.toFixed(0) + '%'}</td>
+<td class="${t.fam >= 50 ? 'g' : t.fam < 0 ? 'd' : 'z'}" title="繳款前 6 個月到 ${D.ins_month} 申報，家族在集中市場淨買">${t.fam ? (t.fam > 0 ? '+' : '') + t.fam.toLocaleString() + '張' : '—'}</td>
+<td class="l">${tags}</td></tr>`;
+    }
+    if (!L.length) h += `<tr><td colspan="9" class="l z">這個篩選沒有符合的</td></tr>`;
+    h += '</tbody></table>';
+    el.insertAdjacentHTML('beforeend', h);
+    el.querySelectorAll('.bar button').forEach(b => b.onclick = () => { F = b.dataset.f; try { localStorage.setItem('pp_f', F) } catch (e) { } render(el) });
+  }
+
+  function render(el) {
+    el.innerHTML = `<div class="sm" style="margin:2px 2px 0">資料日 ${esc(D.updated)}｜內部人申報到 ${String(D.ins_month).slice(0, 4)}/${String(D.ins_month).slice(4)}</div>`;
+    upcoming(el); tracked(el);
+    el.insertAdjacentHTML('beforeend', `<p class="note" data-fold>
+<b>名單：</b>公開資訊觀測站私募資料查詢的普通股私募，近 3 年繳款、認購人有自家人才列：申報表關係欄寫董事長、董監、經理人、大股東、法人股東、關係人；或法人應募人在經濟部商工登記的負責人、董監，名字對上這檔的內部人（申報表寫「無關係」也算，例如 4979 華星光 2021 年的誼虹科技＝董事長簡惠敏的公司）。外人認購的不列。商工登記是現在的登記，不是當年。
+<b>家族淨買：</b>內部人申報裡這些自家人（含配偶、未成年子女、利用他人名義）加上自家公司，從繳款前 6 個月到最新申報月，在集中市場的淨買張數；≥50 張顯示暗金色。最近 3 個申報月合計淨賣就標「家族在賣」。內部人申報是每月一次、次月 15 日前公布，會晚一個多月。
+<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。
+<b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。低價大錢（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。這是長線小部位，常常要等，成交量也小。
+</p>`);
+    el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = './#' + tr.dataset.c });
+  }
+
+  async function show(el) {
+    if (!document.getElementById('ppcss')) { const s = document.createElement('style'); s.id = 'ppcss'; s.textContent = css; document.head.appendChild(s) }
+    el.innerHTML = '<div class="em">讀取私募資料中…</div>';
+    try { D = await (await fetch(RAW + '?t=' + Date.now())).json() } catch (e) { el.innerHTML = '<div class="em">私募資料讀不到</div>'; return }
+    el.classList.add('pp'); render(el);
+  }
+  window.PPTrack = { show };
+})();

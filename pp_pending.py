@@ -17,7 +17,7 @@ def main():
     rows = list(csv.DictReader(open(F.LIST, encoding="utf-8-sig")))
     paid = {(r["代號"], r["決議日"]) for r in rows if r["繳款type"]}
     paid_q = {(r["代號"], r["年度"], r["期別"]) for r in rows if r["繳款type"]}
-    cut = roc_int(None) - 10000 - 300           # 約 15 個月前
+    cut = roc_int(None) - 10000 - 400           # 約 16 個月前（超過 15 個月沒辦＝逾期，留一個月顯示）
     todo = {}
     for r in rows:
         if r["種類"] != "普通股" or r["市場"] == "下市" or not r["決議日"]:

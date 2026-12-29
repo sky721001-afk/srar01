@@ -7,7 +7,7 @@
   從繳款前 6 個月到最新申報月的集中市場淨買（張）；最近 3 個申報月合計淨賣＝家族在賣。
 - 私募價、現價都換成還原價（adjust.py；除權息、減資、變更面額）。
 """
-import csv, glob, json, os, re, unicodedata, datetime
+import csv, glob, html, json, os, re, unicodedata, datetime
 import numpy as np, pandas as pd
 import adjust
 
@@ -94,7 +94,15 @@ def main():
                 kind = "董事長的公司" if corp else ("董事長家人" if FAM_RE.search(rel.replace("董事長", "")) else "董事長本人")
                 heads |= chair_heads
             elif not NEG.match(rel) and not re.search(r"後.*大股東|成為", rel) and INS_RE.search(rel):
-                kind = "內部人的公司" if re.search(r"公司|Limited|LTD|Ltd|Inc|Corp", nm) else "內部人"
+                corp = bool(re.search(r"公司|Limited|LTD|Ltd|Inc|Corp", nm))
+                if re.search(r"大股東|法人股東", rel):
+                    kind = "大股東"
+                elif re.search(r"董事|監察人", rel):
+                    kind = "董監" + ("（法人）" if corp else "")
+                elif re.search(r"經理", rel):
+                    kind = "經理人"
+                else:
+                    kind = "關係人" + ("的公司" if corp else "")
                 heads |= set(near.loc[(near["姓名"] == nm) | (near["頭"] == nm), "頭"]) | ({nm} if nm in people else set())
             g = GC.get(nm)
             if g:
@@ -137,25 +145,49 @@ def main():
 
     upcoming = []
     pf = f"{D}/pp_pending.csv"
+    paid_by_dec = {}
+    for r in det.itertuples():
+        paid_by_dec.setdefault((r.代號, r.決議日), []).append(r.pay)
+    tday = int(last_day.replace("/", ""))
     if os.path.exists(pf):
         pend = pd.read_csv(pf, dtype=str, encoding="utf-8-sig").fillna("")
+        seen = set()
         for r in pend.itertuples():
             if not (r.內部人勾選 == "是" or r.董事長 == "是"):
                 continue
             dd = int(r.決議日); ad = f"{dd // 10000 + 1911}/{dd // 100 % 100:02d}/{dd % 100:02d}"
+            adi = int(ad.replace("/", ""))
+            dl = adi + 10000 + 300                      # 期限約＝決議日＋15 個月（股東會決議後一年內要辦完）
+            if dl % 10000 // 100 > 12: dl += 10000 - 1200
+            pays = sorted(paid_by_dec.get((r.代號, r.決議日), []))
+            if r.訂價日:
+                st = "已訂價"
+            elif pays:
+                last_pay = int(pays[-1].replace("/", ""))
+                if (pd.Timestamp(str(tday)) - pd.Timestamp(str(last_pay))).days > 10:
+                    continue                            # 已繳款超過 10 天：在下面主名單
+                st = "已繳款"
+            elif tday > dl:
+                st = "逾期未辦"
+            else:
+                st = "已通過"
+            key = (r.代號, r.決議日, r.年度, r.期別)
+            if key in seen: continue
+            seen.add(key)
             seg = nf(r.應募人原文)
-            mm = re.search(r"應募人名單[^：:]*[：:]\s*(.{0,160})", seg)
-            who = (mm.group(1) if mm else seg[9:170]).strip()
-            upcoming.append(dict(c=r.代號, n=names.get(r.代號, r.名稱), ann=ad, price_day=r.訂價日, price=r.訂價,
+            mm = re.search(r"(?:名單|應募人為|暫訂為)[^：:︰]*[：:︰]\s*(.{0,160})", seg)
+            who = (mm.group(1) if mm else seg[9:200])
+            who = html.unescape(who)
+            who = re.sub(r"-{3,}|應募人(名稱)?\s*與(本)?公司之關係|^[\s:：]+|註[一二三四五六七]:.*", " ", who)
+            who = re.sub(r"\s+", " ", who).strip()
+            upcoming.append(dict(c=r.代號, n=names.get(r.代號, r.名稱), ann=ad, st=st,
+                                 dl=f"{dl // 10000}/{dl // 100 % 100:02d}", price_day=r.訂價日, price=r.訂價,
                                  sh=round(float(r.股數) / 1000) if r.股數 else None,
-                                 amt=round(float(r.金額) / 1e8, 2) if r.金額 else None,
+                                 pay=pays[-1] if st == "已繳款" else "",
                                  chair=int(r.董事長 == "是"), who=who[:160],
                                  now=float(G[r.代號][1][-1]) if r.代號 in G else None))
-        upcoming.sort(key=lambda x: (x["price_day"] == "", x["price_day"] or x["ann"]), reverse=False)
-        # 已訂價的放前面（訂價日新的在前），其餘依決議日新的在前
-        pr = sorted([u for u in upcoming if u["price_day"]], key=lambda x: x["price_day"], reverse=True)
-        np_ = sorted([u for u in upcoming if not u["price_day"]], key=lambda x: x["ann"], reverse=True)
-        upcoming = pr + np_
+        order = {"已訂價": 0, "已繳款": 1, "已通過": 2, "逾期未辦": 3}
+        upcoming.sort(key=lambda x: (order[x["st"]], -int((x["price_day"] or x["ann"]).replace("/", ""))))
     out = dict(updated=last_day, ins_month=LAST_INS, upcoming=upcoming, tracked=tracked,
                bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
     with open(f"{D}/pp_track.json", "w", encoding="utf-8") as f:
