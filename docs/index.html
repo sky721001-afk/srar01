@@ -37,7 +37,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:1p
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);margin:10px}}
 section{background:var(--pan);padding:16px 18px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
-.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}.ctl{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}.ctl .spn{margin-left:0}.ctl .seg{padding:2px}.ctl .chip{min-height:28px;padding:0 10px;font-size:12.5px}.ctl .spn button{min-height:28px;padding:0 8px;font-size:12px}.ctl .chip.on{background:rgba(201,166,90,.06);color:#b59c66;box-shadow:inset 0 0 0 1px rgba(201,166,90,.2)}.ctl .spn button.on{border-color:rgba(201,166,90,.35);color:#b59c66;background:rgba(201,166,90,.06)}.ctl .spn button.zr{border-color:rgba(201,166,90,.3);color:#b59c66;font-size:14px;padding:0 7px}
+.bar>b{font-size:24px;font-weight:700;margin-right:auto;letter-spacing:.02em}.ctl{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}.ctl .spn{margin-left:0}.ctl .seg{padding:2px}.ctl .chip{min-height:28px;padding:0 10px;font-size:12.5px}.ctl .spn button{min-height:28px;padding:0 8px;font-size:12px}.ctl .chip.on{background:rgba(201,166,90,.06);color:#b59c66;box-shadow:inset 0 0 0 1px rgba(201,166,90,.2)}.ctl .spn button.on{border-color:rgba(201,166,90,.35);color:#b59c66;background:rgba(201,166,90,.06)}.ctl .ndw{display:inline-flex;align-items:center;gap:3px;padding:0 6px 0 5px;color:var(--mute);font-size:12px;cursor:text}.ctl .ndw input{width:34px;height:24px;font:600 12px var(--mono);background:transparent;border:1px solid var(--line2);border-radius:5px;color:#a6aab1;text-align:center;padding:0;outline:none}.ctl .ndw input::placeholder{color:#4a4f57;font-size:11px;font-weight:500}.ctl .ndw input:focus{border-color:rgba(201,166,90,.35)}.ctl .ndw.on{color:#b59c66}.ctl .ndw.on input{color:#b59c66;border-color:rgba(201,166,90,.3);background:rgba(201,166,90,.06)}.ctl .spn button.zr{border-color:rgba(201,166,90,.3);color:#b59c66;font-size:14px;padding:0 7px}
 .seg{display:inline-flex;background:var(--pan2);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:2px}
 .chip,.sub button{background:transparent;color:var(--mute);font-weight:500;font-size:13px;min-height:32px;padding:0 12px;border-radius:6px}
 .chip:hover,.sub button:hover{color:var(--ink)}
@@ -190,6 +190,32 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stat{padding:5px 8px}.stat small{font-size:11px}.stat strong{font-size:14px}.stat em{font-size:11px;margin-left:3px}
 .pk{margin-top:6px}
+
+/* 12-29 右上簡潔：統計一行、百戰之師一家一列 */
+.rhd{display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap;font:12px/1.9 var(--mono);color:#6b7079;margin:0 0 8px}
+.rhd #range{display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap}
+.rhd .rg{color:#8a8f97}.rhd .sp{width:1px;height:11px;background:#2a2d33;align-self:center}
+.rhd .ef{color:#8a8f97}.rhd .ef.ms{border-bottom:1px dotted #8a6a2c;cursor:help}.rhd .ef.ms b{color:#c9a54e;font-weight:500}
+.rhd .db{margin-left:auto;color:#5d636d;cursor:help}
+#stp{border:0;padding:0;margin:0 0 10px;background:none}
+#stp h2{display:none!important}
+#stp .nfb{margin:6px 2px 0}#stp .nfd{margin:6px 2px 0!important;font-size:12px}
+#stl .sr{display:grid;grid-template-columns:auto auto auto 1fr 60px 90px 54px 50px 50px;column-gap:6px;align-items:center;padding:7px 11px;margin:0 0 6px;border:1px solid #3a3122;border-radius:8px;background:#101113;font-size:13px;border-bottom:1px solid #3a3122}
+#stl .sr .zt{display:inline-flex;align-items:center;gap:4px;color:#b8994f;font-size:12px;letter-spacing:.06em;white-space:nowrap}
+#stl .sr .zt .bdg{margin-left:0}
+#stl .sr b{color:#b8bdc4;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}#stl .sr b:hover{color:#f3c35b}
+#stl .sr .km{margin-left:0}
+#stl .sr .rt,#stl .sr .stw{display:contents}#stl .sr .c,#stl .sr .q,#stl .sr .fl{white-space:nowrap}#stl .sr .rt>:first-child{grid-column:5}
+#stl .sr .c{color:#6b7079;font-size:12px}#stl .sr .c i{font:600 13px var(--mono);font-style:normal;color:#b8bdc4;margin-left:5px}
+#stl .sr .c i.g{color:#d9b25c}
+#stl .sr .hold{justify-self:start;white-space:nowrap}#stl .sr .q,#stl .sr .fl{text-align:right}#stl .sr .out{grid-column:span 3}
+#stl .sr .hold{font-size:12px;color:#c46a60;border:1px solid #4a2b28;border-radius:5px;padding:0 7px;line-height:20px;cursor:help}
+#stl .sr .out{font-size:12px;color:#5d636d}
+#stl .sr .q{font:600 13px var(--mono);color:#c9ccd1}#stl .sr .q small{font:12px "Noto Sans TC",sans-serif;color:#6b7079;margin-left:2px}
+#stl .sr .fl{font:12px var(--mono)}#stl .sr .fl.up{color:#d9655b}#stl .sr .fl.dn{color:#3fa86c}
+#stl .sr .nw{grid-column:1/-1;font-size:12px;color:#6b7079;margin-top:2px}#stl .sr .nw .up{color:#d9655b}#stl .sr .nw .dn{color:#3fa86c}
+#stp.none .nfb,#stp.none .nfd{display:none!important}
+#stl .gnone{margin:2px 2px 4px;color:#5d636d;font-size:12px}
 </style>
 </head>
 <body>
@@ -202,7 +228,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <main>
   <section>
     <div class="bar"><b id="title"></b>
-      <span class="ctl"><span class="seg"><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button></span>
+      <span class="ctl"><span class="seg"><button class="chip" data-n="20">20日</button><button class="chip" data-n="60">60日</button><label class="ndw" id="ndw" title="自己打天數：統計最近幾個交易日（週線＝幾週、月線＝幾個月），按 Enter 或停一下就套用，記在這台電腦"><input id="nd" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="天數" aria-label="統計天數"><span id="ndu">日</span></label></span>
       <span class="spn" id="perb" title="K棒週期：日線、週線、月線"><button type="button" data-p="d">日</button><button type="button" data-p="w">週</button><button type="button" data-p="m">月</button></span><span class="spn" style="margin-left:6px"><button type="button" id="adjb" title="除權息、減資、變更面額（分割）以前的價格和張數換算成現在的基準（點一下切換原始股價）">還原</button></span><span class="spn" id="spn" title="圖上顯示多長的期間（也可以用滾輪放大縮小）">顯示<button type="button" data-s="250">1年</button><button type="button" data-s="760">3年</button><button type="button" id="zreset" class="zr" hidden title="放大過了，點一下回到原本的範圍">↺</button></span></span>
     </div>
     <div class="ohlc" id="ohlc"></div>
@@ -230,9 +256,8 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="t10" id="t10" hidden></div>
   </section>
   <section>
-    <p class="upd" id="upd">讀取資料中…</p>
-    <p class="range" id="range"></p>
-    <div class="geo" id="stp"><h2>這檔的低買高賣老手 <small id="stsum"></small></h2>
+    <div class="rhd"><span id="range"></span><span class="db" id="upd">讀取資料中…</span></div>
+    <div class="geo" id="stp"><h2 hidden>這檔的低買高賣老手 <small id="stsum"></small></h2>
       <div id="stl"></div>
       <p data-fold class="gnone" id="stHow" style="margin-top:8px">偷吃＝40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上。之後 120 天內賣掉一半：賣出均價高於成本＝高賣，低於＝低賣；沒賣就看第 120 天收盤。報酬只算它抱著的期間。只列這檔做過 2 次以上、多數高賣的分點，分點表名字旁標「專」。滑過一列看每次的紀錄。</p>
     </div>
@@ -304,6 +329,7 @@ function get(path){
 // 還原權息：除權息日／減資恢復日以前的價格乘「參考價÷前收」（同 adjust.py），選擇記在這台電腦
 // 日／週／月線：日K（已還原）合成週、月K。開＝第一天開、高低＝期間最高最低、收＝最後一天收、量和外資投信主力分點加總、融資融券用期末餘額
 let allD=[],PER='d',BARD=new Map();try{PER=localStorage.getItem('chipk_per')||'d'}catch(e){}if(!['d','w','m'].includes(PER))PER='d';
+const RD=(x,y)=>{const t=(lastBr||x).slice(0,4),f=d=>x.slice(0,4)===t&&y.slice(0,4)===t?d.slice(5):d.slice(2);return `${f(x)}–${f(y)}`};
 const UNIT=()=>PER==='w'?'週':PER==='m'?'個月':'個交易日';
 function perKey(d){if(PER==='m')return d.slice(0,7);const t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),w=(new Date(t).getUTCDay()+6)%7;return new Date(t-w*864e5).toISOString().slice(0,10)}
 function regroup(){BARD=new Map();if(PER==='d'){all=allD;return}
@@ -316,7 +342,11 @@ function cmpBar(k){const ds=BARD.get(k.d);if(!ds)return cmpMap.get(k.d);const a=
 function zlv(d){const ds=BARD.get(d);if(!ds)return zl.has(d)?zl.get(d)*sfd(d):undefined;let s=0,h=false;for(const x of ds)if(zl.has(x)){s+=zl.get(x)*sfd(x);h=true}return h?s:undefined}
 async function brOf(k){const ds=BARD.get(k.d);if(!ds)return branchFor(k.d);const rs=await Promise.all(ds.map(branchFor));const m=new Map();let any=false;
   for(const r of rs)if(r){any=true;for(const[n,b,s]of r){const o=m.get(n)||[0,0];o[0]+=b;o[1]+=s;m.set(n,o)}}return any?[...m].map(([n,[b,s]])=>[n,b,s]):null}
-function perUI(){document.querySelectorAll('#perb button').forEach(b=>b.classList.toggle('on',b.dataset.p===PER));document.querySelectorAll('.chip').forEach(b=>b.textContent=b.dataset.n+(PER==='w'?'週':PER==='m'?'月':'日'))}
+let NCUR=20,NDV=0;try{NCUR=Math.max(0,parseInt(localStorage.getItem("chipk_n"))||20);NDV=Math.max(0,parseInt(localStorage.getItem("chipk_ndv"))||0)}catch(e){}
+const curN=d=>NCUR||d;
+function nUI(){const c=NCUR===20||NCUR===60;document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",+b.dataset.n===NCUR));const w=document.getElementById("ndw"),i=document.getElementById("nd");if(!w)return;w.classList.toggle("on",!!NCUR&&!c);if(document.activeElement!==i)i.value=NCUR&&!c?NCUR:(NDV&&NDV!==20&&NDV!==60?NDV:"")}
+function clrN(){NCUR=0;nUI()}
+function perUI(){document.querySelectorAll('#perb button').forEach(b=>b.classList.toggle('on',b.dataset.p===PER));document.querySelectorAll('.chip').forEach(b=>b.textContent=b.dataset.n+(PER==='w'?'週':PER==='m'?'月':'日'));const u=document.getElementById('ndu');if(u)u.textContent=PER==='w'?'週':PER==='m'?'月':'日'}
 let adjOn=true;try{adjOn=localStorage.getItem('chipk_adj')!=='0'}catch(e){}
 const ADJ={};
 // 變更面額（國巨*、智通* 這種分割，data/k/parchg.csv）也一起還原；權、減資、面額以前的張數（成交量、外資投信、融資券、主力、分點）乘「前收÷參考價」換成現在的股數
@@ -339,7 +369,7 @@ const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.
   if(c)for(const r of parseCSV(c))shares[r['代號']]=+r['發行張數'];
   if(b)for(const r of parseCSV(b)){brDays.add(r['日期']);lastBr=r['日期']}
   const ds=[...brDays].sort();firstBr=ds[0]||'';
-  $('upd').textContent=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'分點資料讀不到';
+  $('upd').textContent=ds.length?`資料庫 ${ds[0]} 起（${ds.length}天）`:'分點資料讀不到';$('upd').title=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'';
 });
 
 // 集保股權分散表：每週一筆（總股東人數、400／1000 張以上大戶人數與持股比），data/tdcc/前兩碼.csv
@@ -496,7 +526,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);loadTd(c);loadPP(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   if(PEND&&PEND.c===c){const a=PEND.a,b=PEND.b;PEND=null;if(selRange(a,b))return}
-  setLast(+(document.querySelector('.chip.on')?.dataset.n||20));setTimeout(liveK,0);
+  setLast(curN(20));setTimeout(liveK,0);
   if(jump&&jump.c===c){const j=jump;jump=null;applyJump(j)}
 }
 // 盤中即時K棒：今天還沒有盤後資料時，用 RTD（你電腦的 Excel）優先、鉅亨備援的報價畫今天那根；盤後資料進來就換掉
@@ -524,15 +554,15 @@ async function liveK(){
     const k={d:t.d,o,h,l,c:p,o0:o,h0:h,l0:l,c0:p,v:Math.round(v||0),fx:null,it:null,mg:null,mgb:null,shb:null,sh:null,live:hm+' '+src};
     if(allD.at(-1).live){allD[allD.length-1]=k;regroup();draw();return}
     const tail=sel[1]===all.length-1,n0=all.length;allD.push(k);regroup();if(all.length===n0){draw();return}
-    if(tail){const n=+(document.querySelector('.chip.on')?.dataset.n||0);if(n)setLast(n);else{sel[1]=all.length-1;draw();calc()}}else draw();
+    if(tail){const n=curN(0);if(n)setLast(n);else{sel[1]=all.length-1;draw();calc()}}else draw();
   }catch(e){}finally{liveBusy=false}
 }
 setInterval(liveK,5000);let liveQ=0;
 if(typeof LiveFeed!=='undefined')LiveFeed.onChange(()=>{const n=Date.now();if(n-liveQ>1500){liveQ=n;liveK()}});
 function setLast(n){
   if(!all.length)return;
+  n=Math.max(1,Math.round(n)||20);NCUR=n;nUI();
   sel=[Math.max(0,all.length-n),all.length-1];
-  document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
   draw();calc();
 }
 async function branchFor(day){
@@ -547,12 +577,12 @@ async function branchFor(day){
 async function calc(){
   const my=seq,[a,b]=sel[0]<=sel[1]?sel:[sel[1],sel[0]];
   const ks=all.slice(a,b+1);
-  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d0||ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} ${UNIT()}）讀取中…`;
+  $('range').innerHTML=`<span class="rg">統計 ${esc(RD(ks[0].d0||ks[0].d,ks.at(-1).d))}</span><span class="sp"></span><span class="ef">讀取中…</span>`;
   const brs=await Promise.all(ks.map(brOf));
   if(my!==seq||sel.join()!==[a,b].join()&&sel.join()!==[b,a].join())return;
   const r=rangeTop(ks.map((k,i)=>({v:k.v,br:brs[i]})));
   const miss=ks.length-r.have;
-  $('range').innerHTML=`統計區間 <strong>${esc(ks[0].d0||ks[0].d)} ~ ${esc(ks.at(-1).d)}</strong>（${ks.length} ${UNIT()}）`+(miss?`<br><span class="warn">其中 ${miss} ${PER==='d'?'天':UNIT()}還沒有分點資料，只算有資料的 ${r.have} ${PER==='d'?'天':UNIT()}${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}</span>`:'');
+  {const u=PER==='d'?'日':PER==='w'?'週':'個月',u2=PER==='d'?'天':UNIT();$('range').innerHTML=`<span class="rg" title="統計區間 ${esc(ks[0].d0||ks[0].d)} ~ ${esc(ks.at(-1).d)}，共 ${ks.length} ${UNIT()}">統計 ${esc(RD(ks[0].d0||ks[0].d,ks.at(-1).d))}</span><span class="sp"></span>`+(miss?`<span class="ef ms" title="其中 ${miss} ${u2}還沒有分點資料，只算有資料的 ${r.have} ${u2}${firstBr?`（分點資料目前從 ${esc(firstBr)} 開始）`:''}">有效 <b>${r.have}</b>/${ks.length} ${u}</span>`:`<span class="ef">${ks.length} ${u}</span>`)}
   const base=a?all[a-1].c:ks[0].o,chg=(ks.at(-1).c/base-1)*100,sh=shares[code];
   const dir=r.conc>5?['偏多','up']:r.conc<-5?['偏空','dn']:['中立',''];
   {const g=Math.max(-20,Math.min(20,r.conc));$('gval').textContent=(r.conc>0?'+':'')+d1(r.conc);$('gval').className=r.conc>=0?'up':'dn';$('gdir').textContent=dir[0];$('gdir').className=dir[1];$('gmark').style.left=(g+20)/40*100+'%'}
@@ -597,18 +627,21 @@ function stTag(n){const x=(GEO.st||{})[n];if(!stGood(x))return '';
 function stPanel(){
   const st=GEO.st||{},r=GEO.r;
   const L=Object.entries(st).filter(([n,x])=>stGood(x)).sort((a,b)=>b[1][1]-a[1][1]||(b[1][2]||0)-(a[1][2]||0));
-  $('stsum').textContent=L.length?`${L.length} 家`:'';
-  if(!L.length){$('stl').innerHTML=ZPRE?'<p class="gnone">這檔還沒有曾經百戰過的分點。</p>':'<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
+  $('stsum').textContent=L.length?`${L.length} 家`:'';$('stp').classList.toggle('none',!L.length);
+  if(!L.length){$('stl').innerHTML=ZPRE?'<p class="gnone">這檔沒有百戰之師</p>':'<p class="gnone">這檔還沒有做過 2 次以上、多數高賣的分點。</p>';return}
   const netOf=n=>{if(!r)return null;const x=[...r.buy,...r.sell].find(y=>y.n===n);return x?x.net:null};
   const TOP=3,all=localStorage.getItem('chipk_st_all')==='1';
+  const px=allD.length?allD.at(-1).c:null,ttl=x=>{const t=x[4].at(-1);return t?t:null};
   $('stl').innerHTML=L.map(([n,x],i)=>{
     const d=window.GeoBr&&GeoBr.ready?GeoBr.dist(code,n):null,b=d!=null?GeoBr.br[n]:null;
     const last=x[4].at(-1),open=last&&!last[1];
     const nt=netOf(n);
-    const now=nt>0?`<span class="now">這段在買 ${sgn(nt)}</span>`:nt<0?`<span class="sold">這段在賣 ${sgn(nt)}</span>`:'';
+    const now=nt?`<span class="nw">這段${nt>0?'在買':'在賣'} <span class="${nt>0?'up':'dn'}">${sgn(nt)}</span> 張</span>`:'';
     const eps=x[4].map(e=>`${e[0]} 偷吃 ${e[3]} 張，成本 ${e[4]}，${e[1]||'還沒結果'}${e[2]!=null&&e[1]?`（${e[2]>0?'+':''}${e[2]}%）`:''}`).join('\n');
-    return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
-      <span class="hs">高賣 ${x[1]}/${x[0]}</span>${x[2]!=null?`<span class="dm">平均 ${x[2]>0?'+':''}${x[2]}%</span>`:''}${open?'<span class="now">最近一次還在抱</span>':''}${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
+    const fl=open&&px&&last[4]?(px/last[4]-1)*100:null;
+    const st=open?`<span class="hold" title="${esc(`${last[0]} 開始偷吃 ${last[3]} 張，成本 ${last[4]}（還原價）${fl!=null?`\n現價 ${px}，${fl>0?'高於':'低於'}它的成本 ${Math.abs(fl).toFixed(1)}%`:''}\n還沒賣掉一半`)}">還在抱</span><span class="q">${last[3]}<small>張</small></span>${fl!=null?`<span class="fl ${fl>=0?'up':'dn'}">${fl>0?'+':''}${fl.toFixed(1)}%</span>`:'<span></span>'}`:`<span class="out">已出場</span>`;
+    return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><span class="zt">${window.Badge?Badge('z',`百戰之師：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里`,null,1):''}百戰之師</span><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b><span class="km">${d!=null?GeoBr.kmTxt(d,b.p>=3):''}</span>
+      <span class="rt"><span class="c w">勝率<i>${x[1]}/${x[0]}</i></span>${x[2]!=null?`<span class="c a">平均<i class="g">${x[2]>0?'+':''}${x[2]}%</i></span>`:'<span class="c a"></span>'}<span class="stw">${st}</span></span>${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
 }
 document.addEventListener('click',e=>{if(e.target.closest('#stmore')){localStorage.setItem('chipk_st_all',localStorage.getItem('chipk_st_all')==='1'?'0':'1');stPanel();return}});
 document.addEventListener('click',e=>{const b=e.target.closest('#stl b[data-st]');if(!b)return;const set=picks();set.add(b.dataset.st);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true);if(GEO.r)calc()});
@@ -1013,7 +1046,7 @@ function draw(){
     $('ohlc').innerHTML=c1+c2+c3};steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
-cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
+cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];clrN();draw()});
 cv.addEventListener('pointermove',e=>{if(!geo)return;if(DT.t)DT.mv=dtPt(e);hover=idx(e);if(drag!==null)sel=[drag,view+hover];draw()});
 cv.addEventListener('pointerup',e=>{if(drag===null)return;sel=[drag,view+idx(e)].sort((p,q)=>p-q);drag=null;draw();calc()});
 cv.addEventListener('pointerleave',()=>{hover=-1;if(drag===null)draw()});
@@ -1037,7 +1070,14 @@ cv.addEventListener('wheel',e=>{if(!geo||!all.length)return;e.preventDefault();
     const a=Math.max(0,Math.min(L-len,Math.round(st.a+(e.clientX-st.x)/st.w*L)));if(a!==zm.a){zm={a,b:a+len-1};zUI();draw()}});
   const end=()=>{if(!st)return;st=null;bar.classList.remove('drag');if(subs.includes('br'))loadViewBr()};
   bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end)}
-document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>setLast(+b.dataset.n)));
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{const n=+b.dataset.n;try{localStorage.setItem('chipk_n',n)}catch(e){}setLast(n)}));
+{const i=$('nd');let tm=0;   // 自己打天數：1 到這檔K棒數，停 0.6 秒或按 Enter 套用
+  const go=()=>{clearTimeout(tm);let n=parseInt(String(i.value).replace(/[^0-9]/g,''));if(!(n>0)){nUI();return}
+    n=Math.min(n,9999);NDV=n;try{localStorage.setItem('chipk_n',n);localStorage.setItem('chipk_ndv',n)}catch(e){}
+    if(all.length)setLast(n);else{NCUR=n;nUI()}};
+  i.addEventListener('input',()=>{i.value=i.value.replace(/[^0-9]/g,'');clearTimeout(tm);if(i.value)tm=setTimeout(go,600)});
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();i.blur()}else if(e.key==='Escape'){clearTimeout(tm);i.blur();nUI()}});
+  i.addEventListener('focus',()=>i.select());i.addEventListener('blur',()=>{if(tm)go();else nUI()})}
 // K線右下角：拉遠、放大（以最右邊那根為準）、回到最新
 $('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||!geo||!all.length)return;
   const L=all.length,a=view,b=view+geo.n-1,len=b-a+1,z=bt.dataset.z;
@@ -1046,7 +1086,7 @@ $('zbtn').addEventListener('click',e=>{const bt=e.target.closest('button');if(!b
   let nb=b,na=nb-nl+1;if(na<0){na=0;nb=nl-1}
   setZoom(nb>=L-1&&na===geoDef?null:{a:na,b:nb})});
 $('perb').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt||bt.dataset.p===PER)return;PER=bt.dataset.p;try{localStorage.setItem('chipk_per',PER)}catch(e){}
-  perUI();if(!allD.length)return;regroup();zm=null;zUI();brInv=new Map();setLast(+(document.querySelector('.chip.on')?.dataset.n||20));if(subs.includes('br'))loadViewBr()});
+  perUI();if(!allD.length)return;regroup();zm=null;zUI();brInv=new Map();setLast(curN(20));if(subs.includes('br'))loadViewBr()});
 perUI();
 // 畫線工具：趨勢線、平行線、等幅滿足。每檔分開存在這台電腦（localStorage），點存「日期＋不還原的價格」，切日週月、還原都對得上
 let EQN=1;try{EQN=Math.min(5,Math.max(1,+localStorage.getItem('chipk_eqn')||1))}catch(e){}
@@ -1109,7 +1149,7 @@ icv.addEventListener('pointermove',e=>{if(!geo)return;const[px0]=ix(e);hover=Mat
 icv.addEventListener('pointerleave',()=>{hover=-1;draw()});
 icv.addEventListener('click',e=>{const[px0,py0]=ix(e);let best=null,bd=1e9;for(const p of insPts){const d=Math.hypot(p.cx-px0,(p.cy-py0)*.5);if(d<bd){bd=d;best=p}}
   if(!best||bd>Math.max(16,best.r+8))return;const mo=all[view+best.i].d.slice(0,7);let i0=-1,i1=-1;all.forEach((k,j)=>{if(k.d.slice(0,7)===mo){if(i0<0)i0=j;i1=j}});
-  if(i0<0)return;sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc()});}
+  if(i0<0)return;sel=[i0,i1];clrN();draw();calc()});}
 document.querySelectorAll('#mas input').forEach((el,i)=>{el.style.color=MAC[i];el.style.borderColor=MAC[i]+'66';el.value=maP[i]||'';
   el.addEventListener('change',()=>{const v=Math.floor(+el.value);maP[i]=v>=2&&v<=240?v:0;el.value=maP[i]||'';try{localStorage.setItem('chipk_ma',JSON.stringify(maP))}catch(e){}draw()})});
 document.querySelectorAll('.sub button[data-m]').forEach(b=>b.addEventListener('click',()=>toggleSub(b.dataset.m)));
@@ -1148,7 +1188,7 @@ $('gcards').addEventListener('click',e=>{const b=e.target.closest('button[data-p
 GeoBr.load().then(()=>fetch(BASE+'geo/known_groups.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])).then(k=>{(k||[]).forEach(x=>KNOWN.push(x));if(code&&all.length)calc()});
 addEventListener('resize',()=>{if(GEO.r)geoPanel()});}
 const ro=new ResizeObserver(()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
-document.querySelector('.chip[data-n="20"]').classList.add('on');
+nUI();
 const spUI=()=>document.querySelectorAll('#spn button').forEach(b=>b.classList.toggle('on',+b.dataset.s===span));
 $('adjb').addEventListener('click',()=>{adjOn=!adjOn;try{localStorage.setItem('chipk_adj',adjOn?'1':'0')}catch(e){}if(all.length){applyAdj();draw();calc()}});
 $('spn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1174,14 +1214,14 @@ function applyJump(j){
     const need=all.length-i+20;   // 那天要在畫面裡：不夠長就暫時拉長顯示期間（不改你存的設定）
     const W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));
     if((span||auto)<need){span=need<=125?125:need<=250?250:need<=500?500:760;spUI()}
-    sel=[i,i];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc()}
+    sel=[i,i];clrN();draw();calc()}
   else draw();
 }
 // 選取 a～b 這段（日期 YYYY/MM/DD）；畫面不夠長就暫時拉長顯示期間。前十大股東表的「框選這段」用這個
 function selRange(a,b){const i0=all.findIndex(k=>k.d>=a);let i1=-1;all.forEach((k,j)=>{if(k.d<=b)i1=j});if(i0<0||i1<i0)return false;
   const need=all.length-i0+20,W=cv.clientWidth-PAD.l-PAD.r,auto=Math.max(60,Math.min(260,Math.floor(W/5)));
   if((span||auto)<need){span=need<=125?125:need<=250?250:need<=500?500:760;spUI()}
-  sel=[i0,i1];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw();calc();return true}
+  sel=[i0,i1];clrN();draw();calc();return true}
 window.QLrange=(c,a,b)=>{c=String(c).toUpperCase();try{history.replaceState(null,'','#'+c+'@'+a+'-'+b)}catch(e){}
   if(c!==code||PER!=='d'){PEND={c,a,b};$('code').value=c;load(c)}else selRange(a,b)};
 let jump=parseHash();
