@@ -42,8 +42,19 @@ section{background:var(--pan);padding:16px 18px}
 .chip,.sub button{background:transparent;color:var(--mute);font-weight:500;font-size:13px;min-height:32px;padding:0 12px;border-radius:6px}
 .chip:hover,.sub button:hover{color:var(--ink)}
 .chip.on,.sub button.on{background:var(--amb2);color:var(--amb)}
-.ohlc{font:12px/1.8 var(--mono);color:var(--mute);min-height:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0 8px}
-.ohlc .r{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;color:#a6aab1}.ohlc .r>em{flex:none;width:30px;font:11px/1.8 var(--mono);color:#555a62;letter-spacing:.08em;font-style:normal}.ohlc .c{white-space:nowrap}.ohlc .c i{font-style:normal;color:#6b7079;margin-right:6px}.ohlc .c b{display:inline-block;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}.ohlc .c b.z{color:#5d626b}.ohlc .bk{display:inline-flex;column-gap:12px;border:1px solid rgba(179,145,72,.32);border-radius:999px;padding:0 10px;line-height:1.55}.ohlc .bk .c i{color:#8c7a52}.ohlc .c u{text-decoration:none;color:#b39148;margin-left:8px}
+.ohlc{display:grid;grid-template-columns:1.18fr 1fr 1.12fr;border:1px solid #1d2025;border-radius:10px;background:#0d0f12;margin:6px 0 10px;font:12px/1.6 var(--mono);color:var(--mute)}
+.ohlc .hc{padding:7px 14px 8px;min-width:0}.ohlc .hc+.hc{border-left:1px solid #191c21}
+.ohlc .hh{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;white-space:nowrap}.ohlc .hh em{font:11px/1.6 "Noto Sans TC",sans-serif;color:#5d626b;letter-spacing:.12em;font-style:normal}.ohlc .hh .u{font:10.5px/1.6 "Noto Sans TC",sans-serif;color:#4c5158}
+.ohlc .hdt{margin-left:auto;color:#6b7079;font-size:11.5px;font-variant-numeric:tabular-nums}.ohlc .hdt.look{color:#a8935a}.ohlc .hdt i{font:10.5px "Noto Sans TC",sans-serif;font-style:normal;margin-right:5px;color:#7d6c45}.ohlc .hdt u{text-decoration:none;color:#a8935a;margin-left:8px}
+.ohlc .up{color:#e0584b}.ohlc .dn{color:#2fae68}.ohlc .z{color:#5d626b}
+.ohlc .pxl{display:flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums;white-space:nowrap;margin:1px 0 3px}.ohlc .big{font:600 23px/1.15 var(--mono);letter-spacing:.01em}.ohlc .big.z{color:#a6aab1}.ohlc .pxl span{font-size:13px}.ohlc .pxl .pct{font-size:12px;opacity:.85}
+.ohlc .ln{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}.ohlc .kv{white-space:nowrap;font-variant-numeric:tabular-nums}.ohlc .kv i,.ohlc .fc i,.ohlc .tr i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:5px}.ohlc .kv b{font-weight:500;color:#a6aab1}.ohlc .kv b.up{color:#e0584b}.ohlc .kv b.dn{color:#2fae68}.ohlc .kv b.z{color:#5d626b}.ohlc small{font:10.5px "Noto Sans TC",sans-serif;color:#5d626b;margin-left:2px}
+.ohlc .ma s{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;opacity:.85}
+.ohlc .fg{display:grid;grid-template-columns:repeat(3,1fr);margin:2px 0 1px}.ohlc .fc{display:flex;flex-direction:column;min-width:0;padding-right:6px;overflow:hidden}.ohlc .fc+.fc{padding-left:10px;border-left:1px solid #17191d}.ohlc .fc b{font:500 15.5px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:#a6aab1}.ohlc .fc b.up{color:#e0584b}.ohlc .fc b.dn{color:#2fae68}.ohlc .fc b.z{color:#5d626b}
+.ohlc .sm{margin-top:3px;padding-top:3px;border-top:1px dashed #1b1e23}.ohlc .bkl i{color:#8c7a52}
+.ohlc .tb{display:grid;grid-template-columns:auto auto auto 1fr;column-gap:10px;align-items:baseline}.ohlc .tr{display:contents}.ohlc .tr b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}.ohlc .tr .ch{font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}.ohlc .tr .det{text-align:right;font:11px var(--mono);color:#5d626b;opacity:0;transition:opacity .15s;white-space:nowrap}.ohlc .hc3:hover .det{opacity:1}
+.ohlc .nod{font:11.5px "Noto Sans TC",sans-serif;color:#5d626b;padding-top:4px}
+@media(max-width:760px){.ohlc{grid-template-columns:1fr}.ohlc .hc+.hc{border-left:0;border-top:1px solid #191c21}}
 .tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.tgl{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid #23262c;border-radius:999px;color:#5d626b;font:11px "Noto Sans TC",sans-serif;padding:3px 9px 3px 7px;cursor:pointer;letter-spacing:.04em}.tgl:hover{color:#90949b;border-color:#2e3238}.tgl span{display:none}.tgl svg{transition:transform .15s}.tools.fold .tgl span{display:inline}.tools.fold .tgl svg{transform:rotate(-90deg)}.tools.fold #mas,.tools.fold #drw{display:none}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .mas input{width:44px;font:600 13px var(--mono);background:var(--pan2);border:1px solid var(--line2);border-radius:6px;color:inherit;padding:5px 4px;text-align:center}
@@ -950,22 +961,35 @@ function draw(){
   const ch=pc?(k.c-pc.c)/pc.c*100:0;
   drawIns(data,n,bw,hk);
   newsLine(hk.d0?(BARD.get(hk.d)||[]).slice().reverse().find(x=>GEO.news[x])||hk.d:hk.d);
-  {const sc=v=>v==null?'z':v>0?'up':v<0?'dn':'z',cl=(l,v,c,w)=>`<span class="c"><i>${l}</i><b class="${c||''}" style="min-width:${w}ch">${v}</b></span>`,ch2=v=>v==null?'—':sgn(v),
-    zl=zlv(k.d),chc=Math.abs(ch)<.05?'z':ch>0?'up':'dn';
-    const r1=`<span class="c"><b style="text-align:left;min-width:10ch">${esc(k.d0?k.d0+' ~ '+k.d.slice(5):k.d)}</b>${k.live?`<u>盤中 ${k.live}</u>`:''}</span>`
-      +cl('開',px(k.o),'',6)+cl('高',px(k.h),'',6)+cl('低',px(k.l),'',6)+cl('收',`${px(k.c)} <small>${ch>=0?'+':''}${d1(ch)}</small>`,chc,12)+cl('量',fmt(k.v),'',7);
-    let r2=cl('主力',ch2(zl),sc(zl),6)+cl('外資',ch2(k.fx),sc(k.fx),6)+cl('投信',ch2(k.it),sc(k.it),6);
-    if(subs.includes('mg')){r2+=cl('融資',ch2(k.mg),sc(k.mg),6);if(k.mgb!=null)r2+=cl('資餘',`<span style="color:#5ad1e6">${fmt(k.mgb)}</span>`,'',6)+cl('券餘',`<span style="color:#aa96ff">${fmt(k.shb)}</span>`,'',5)}
-    if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;let g=cl('<svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.18)" stroke="#b39148" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#c9a65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="color:#c9a65a">勾選分點</span>',ch2(bv),sc(bv),6);if(brInv.has(k.d))g+=cl('庫存',sgn(brInv.get(k.d)),'',7);r2+=`<span class="bk">${g}</span>`}
-    const r3=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="c" style="color:${MAC[i]}"><i style="color:inherit;opacity:.6">MA${p}</i><b style="min-width:7ch">${px(t/p)}</b></span>`}).join('');
-    let r4='';if(subs.includes('td')&&tdFor===code&&TD.length){const t=tdWk(k)||tdAt(k.d);
-      // 大戶人數、持股張數（淡灰小字，跟在比率後面）
-      const nb=(n,z)=>` <small style="color:#6b7079">${fmt(n)}人${z!=null?' '+fmt(z)+'張':''}</small>`;
-      if(t){const pv=TD[TD.indexOf(t)-1],cc=(v,f)=>{const d=pv?f(t)-f(pv):null;return `<span style="color:${v}">${f(t).toFixed(2)}</span>${d!=null?` <small class="${d>0?'up':d<0?'dn':'z'}">${d>0?'+':''}${d.toFixed(2)}</small>`:''}`};
-        r4=`<span class="c"><i>${esc(t.d.slice(5))}</i></span>`+cl('股東',`<span style="color:${TDC.p}">${fmt(t.p)}</span>${t.dp!=null?` <small class="${t.dp<0?'up':t.dp>0?'dn':'z'}">${sgn(t.dp)}</small>`:''}`,'',14)
-          +cl('400張',cc(TDC.l4,r=>r.r4)+nb(t.b4,t.s4),'',12)+cl('1000張',cc(TDC.l10,r=>r.r10)+nb(t.b10,t.s10),'',12)}
-      else r4=`<span class="c"><i>這天以前還沒有集保資料（從 ${esc(TD[0].d.slice(2))} 起）</i></span>`}
-    $('ohlc').innerHTML=`<div class="r"><em>價格</em>${r1}</div><div class="r" title="籌碼單位都是張"><em>籌碼</em>${r2}</div>`+(r4?`<div class="r" title="集保股權分散表，每週一筆；人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率"><em>集保</em>${r4}</div>`:'')+(r3?`<div class="r"><em>均線</em>${r3}</div>`:'')};steady('ohlc');steady('hki');
+  {const sc=v=>v==null?'z':v>0?'up':v<0?'dn':'z',ch2=v=>v==null?'—':sgn(v),
+    zl=zlv(k.d),chc=Math.abs(ch)<.05?'z':ch>0?'up':'dn',dc=pc?k.c-pc.c:0,isLast=hi2===all.length-1;
+    const kv=(l,v,c)=>`<span class="kv"><i>${l}</i><b class="${c||''}">${v}</b></span>`;
+    // 卡1 行情：收盤大字＋漲跌、漲跌幅（不加 %），開高低量，均線（色點＝圖上線色）
+    const dtxt=k.d0?k.d0+' ~ '+k.d.slice(5):k.d;
+    const dt=`<span class="hdt${isLast?'':' look'}" title="${isLast?'最新一根K棒':'游標所在的K棒（移開游標回到最新）'}">${isLast?'':'<i>檢視</i>'}${esc(dtxt)}${k.live?`<u>盤中 ${k.live}</u>`:''}</span>`;
+    const ma=maP.map((p,i)=>{if(!p||hi2<p-1)return '';let t=0;for(let q=hi2-p+1;q<=hi2;q++)t+=all[q].c;return `<span class="kv"><s style="background:${MAC[i]}"></s><i>MA${p}</i><b style="color:color-mix(in srgb,${MAC[i]} 72%,#6b7079)">${px(t/p)}</b></span>`}).join('');
+    const c1=`<div class="hc"><div class="hh"><em>行情</em>${dt}</div>`
+      +`<div class="pxl"><b class="big ${chc}">${px(k.c)}</b>${pc?`<span class="${chc}">${dc>0?'+':''}${px(dc)}</span><span class="${chc} pct" title="漲跌幅（%）">(${ch>0?'+':''}${d1(ch)})</span>`:''}</div>`
+      +`<div class="ln">${kv('開',px(k.o))}${kv('高',px(k.h))}${kv('低',px(k.l))}${kv('量',fmt(k.v)+'<small>張</small>')}</div>`
+      +(ma?`<div class="ln ma">${ma}</div>`:'')+`</div>`;
+    // 卡2 籌碼：主力、外資、投信三格；開了融資副圖、勾了分點才多一排
+    const fc=(l,v)=>`<div class="fc"><i>${l}</i><b class="${sc(v)}">${ch2(v)}</b></div>`;
+    let x2='';
+    if(subs.includes('mg'))x2+=`<div class="ln sm">${kv('融資',ch2(k.mg),sc(k.mg))}${k.mgb!=null?kv('資餘',`<span style="color:#5ab8c9">${fmt(k.mgb)}</span>`)+kv('券餘',`<span style="color:#9a8ad8">${fmt(k.shb)}</span>`):''}</div>`;
+    if(hasBr&&pk.size){const bv=dayBr(k.d)?valOf('br',k.d):null;x2+=`<div class="ln sm bkl"><span class="kv"><i><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:4px"><rect x=".75" y=".75" width="10.5" height="10.5" rx="2.5" fill="rgba(179,145,72,.14)" stroke="#9c8045" stroke-width="1.2"/><path d="M3.3 6.2l1.8 1.8 3.6-3.9" fill="none" stroke="#b39148" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>勾選分點</i><b class="${sc(bv)}">${ch2(bv)}</b></span>${brInv.has(k.d)?kv('庫存',sgn(brInv.get(k.d))):''}</div>`}
+    const c2=`<div class="hc"><div class="hh"><em>籌碼</em><span class="u">單位 張</span></div><div class="fg">${fc('主力',zl)}${fc('外資',k.fx)}${fc('投信',k.it)}</div>${x2}</div>`;
+    // 卡3 集保大戶：那根K棒所在那一週；人數變少＝往大戶集中（紅），比率週增減；大戶人數、張數移到卡片上才顯示
+    let tb='',th='';
+    if(tdFor!==code)tb='<div class="nod">讀取中…</div>';
+    else if(!TD.length)tb='<div class="nod">這檔沒有集保資料</div>';
+    else{const t=tdWk(k)||tdAt(k.d);
+      if(!t)tb=`<div class="nod">這天以前還沒有集保資料（從 ${esc(TD[0].d.slice(2))} 起）</div>`;
+      else{const pv=TD[TD.indexOf(t)-1];th=`<span class="hdt" title="集保股權分散表的資料日（每週五公布）">${esc(t.d.slice(5))} 週</span>`;
+        const rr=(lab,col,f,n,z)=>{const d=pv?f(t)-f(pv):null;return `<div class="tr"><i><s style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${col};margin-right:5px;vertical-align:1px;opacity:.85"></s>${lab}</i><b style="color:${col}">${f(t).toFixed(2)}</b><span class="ch ${d==null?'z':d>0?'up':d<0?'dn':'z'}">${d==null?'':(d>0?'+':'')+d.toFixed(2)}</span><span class="det">${fmt(n)}人${z!=null?' · '+fmt(z)+'張':''}</span></div>`};
+        tb=`<div class="tb"><div class="tr"><i>股東</i><b style="color:${TDC.p}">${fmt(t.p)}<small>人</small></b><span class="ch ${t.dp==null?'z':t.dp<0?'up':t.dp>0?'dn':'z'}">${t.dp!=null?sgn(t.dp):''}</span><span></span></div>`
+          +rr('400張',TDC.l4,r=>r.r4,t.b4,t.s4)+rr('1000張',TDC.l10,r=>r.r10,t.b10,t.s10)+`</div>`}}
+    const c3=`<div class="hc hc3"><div class="hh"><em title="集保股權分散表，每週一筆。股東人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率，後面是比上週增減；滑鼠移到這張卡會顯示大戶人數和張數">集保大戶</em>${th}</div>${tb}</div>`;
+    $('ohlc').innerHTML=c1+c2+c3};steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
 cv.addEventListener('pointerdown',e=>{if(!geo)return;if(DT.t){if(e.button===0)dtDown(e);return}cv.setPointerCapture(e.pointerId);drag=view+idx(e);sel=[drag,drag];document.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));draw()});
