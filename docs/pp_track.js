@@ -27,7 +27,7 @@
 .pp .tg.ch{border-color:#3d3422;color:#b39a5e}
 .pp .tg.grp{border-color:#2b3a44;color:#7f9bab}
 .pp .tg.new{border-color:#30353c;color:#8a929c}
-.pp .who .gi{color:#7f9bab;font-size:11.5px;margin-left:4px}
+.pp .who .gi{color:#7f9bab;font-size:11.5px;font-weight:400;margin:0 4px}
 .pp .em{color:#6f7782;font-size:13px;padding:10px 2px}
 .pp .sm{font-size:12px;color:#6f7782}
 .pp .st{font-size:12px;white-space:nowrap}.pp .st0{color:#8a929c}.pp .st1{color:#c9a54e}.pp .st2{color:#b8a46a}.pp .st3{color:#5d646d}
