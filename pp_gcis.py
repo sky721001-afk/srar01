@@ -38,17 +38,17 @@ def main():
     names = [x.strip() for x in open(IN, encoding="utf-8") if x.strip()]
     done = {}
     if os.path.exists(OUT):
-        done = {r["名稱"]: r for r in csv.DictReader(open(OUT, encoding="utf-8")) if r["狀態"] != "err"}
+        done = {r["名稱"]: r for r in csv.DictReader(open(OUT, encoding="utf-8")) if r["狀態"] in ("ok", "many")}
     t0 = time.time()
     for i, n in enumerate(names):
         if n in done: continue
         if time.time() - t0 > float(sys.argv[1] if len(sys.argv) > 1 else 300) * 60: break
         full = norm(n); core = re.sub(r"(股份有限公司|有限公司)$", "", full)
         res = dict(名稱=n, 統編="", 登記名稱="", 狀態="none", 負責人="", 董監="")
-        d = q(KW, f"Company_Name like {core}")
+        d = q(KW, f"Company_Name like {core} and Company_Status eq 01")
         if d == [] and ("台" in core or "臺" in core):
             alt = core.replace("台", "臺") if "台" in core else core.replace("臺", "台")
-            d = q(KW, f"Company_Name like {alt}"); full = full.replace(core, alt)
+            d = q(KW, f"Company_Name like {alt} and Company_Status eq 01"); full = full.replace(core, alt)
         if d is None:
             res["狀態"] = "err"
         elif d:
