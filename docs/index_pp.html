@@ -199,14 +199,14 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <button type="button" id="tgl" class="tgl" title="收起／展開均線和畫線（記在這台電腦）"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>均線・畫線</span></button>
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
       <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="hl" title="平行線：在圖上點一下，整張圖畫一條水平線，標出價位">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離，再點頸線，從頸線往上或往下畫滿足價；旁邊的格子填要畫幾倍">等幅</button></span><span class="eqn" title="等幅畫到幾倍（1～5，預設 1）"><input id="eqn" inputmode="numeric" maxlength="1" aria-label="等幅倍數">倍</span><span class="seg"><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
-      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="cmp">比對K線</button></span><span id="ppw" title="K線上標出私募的宣布日（暗藍細線）、宣布未繳款（暗紫細線）和繳款日（暗金細線），點一下隱藏或顯示（記在這台電腦）">標記<span class="seg tdseg"><button type="button" id="ppb"><i class="tdk" style="background:#a8935a"></i>私募</button></span></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
+      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="cmp">比對K線</button></span><span id="ppw" title="K線上標出私募的宣布日（暗藍細線）、宣布未繳款（暗紫細線）、訂價日（暗青綠細線）和繳款日（暗金細線），點一下隱藏或顯示（記在這台電腦）">標記<span class="seg tdseg"><button type="button" id="ppb"><i class="tdk" style="background:#a8935a"></i>私募 <span id="ppst">開</span></button></span></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
     </div>
     <span id="subinfo"></span>
     <span id="newsl"></span>
     <div class="cvw"><canvas id="cv"></canvas><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
-    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。副圖那排的「標記 私募」可以關掉。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。副圖那排的「標記 私募」可以關掉。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -339,26 +339,27 @@ async function loadTd(c){TD=[];tdFor='';const t=await get(`tdcc/${c.slice(0,2)}.
 // 私募標記：data/pp/marks/前兩碼.json（pp_marks.py 每晚產生），宣布日暗藍細虛線、繳款日暗金細虛線，游標所在那根有私募事件就在上面多一張卡
 let PPM=new Map(),ppFor='',PPON=true;try{PPON=localStorage.getItem('chipk_ppmk')!=='0'}catch(e){}
 async function loadPP(c){ppFor='';const nn=c.slice(0,2);if(!PPM.has(nn)){const t=await get(`pp/marks/${nn}.json`);let m={};try{m=t?JSON.parse(t):{}}catch(e){}PPM.set(nn,m)}if(c!==code)return;ppFor=c;draw()}
-function ppUI(){const b=$('ppb');if(b)b.classList.toggle('on',PPON)}
+function ppUI(){const b=$('ppb');if(b){b.classList.toggle('on',PPON);const t=$('ppst');if(t)t.textContent=PPON?'開':'關'}}
 const ppEv=()=>ppFor===code?(PPM.get(code.slice(0,2))||{})[code]||[]:[];
 const ppSpan=k=>{const ds=BARD.get(k.d)||[k.d];return[ds.reduce((a,b)=>a<b?a:b),ds.reduce((a,b)=>a>b?a:b)]};
 function ppBar(data,d){if(!d)return -1;const n=data.length;if(!n||d<ppSpan(data[0])[0]||d>ppSpan(data[n-1])[1])return -1;for(let i=0;i<n;i++)if(ppSpan(data[i])[1]>=d)return i;return -1}
 function drawPP(data,x,kh){if(!PPON)return;const ev=ppEv();if(!ev.length)return;const marks=new Map();
   for(const e of ev){const ia=ppBar(data,e.a),iy=ppBar(data,e.y);
     if(ia>=0){const m=marks.get(ia)||{};m.a=true;m.weak=(m.weak!==false)&&!e.y;marks.set(ia,m)}
-    if(iy>=0){const m=marks.get(iy)||{};m.y=true;marks.set(iy,m)}}
+    if(iy>=0){const m=marks.get(iy)||{};m.y=true;marks.set(iy,m)}
+    const ip=ppBar(data,e.p);if(ip>=0){const m=marks.get(ip)||{};m.p=true;marks.set(ip,m)}}
   ctx.save();ctx.lineWidth=1;ctx.font='10px JetBrains Mono,ui-monospace,monospace';
   for(const[i,m]of marks){const cx=Math.round(x(i))+.5;
-    const col=m.y?'rgba(168,147,90,.62)':m.weak?'rgba(146,124,176,.5)':'rgba(125,147,171,.55)';
-    ctx.strokeStyle=col;ctx.setLineDash(m.y?[4,3]:[2,3]);ctx.beginPath();ctx.moveTo(cx,PAD.t);ctx.lineTo(cx,PAD.t+kh);ctx.stroke();ctx.setLineDash([]);
-    const t=m.a&&m.y?'宣布・繳款':m.y?'繳款':m.weak?'宣布・未繳款':'宣布',tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+1,cx-tw/2),geo.W-PAD.r-tw-1),ty=PAD.t+kh-3;
-    ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-2,ty-9,tw+4,12);ctx.fillStyle=m.y?'#a8935a':m.weak?'#8a7aa3':'#7d93ab';ctx.fillText(t,tx,ty)}
+    const col=m.y?'rgba(168,147,90,.62)':m.p?'rgba(104,160,140,.55)':m.weak?'rgba(146,124,176,.5)':'rgba(125,147,171,.55)';
+    ctx.strokeStyle=col;ctx.setLineDash(m.y?[4,3]:m.p?[3,3]:[2,3]);ctx.beginPath();ctx.moveTo(cx,PAD.t);ctx.lineTo(cx,PAD.t+kh);ctx.stroke();ctx.setLineDash([]);
+    const t=[m.a?(m.weak&&!m.p&&!m.y?'宣布・未繳款':'宣布'):'',m.p?'訂價':'',m.y?'繳款':''].filter(Boolean).join('・'),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+1,cx-tw/2),geo.W-PAD.r-tw-1),ty=PAD.t+kh-3;
+    ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-2,ty-9,tw+4,12);ctx.fillStyle=m.y?'#a8935a':m.p?'#6fa08c':m.weak?'#8a7aa3':'#7d93ab';ctx.fillText(t,tx,ty)}
   ctx.restore()}
 function ppCard(hk){if(!PPON||!hk)return '';const [s0,s1]=ppSpan(hk),inb=d=>d&&d>=s0&&d<=s1;
   const hit=ppEv().filter(e=>inb(e.a)||inb(e.p)||inb(e.y));if(!hit.length)return '';
   const md=d=>d?d.slice(2):'—';
   return hit.slice(0,2).map(e=>{const st=e.y?'':e.p?'已訂價，未繳款':'未繳款';
-    const cells=[SC('宣布',`<b class="v">${md(e.a)}</b>`),e.p?SC('訂價',`<b class="v">${md(e.p)}</b>`):'',e.y?SC('繳款',`<b class="up">${md(e.y)}</b>`):'',
+    const cells=[SC('宣布',`<b class="v">${md(e.a)}</b>`),e.p?SC('訂價',`<b style="color:#6fa08c">${md(e.p)}</b>`):'',e.y?SC('繳款',`<b class="up">${md(e.y)}</b>`):'',
       e.x?SC('私募價',`<b class="v">${px(e.x)}</b>`):'',e.s?SC('張數',`<b class="v">${fmt(e.s)}</b>`):'',st?DIM(st):''];
     return CD('私募','#a8935a',cells,e.x?'私募價是原始價，沒有還原':'',e.w?[`<span class="dim">${esc(e.w)}</span>`]:[])}).join('')}
 function tdUI(){document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.classList.toggle('on',TDS.has(b.dataset.t)))}
