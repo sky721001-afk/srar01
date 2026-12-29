@@ -69,7 +69,7 @@ def find_groups(text, self_code, listed):
 
 
 def load_prices():
-    fs = sorted(glob.glob("data/price_20*.csv"))[-4:]
+    fs = sorted(glob.glob("data/hist/price_202[23].csv.gz")) + sorted(glob.glob("data/price_20*.csv"))[-4:]   # 宣布日可能早於 2023/12
     p = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["日期", "代號", "高", "低", "收", "成交股數"]) for f in fs])
     p = p[p["收"] > 0].drop_duplicates(["代號", "日期"], keep="last").sort_values(["代號", "日期"])
     return p

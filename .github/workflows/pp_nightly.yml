@@ -21,6 +21,8 @@ jobs:
             /data/pp/
             /data/insider_p/
             /data/price_202*.csv
+            /data/hist/price_2022.csv.gz
+            /data/hist/price_2023.csv.gz
             /data/k/corpact.csv
             /data/k/parchg.csv
             /data/k/names.csv
