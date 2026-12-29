@@ -32,6 +32,8 @@
 .pp .sm{font-size:12px;color:#6f7782}
 .pp .st{font-size:12px;white-space:nowrap}.pp .st0{color:#8a929c}.pp .st1{color:#c9a54e}.pp .st2{color:#b8a46a}.pp .st3{color:#5d646d}
 .pp tr.gone td{color:#5d646d;text-decoration:line-through}
+.pp tr.dim td,.pp tr.dim td .nm{color:#68707a}.pp tr.dim .tg{opacity:.7}
+.pp .tg.rare{border-color:#2a2f36;color:#6f7782}
 .pp .more{font:inherit;font-size:12.5px;background:transparent;border:1px solid #23282f;border-radius:12px;color:#6b727c;padding:2px 11px;cursor:pointer;margin:8px 2px 4px}
 .pp .more:hover{color:#c9a54e;border-color:#4a3f22}`;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,19 +48,20 @@
     const isHot = u => u.st !== '已通過' || (u.grp && u.grp.length && recent(u));
     const hot = U.filter(isHot), wait = U.filter(u => !isHot(u));
     let h = `<h3>即將繳款<small>自家人或集團（上市櫃公司）要認購、還沒繳款的；真的繳款後自家人案才進下面名單</small></h3>`;
-    const row = u => `<tr data-c="${esc(u.c)}" class="${u.st === '逾期未辦' ? 'gone' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}${u.grp && u.grp.length ? ' <span class="tg grp" title="應募人裡有上市櫃公司（全名對上）">集團 ' + esc(u.grp.join('、')) + '</span>' : ''}${u.new && u.grp && u.grp.length ? '<span class="tg new" title="董事會公告 14 天內">剛公告</span>' : ''}</td>
-<td class="l"><span class="st st${{'已訂價': 1, '已繳款': 2, '已通過': 0, '逾期未辦': 3}[u.st]}">${esc(u.st)}</span></td>
+    const row = u => `<tr data-c="${esc(u.c)}" class="${u.st === '逾期未辦' ? 'gone' : (u.rare || u.st === '訂價後未繳') ? 'dim' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}${u.grp && u.grp.length ? ' <span class="tg grp" title="應募人裡有上市櫃公司（全名對上）">集團 ' + esc(u.grp.join('、')) + '</span>' : ''}${u.new && u.grp && u.grp.length ? '<span class="tg new" title="董事會公告 14 天內">剛公告</span>' : ''}${u.rare ? '<span class="tg rare" title="以前通過私募的年份裡，真的繳款不到三分之一">常喊不辦</span>' : ''}</td>
+<td class="l"><span class="st st${{'已訂價': 1, '已繳款': 2, '已通過': 0, '訂價後未繳': 3, '逾期未辦': 3}[u.st]}">${esc(u.st)}</span></td>
+<td class="sm" title="以前有幾年通過私募、其中幾年真的繳款（2006 起，不含這次）">${u.hist && u.hist[0] ? '喊' + u.hist[0] + '辦' + u.hist[1] : '第一次'}</td>
 <td>${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
 <td>${u.price ? esc(u.price) : '—'}</td><td>${u.now ?? '—'}</td><td>${u.sh ? u.sh.toLocaleString() + '張' : '—'}</td>
 <td class="l who"><span class="sm" title="${esc(u.who)}">${esc(u.who.length > 70 ? u.who.slice(0, 70) + '…' : u.who)}</span></td></tr>`;
-    const head = `<table><thead><tr><th class="l">股票</th><th class="l">狀態</th><th>董事會</th><th>訂價／期限</th><th>私募價</th><th>現價</th><th>股數</th><th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
+    const head = `<table><thead><tr><th class="l">股票</th><th class="l">狀態</th><th>過去</th><th>董事會</th><th>訂價／期限</th><th>私募價</th><th>現價</th><th>股數</th><th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
     h += hot.length ? head + hot.map(row).join('') + '</tbody></table>' : '<div class="em">目前沒有已訂價、還沒繳款的</div>';
     if (wait.length) {
       const open = localStorage.getItem('pp_wait') === '1';
       h += `<button class="more" id="ppw">${open ? '收起' : '看'}已通過、還沒訂價的 ${wait.length} 筆</button>`;
       if (open) h += head + wait.map(row).join('') + '</tbody></table>';
     }
-    h += `<p class="sm" style="margin:6px 2px 0">集團案（應募人是上市櫃公司）公告 3 個月內都放上面，因為集團案在宣布日買比繳款日好。已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
+    h += `<p class="sm" style="margin:6px 2px 0">「過去」＝以前有幾年通過私募、其中幾年真的繳款（喊 3 辦 0＝三年通過、一次都沒辦）；辦成不到三分之一的整列調暗、標「常喊不辦」。訂價超過 21 天還沒繳款的標「訂價後未繳」（過去 8 成在訂價後 14 天內繳款），排在最後。集團案（應募人是上市櫃公司）公告 3 個月內都放上面，因為集團案在宣布日買比繳款日好。已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
     el.insertAdjacentHTML('beforeend', h);
     const b = el.querySelector('#ppw'); if (b) b.onclick = () => { try { localStorage.setItem('pp_wait', localStorage.getItem('pp_wait') === '1' ? '0' : '1') } catch (e) { } render(el) };
   }

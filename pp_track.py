@@ -208,6 +208,13 @@ def main():
     for r in det.itertuples():
         paid_by_dec.setdefault((r.代號, r.決議日), []).append(r.pay)
     tday = int(last_day.replace("/", ""))
+    # 過去紀錄：每家公司普通股私募的決議（股東會、董事會）次數 vs 真的有繳款的次數
+    DEC = {}
+    for r in lst[lst["種類"] == "普通股"].dropna(subset=["決議日"]).itertuples():
+        DEC.setdefault(r.代號, set()).add(int(r.決議日))
+    for r in pd.read_csv(f"{D}/pp_pending.csv", dtype=str, encoding="utf-8-sig").itertuples() if os.path.exists(f"{D}/pp_pending.csv") else []:
+        DEC.setdefault(r.代號, set()).add(int(r.決議日))
+    DEC = {k: sorted(v) for k, v in DEC.items()}
     if os.path.exists(pf):
         pend = pd.read_csv(pf, dtype=str, encoding="utf-8-sig").fillna("")
         seen = set()
@@ -220,8 +227,9 @@ def main():
             dl = adi + 10000 + 300                      # 期限約＝決議日＋15 個月（股東會決議後一年內要辦完）
             if dl % 10000 // 100 > 12: dl += 10000 - 1200
             pays = sorted(paid_by_dec.get((r.代號, r.決議日), []))
-            if r.訂價日:
-                st = "已訂價"
+            if r.訂價日 and not (pays and pays[-1] >= r.訂價日):
+                late = (pd.Timestamp(str(tday)) - pd.Timestamp(r.訂價日)).days
+                st = "訂價後未繳" if late > 21 else "已訂價"   # 過去 1,758 筆：8 成在訂價後 14 天內繳款
             elif pays:
                 last_pay = int(pays[-1].replace("/", ""))
                 if (pd.Timestamp(str(tday)) - pd.Timestamp(str(last_pay))).days > 10:
@@ -231,6 +239,12 @@ def main():
                 st = "逾期未辦"
             else:
                 st = "已通過"
+            # 以「年」算：資料裡（2006 起）有幾年通過私募、其中幾年真的繳款（同一年股東會＋董事會只算一次）
+            cy = int(r.決議日) // 10000
+            past = [x for x in DEC.get(r.代號, []) if x // 10000 < cy]
+            yrs = sorted({x // 10000 for x in past})
+            paid_y = {x // 10000 for x in past if (r.代號, str(x)) in paid_by_dec}
+            past, past_paid = yrs, len(paid_y & set(yrs))
             key = (r.代號, r.決議日, r.年度, r.期別)
             if key in seen: continue
             seen.add(key)
@@ -246,9 +260,10 @@ def main():
                                  pay=pays[-1] if st == "已繳款" else "",
                                  chair=int(r.董事長 == "是"), who=who[:160],
                                  ins=int(r.內部人勾選 == "是" or r.董事長 == "是"), grp=grp[:3],
+                                 hist=[len(past), past_paid], rare=int(len(past) >= 2 and past_paid * 3 <= len(past)),
                                  new=int((pd.Timestamp(str(tday)) - pd.Timestamp(str(adi))).days <= 14),
                                  now=float(G[r.代號][1][-1]) if r.代號 in G else None))
-        order = {"已訂價": 0, "已繳款": 1, "已通過": 2, "逾期未辦": 3}
+        order = {"已訂價": 0, "已繳款": 1, "已通過": 2, "訂價後未繳": 3, "逾期未辦": 4}
         upcoming.sort(key=lambda x: (order[x["st"]], -int((x["price_day"] or x["ann"]).replace("/", ""))))
     # 提醒用：每列第一次出現在名單的日期（台灣日期）。新出現＝first 等於 run
     run = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y/%m/%d")
@@ -268,7 +283,7 @@ def main():
     alerts += [dict(kind="剛公告", c=u["c"], n=u["n"], ann=u["ann"], grp=u["grp"]) for u in upcoming
                if u["first"] == run and u["grp"] and u["st"] == "已通過"]
     alerts += [dict(kind=u["st"], c=u["c"], n=u["n"], ann=u["ann"], grp=u["grp"]) for u in upcoming
-               if u["first"] == run and u["st"] in ("已訂價", "逾期未辦")]
+               if u["first"] == run and u["st"] in ("已訂價", "訂價後未繳", "逾期未辦")]
     out = dict(updated=last_day, run=run, ins_month=LAST_INS, alerts=alerts, upcoming=upcoming, tracked=tracked,
                bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
     def clean(o):
