@@ -125,7 +125,7 @@ def compute(segs, stock_data, names, out_dir, read_dir, skip, known, ep_w=40, mi
                    int(round(r["bq"])),
                    None if r["avg"] is None else round(r["avg"], 2),
                    None if r["sell_avg"] is None else round(r["sell_avg"], 2),
-                   known(core)]
+                   known(core), days[i0]]
             if key in arch:
                 n_upd += 1
             else:
@@ -133,7 +133,7 @@ def compute(segs, stock_data, names, out_dir, read_dir, skip, known, ep_w=40, mi
             arch[key] = row
     rows = sorted(arch.values(), key=lambda r: (r[5] is None, -(r[5] if r[5] is not None else (r[7] or -999))))
     cols = ["代號", "名稱", "第一次出現", "最後一次出現", "分點", "已實現%", "已賣%（佔買進）", "未實現%", "還抱%（佔買進）",
-            "狀態", "定案日", "收錄日", "買進張數", "成本（還原）", "賣出均價（還原）", "已命名組合"]
+            "狀態", "定案日", "收錄日", "買進張數", "成本（還原）", "賣出均價（還原）", "已命名組合", "起算日"]
     os.makedirs(out_dir, exist_ok=True)
     with open(f"{out_dir}/{FILE}", "w", encoding="utf-8") as f:
         json.dump({"v": 1, "updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": latest,
