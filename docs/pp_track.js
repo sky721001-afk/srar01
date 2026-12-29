@@ -28,6 +28,7 @@
 .pp .tg.sell{border-color:#2d333b;color:#6f7782}
 .pp .tg.ch{border-color:#3d3422;color:#b39a5e}
 .pp .tg.grp{border-color:#2b3a44;color:#7f9bab}
+.pp td.an{color:#7d93ab}.pp td.an0{color:#8a7aa3}
 .pp .tg.new{border-color:#30353c;color:#8a929c}
 .pp .who .gi{color:#7f9bab;font-size:11.5px;font-weight:400;margin:0 4px}
 .pp .em{color:#6f7782;font-size:13px;padding:10px 2px}
@@ -73,7 +74,7 @@
     const row = u => `<tr data-c="${esc(u.c)}" data-a="${esc(u.ann || '')}" class="${u.st === '逾期未辦' ? 'gone' : (u.rare || u.st === '訂價後未繳') ? 'dim' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}${u.grp && u.grp.length ? ' <span class="tg grp" title="應募人裡有上市櫃公司（全名對上）">集團 ' + esc(u.grp.join('、')) + '</span>' : ''}${u.new && u.grp && u.grp.length ? '<span class="tg new" title="董事會公告 14 天內">剛公告</span>' : ''}${u.rare ? '<span class="tg rare" title="以前通過私募的年份裡，真的繳款不到三分之一">常喊不辦</span>' : ''}</td>
 <td class="l"><span class="st st${{'已訂價': 1, '已繳款': 2, '已通過': 0, '訂價後未繳': 3, '逾期未辦': 3}[u.st]}">${esc(u.st)}</span></td>
 <td class="sm" title="以前有幾年通過私募、其中幾年真的繳款（2006 起，不含這次）">${u.hist && u.hist[0] ? '喊' + u.hist[0] + '辦' + u.hist[1] : '第一次'}</td>
-<td>${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
+<td class="${u.st === '已繳款' ? 'an' : 'an0'}" title="${u.st === '已繳款' ? '這次有繳款' : '這次還沒繳款'}">${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
 <td>${u.price ? esc(u.price) : '—'}</td><td>${u.now ?? '—'}</td><td>${u.sh ? u.sh.toLocaleString() + '張' : '—'}</td>
 <td class="l who"><span class="sm" title="${esc(u.who)}">${esc(u.who.length > 70 ? u.who.slice(0, 70) + '…' : u.who)}</span></td></tr>`;
     const head = `<table><thead><tr>${th('u', 'c', '股票', 'l')}${th('u', 'st', '狀態', 'l')}${th('u', 'hist', '過去')}${th('u', 'ann', '董事會')}${th('u', 'pd', '訂價／期限')}${th('u', 'price', '私募價')}${th('u', 'now', '現價')}${th('u', 'sh', '股數')}<th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
@@ -99,7 +100,7 @@
       const who = t.subs.map(s => `<span>${esc(s.k)}${s.g ? '<b class="gi">集團 ' + esc(s.g) + '</b>' : ''}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
       const tags = (t.fresh ? '<span class="tg fresh">剛繳款</span>' : '') + (t.low ? '<span class="tg low" title="繳款時股價 20 元以下、市值 20 億以下，私募金額超過市值 3 成">銅板重注</span>' : '') + (t.selling ? '<span class="tg sell" title="最近 3 個申報月家族合計淨賣">家族在賣</span>' : '');
       h += `<tr data-c="${esc(t.c)}" data-a="${esc(t.ann_d || '')}" data-b="${esc(t.pay || '')}"><td class="l"><span class="cd">${esc(t.c)}</span><span class="nm">${esc(t.n)}</span></td>
-<td class="z">${esc(md(t.ann_d))}</td><td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td><td class="${cls(t.sa)}" title="${t.sa_day && t.sa_day !== t.ann_d ? '宣布日買不到，從 ' + esc(t.sa_day) + ' 收盤算' : '從宣布日（董事會通過日）收盤算'}（還原價）">${sg(t.sa)}</td><td class="${cls(t.sp)}" title="${t.sp_day && t.sp_day !== t.pay ? '繳款日買不到，從 ' + esc(t.sp_day) + ' 收盤算' : '從繳款日收盤算'}（還原價）">${sg(t.sp)}</td>
+<td class="an">${esc(md(t.ann_d))}</td><td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td><td class="${cls(t.sa)}" title="${t.sa_day && t.sa_day !== t.ann_d ? '宣布日買不到，從 ' + esc(t.sa_day) + ' 收盤算' : '從宣布日（董事會通過日）收盤算'}（還原價）">${sg(t.sa)}</td><td class="${cls(t.sp)}" title="${t.sp_day && t.sp_day !== t.pay ? '繳款日買不到，從 ' + esc(t.sp_day) + ' 收盤算' : '從繳款日收盤算'}（還原價）">${sg(t.sp)}</td>
 <td class="l who">${who}</td><td>${t.ratio == null ? '—' : t.ratio.toFixed(0) + '%'}</td>
 <td class="${t.fam >= 50 ? 'g' : t.fam < 0 ? 'd' : 'z'}" title="繳款前 6 個月到 ${D.ins_month} 申報，家族在集中市場淨買">${t.fam ? (t.fam > 0 ? '+' : '') + t.fam.toLocaleString() + '張' : '—'}</td>
 <td class="l">${tags}</td></tr>`;
@@ -117,7 +118,7 @@
 <b>怎麼用：</b>自家人案（董事長、家人、自家公司認購）在繳款日附近進場，看「剛繳款」暗金標；集團案（上市櫃公司認購或入主）在宣布日進場，看「剛公告」，繳款後常常已經漲完。已經漲 50% 的不追。都是小部位、抱 1～3 年，家族淨買暗金色的優先，出現「家族在賣」就留意。
 <b>名單：</b>公開資訊觀測站私募資料查詢的普通股私募，近 3 年繳款、認購人有自家人才列：申報表關係欄寫董事長、董監、經理人、大股東、法人股東、關係人；或法人應募人在經濟部商工登記的負責人、董監，名字對上這檔的內部人（申報表寫「無關係」也算，例如 4979 華星光 2021 年的誼虹科技＝董事長簡惠敏的公司）。外人認購的不列。商工登記是現在的登記，不是當年。
 <b>家族淨買：</b>內部人申報裡這些自家人（含配偶、未成年子女、利用他人名義）加上自家公司，從繳款前 6 個月到最新申報月，在集中市場的淨買張數；≥50 張顯示暗金色。最近 3 個申報月合計淨賣就標「家族在賣」。內部人申報是每月一次、次月 15 日前公布，會晚一個多月。
-<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。<b>宣布日、宣布日至今：</b>宣布日是董事會通過私募的日子；宣布日至今是從那天收盤買到現在的報酬（還原價），和繳款日至今並排對照。<b>繳款日至今：</b>從繳款日收盤買到現在的報酬（還原價）；繳款日一字鎖漲停買不到，就從第一個買得到的日子算。
+<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。<b>宣布日、宣布日至今：</b>宣布日是董事會通過私募的日子，暗藍是有繳款的、暗紫是還沒繳款的，和潛龍鏡 K 線上的標記同色；宣布日至今是從那天收盤買到現在的報酬（還原價），和繳款日至今並排對照。<b>繳款日至今：</b>從繳款日收盤買到現在的報酬（還原價）；繳款日一字鎖漲停買不到，就從第一個買得到的日子算。
 <b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。銅板重注（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。集團案（2017 起 176 筆）：宣布日買一年內翻倍 21%、抱 1 年勝率 56%；等到繳款日才買只剩 12%、41%。這是長線小部位，常常要等，成交量也小。
 </p>`);
     el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = tr.dataset.a ? './#' + tr.dataset.c + '@' + tr.dataset.a + '-' + (tr.dataset.b || D.run) : './#' + tr.dataset.c });
