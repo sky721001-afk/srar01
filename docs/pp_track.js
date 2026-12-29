@@ -12,6 +12,8 @@
 .pp table{width:100%;border-collapse:collapse;font-size:13.5px}
 .pp th{color:#7a828d;font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid #262c35;white-space:nowrap}
 .pp th.l,.pp td.l{text-align:left}
+.pp th[data-k]{cursor:pointer;user-select:none}.pp th[data-k]:hover{color:#a8afb8}
+.pp th.s{color:#a8935a}.pp th.s::after{content:"▼";font-size:8px;margin-left:3px;opacity:.6}.pp th.s.asc::after{content:"▲"}
 .pp td{padding:7px 8px;border-bottom:1px solid #1b2027;text-align:right;font-variant-numeric:tabular-nums;color:#cfd4da;vertical-align:top}
 .pp tbody tr{cursor:pointer}.pp tbody tr:hover td{background:#141920}
 .pp td .cd{color:#7a828d;margin-right:6px;font-size:12.5px}
@@ -41,6 +43,26 @@
   const sg = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
   const md = d => d ? d.slice(2).replace(/\//g, '/') : '';
   let D = null, F = localStorage.getItem('pp_f') || 'all';
+  // 排序：點標題 降冪 → 升冪 → 還原；存在本機
+  const SS = { u: JSON.parse(localStorage.getItem('pp_su') || 'null'), t: JSON.parse(localStorage.getItem('pp_st') || 'null') };
+  const STO = { '已訂價': 0, '已繳款': 1, '已通過': 2, '訂價後未繳': 3, '逾期未辦': 4 };
+  const KU = { c: u => u.c, st: u => STO[u.st], hist: u => u.hist && u.hist[0] ? u.hist[1] / u.hist[0] : null, ann: u => u.ann, pd: u => u.price_day || u.dl, price: u => u.price ? +u.price : null, now: u => u.now, sh: u => u.sh };
+  const KT = { c: t => t.c, pay: t => t.pay, ppx: t => t.ppx, now: t => t.now, vs: t => t.vs, ratio: t => t.ratio, fam: t => t.fam };
+  function sorted(L, st, K) {
+    if (!st || !K[st.k]) return L;
+    const f = K[st.k];
+    return L.slice().sort((a, b) => { const x = f(a), y = f(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y, 'zh-Hant') : x - y) * (st.asc ? 1 : -1) });
+  }
+  const th = (w, k, label, cls = '') => { const st = SS[w], on = st && st.k === k; return `<th data-w="${w}" data-k="${k}" class="${cls}${on ? ' s' + (st.asc ? ' asc' : '') : ''}">${label}</th>` };
+  function bindSort(el) {
+    el.querySelectorAll('th[data-k]').forEach(h => h.onclick = () => {
+      const w = h.dataset.w, k = h.dataset.k, st = SS[w];
+      SS[w] = !st || st.k !== k ? { k, asc: false } : !st.asc ? { k, asc: true } : null;
+      try { localStorage.setItem(w === 'u' ? 'pp_su' : 'pp_st', JSON.stringify(SS[w])) } catch (e) { }
+      render(el.closest('.pp') || el);
+    });
+  }
 
   function upcoming(el) {
     const U = D.upcoming || [];
@@ -54,12 +76,12 @@
 <td>${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
 <td>${u.price ? esc(u.price) : '—'}</td><td>${u.now ?? '—'}</td><td>${u.sh ? u.sh.toLocaleString() + '張' : '—'}</td>
 <td class="l who"><span class="sm" title="${esc(u.who)}">${esc(u.who.length > 70 ? u.who.slice(0, 70) + '…' : u.who)}</span></td></tr>`;
-    const head = `<table><thead><tr><th class="l">股票</th><th class="l">狀態</th><th>過去</th><th>董事會</th><th>訂價／期限</th><th>私募價</th><th>現價</th><th>股數</th><th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
-    h += hot.length ? head + hot.map(row).join('') + '</tbody></table>' : '<div class="em">目前沒有已訂價、還沒繳款的</div>';
+    const head = `<table><thead><tr>${th('u', 'c', '股票', 'l')}${th('u', 'st', '狀態', 'l')}${th('u', 'hist', '過去')}${th('u', 'ann', '董事會')}${th('u', 'pd', '訂價／期限')}${th('u', 'price', '私募價')}${th('u', 'now', '現價')}${th('u', 'sh', '股數')}<th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
+    h += hot.length ? head + sorted(hot, SS.u, KU).map(row).join('') + '</tbody></table>' : '<div class="em">目前沒有已訂價、還沒繳款的</div>';
     if (wait.length) {
       const open = localStorage.getItem('pp_wait') === '1';
       h += `<button class="more" id="ppw">${open ? '收起' : '看'}已通過、還沒訂價的 ${wait.length} 筆</button>`;
-      if (open) h += head + wait.map(row).join('') + '</tbody></table>';
+      if (open) h += head + sorted(wait, SS.u, KU).map(row).join('') + '</tbody></table>';
     }
     h += `<p class="sm" style="margin:6px 2px 0">「過去」＝以前有幾年通過私募、其中幾年真的繳款（喊 3 辦 0＝三年通過、一次都沒辦）；辦成不到三分之一的整列調暗、標「常喊不辦」。訂價超過 21 天還沒繳款的標「訂價後未繳」（過去 8 成在訂價後 14 天內繳款），排在最後。集團案（應募人是上市櫃公司）公告 3 個月內都放上面，因為集團案在宣布日買比繳款日好。已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
     el.insertAdjacentHTML('beforeend', h);
@@ -72,8 +94,8 @@
     const L = T.filter(want);
     let h = `<h3>近 3 年自家人私募<small>${T.length} 筆，繳款日新的在上面；點一列看潛龍鏡</small></h3>
 <div class="bar">${[['all', '全部'], ['fam', '家族有在市場買'], ['chair', '董事長自己認購'], ['low', '低價大錢']].map(([k, v]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-    h += `<table><thead><tr><th class="l">股票</th><th>繳款日</th><th>私募價</th><th>現價</th><th>離私募價</th><th class="l">誰認購（億）</th><th>佔市值</th><th>家族淨買</th><th class="l">標記</th></tr></thead><tbody>`;
-    for (const t of L) {
+    h += `<table><thead><tr>${th('t', 'c', '股票', 'l')}${th('t', 'pay', '繳款日')}${th('t', 'ppx', '私募價')}${th('t', 'now', '現價')}${th('t', 'vs', '離私募價')}<th class="l">誰認購（億）</th>${th('t', 'ratio', '佔市值')}${th('t', 'fam', '家族淨買')}<th class="l">標記</th></tr></thead><tbody>`;
+    for (const t of sorted(L, SS.t, KT)) {
       const who = t.subs.map(s => `<span>${esc(s.k)}${s.g ? '<b class="gi">集團 ' + esc(s.g) + '</b>' : ''}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
       const tags = (t.fresh ? '<span class="tg fresh">剛繳款</span>' : '') + (t.low ? '<span class="tg low" title="繳款時股價 <20、市值 <20 億、私募金額 > 市值 30%">低價大錢</span>' : '') + (t.selling ? '<span class="tg sell" title="最近 3 個申報月家族合計淨賣">家族在賣</span>' : '');
       h += `<tr data-c="${esc(t.c)}"><td class="l"><span class="cd">${esc(t.c)}</span><span class="nm">${esc(t.n)}</span></td>
@@ -99,6 +121,7 @@
 <b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。低價大錢（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。集團案（2017 起 176 筆）：宣布日買一年內翻倍 21%、抱 1 年勝率 56%；等到繳款日才買只剩 12%、41%。這是長線小部位，常常要等，成交量也小。
 </p>`);
     el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = './#' + tr.dataset.c });
+    bindSort(el);
   }
 
   async function show(el) {
