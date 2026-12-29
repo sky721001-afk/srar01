@@ -772,6 +772,11 @@ def main():
     log(f"專在買：{len(spec)} 組")
 
 
+    # 12-29 金翠榜換成績效王＋在地伏龍地緣高手版：下面的回測、分點指紋、戰績簿、千軍績效排行網頁都不再用，
+    # 每晚不跑（已存的檔案留著）；要再跑設環境變數 GROUP_EXTRA=1
+    if not os.environ.get("GROUP_EXTRA"):
+        log(f"完成（回測／分點指紋／戰績簿／千軍績效不跑）{time.time()-t0:.0f}s")
+        return
     # ---------- 回測 ----------
     res, hist_groups, known_hits = [], [], {}
     for code, d in stock_data.items():

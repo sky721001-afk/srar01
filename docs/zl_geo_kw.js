@@ -19,7 +19,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const f1=v=>v==null?'':(Math.round(v*10)/10).toFixed(1);
 const sg=(v,d)=>v==null?'<span class="dim">—</span>':`<span class="${v>0?'up':v<0?'dn':'dim'}">${v>0?'+':''}${d?f1(v):Math.round(v).toLocaleString()}</span>`;
 const S=Object.assign({w:'40',quiet:false,track:false,known:false,dh:false,all:false,pct:0.5,sk:null,sd:-1,sp:false,spk:null,spd:-1,grp:false},JSON.parse(localStorage.getItem('zl_geo')||'{}'));
-S.track=false;S.known=false;S.all=true;S.ar='';   // 12/29 在地伏龍只看地緣（不用千軍群組），地區按鈕拿掉   // 12/26 拿掉「有低買高賣紀錄」「已命名組合」兩顆按鈕，舊的勾選不再作用
+S.track=false;S.known=false;S.all=true;S.grp=false;S.ar='';   // 12/29 在地伏龍只看地緣（不用千軍群組），地區按鈕拿掉   // 12/26 拿掉「有低買高賣紀錄」「已命名組合」兩顆按鈕，舊的勾選不再作用
 const save=()=>localStorage.setItem('zl_geo',JSON.stringify(S));
 let SP=null,R=null,FP=null,BT=null,Q='',open=null,NAMES={};
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -85,7 +85,7 @@ function hotBtns(){const el=$('gHotB');if(!el||!window.Cls||!Cls.fineHeat)return
   const fi=Cls.fineHeat.slice(0,6).map(x=>x[1]),th=Cls.themeHeat.map(x=>x[1]).slice(0,6);   // 12/28：題材和飛龍策題材熱度同順序，產業有同名的也照列
   el.innerHTML=(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin-right:8px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?`<span class="hk">產業</span>`+fi.map(t=>{const w=Cls.why?Cls.why('產業',t):{c:'',s:''};return `<span class="cpl${w.c}${on('產業',t)}" data-cf="產業|${esc(t)}" title="熱門產業${w.s?'：'+w.s:''}・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`}).join(''):'')+(th.length?`<span class="hk">題材</span>`+th.map(t=>{const w=Cls.why?Cls.why('題材',t):{c:Cls.HOT[t]?' hot':'',s:''};return `<span class="cpl${w.c}${on('題材',t)}" data-cf="題材|${esc(t)}" title="熱門題材${w.s?'：'+w.s:''}・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`}).join(''):'');}
 function render(){
-  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=!S.sp;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
+  $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=true;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
   document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display=S.sp?'none':'');
   $('gtb').classList.toggle('sp',!!S.sp);if(S.sp)return renderSp();
   if(!RN){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
@@ -132,17 +132,17 @@ function spRows(){spGroups();let a=(SP&&SP.rows||[]).slice();
   return a}
 function renderSp(){
   if(!SP){$('gn').textContent='百戰之師：雲端計算中，等一下再看';$('gtb').innerHTML='';$('gNote').innerHTML='';return}
-  const a=spRows();$('gn').textContent=`${SP.date} · ${a.length} 組`;
-  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th>${th2('g','同族群','幾檔有'+ZW+'在買').replace('class="nos','class="l nos')}<th class="l nos">分點<small>這檔的低買高賣老手</small></th>${th2('rec','這檔紀錄','高賣/次數')}${th2('avg','平均報酬')}${th2('d','這次偷吃','成立日')}<th class="nos">張<small>成本</small></th>${th2('now','現價比成本')}${th2('n20','近20日','買賣超 張')}${th2('km','離公司','km')}</tr></thead>`;
+  const a=spRows();$('gn').textContent=`${SP.date} · ${a.length} 檔`;
+  const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos">分點<small>這檔的低買高賣老手</small></th>${th2('rec','這檔紀錄','高賣/次數')}${th2('avg','平均報酬')}${th2('d','這次偷吃','成立日')}<th class="nos">張<small>成本</small></th>${th2('now','現價比成本')}${th2('n20','近20日','買賣超 張')}${th2('km','離公司','km')}</tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+(a.length?a.map((r,i)=>`<tr data-sp="${i}" tabindex="0" title="在潛龍鏡打開，選取這次偷吃的 40 天到今天，分點表裡 ${esc(r.b)} 會標「${ZW}」">
-    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Cls&&Cls.selfTag?Cls.selfTag(r.c):''}${window.Z4?Z4.tag(r.c):''}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td><td class="l">${r.g>=2?`<span style="color:#f3c35b;font-weight:600" title="${esc(r.gl)} 有 ${r.g} 檔有「${ZW}」在買">${r.g}</span><small class="dim" style="display:block;font-size:11px">${esc(r.gl)}</small>`:'<span class="dim">—</span>'}</td>
+    <td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Cls&&Cls.selfTag?Cls.selfTag(r.c):''}${window.Z4?Z4.tag(r.c):''}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td>
     <td class="l" style="color:#6fc7c0;font-weight:600">${esc(r.b)}</td>
     <td><span style="color:${r.w===r.t?'#ff5d52':'#f3c35b'};font-weight:600">${r.w}/${r.t}</span></td>
     <td>${sg(r.avg,1)}</td><td>${esc(r.d)}</td>
     <td>${r.lot.toLocaleString()}<small class="dim" style="display:block;font-size:11px">${r.cost}</small></td>
     <td>${sg(r.now,1)}</td><td>${r.n20==null?'<span class="dim">—</span>':sg(r.n20)}</td>
-    <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}"${r.via?` title="離大股東 ${r.via} 登記地址"`:''}>${f1(r.km)}${r.via?'<small class="dim">股</small>':''}</span>`}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">沒有符合的</td></tr>')+'</tbody>';
-  $('gNote').innerHTML=(ZPRE?`百戰之師 = 潛龍鏡標「戰」的分點：在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，分點離公司 ≤ 15 公里（外資、總公司不算），價格已還原除權息、減資`:`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」）`)+`，而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>同族群 = 這檔的細產業或題材裡，有幾檔不同股票有老手在買（取最多的那個）；按「同族群」只看 2 檔以上、同族群的排在一起。點細產業或題材小圓標只看那一群。<br>尚未發動 = 現價比這次偷吃的成本在 ±10 以內，而且收盤離 20MA 乖離 ≤ 10（乖離和飛龍策一樣）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。${ZPRE?'預設照平均報酬高到低排':'預設照成立日新到舊排'}，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「${ZW}」。`;
+    <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}"${r.via?` title="離大股東 ${r.via} 登記地址"`:''}>${f1(r.km)}${r.via?'<small class="dim">股</small>':''}</span>`}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的</td></tr>')+'</tbody>';
+  $('gNote').innerHTML=(ZPRE?`百戰之師 = 潛龍鏡標「戰」的分點：在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，分點離公司 ≤ 15 公里（外資、總公司不算），價格已還原除權息、減資`:`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」）`)+`，而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>點細產業或題材小圓標只看那一群。<br>尚未發動 = 現價比這次偷吃的成本在 ±10 以內，而且收盤離 20MA 乖離 ≤ 10（乖離和飛龍策一樣）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。${ZPRE?'預設照平均報酬高到低排':'預設照成立日新到舊排'}，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「${ZW}」。`;
 }
 function detail(r){
   return `<tr class="gx"><td colspan="11"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 地緣分點（大小＝買超張數，虛線連到公司）</div></div>
