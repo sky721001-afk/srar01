@@ -276,6 +276,17 @@ def main():
                 return None
     stock_data = Lazy()
 
+    # 績效王（king.py）：每個分點每一趟的已實現／未實現＋最近幾天大買
+    try:
+        import king
+        try:
+            _dtk = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("dt", []))
+        except Exception:
+            _dtk = set()
+        KG = king.King(names, cap_lots, lambda b: "-" not in b or "法人" in b or b in _dtk)
+    except Exception as e:
+        KG = None
+        log(f"績效王初始化失敗：{e!r}")
     for code, d in stock_data.items():
         days, NET, cB, cS, cBD, cBV, close, vol = (d["days"], d["NET"], d["cB"], d["cS"], d["cBD"], d["cBV"], d["close"], d["vol"])
         bn = d["bn"]
@@ -321,6 +332,7 @@ def main():
                 fx = (mx / cost - 1) * 100
             skill_ev.append((bn[b_], code, days[t_], hr, fx))
         # ---- 偷吃紀錄（EP_W 日期間） ----
+        _kep = []
         W = EP_W
         if nd > W:
             wB = cB[W + 1:] - cB[1:nd + 1 - W]
@@ -362,7 +374,26 @@ def main():
                 r20 = (close[T + 20] / close[T] - 1) * 100 if T + 20 < nd else None
                 r60 = (close[T + 60] / close[T] - 1) * 100 if T + 60 < nd else None
                 episodes.append((bn[b], code, days[T], rday, res, q, cost, r20, r60, hret))
+                _kep.append((b, T))
+        if KG is not None:
+            try:
+                KG.add_stock(code, d, _kep)
+            except Exception as e:
+                log(f"績效王 {code} 失敗：{e!r}")
     log(f"每檔陣列 {len(stock_data.ok)} 檔，偷吃紀錄 {len(episodes):,} 筆，{time.time()-t0:.0f}s")
+    if KG is not None:
+        if os.environ.get("KING_DUMP"):
+            try:
+                import pickle
+                _sk, KG.skip = KG.skip, None
+                pickle.dump(KG, open(os.environ["KING_DUMP"], "wb"))
+                KG.skip = _sk
+            except Exception as e:
+                log(f"績效王暫存失敗：{e!r}")
+        try:
+            KG.finish(WOUT, OUT, log=log)
+        except Exception as e:
+            log(f"績效王輸出失敗：{e!r}")
 
     ep = pd.DataFrame(episodes, columns=["分點", "代號", "日期", "結果日", "結果", "張", "成本", "r20", "r60", "報酬"])
     # 每個分點：依「結果日」排序的累計，回測查「某天以前已知」用
