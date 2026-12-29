@@ -45,6 +45,9 @@ jobs:
       - name: 算創高月數摘要
         if: always()
         run: python -u revenue_summary.py --src "${{ github.event.inputs.out || 'data' }}" --out "${{ github.event.inputs.out || 'data' }}/revenue_summary.csv"
+      - name: 潛龍鏡營收副圖（每檔月營收）
+        if: always()
+        run: python -u revenue_stock.py --src "${{ github.event.inputs.out || 'data' }}"
       - name: 存回 GitHub
         if: always()
         run: |
