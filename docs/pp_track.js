@@ -25,6 +25,9 @@
 .pp .tg.low{border-color:#3b3344;color:#a497b8}
 .pp .tg.sell{border-color:#2d333b;color:#6f7782}
 .pp .tg.ch{border-color:#3d3422;color:#b39a5e}
+.pp .tg.grp{border-color:#2b3a44;color:#7f9bab}
+.pp .tg.new{border-color:#30353c;color:#8a929c}
+.pp .who .gi{color:#7f9bab;font-size:11.5px;margin-left:4px}
 .pp .em{color:#6f7782;font-size:13px;padding:10px 2px}
 .pp .sm{font-size:12px;color:#6f7782}
 .pp .st{font-size:12px;white-space:nowrap}.pp .st0{color:#8a929c}.pp .st1{color:#c9a54e}.pp .st2{color:#b8a46a}.pp .st3{color:#5d646d}
@@ -39,13 +42,15 @@
 
   function upcoming(el) {
     const U = D.upcoming || [];
-    const hot = U.filter(u => u.st !== '已通過'), wait = U.filter(u => u.st === '已通過');
-    let h = `<h3>即將繳款<small>申報表勾「應募人含內部人或關係人」或名單有董事長的；真的繳款後才進下面名單</small></h3>`;
-    const row = u => `<tr data-c="${esc(u.c)}" class="${u.st === '逾期未辦' ? 'gone' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}</td>
+    const recent = u => (Date.now() - new Date(u.ann)) / 864e5 <= 90;
+    const isHot = u => u.st !== '已通過' || (u.grp && u.grp.length && recent(u));
+    const hot = U.filter(isHot), wait = U.filter(u => !isHot(u));
+    let h = `<h3>即將繳款<small>自家人或集團（上市櫃公司）要認購、還沒繳款的；真的繳款後自家人案才進下面名單</small></h3>`;
+    const row = u => `<tr data-c="${esc(u.c)}" class="${u.st === '逾期未辦' ? 'gone' : ''}"><td class="l"><span class="cd">${esc(u.c)}</span><span class="nm">${esc(u.n)}</span>${u.chair ? ' <span class="tg ch">董事長</span>' : ''}${u.grp && u.grp.length ? ' <span class="tg grp" title="應募人裡有上市櫃公司（全名對上）">集團 ' + esc(u.grp.join('、')) + '</span>' : ''}${u.new && u.grp && u.grp.length ? '<span class="tg new" title="董事會公告 14 天內">剛公告</span>' : ''}</td>
 <td class="l"><span class="st st${{'已訂價': 1, '已繳款': 2, '已通過': 0, '逾期未辦': 3}[u.st]}">${esc(u.st)}</span></td>
 <td>${esc(md(u.ann))}</td><td>${u.price_day ? esc(md(u.price_day)) : u.st === '已繳款' ? '繳款 ' + esc(md(u.pay)) : '<span class="z">期限約 ' + esc(u.dl) + '</span>'}</td>
 <td>${u.price ? esc(u.price) : '—'}</td><td>${u.now ?? '—'}</td><td>${u.sh ? u.sh.toLocaleString() + '張' : '—'}</td>
-<td class="l who"><span class="sm">${esc(u.who)}</span></td></tr>`;
+<td class="l who"><span class="sm" title="${esc(u.who)}">${esc(u.who.length > 70 ? u.who.slice(0, 70) + '…' : u.who)}</span></td></tr>`;
     const head = `<table><thead><tr><th class="l">股票</th><th class="l">狀態</th><th>董事會</th><th>訂價／期限</th><th>私募價</th><th>現價</th><th>股數</th><th class="l">應募人（申報暫定）</th></tr></thead><tbody>`;
     h += hot.length ? head + hot.map(row).join('') + '</tbody></table>' : '<div class="em">目前沒有已訂價、還沒繳款的</div>';
     if (wait.length) {
@@ -53,7 +58,7 @@
       h += `<button class="more" id="ppw">${open ? '收起' : '看'}已通過、還沒訂價的 ${wait.length} 筆</button>`;
       if (open) h += head + wait.map(row).join('') + '</tbody></table>';
     }
-    h += `<p class="sm" style="margin:6px 2px 0">已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
+    h += `<p class="sm" style="margin:6px 2px 0">集團案（應募人是上市櫃公司）公告 3 個月內都放上面，因為集團案在宣布日買比繳款日好。已訂價的通常在訂價後 5～14 天繳款（過去 1,747 筆，中位數 11 天），公告沒寫確切繳款日。董事會通過後要在股東會決議一年內辦完，期限約為董事會日加 15 個月；過了還沒辦標「逾期未辦」，留一個月。公司另外公告停止辦理的還抓不到。</p>`;
     el.insertAdjacentHTML('beforeend', h);
     const b = el.querySelector('#ppw'); if (b) b.onclick = () => { try { localStorage.setItem('pp_wait', localStorage.getItem('pp_wait') === '1' ? '0' : '1') } catch (e) { } render(el) };
   }
@@ -66,7 +71,7 @@
 <div class="bar">${[['all', '全部'], ['fam', '家族有在市場買'], ['chair', '董事長自己認購'], ['low', '低價大錢']].map(([k, v]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
     h += `<table><thead><tr><th class="l">股票</th><th>繳款日</th><th>私募價</th><th>現價</th><th>離私募價</th><th class="l">誰認購（億）</th><th>佔市值</th><th>家族淨買</th><th class="l">標記</th></tr></thead><tbody>`;
     for (const t of L) {
-      const who = t.subs.map(s => `<span>${esc(s.k)}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
+      const who = t.subs.map(s => `<span>${esc(s.k)}${s.g ? '<b class="gi">集團 ' + esc(s.g) + '</b>' : ''}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
       const tags = (t.fresh ? '<span class="tg fresh">剛繳款</span>' : '') + (t.low ? '<span class="tg low" title="繳款時股價 <20、市值 <20 億、私募金額 > 市值 30%">低價大錢</span>' : '') + (t.selling ? '<span class="tg sell" title="最近 3 個申報月家族合計淨賣">家族在賣</span>' : '');
       h += `<tr data-c="${esc(t.c)}"><td class="l"><span class="cd">${esc(t.c)}</span><span class="nm">${esc(t.n)}</span></td>
 <td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td>
@@ -84,10 +89,11 @@
     el.innerHTML = `<div class="sm" style="margin:2px 2px 0">資料日 ${esc(D.updated)}｜內部人申報到 ${String(D.ins_month).slice(0, 4)}/${String(D.ins_month).slice(4)}</div>`;
     upcoming(el); tracked(el);
     el.insertAdjacentHTML('beforeend', `<p class="note" data-fold>
+<b>怎麼用：</b>自家人案（董事長、家人、自家公司認購）在繳款日附近進場，看「剛繳款」暗金標；集團案（上市櫃公司認購或入主）在宣布日進場，看「剛公告」，繳款後常常已經漲完。已經漲 50% 的不追。都是小部位、抱 1～3 年，家族淨買暗金色的優先，出現「家族在賣」就留意。
 <b>名單：</b>公開資訊觀測站私募資料查詢的普通股私募，近 3 年繳款、認購人有自家人才列：申報表關係欄寫董事長、董監、經理人、大股東、法人股東、關係人；或法人應募人在經濟部商工登記的負責人、董監，名字對上這檔的內部人（申報表寫「無關係」也算，例如 4979 華星光 2021 年的誼虹科技＝董事長簡惠敏的公司）。外人認購的不列。商工登記是現在的登記，不是當年。
 <b>家族淨買：</b>內部人申報裡這些自家人（含配偶、未成年子女、利用他人名義）加上自家公司，從繳款前 6 個月到最新申報月，在集中市場的淨買張數；≥50 張顯示暗金色。最近 3 個申報月合計淨賣就標「家族在賣」。內部人申報是每月一次、次月 15 日前公布，會晚一個多月。
 <b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。
-<b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。低價大錢（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。這是長線小部位，常常要等，成交量也小。
+<b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。低價大錢（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。集團案（2017 起 176 筆）：宣布日買一年內翻倍 21%、抱 1 年勝率 56%；等到繳款日才買只剩 12%、41%。這是長線小部位，常常要等，成交量也小。
 </p>`);
     el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = './#' + tr.dataset.c });
   }
