@@ -29,6 +29,45 @@ def clean_name(n):
     return re.sub(r"^[一二三四五六七八九十\d]+[).、．]", "", n)
 
 
+BAD = re.compile(r"銀行|保險|證券|投信|投顧|基金|信託|人壽")
+CO = re.compile(r"([\u4e00-\u9fffA-Za-z0-9()（）]{2,30}?(?:股份)?有限公司)")
+
+
+def norm_co(n):
+    n = nf(n).replace(" ", "").replace("臺", "台").replace("(股)", "股份有限").replace("（股）", "股份有限")
+    return n.replace("股份有限有限公司", "股份有限公司")
+
+
+def make_listed(names):
+    """上市櫃公司全名 → (代號, 簡稱)；應募人名字要和全名完全一樣才算集團（data/pp/co_full.csv）。"""
+    full = {}
+    f = f"{D}/co_full.csv"
+    if os.path.exists(f):
+        for r in pd.read_csv(f, dtype=str, encoding="utf-8-sig").fillna("").itertuples():
+            full[norm_co(r.全名)] = (r.代號, nf(names.get(r.代號, r.簡稱) or r.簡稱))
+
+    def listed(nm):
+        nm = nm if "(股)" in nm or "（股）" in nm else re.sub(r"\(.*?\)|（.*?）", "", nm)
+        if BAD.search(nm): return None
+        return full.get(norm_co(nm))
+    return listed
+
+
+def find_groups(text, self_code, listed):
+    """應募人文字裡的上市櫃公司（後面緊跟持股 % 的是『法人應募人的股東』，不算）。"""
+    out = []
+    t = nf(text)
+    for m in CO.finditer(t):
+        nm = re.sub(r"^.*?(?:[:：、,，/]|\d[.)、])", "", m.group(1))
+        nm = re.sub(r"^[()（）]+", "", nm)
+        if re.match(r"\s*[\d.]+\s*%", t[m.end():m.end() + 10]):
+            continue
+        hit = listed(nm)
+        if hit and hit[0] != self_code and hit[1] not in out:
+            out.append(hit[1])
+    return out
+
+
 def load_prices():
     fs = sorted(glob.glob("data/price_20*.csv"))[-4:]
     p = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["日期", "代號", "收", "成交股數"]) for f in fs])
@@ -38,6 +77,7 @@ def load_prices():
 
 def main():
     names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig")[["代號", "名稱"]].values)
+    listed = make_listed(names)
     det = pd.read_csv(f"{D}/pp_detail.csv", dtype=str, encoding="utf-8-sig")
     det = det[det["狀態"] == "ok"].copy()
     det["pay"] = det["繳款日"].fillna("")
@@ -68,6 +108,7 @@ def main():
     last_day = P["日期"].max()
     G = {k: (v["日期"].values, v["收"].values.astype(float), v["成交股數"].values.astype(float)) for k, v in P.groupby("代號")}
     today = datetime.datetime.strptime(last_day, "%Y/%m/%d")
+    ALLDAYS = np.sort(P["日期"].unique())
     since = (today - datetime.timedelta(days=365 * 3 + 1)).strftime("%Y/%m/%d")
 
     def px_on(co, d):
@@ -112,13 +153,16 @@ def main():
                     heads |= hh | ({nm} if nm in people else set())
                     kind = ("董事長的公司" if hh & chair_heads else "自家公司") + f"（{g[0] or '、'.join(sorted(hit))}）"
             if kind:
-                subs.append(dict(n=nm[:28], k=kind, a=round(amt / 1e8, 2)))
+                lh = listed(nm) if re.search("公司", nm) else None   # (代號, 簡稱)
+                subs.append(dict(n=nm[:28], k=kind, a=round(amt / 1e8, 2), **({"g": lh[1]} if lh and lh[0] != co else {})))
         heads -= {""}
         if not subs:
             continue
         i0, c0 = px_on(co, pay)
         if i0 is None: continue
         ds, cl, vol = G[co]
+        if ds[-1] < ALLDAYS[-10]:
+            continue                                    # 已停止交易（下市、合併）
         fp, _ = adjust.factors([co], [pay])
         ppx = float(r.單價 or 0)
         cap = float(r.實收資本額 or 0) / 10 * c0
@@ -138,10 +182,25 @@ def main():
             subs=subs, chair=int(any(x["k"].startswith("董事長") for x in subs)),
             fam=round(famnet), fam_last3=round(last3), selling=int(last3 < 0 and famnet != 0),
             low=int(c0 < 20 and cap < 20e8 and amt > cap * 0.3),
-            fresh=int(len(ds) - day_i <= 5),
+            fresh=int(len(ALLDAYS) - np.searchsorted(ALLDAYS, pay, side="left") <= 5),
             val=round(float(np.nanmean(vol[-20:] * cl[-20:])) / 1e4),
         ))
-    tracked.sort(key=lambda x: x["pay"], reverse=True)
+    # 同一天繳款的多筆（分次、不同價格同日）合成一列
+    merged = {}
+    for t in tracked:
+        k = (t["c"], t["pay"])
+        if k not in merged:
+            merged[k] = t; continue
+        m = merged[k]
+        m["amt"] = round(m["amt"] + t["amt"], 2)
+        if m["ratio"] is not None and t["ratio"] is not None: m["ratio"] = round(m["ratio"] + t["ratio"], 1)
+        for s_ in t["subs"]:
+            hit = next((x for x in m["subs"] if x["n"] == s_["n"] and x["k"] == s_["k"]), None)
+            if hit: hit["a"] = round(hit["a"] + s_["a"], 2)
+            else: m["subs"].append(s_)
+        for f in ("chair", "low", "fresh"): m[f] = max(m[f], t[f])
+        m["low"] = int(m["low"] or (m["px_pay"] < 20 and m["cap"] < 20 and m["ratio"] and m["ratio"] > 30))
+    tracked = sorted(merged.values(), key=lambda x: x["pay"], reverse=True)
 
     upcoming = []
     pf = f"{D}/pp_pending.csv"
@@ -153,8 +212,9 @@ def main():
         pend = pd.read_csv(pf, dtype=str, encoding="utf-8-sig").fillna("")
         seen = set()
         for r in pend.itertuples():
-            if not (r.內部人勾選 == "是" or r.董事長 == "是"):
-                continue
+            grp = find_groups(r.應募人原文, r.代號, listed)
+            if not (r.內部人勾選 == "是" or r.董事長 == "是" or grp):
+                continue                                # 外人（非集團、非自家人）不列
             dd = int(r.決議日); ad = f"{dd // 10000 + 1911}/{dd // 100 % 100:02d}/{dd % 100:02d}"
             adi = int(ad.replace("/", ""))
             dl = adi + 10000 + 300                      # 期限約＝決議日＋15 個月（股東會決議後一年內要辦完）
@@ -185,6 +245,8 @@ def main():
                                  sh=round(float(r.股數) / 1000) if r.股數 else None,
                                  pay=pays[-1] if st == "已繳款" else "",
                                  chair=int(r.董事長 == "是"), who=who[:160],
+                                 ins=int(r.內部人勾選 == "是" or r.董事長 == "是"), grp=grp[:3],
+                                 new=int((pd.Timestamp(str(tday)) - pd.Timestamp(str(adi))).days <= 14),
                                  now=float(G[r.代號][1][-1]) if r.代號 in G else None))
         order = {"已訂價": 0, "已繳款": 1, "已通過": 2, "逾期未辦": 3}
         upcoming.sort(key=lambda x: (order[x["st"]], -int((x["price_day"] or x["ann"]).replace("/", ""))))
