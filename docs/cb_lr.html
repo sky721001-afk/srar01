@@ -722,7 +722,7 @@ fetch(BASE+'cb_web.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;re
 <script src="cbhist.js?v=14"></script>
 <script src="leapalert.js?v=5"></script>
 <script src="notefold.js?v=4"></script>
-<script src="navsound.js?v=6"></script>
+<script src="navsound.js?v=7"></script>
 <script>/*DBG*/if(/[?&]w\b/.test(location.search))setInterval(()=>{const g=document.querySelector('.grid');if(!g)return;let o=document.getElementById('dbgw');if(!o){o=document.createElement('div');o.id='dbgw';o.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:12px monospace;color:#8a93a0;background:#000;padding:2px 6px';document.body.appendChild(o);}
 const ss=[...g.children].map(e=>Math.round(e.getBoundingClientRect().width));o.textContent='vw '+innerWidth+' grid '+Math.round(g.getBoundingClientRect().width)+' cards '+ss.join(' + ')+' = '+ss.reduce((a,b)=>a+b,0);},1000);</script>
 </body>

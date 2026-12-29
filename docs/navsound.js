@@ -111,3 +111,17 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* 中文輸入法（注音、倉頡…）組字中不要觸發搜尋：組字時的 input 事件全站擋掉，選字完成（compositionend）再補一次 input。
+   12-29：績效王分點搜尋打「ㄨㄛˇ」時整張表被清空、輸入框被重畫，字打不出來。所有頁都有載這支，所以放這裡。 */
+(function () {
+  if (window.__imeGuard) return; window.__imeGuard = 1;
+  var isText = function (t) { return t && t.tagName === 'INPUT' && /^(search|text|)$/i.test(t.type || '') || (t && t.tagName === 'TEXTAREA'); };
+  window.addEventListener('input', function (e) {
+    if (e.isComposing && isText(e.target)) e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('compositionend', function (e) {
+    var t = e.target; if (!isText(t)) return;
+    setTimeout(function () { if (document.body.contains(t)) t.dispatchEvent(new Event('input', { bubbles: true })); }, 0);
+  }, true);
+})();
