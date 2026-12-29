@@ -47,7 +47,7 @@
   const SS = { u: JSON.parse(localStorage.getItem('pp_su') || 'null'), t: JSON.parse(localStorage.getItem('pp_st') || 'null') };
   const STO = { '已訂價': 0, '已繳款': 1, '已通過': 2, '訂價後未繳': 3, '逾期未辦': 4 };
   const KU = { c: u => u.c, st: u => STO[u.st], hist: u => u.hist && u.hist[0] ? u.hist[1] / u.hist[0] : null, ann: u => u.ann, pd: u => u.price_day || u.dl, price: u => u.price ? +u.price : null, now: u => u.now, sh: u => u.sh };
-  const KT = { c: t => t.c, pay: t => t.pay, ppx: t => t.ppx, now: t => t.now, vs: t => t.vs, ratio: t => t.ratio, fam: t => t.fam };
+  const KT = { c: t => t.c, pay: t => t.pay, ppx: t => t.ppx, now: t => t.now, vs: t => t.vs, sp: t => t.sp, ratio: t => t.ratio, fam: t => t.fam };
   function sorted(L, st, K) {
     if (!st || !K[st.k]) return L;
     const f = K[st.k];
@@ -94,17 +94,17 @@
     const L = T.filter(want);
     let h = `<h3>近 3 年自家人私募<small>${T.length} 筆，繳款日新的在上面；點一列看潛龍鏡</small></h3>
 <div class="bar">${[['all', '全部'], ['fam', '家族有在市場買'], ['chair', '董事長自己認購'], ['low', '銅板重注']].map(([k, v]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-    h += `<table><thead><tr>${th('t', 'c', '股票', 'l')}${th('t', 'pay', '繳款日')}${th('t', 'ppx', '私募價')}${th('t', 'now', '現價')}${th('t', 'vs', '離私募價')}<th class="l">誰認購（億）</th>${th('t', 'ratio', '佔市值')}${th('t', 'fam', '家族淨買')}<th class="l">標記</th></tr></thead><tbody>`;
+    h += `<table><thead><tr>${th('t', 'c', '股票', 'l')}${th('t', 'pay', '繳款日')}${th('t', 'ppx', '私募價')}${th('t', 'now', '現價')}${th('t', 'vs', '離私募價')}${th('t', 'sp', '繳款日至今')}<th class="l">誰認購（億）</th>${th('t', 'ratio', '佔市值')}${th('t', 'fam', '家族淨買')}<th class="l">標記</th></tr></thead><tbody>`;
     for (const t of sorted(L, SS.t, KT)) {
       const who = t.subs.map(s => `<span>${esc(s.k)}${s.g ? '<b class="gi">集團 ' + esc(s.g) + '</b>' : ''}<i>${esc(s.n)} ${s.a}</i></span>`).join('');
       const tags = (t.fresh ? '<span class="tg fresh">剛繳款</span>' : '') + (t.low ? '<span class="tg low" title="繳款時股價 20 元以下、市值 20 億以下，私募金額超過市值 3 成">銅板重注</span>' : '') + (t.selling ? '<span class="tg sell" title="最近 3 個申報月家族合計淨賣">家族在賣</span>' : '');
       h += `<tr data-c="${esc(t.c)}"><td class="l"><span class="cd">${esc(t.c)}</span><span class="nm">${esc(t.n)}</span></td>
-<td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td>
+<td>${esc(md(t.pay))}</td><td title="原始私募價 ${t.ppx_raw}">${t.ppx}</td><td>${t.now}</td><td class="${cls(t.vs)}">${sg(t.vs)}</td><td class="${cls(t.sp)}" title="${t.sp_day && t.sp_day !== t.pay ? '繳款日買不到，從 ' + esc(t.sp_day) + ' 收盤算' : '從繳款日收盤算'}（還原價）">${sg(t.sp)}</td>
 <td class="l who">${who}</td><td>${t.ratio == null ? '—' : t.ratio.toFixed(0) + '%'}</td>
 <td class="${t.fam >= 50 ? 'g' : t.fam < 0 ? 'd' : 'z'}" title="繳款前 6 個月到 ${D.ins_month} 申報，家族在集中市場淨買">${t.fam ? (t.fam > 0 ? '+' : '') + t.fam.toLocaleString() + '張' : '—'}</td>
 <td class="l">${tags}</td></tr>`;
     }
-    if (!L.length) h += `<tr><td colspan="9" class="l z">這個篩選沒有符合的</td></tr>`;
+    if (!L.length) h += `<tr><td colspan="10" class="l z">這個篩選沒有符合的</td></tr>`;
     h += '</tbody></table>';
     el.insertAdjacentHTML('beforeend', h);
     el.querySelectorAll('.bar button').forEach(b => b.onclick = () => { F = b.dataset.f; try { localStorage.setItem('pp_f', F) } catch (e) { } render(el) });
@@ -117,7 +117,7 @@
 <b>怎麼用：</b>自家人案（董事長、家人、自家公司認購）在繳款日附近進場，看「剛繳款」暗金標；集團案（上市櫃公司認購或入主）在宣布日進場，看「剛公告」，繳款後常常已經漲完。已經漲 50% 的不追。都是小部位、抱 1～3 年，家族淨買暗金色的優先，出現「家族在賣」就留意。
 <b>名單：</b>公開資訊觀測站私募資料查詢的普通股私募，近 3 年繳款、認購人有自家人才列：申報表關係欄寫董事長、董監、經理人、大股東、法人股東、關係人；或法人應募人在經濟部商工登記的負責人、董監，名字對上這檔的內部人（申報表寫「無關係」也算，例如 4979 華星光 2021 年的誼虹科技＝董事長簡惠敏的公司）。外人認購的不列。商工登記是現在的登記，不是當年。
 <b>家族淨買：</b>內部人申報裡這些自家人（含配偶、未成年子女、利用他人名義）加上自家公司，從繳款前 6 個月到最新申報月，在集中市場的淨買張數；≥50 張顯示暗金色。最近 3 個申報月合計淨賣就標「家族在賣」。內部人申報是每月一次、次月 15 日前公布，會晚一個多月。
-<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。
+<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。<b>繳款日至今：</b>從繳款日收盤買到現在的報酬（還原價）；繳款日一字鎖漲停買不到，就從第一個買得到的日子算。
 <b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。銅板重注（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。集團案（2017 起 176 筆）：宣布日買一年內翻倍 21%、抱 1 年勝率 56%；等到繳款日才買只剩 12%、41%。這是長線小部位，常常要等，成交量也小。
 </p>`);
     el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = './#' + tr.dataset.c });

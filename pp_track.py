@@ -70,7 +70,7 @@ def find_groups(text, self_code, listed):
 
 def load_prices():
     fs = sorted(glob.glob("data/price_20*.csv"))[-4:]
-    p = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["日期", "代號", "收", "成交股數"]) for f in fs])
+    p = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["日期", "代號", "高", "低", "收", "成交股數"]) for f in fs])
     p = p[p["收"] > 0].drop_duplicates(["代號", "日期"], keep="last").sort_values(["代號", "日期"])
     return p
 
@@ -109,6 +109,17 @@ def main():
     G = {k: (v["日期"].values, v["收"].values.astype(float), v["成交股數"].values.astype(float)) for k, v in P.groupby("代號")}
     today = datetime.datetime.strptime(last_day, "%Y/%m/%d")
     ALLDAYS = np.sort(P["日期"].unique())
+    HL = {k: (v["高"].values.astype(float), v["低"].values.astype(float)) for k, v in P.groupby("代號")}
+
+    def entry_on(co, d):
+        """繳款日（或之後）第一個買得到的日子：一字鎖漲停（高＝低、漲 9.5% 以上）就往後順延。"""
+        ds, c, _ = G[co]; hi, lo = HL[co]
+        i = int(np.searchsorted(ds, d, side="left"))
+        while i < len(ds):
+            locked = i > 0 and hi[i] == lo[i] and c[i] / c[i - 1] - 1 >= 0.095
+            if not locked: return i
+            i += 1
+        return None
     since = (today - datetime.timedelta(days=365 * 3 + 1)).strftime("%Y/%m/%d")
 
     def px_on(co, d):
@@ -164,6 +175,12 @@ def main():
         if ds[-1] < ALLDAYS[-10]:
             continue                                    # 已停止交易（下市、合併）
         fp, _ = adjust.factors([co], [pay])
+        ei = entry_on(co, pay)
+        if ei is not None:
+            fe, _ = adjust.factors([co], [ds[ei]])
+            since_pay = round((cl[-1] / (cl[ei] * fe[0]) - 1) * 100, 1)
+        else:
+            since_pay = None
         ppx = float(r.單價 or 0)
         cap = float(r.實收資本額 or 0) / 10 * c0
         amt = float(r.金額 or 0)
@@ -178,7 +195,8 @@ def main():
             ppx=round(ppx * fp[0], 2), ppx_raw=ppx, now=float(cl[-1]),
             vs=round((cl[-1] / (ppx * fp[0]) - 1) * 100, 1) if ppx else None,
             amt=round(amt / 1e8, 2), ratio=round(amt / cap * 100, 1) if cap else None,
-            cap=round(cap / 1e8, 1), px_pay=float(c0),
+            cap=round(cap / 1e8, 1), px_pay=float(c0), sp=since_pay,
+            sp_day=str(ds[ei]) if ei is not None else "",
             subs=subs, chair=int(any(x["k"].startswith("董事長") for x in subs)),
             fam=round(famnet), fam_last3=round(last3), selling=int(last3 < 0 and famnet != 0),
             low=int(c0 < 20 and cap < 20e8 and amt > cap * 0.3),
