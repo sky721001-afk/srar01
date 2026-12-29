@@ -95,8 +95,9 @@
   async function show(el) {
     if (!document.getElementById('ppcss')) { const s = document.createElement('style'); s.id = 'ppcss'; s.textContent = css; document.head.appendChild(s) }
     el.innerHTML = '<div class="em">讀取私募資料中…</div>';
-    try { D = await (await fetch(RAW + '?t=' + Date.now())).json() } catch (e) { el.innerHTML = '<div class="em">私募資料讀不到</div>'; return }
-    el.classList.add('pp'); render(el);
+    let step = '讀取';
+    try { const r = await fetch(RAW + '?t=' + Math.floor(Date.now() / 60000)); step = '解析 ' + r.status; D = await r.json(); step = '顯示'; el.classList.add('pp'); render(el) }
+    catch (e) { el.innerHTML = '<div class="em">私募資料讀不到（' + esc(step) + '：' + esc(e && e.message) + '）</div>'; console.error(e) }
   }
   window.PPTrack = { show };
 })();
