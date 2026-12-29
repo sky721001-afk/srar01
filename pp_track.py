@@ -250,7 +250,26 @@ def main():
                                  now=float(G[r.代號][1][-1]) if r.代號 in G else None))
         order = {"已訂價": 0, "已繳款": 1, "已通過": 2, "逾期未辦": 3}
         upcoming.sort(key=lambda x: (order[x["st"]], -int((x["price_day"] or x["ann"]).replace("/", ""))))
-    out = dict(updated=last_day, ins_month=LAST_INS, upcoming=upcoming, tracked=tracked,
+    # 提醒用：每列第一次出現在名單的日期（台灣日期）。新出現＝first 等於 run
+    run = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y/%m/%d")
+    sf = f"{D}/pp_seen.csv"
+    seen_d = dict(pd.read_csv(sf, dtype=str).values) if os.path.exists(sf) else {}
+    first_run = not seen_d
+    for t in tracked:
+        t["td"] = int(len(ALLDAYS) - np.searchsorted(ALLDAYS, t["pay"], side="left") - 1)   # 繳款日到最新交易日隔幾個交易日（0＝最新交易日）
+        k = f"T|{t['c']}|{t['pay']}"
+        t["first"] = seen_d.setdefault(k, "" if first_run else run)
+    for u in upcoming:
+        k = f"U|{u['c']}|{u['ann']}|{u['st']}"
+        u["first"] = seen_d.setdefault(k, "" if first_run else run)
+    pd.DataFrame(sorted(seen_d.items()), columns=["key", "first"]).to_csv(sf, index=False)
+    alerts = [dict(kind="剛繳款", c=t["c"], n=t["n"], pay=t["pay"], who="、".join(x["k"] for x in t["subs"][:3]),
+                   ratio=t["ratio"], fam=t["fam"], low=t["low"]) for t in tracked if t["first"] == run and t["fresh"]]
+    alerts += [dict(kind="剛公告", c=u["c"], n=u["n"], ann=u["ann"], grp=u["grp"]) for u in upcoming
+               if u["first"] == run and u["grp"] and u["st"] == "已通過"]
+    alerts += [dict(kind=u["st"], c=u["c"], n=u["n"], ann=u["ann"], grp=u["grp"]) for u in upcoming
+               if u["first"] == run and u["st"] in ("已訂價", "逾期未辦")]
+    out = dict(updated=last_day, run=run, ins_month=LAST_INS, alerts=alerts, upcoming=upcoming, tracked=tracked,
                bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
     def clean(o):
         if isinstance(o, dict): return {k: clean(v) for k, v in o.items()}

@@ -2,8 +2,8 @@ name: 私募追蹤每晚更新（大人蹤私募切換）
 # 抓私募清單新案件＋繳款申報（不重抓舊的）、還沒繳款的公告與訂價，再算 data/pp/pp_track.json。只寫 data/pp/。
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "40 13 * * 1-5"   # 台灣時間平日 21:40（換正式頁後打開）
+  schedule:
+    - cron: "40 13 * * 1-5"   # 台灣時間平日 21:40，約 22:30 前跑完（只寫 data/pp，不動網頁）
 permissions:
   contents: write
 concurrency:
