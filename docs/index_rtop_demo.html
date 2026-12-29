@@ -208,6 +208,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 #stl .sr .rt{margin-left:auto;display:flex;align-items:center;gap:0 14px;white-space:nowrap}
 #stl .sr .c{color:#6b7079;font-size:12px}#stl .sr .c i{font:600 13px var(--mono);font-style:normal;color:#b8bdc4;margin-left:5px}
 #stl .sr .c i.g{color:#d9b25c}
+#stl .sr .c.w{min-width:56px}#stl .sr .c.a{min-width:96px}#stl .sr .stw{display:inline-flex;align-items:center;gap:0 10px;min-width:160px}
 #stl .sr .hold{font-size:12px;color:#c46a60;border:1px solid #4a2b28;border-radius:5px;padding:0 7px;line-height:20px;cursor:help}
 #stl .sr .out{font-size:12px;color:#5d636d}
 #stl .sr .q{font:600 13px var(--mono);color:#c9ccd1}#stl .sr .q small{font:12px "Noto Sans TC",sans-serif;color:#6b7079;margin-left:2px}
@@ -434,8 +435,21 @@ function renderPicks(){try{geoMap()}catch(e){}const pk=[...picks()],bar=$('pkbar
 function savePicks(set){picksAll[code]=[...set];if(!set.size)delete picksAll[code];try{localStorage.setItem('chipk_picks',JSON.stringify(picksAll))}catch(e){}}
 // 副圖可以疊好幾排：按一下加一排，再按一下拿掉，順序照按的先後，最多 4 排
 let TFOLD=false;try{TFOLD=localStorage.getItem('chipk_tfold')==='1'}catch(e){}
-const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,H0=()=>(mob()?330:420)+(TFOLD?44:0),CH=()=>mob()?200:260;
-const rowH=m=>m==='cmp'?CH():m==='td'?(mob()?120:150):RH(),subsH=()=>subs.reduce((t,m)=>t+rowH(m),0);
+const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,CH=()=>mob()?200:260;
+// 整張圖塞進一個螢幕高：K線大約維持原高，剩下的高度讓打開的副圖平分（集保、比對K線分多一點）；開得多就各自變矮，少就變高
+// 太矮看不清楚時（每排最矮 FMIN）K線先讓一點，還不夠才讓頁面往下捲；手機版照舊
+const FMIN=70,FPREF=88,FMAX=420,KMIN=300,fwt=m=>m==='cmp'||m==='td'?1.3:1;
+// 一打開（不用捲）整塊就塞進視窗：可用高度＝視窗高 − K線圖在頁面上的起點（上面的標題、資訊卡、副圖按鈕、摘要卡都算進去）
+// K線原本高度優先；副圖每排至少 FPREF 才夠看，不夠時 K線先讓（最矮 KMIN），再不夠才讓頁面往下捲；手機版照舊
+function lay(){if(mob())return null;const top=cv?cv.getBoundingClientRect().top+scrollY:0;
+  const T=Math.max(560,innerHeight-top-22),k0=420+(TFOLD?44:0),r={};
+  if(!subs.length)return{k:k0,r};const sw=subs.reduce((t,m)=>t+fwt(m),0);
+  const k=Math.round(Math.min(k0,Math.max(KMIN,T-sw*FPREF)));let u=Math.min(FMAX,Math.max(FMIN,(T-k)/sw)),sum=0;
+  for(const m of subs){r[m]=Math.floor(u*fwt(m));sum+=r[m]}if(u>FMIN&&u<FMAX)r[subs.at(-1)]+=Math.max(0,T-k-sum);DBG(innerHeight,top,T,k,u);return{k,r}}
+function DBG(...a){if(!/dbg/.test(location.search))return;let d=document.getElementById('dbgx');if(!d){d=document.createElement('div');d.id='dbgx';d.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:2px 6px';document.body.appendChild(d)}d.textContent='ih top T K u = '+a.map(v=>Math.round(v)).join(' ')}
+const H0=()=>{const L=lay();return L?L.k:330+(TFOLD?44:0)};
+const rowH=m=>{const L=lay();return L?L.r[m]||RH():m==='cmp'?CH():m==='td'?120:RH()},subsH=()=>subs.reduce((t,m)=>t+rowH(m),0);
+addEventListener('resize',()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h){cv.style.height=h}});
 // 比對K線：大盤（加權、櫃買）或另一檔股票，和主圖同一條時間軸
 const IDX={'加權':'加權','大盤':'加權','加權指數':'加權','TAIEX':'加權','TWA00':'加權','櫃買':'櫃買','櫃買指數':'櫃買','OTC':'櫃買','TPEX':'櫃買'};
 let cmpKey=localStorage.getItem('chipk_cmp')||'加權',cmpMap=new Map(),cmpName='',cmpErr='',cmpFor='';
@@ -452,7 +466,7 @@ async function loadCmp(k){
 }
 function subUI(){document.querySelectorAll('.sub button[data-m]').forEach(b=>{const i=subs.indexOf(b.dataset.m);b.classList.toggle('on',i>=0);b.dataset.k=i>=0&&subs.length>1?i+1:''});
   $('cmpw').hidden=!subs.includes('cmp');$('tdw').hidden=!subs.includes('td');tdUI();cv.style.height=H0()+subsH()+'px'}
-function toggleSub(m,force){const i=subs.indexOf(m);if(i>=0&&!force)subs.splice(i,1);else if(i<0){subs.push(m);if(subs.length>4)subs.shift()}
+function toggleSub(m,force){resetSteady();const i=subs.indexOf(m);if(i>=0&&!force)subs.splice(i,1);else if(i<0){subs.push(m);if(subs.length>4)subs.shift()}
   try{localStorage.setItem('chipk_subs',JSON.stringify(subs))}catch(e){}
   subUI();if(subs.includes('br'))loadViewBr();if(subs.includes('cmp'))loadCmp();draw()}
 async function loadViewBr(){
@@ -624,7 +638,7 @@ function stPanel(){
     const fl=open&&px&&last[4]?(px/last[4]-1)*100:null;
     const st=open?`<span class="hold" title="${esc(`${last[0]} 開始偷吃 ${last[3]} 張，成本 ${last[4]}（還原價）${fl!=null?`\n現價 ${px}，${fl>0?'高於':'低於'}它的成本 ${Math.abs(fl).toFixed(1)}%`:''}\n還沒賣掉一半`)}">還在抱</span><span class="q">${last[3]}<small>張</small></span>${fl!=null?`<span class="fl ${fl>=0?'up':'dn'}">${fl>0?'+':''}${fl.toFixed(1)}%</span>`:''}`:`<span class="out">已出場</span>`;
     return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><span class="zt">${window.Badge?Badge('z',`百戰之師：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里`,null,1):''}百戰之師</span><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
-      <span class="rt"><span class="c">勝率<i>${x[1]}/${x[0]}</i></span>${x[2]!=null?`<span class="c">平均<i class="g">${x[2]>0?'+':''}${x[2]}%</i></span>`:''}${st}</span>${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
+      <span class="rt"><span class="c w">勝率<i>${x[1]}/${x[0]}</i></span>${x[2]!=null?`<span class="c a">平均<i class="g">${x[2]>0?'+':''}${x[2]}%</i></span>`:'<span class="c a"></span>'}<span class="stw">${st}</span></span>${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
 }
 document.addEventListener('click',e=>{if(e.target.closest('#stmore')){localStorage.setItem('chipk_st_all',localStorage.getItem('chipk_st_all')==='1'?'0':'1');stPanel();return}});
 document.addEventListener('click',e=>{const b=e.target.closest('#stl b[data-st]');if(!b)return;const set=picks();set.add(b.dataset.st);savePicks(set);renderPicks();if(!subs.includes('br'))toggleSub('br',true);if(GEO.r)calc()});
@@ -929,7 +943,7 @@ function draw(){
     ctx.strokeStyle='#22252b';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.zt)-5.5);ctx.lineTo(W-PAD.r,Math.round(R.zt)-5.5);ctx.stroke();
     if(R.m==='cmp'||R.m==='td')continue;
     ctx.strokeStyle='#33363d';ctx.beginPath();ctx.moveTo(PAD.l,Math.round(R.z0)+.5);ctx.lineTo(W-PAD.r,Math.round(R.z0)+.5);ctx.stroke();
-    ctx.fillStyle='#7d828c';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+zh-2);
+    ctx.fillStyle='#7d828c';ctx.fillText(R.m==='br'?'分點':SUBN[R.m],W-PAD.r+6,R.zt+10);ctx.fillText(fmt(R.zm),W-PAD.r+6,R.zt+R.h-2);
   }
   data.forEach((k,i)=>{
     const pc=all[view+i-1],col=k.c>k.o||k.c===k.o&&!(pc&&k.c<pc.c)?'#f0443a':'#1fbf6b';ctx.strokeStyle=ctx.fillStyle=col;
@@ -939,7 +953,7 @@ function draw(){
     const vv=k.v/vm*vh;ctx.globalAlpha=.6;ctx.fillRect(x(i)-w/2,vb-vv,w,vv);ctx.globalAlpha=1;
     if((BARD.get(k.d)||[k.d]).some(x=>brDays.has(x))){ctx.fillStyle='rgba(150,156,166,.45)';ctx.fillRect(PAD.l+i*bw,vb+1,Math.max(1,bw),1)}
     if((BARD.get(k.d)||[k.d]).some(x=>GEO.news[x])){const ny=PAD.t+kh+4;ctx.fillStyle='#f3c35b';ctx.beginPath();ctx.moveTo(x(i),ny-3.5);ctx.lineTo(x(i)+3.5,ny);ctx.lineTo(x(i),ny+3.5);ctx.lineTo(x(i)-3.5,ny);ctx.closePath();ctx.fill();ctx.fillStyle=ctx.strokeStyle=col}
-    for(const R of rows){if(R.m==='cmp'||R.m==='td')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*zh/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
+    for(const R of rows){if(R.m==='cmp'||R.m==='td')continue;const zv=valOf(R.m,k.d);if(zv){const hz=Math.max(1,Math.abs(zv)/R.zm*R.h/2);ctx.fillStyle=zv>0?'#f0443a':'#1fbf6b';const ww=R.m==='ins'?Math.max(w,4):w;ctx.fillRect(x(i)-ww/2,zv>0?R.z0-hz:R.z0,ww,hz)}}
   });
   // 分點資料起點：畫面裡有更早的日子時，畫一條金色虛線並標字，左邊的日子沒有分點資料
   if(firstBr){const fi=data.findIndex(k=>k.d>=firstBr);if(fi>0){const lx=Math.round(PAD.l+fi*bw)+.5,lb=rows.length?rows.at(-1).zt+rows.at(-1).h:vb;
@@ -967,20 +981,20 @@ function draw(){
   const hk=all[hover>=0?view+hover:view+Math.max(0,b)];
   for(const R of rows){
     if(R.m==='cmp'){infos.push(drawCmp(R,data,x,w,W,sa,sb2,hk));continue}
-    if(R.m==='zl'){infos.push(drawZl(R,data,x,W,zh,sa,sb2));continue}
-    if(R.m==='mg'){infos.push(drawMg(R,data,x,W,zh,sa,sb2));continue}
-    if(R.m==='td'){infos.push(drawTd(R,data,x,W,zh,sa,sb2,w,bw));continue}
+    if(R.m==='zl'){infos.push(drawZl(R,data,x,W,R.h,sa,sb2));continue}
+    if(R.m==='mg'){infos.push(drawMg(R,data,x,W,R.h,sa,sb2));continue}
+    if(R.m==='td'){infos.push(drawTd(R,data,x,W,R.h,sa,sb2,w,bw));continue}
     if(R.m==='br'&&!pk.size){infos.push(CD('分點進出',KC.br,[DIM('在右邊買超、賣超表勾選分點，這排會畫出它們每天的買賣超')]));continue}
-    if(R.m==='br'){infos.push(drawInv(R,data,x,W,zh,sa,sb2,dayBr,pk));continue}
+    if(R.m==='br'){infos.push(drawInv(R,data,x,W,R.h,sa,sb2,dayBr,pk));continue}
     let cum=0,cnt=0,tb=0,ts=0,pts=[];
     for(let j=sa;j<=sb2;j++){
       if(R.m==='br'){const v=dayBr(all[j].d);if(v){tb+=v[0];ts+=v[1];cum+=v[0]-v[1];cnt++}}
       else{const v=all[j][R.m];if(v!=null){cum+=v;cnt++}}
       if(j>=view&&j<view+n)pts.push([j-view,cum])}
     const cm=Math.max(1,...pts.map(p=>Math.abs(p[1])));
-    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(zh/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1;
+    if(pts.length>1){ctx.strokeStyle='#e8ebef';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([i,v],q)=>{const yy=R.z0-v/cm*(R.h/2-2);q?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy)});ctx.stroke();ctx.lineWidth=1;
       // 白線最後一點旁寫上累計張數，看得出白線是「區間累計」不是單日
-      const [li,lv]=pts.at(-1),ly=R.z0-lv/cm*(zh/2-2),t='累計 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?-6:14),R.zt+10),R.zt+zh-2);
+      const [li,lv]=pts.at(-1),ly=R.z0-lv/cm*(R.h/2-2),t='累計 '+sgn(lv),tw=ctx.measureText(t).width,tx=Math.min(Math.max(PAD.l+2,x(li)-tw-6),W-PAD.r-tw-2),ty=Math.min(Math.max(ly+(lv<0?-6:14),R.zt+10),R.zt+R.h-2);
       ctx.fillStyle='rgba(13,15,18,.8)';ctx.fillRect(tx-3,ty-11,tw+6,14);ctx.fillStyle='#90949b';ctx.fillText(t,tx,ty)}
     const tot=tb+ts,miss=sb2-sa+1-cnt;
     infos.push(R.m==='br'
@@ -990,6 +1004,7 @@ function draw(){
   {const pc=ppCard(hk);if(pc)infos.unshift(pc)}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   steady('subinfo');
+  {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
   ctx.fillStyle='#7d828c';
   for(let i=0;i<n;i+=Math.ceil(n/5)){const tx=x(i)-22;if(tx>W-PAD.r-80)continue;ctx.fillText(data[i].d.slice(2),Math.max(PAD.l,tx),H-6)}
   if(hover>=0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(Math.round(x(hover))+.5,PAD.t);ctx.lineTo(Math.round(x(hover))+.5,rows.length?rows.at(-1).zt+rows.at(-1).h:vb);ctx.stroke()}
