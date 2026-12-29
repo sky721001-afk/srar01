@@ -1,0 +1,29 @@
+name: 上市櫃公司全名（私募集團比對用）
+# 只寫 data/pp/co_full.csv
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /co_full.py
+            /data/pp/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - run: python -u co_full.py
+      - run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/pp/co_full.csv 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "pp co_full"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 15; done

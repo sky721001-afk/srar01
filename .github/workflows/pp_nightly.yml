@@ -31,6 +31,7 @@ jobs:
       - run: pip install -q requests pandas numpy
       - run: python -u pp_fetch.py --no-extra --workers 3 --minutes 40 --push
       - run: python -u pp_pending.py
+      - run: python -u co_full.py || true
       - run: python -u pp_track.py
       - name: 存回 GitHub
         if: always()
