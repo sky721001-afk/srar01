@@ -44,7 +44,7 @@ def make_listed(names):
     f = f"{D}/co_full.csv"
     if os.path.exists(f):
         for r in pd.read_csv(f, dtype=str, encoding="utf-8-sig").fillna("").itertuples():
-            full[norm_co(r.全名)] = (r.代號, nf(names.get(r.代號, r.簡稱) or r.簡稱))
+            full[norm_co(r.全名)] = (r.代號, nf(names.get(r.代號, r.簡稱) or r.簡稱).replace("*", ""))
 
     def listed(nm):
         nm = nm if "(股)" in nm or "（股）" in nm else re.sub(r"\(.*?\)|（.*?）", "", nm)
