@@ -310,6 +310,20 @@ def main():
                if u["first"] == run and u["grp"] and u["st"] == "已通過"]
     alerts += [dict(kind=u["st"], c=u["c"], n=u["n"], ann=u["ann"], grp=u["grp"]) for u in upcoming
                if u["first"] == run and u["st"] in ("已訂價", "訂價後未繳", "逾期未辦")]
+    # 近 4 季 EPS（data/finance_YYYY.csv 單季 EPS）：合計、最新一季、剛由虧轉盈（最新一季 > 0、前一季 < 0）
+    fins = sorted(glob.glob("data/finance_20*.csv"))[-3:]
+    EPS = {}
+    if fins:
+        fe = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["季別", "季序", "代號", "EPS"]) for f in fins])
+        fe = fe.dropna(subset=["EPS"]).drop_duplicates(["代號", "季序"], keep="last").sort_values(["代號", "季序"])
+        for co, v in fe.groupby("代號"):
+            q = v.季序.values; e = v.EPS.values.astype(float)
+            qi = (q // 10) * 4 + q % 10
+            if len(q) < 4 or qi[-1] - qi[-4] != 3: continue
+            EPS[co] = dict(eps4=round(float(e[-4:].sum()), 2), epsq=round(float(e[-1]), 2), eq=str(v.季別.values[-1]),
+                           turn=bool(e[-1] > 0 and e[-2] < 0))
+    for row in upcoming + tracked:
+        row.update(EPS.get(row["c"], {}))
     out = dict(updated=last_day, run=run, ins_month=LAST_INS, alerts=alerts, upcoming=upcoming, tracked=tracked,
                bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
     def clean(o):
