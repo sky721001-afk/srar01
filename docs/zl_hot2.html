@@ -432,8 +432,6 @@ const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
 // 12/29：收盤後股價已經是今天、但熱門族群（theme_site）還是昨天的那段時間，熱度改用 cls.js autoLive 照今天最後報價繼續算，不退回昨天
 const clsToday=()=>window.Cls&&String(Cls.date||'').replace(/\D/g,'')===tpeNow().d.replace(/\D/g,'');
 function heatAfter(){if(!window.Cls)return;if(clsToday()){if(Cls.liveClose)Cls.liveClose();}else if(Cls.autoLive)Cls.autoLive();}
-if(/[?&]dbg/.test(location.search)){window.__w='';const ow=console.warn;console.warn=(...a)=>{window.__w=String(a[0]&&a[0].stack||a[0]).slice(0,160);ow(...a)};window.__ev=0;document.addEventListener('cls-live',()=>{window.__ev++;setTimeout(()=>{const h=document.getElementById('flHot');window.__ht=h?h.title.slice(0,12):'none';const c=document.getElementById('flCn');window.__op=!!(c&&c.offsetParent)},300)})}
-if(/[?&]dbg/.test(location.search))setInterval(()=>{try{document.title=['ev',window.__ev,'ht',window.__ht,'op',window.__op,'lt',Cls.liveT,'W',String(window.__w).slice(0,90)].join(' ')}catch(e){document.title='ERR '+e}},2000);
 document.addEventListener('cls-live',()=>{if(D&&!LIVE)try{head();pers();table();}catch(e){console.warn(e)}});
 function closeBack(){LIVE=false;heatAfter();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
 async function liveTick(){
@@ -499,7 +497,7 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=33"></script>
+<script src="zl_hw_hot2.js?v=1"></script>
 <script src="geomap.js?v=5"></script>
 <script src="zl_geo.js?v=25"></script>
 <script src="notefold.js?v=4"></script>
