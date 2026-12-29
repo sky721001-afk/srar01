@@ -200,20 +200,20 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 #stp{border:0;padding:0;margin:0 0 10px;background:none}
 #stp h2{display:none!important}
 #stp .nfb{margin:6px 2px 0}#stp .nfd{margin:6px 2px 0!important;font-size:12px}
-#stl .sr{display:flex;align-items:center;gap:0 14px;padding:8px 12px;margin:0 0 6px;border:1px solid #3a3122;border-radius:8px;background:#101113;font-size:13px;flex-wrap:wrap;border-bottom:1px solid #3a3122}
+#stl .sr{display:grid;grid-template-columns:auto auto auto 1fr 48px 86px 44px 46px 46px;column-gap:7px;align-items:center;padding:7px 11px;margin:0 0 6px;border:1px solid #3a3122;border-radius:8px;background:#101113;font-size:13px;border-bottom:1px solid #3a3122}
 #stl .sr .zt{display:inline-flex;align-items:center;gap:4px;color:#b8994f;font-size:12px;letter-spacing:.06em;white-space:nowrap}
 #stl .sr .zt .bdg{margin-left:0}
 #stl .sr b{color:#b8bdc4;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}#stl .sr b:hover{color:#f3c35b}
-#stl .sr .km{margin-left:-6px}
-#stl .sr .rt{margin-left:auto;display:flex;align-items:center;gap:0 14px;white-space:nowrap}
+#stl .sr .km{margin-left:0}
+#stl .sr .rt,#stl .sr .stw{display:contents}#stl .sr .c,#stl .sr .q,#stl .sr .fl{white-space:nowrap}#stl .sr .rt>:first-child{grid-column:5}
 #stl .sr .c{color:#6b7079;font-size:12px}#stl .sr .c i{font:600 13px var(--mono);font-style:normal;color:#b8bdc4;margin-left:5px}
 #stl .sr .c i.g{color:#d9b25c}
-#stl .sr .c.w{min-width:56px}#stl .sr .c.a{min-width:96px}#stl .sr .stw{display:inline-flex;align-items:center;gap:0 10px;min-width:160px}
+#stl .sr .hold{justify-self:start}#stl .sr .q,#stl .sr .fl{text-align:right}#stl .sr .out{grid-column:span 3}
 #stl .sr .hold{font-size:12px;color:#c46a60;border:1px solid #4a2b28;border-radius:5px;padding:0 7px;line-height:20px;cursor:help}
 #stl .sr .out{font-size:12px;color:#5d636d}
 #stl .sr .q{font:600 13px var(--mono);color:#c9ccd1}#stl .sr .q small{font:12px "Noto Sans TC",sans-serif;color:#6b7079;margin-left:2px}
 #stl .sr .fl{font:12px var(--mono)}#stl .sr .fl.up{color:#d9655b}#stl .sr .fl.dn{color:#3fa86c}
-#stl .sr .nw{width:100%;font-size:12px;color:#6b7079;margin-top:2px}#stl .sr .nw .up{color:#d9655b}#stl .sr .nw .dn{color:#3fa86c}
+#stl .sr .nw{grid-column:1/-1;font-size:12px;color:#6b7079;margin-top:2px}#stl .sr .nw .up{color:#d9655b}#stl .sr .nw .dn{color:#3fa86c}
 #stp.none .nfb,#stp.none .nfd{display:none!important}
 #stl .gnone{margin:2px 2px 4px;color:#5d636d;font-size:12px}
 </style>
@@ -636,8 +636,8 @@ function stPanel(){
     const now=nt?`<span class="nw">這段${nt>0?'在買':'在賣'} <span class="${nt>0?'up':'dn'}">${sgn(nt)}</span> 張</span>`:'';
     const eps=x[4].map(e=>`${e[0]} 偷吃 ${e[3]} 張，成本 ${e[4]}，${e[1]||'還沒結果'}${e[2]!=null&&e[1]?`（${e[2]>0?'+':''}${e[2]}%）`:''}`).join('\n');
     const fl=open&&px&&last[4]?(px/last[4]-1)*100:null;
-    const st=open?`<span class="hold" title="${esc(`${last[0]} 開始偷吃 ${last[3]} 張，成本 ${last[4]}（還原價）${fl!=null?`\n現價 ${px}，${fl>0?'高於':'低於'}它的成本 ${Math.abs(fl).toFixed(1)}%`:''}\n還沒賣掉一半`)}">還在抱</span><span class="q">${last[3]}<small>張</small></span>${fl!=null?`<span class="fl ${fl>=0?'up':'dn'}">${fl>0?'+':''}${fl.toFixed(1)}%</span>`:''}`:`<span class="out">已出場</span>`;
-    return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><span class="zt">${window.Badge?Badge('z',`百戰之師：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里`,null,1):''}百戰之師</span><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b>${d!=null?`<span class="km">${GeoBr.kmTxt(d,b.p>=3)}</span>`:''}
+    const st=open?`<span class="hold" title="${esc(`${last[0]} 開始偷吃 ${last[3]} 張，成本 ${last[4]}（還原價）${fl!=null?`\n現價 ${px}，${fl>0?'高於':'低於'}它的成本 ${Math.abs(fl).toFixed(1)}%`:''}\n還沒賣掉一半`)}">還在抱</span><span class="q">${last[3]}<small>張</small></span>${fl!=null?`<span class="fl ${fl>=0?'up':'dn'}">${fl>0?'+':''}${fl.toFixed(1)}%</span>`:'<span></span>'}`:`<span class="out">已出場</span>`;
+    return `<div class="sr${i>=TOP?' stx':''}"${i>=TOP&&!all?' hidden':''} title="${esc(eps)}"><span class="zt">${window.Badge?Badge('z',`百戰之師：3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%、離公司 ≤ 15 公里`,null,1):''}百戰之師</span><b data-st="${esc(n)}" title="點一下勾選，副圖看它的庫存">${esc(n)}</b><span class="km">${d!=null?GeoBr.kmTxt(d,b.p>=3):''}</span>
       <span class="rt"><span class="c w">勝率<i>${x[1]}/${x[0]}</i></span>${x[2]!=null?`<span class="c a">平均<i class="g">${x[2]>0?'+':''}${x[2]}%</i></span>`:'<span class="c a"></span>'}<span class="stw">${st}</span></span>${now}</div>`}).join('')+(L.length>TOP?`<button type="button" class="stmore" id="stmore">${all?'收合':`顯示全部 ${L.length} 家`}</button>`:'');
 }
 document.addEventListener('click',e=>{if(e.target.closest('#stmore')){localStorage.setItem('chipk_st_all',localStorage.getItem('chipk_st_all')==='1'?'0':'1');stPanel();return}});
