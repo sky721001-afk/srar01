@@ -1,0 +1,48 @@
+name: 私募追蹤每晚更新（大人蹤私募切換）
+# 抓私募清單新案件＋繳款申報（不重抓舊的）、還沒繳款的公告與訂價，再算 data/pp/pp_track.json。只寫 data/pp/。
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "40 13 * * 1-5"   # 台灣時間平日 21:40（換正式頁後打開）
+permissions:
+  contents: write
+concurrency:
+  group: pp-fetch
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*.py
+            /data/pp/
+            /data/insider_p/
+            /data/price_202*.csv
+            /data/k/corpact.csv
+            /data/k/parchg.csv
+            /data/k/names.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pandas numpy
+      - run: python -u pp_fetch.py --no-extra --workers 3 --minutes 40 --push
+      - run: python -u pp_pending.py
+      - run: python -u pp_track.py
+      - name: 存回 GitHub
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/pp 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "pp track nightly"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((10 + RANDOM % 30))
+          done
+          exit 1

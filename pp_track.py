@@ -1,0 +1,167 @@
+"""大人蹤「私募」切換的資料：自家人私募追蹤名單 → data/pp/pp_track.json
+- 即將繳款：近 15 個月董事會通過、還沒繳款、申報表勾「應募人含內部人或關係人」或名單有董事長的普通股私募（pp_pending.csv）。
+- 追蹤名單：近 3 年繳款、自家人認購的普通股私募（pp_detail.csv）。
+  自家人＝認購金額>0 的應募人裡，關係欄寫董事長／董監／經理人／大股東／法人股東／關係人／內部人（不含「增資後成為大股東」），
+  或法人應募人的商工登記負責人／董監名字對上這檔的內部人（gcis_subs.csv、內部人申報 data/insider_p）。
+- 家族市場淨買：內部人申報「頭」是那些自家人的列（本人、配偶未成年子女、利用他人名義），加上自家公司本身，
+  從繳款前 6 個月到最新申報月的集中市場淨買（張）；最近 3 個申報月合計淨賣＝家族在賣。
+- 私募價、現價都換成還原價（adjust.py；除權息、減資、變更面額）。
+"""
+import csv, glob, json, os, re, unicodedata, datetime
+import numpy as np, pandas as pd
+import adjust
+
+D = "data/pp"
+nf = lambda s: unicodedata.normalize("NFKC", str(s if s == s else "") if s is not None else "")
+ROW = re.compile(r"(?:(?<=\s)|^)(\S{1,60}?)\s+([\d,]+\.\d{3})\s+([\d.]+)\s+([\d.]+)\s+(\S+)")
+NEG = re.compile(r"^(非|無|不是|否)")
+INS_RE = re.compile(r"董事|監察人|經理|大股東|法人股東|關係人|內部人")
+FAM_RE = re.compile(r"配偶|子|女|親等|親屬|家|兄|弟|姊|妹|父|母")
+
+
+def addm(ym, k):
+    y, m = divmod(ym, 100); t = y * 12 + m - 1 + k
+    return (t // 12) * 100 + t % 12 + 1
+
+
+def clean_name(n):
+    n = re.sub(r"^[^\u4e00-\u9fffA-Za-z]*", "", n)
+    return re.sub(r"^[一二三四五六七八九十\d]+[).、．]", "", n)
+
+
+def load_prices():
+    fs = sorted(glob.glob("data/price_20*.csv"))[-4:]
+    p = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig", usecols=["日期", "代號", "收", "成交股數"]) for f in fs])
+    p = p[p["收"] > 0].drop_duplicates(["代號", "日期"], keep="last").sort_values(["代號", "日期"])
+    return p
+
+
+def main():
+    names = dict(pd.read_csv("data/k/names.csv", dtype=str, encoding="utf-8-sig")[["代號", "名稱"]].values)
+    det = pd.read_csv(f"{D}/pp_detail.csv", dtype=str, encoding="utf-8-sig")
+    det = det[det["狀態"] == "ok"].copy()
+    det["pay"] = det["繳款日"].fillna("")
+    lst = pd.read_csv(f"{D}/pp_list.csv", dtype=str, encoding="utf-8-sig")
+    mk = lst.drop_duplicates("代號").set_index("代號")["市場"].to_dict()
+    gc = pd.read_csv(f"{D}/gcis_subs.csv", dtype=str).fillna("") if os.path.exists(f"{D}/gcis_subs.csv") else pd.DataFrame(columns=["名稱", "負責人", "董監"])
+    GC = {}
+    for r in gc.itertuples():
+        ppl = {nf(r.負責人)} if r.負責人 else set()
+        for x in r.董監.split("|"):
+            q = x.split(":")
+            for v in q[1:3]:
+                if v: ppl.add(nf(v))
+        GC[nf(r.名稱)] = (nf(r.負責人), ppl)
+    # 內部人
+    fs = [f for f in sorted(glob.glob("data/insider_p/*.csv")) if "done" not in f]
+    ins = pd.concat([pd.read_csv(f, dtype={"代號": str}, encoding="utf-8-sig").assign(ym=int(os.path.basename(f)[:5])) for f in fs[-60:]])
+    for c in ("姓名", "頭", "身份別", "頭身份"):
+        ins[c] = ins[c].map(nf)
+    ins["who"] = ins["姓名"].where(ins["姓名"] != "", ins["頭"] + "★")
+    ins = ins.drop_duplicates(["代號", "ym", "who", "集中增", "集中減"])
+    ins["net"] = (ins["集中增"] - ins["集中減"]) / 1000
+    ins["ad"] = (ins["ym"] // 100 + 1911) * 100 + ins["ym"] % 100
+    LAST_INS = int(ins["ad"].max())
+    INS = {k: v for k, v in ins.groupby("代號")}
+    # 價格
+    P = load_prices()
+    last_day = P["日期"].max()
+    G = {k: (v["日期"].values, v["收"].values.astype(float), v["成交股數"].values.astype(float)) for k, v in P.groupby("代號")}
+    today = datetime.datetime.strptime(last_day, "%Y/%m/%d")
+    since = (today - datetime.timedelta(days=365 * 3 + 1)).strftime("%Y/%m/%d")
+
+    def px_on(co, d):
+        if co not in G: return None, None
+        ds, c, v = G[co]; i = np.searchsorted(ds, d, side="right") - 1
+        return (i, c[i]) if i >= 0 else (None, None)
+
+    tracked = []
+    for r in det[det["pay"] >= since].drop_duplicates(["代號", "pay", "股數"]).itertuples():
+        co, pay = r.代號, r.pay
+        s = nf(r.應募人原文)
+        pm = int(pay.replace("/", "")) // 100
+        near = INS.get(co, ins.iloc[0:0])
+        near = near[(near["ad"] >= addm(pm, -24)) & (near["ad"] <= addm(pm, 24))]
+        people = (set(near["頭"]) | set(near["姓名"])) - {""}
+        chair_heads = set(near.loc[near["身份別"].str.contains("董事長") | near["頭身份"].str.contains("董事長"), "頭"]) - {""}
+        heads, subs = set(), []
+        for m in ROW.finditer(s):
+            amt = float(m.group(2).replace(",", "")); nm = clean_name(m.group(1)); rel = m.group(5)
+            if amt <= 0: continue
+            kind = ""
+            if not NEG.match(rel) and "董事長" in rel:
+                corp = bool(re.search(r"公司|Limited|LTD|Ltd|Inc|Corp", nm))
+                kind = "董事長的公司" if corp else ("董事長家人" if FAM_RE.search(rel.replace("董事長", "")) else "董事長本人")
+                heads |= chair_heads
+            elif not NEG.match(rel) and not re.search(r"後.*大股東|成為", rel) and INS_RE.search(rel):
+                kind = "內部人的公司" if re.search(r"公司|Limited|LTD|Ltd|Inc|Corp", nm) else "內部人"
+                heads |= set(near.loc[(near["姓名"] == nm) | (near["頭"] == nm), "頭"]) | ({nm} if nm in people else set())
+            g = GC.get(nm)
+            if g:
+                hit = g[1] & people
+                if hit:
+                    hh = set(near.loc[near["姓名"].isin(hit) | near["頭"].isin(hit), "頭"])
+                    heads |= hh | ({nm} if nm in people else set())
+                    kind = ("董事長的公司" if hh & chair_heads else "自家公司") + f"（{g[0] or '、'.join(sorted(hit))}）"
+            if kind:
+                subs.append(dict(n=nm[:28], k=kind, a=round(amt / 1e8, 2)))
+        heads -= {""}
+        if not subs:
+            continue
+        i0, c0 = px_on(co, pay)
+        if i0 is None: continue
+        ds, cl, vol = G[co]
+        fp, _ = adjust.factors([co], [pay])
+        ppx = float(r.單價 or 0)
+        cap = float(r.實收資本額 or 0) / 10 * c0
+        amt = float(r.金額 or 0)
+        fam = INS.get(co, ins.iloc[0:0])
+        fam = fam[fam["頭"].isin(heads) & (fam["ad"] >= addm(pm, -6))]
+        mon = fam.groupby("ad")["net"].sum()
+        last3 = sum(mon.get(addm(LAST_INS, -k), 0) for k in range(3))
+        famnet = float(mon.sum())
+        day_i = np.searchsorted(ds, pay, side="left")
+        tracked.append(dict(
+            c=co, n=names.get(co, ""), mk=mk.get(co, ""), pay=pay, ann=r.決議日,
+            ppx=round(ppx * fp[0], 2), ppx_raw=ppx, now=float(cl[-1]),
+            vs=round((cl[-1] / (ppx * fp[0]) - 1) * 100, 1) if ppx else None,
+            amt=round(amt / 1e8, 2), ratio=round(amt / cap * 100, 1) if cap else None,
+            cap=round(cap / 1e8, 1), px_pay=float(c0),
+            subs=subs, chair=int(any(x["k"].startswith("董事長") for x in subs)),
+            fam=round(famnet), fam_last3=round(last3), selling=int(last3 < 0 and famnet != 0),
+            low=int(c0 < 20 and cap < 20e8 and amt > cap * 0.3),
+            fresh=int(len(ds) - day_i <= 5),
+            val=round(float(np.nanmean(vol[-20:] * cl[-20:])) / 1e4),
+        ))
+    tracked.sort(key=lambda x: x["pay"], reverse=True)
+
+    upcoming = []
+    pf = f"{D}/pp_pending.csv"
+    if os.path.exists(pf):
+        pend = pd.read_csv(pf, dtype=str, encoding="utf-8-sig").fillna("")
+        for r in pend.itertuples():
+            if not (r.內部人勾選 == "是" or r.董事長 == "是"):
+                continue
+            dd = int(r.決議日); ad = f"{dd // 10000 + 1911}/{dd // 100 % 100:02d}/{dd % 100:02d}"
+            seg = nf(r.應募人原文)
+            mm = re.search(r"應募人名單[^：:]*[：:]\s*(.{0,160})", seg)
+            who = (mm.group(1) if mm else seg[9:170]).strip()
+            upcoming.append(dict(c=r.代號, n=names.get(r.代號, r.名稱), ann=ad, price_day=r.訂價日, price=r.訂價,
+                                 sh=round(float(r.股數) / 1000) if r.股數 else None,
+                                 amt=round(float(r.金額) / 1e8, 2) if r.金額 else None,
+                                 chair=int(r.董事長 == "是"), who=who[:160],
+                                 now=float(G[r.代號][1][-1]) if r.代號 in G else None))
+        upcoming.sort(key=lambda x: (x["price_day"] == "", x["price_day"] or x["ann"]), reverse=False)
+        # 已訂價的放前面（訂價日新的在前），其餘依決議日新的在前
+        pr = sorted([u for u in upcoming if u["price_day"]], key=lambda x: x["price_day"], reverse=True)
+        np_ = sorted([u for u in upcoming if not u["price_day"]], key=lambda x: x["ann"], reverse=True)
+        upcoming = pr + np_
+    out = dict(updated=last_day, ins_month=LAST_INS, upcoming=upcoming, tracked=tracked,
+               bt=dict(note="2017 後回測：自家人認購＋家族市場淨買≥50張，3年內曾翻倍 66%、抱3年勝率 69%（42 筆）；抱1年勝率不到五成。"))
+    with open(f"{D}/pp_track.json", "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("即將繳款", len(upcoming), "追蹤", len(tracked), "家族在賣", sum(t["selling"] for t in tracked), "剛繳款", sum(t["fresh"] for t in tracked))
+
+
+if __name__ == "__main__":
+    main()

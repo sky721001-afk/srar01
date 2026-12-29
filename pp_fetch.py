@@ -50,10 +50,10 @@ def post(data, tries=6):
     return None
 
 
-def get_list():
+def get_list(extra=True):
     rows = []
     jobs = [("sii", "上市", ""), ("otc", "上櫃", "")]
-    if os.path.exists(EXTRA):
+    if extra and os.path.exists(EXTRA):
         jobs += [("all", "下市", c.strip()) for c in open(EXTRA, encoding="utf-8") if c.strip()]
     for tk, mk, code in jobs:
         last = None
@@ -137,10 +137,11 @@ def main():
     ap.add_argument("--minutes", type=float, default=300)
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--no-extra", action="store_true", help="不查已下市公司（每晚更新用）")
     a = ap.parse_args()
     t0 = time.time()
     os.makedirs(D, exist_ok=True)
-    rows = get_list()
+    rows = get_list(not a.no_extra)
     done = {}
     if os.path.exists(DET):
         with open(DET, encoding="utf-8-sig") as f:
