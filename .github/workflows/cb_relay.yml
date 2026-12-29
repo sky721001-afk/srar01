@@ -1,12 +1,21 @@
 name: CB 盤中轉接
 on:
   schedule:
-    - cron: "45 0 * * 1-5"   # 台北 08:45 平日，跑到 13:35 自己停
+    # 台北 08:45 平日，跑到 13:35 自己停。GitHub 排程常晚到或漏跑（12/29 整個早上沒啟動），
+    # 所以每 30 分鐘再補一次；已經有一個在跑時，後來的會排隊、等前一個 13:35 結束後一啟動就自己停
+    - cron: "45 0 * * 1-5"
+    - cron: "15 1 * * 1-5"
+    - cron: "45 1 * * 1-5"
+    - cron: "15 2 * * 1-5"
+    - cron: "45 2 * * 1-5"
+    - cron: "15 3 * * 1-5"
+    - cron: "45 3 * * 1-5"
+    - cron: "15 4 * * 1-5"
   workflow_dispatch:
     inputs:
       gap: {description: "幾秒一輪", default: "30"}
       minutes: {description: "最多跑幾分鐘", default: "300"}
-concurrency: {group: cb-relay, cancel-in-progress: true}
+concurrency: {group: cb-relay, cancel-in-progress: false}   # 不砍正在跑的那個
 jobs:
   relay:
     runs-on: ubuntu-latest
