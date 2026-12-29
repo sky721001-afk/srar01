@@ -181,6 +181,13 @@ def main():
             since_pay = round((cl[-1] / (cl[ei] * fe[0]) - 1) * 100, 1)
         else:
             since_pay = None
+        ad = int(r.決議日); ann_d = f"{ad // 10000 + 1911}/{ad // 100 % 100:02d}/{ad % 100:02d}"
+        ai = entry_on(co, ann_d) if ann_d >= ds[0] else None
+        if ai is not None:
+            fa, _ = adjust.factors([co], [ds[ai]])
+            since_ann = round((cl[-1] / (cl[ai] * fa[0]) - 1) * 100, 1)
+        else:
+            since_ann = None
         ppx = float(r.單價 or 0)
         cap = float(r.實收資本額 or 0) / 10 * c0
         amt = float(r.金額 or 0)
@@ -196,7 +203,8 @@ def main():
             vs=round((cl[-1] / (ppx * fp[0]) - 1) * 100, 1) if ppx else None,
             amt=round(amt / 1e8, 2), ratio=round(amt / cap * 100, 1) if cap else None,
             cap=round(cap / 1e8, 1), px_pay=float(c0), sp=since_pay,
-            sp_day=str(ds[ei]) if ei is not None else "",
+            sp_day=str(ds[ei]) if ei is not None else "", ann_d=ann_d, sa=since_ann,
+            sa_day=str(ds[ai]) if ai is not None else "",
             subs=subs, chair=int(any(x["k"].startswith("董事長") for x in subs)),
             fam=round(famnet), fam_last3=round(last3), selling=int(last3 < 0 and famnet != 0),
             low=int(c0 < 20 and cap < 20e8 and amt > cap * 0.3),
