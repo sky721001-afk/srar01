@@ -56,6 +56,9 @@ jobs:
           if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
           if [ -n "${{ github.event.inputs.workers }}" ]; then ARGS="$ARGS --workers ${{ github.event.inputs.workers }}"; fi
           python -u branch.py $ARGS
+      - name: 主力副圖補洞（分點加總補爬蟲漏抓的日子，data/zlh/fill.csv；失敗不影響分點）
+        run: python -u zl_hist.py
+        continue-on-error: true
       - name: 存回 GitHub
         if: always()
         run: |

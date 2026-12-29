@@ -387,6 +387,13 @@ async function loadZL(c){
     const end=t.indexOf('\n',at+1),v=t.slice(at+1,end<0?undefined:end).trim().split(',');
     for(let i=2;i<h.length;i++)if(v[i]!==undefined&&v[i]!=='')zl.set(h[i],+v[i]);
   }
+  // 主力淨買超檔開始以前：用分點檔（每天買超前15＋賣超前15）加總算出來的主力買賣超，從分點資料第一天起（zl_hist.py）
+  // 爬蟲哪天漏抓這檔、分點檔有的，也用分點加總補上；爬蟲有的日子一律以爬蟲為準
+  const [hx,fx]=await Promise.all([get(`zlh/${c.slice(0,2)}.csv`),get('zlh/fill.csv')]);
+  if(hx){const nl=hx.indexOf('\n'),h=hx.slice(0,nl).replace(/^\uFEFF/,'').trim().split(','),at=hx.indexOf('\n'+c+',');
+    if(at>=0){const end=hx.indexOf('\n',at+1),v=hx.slice(at+1,end<0?undefined:end).trim().split(',');
+      for(let i=1;i<h.length;i++)if(v[i]!==undefined&&v[i]!==''&&!zl.has(h[i]))zl.set(h[i],+v[i])}}
+  if(fx){const k=','+c+',';for(const ln of fx.split('\n')){const j=ln.indexOf(k);if(j===10){const d=ln.slice(0,10);if(!zl.has(d))zl.set(d,+ln.slice(j+k.length))}}}
 }
 let subs=['zl'],picksAll={};const SUBN={zl:'主力',br:'分點進出',fx:'外資',it:'投信',mg:'融資',td:'集保',cmp:'比對K線'};
 const MAC=['#e8ebef','#5ab0ff','#c77dff','#ffb347'];let maP=[5,20,60,0];
@@ -723,7 +730,7 @@ let brInv=new Map();
 // 主力庫存：畫面第一天有主力資料起累加的白線，右邊軸寫目前庫存（不壓K棒）
 function drawZl(R,data,x,W,zh,sa,sb2){let inv=0,start='';const pts=[];
   data.forEach((k,i)=>{const v=zlv(k.d);if(v!=null){inv+=v;if(!start)start=k.d}if(start)pts.push([i,inv])});
-  let cum=0,miss=0;for(let j=sa;j<=sb2;j++){const v=zlv(all[j].d);v!=null?cum+=v:miss++}
+  let cum=0,miss=0;for(let j=sa;j<=sb2;j++){const v=zlv(all[j].d);v!=null?cum+=v:all[j].live?0:miss++}   // 盤中那根今天還不會有主力，不算缺
   invLine(R,pts,x,W,zh);const last=pts.length?pts.at(-1)[1]:0;
   return CD('主力',KC.zl,[SC('區間累計',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'',start?[SC('庫存',UD(last,'張'))]:null,start?`白線，從 ${start.slice(2)} 起算`:'')}
 function invLine(R,pts,x,W,zh){
