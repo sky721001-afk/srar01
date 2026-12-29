@@ -35,6 +35,7 @@ jobs:
       - run: python -u pp_pending.py
       - run: python -u co_full.py || true
       - run: python -u pp_track.py
+      - run: python -u pp_marks.py
       - name: 存回 GitHub
         if: always()
         run: |
