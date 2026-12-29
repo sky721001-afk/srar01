@@ -1,4 +1,4 @@
-/* 12/28 上線（備份 zl_hw_preeq.js）：飆股手左右兩張表一樣寬（原本左 1.2 : 右 1），右邊熱門族群標籤放得下；庫存走勢小圖 90×30 → 126×34；標題改名「分點績效排行」「近20天飆股手布局」、顏色跟卡片數字同暗金 */
+/* 12/29 上線（備份 zl_hw_prehot2.js）：熱門族群標籤跟盤中熱度重畫（監聽移進 startFly）。12/28 上線（備份 zl_hw_preeq.js）：飆股手左右兩張表一樣寬（原本左 1.2 : 右 1），右邊熱門族群標籤放得下；庫存走勢小圖 90×30 → 126×34；標題改名「分點績效排行」「近20天飆股手布局」、顏色跟卡片數字同暗金 */
 /* 12/28 上線：大額公里數膠囊南部公司顯示到 20 公里（地緣半徑一律 20），備份 zl_hw_pre20.js */
 const FLYDIR='hiwin/';   // 12/28 上線：熱門族群盤中重算（備份 zl_hw_prehot.js） 12/28 上線：期望值那檔只算賣掉一半以上的布局（備份 zl_hw_preexp.js）// 12/27 上線：大額旁公里數膠囊（備份 zl_hw_prekm.js）// 12/26 第二次上線：尚未發動、柱子佔量%、調暗（預覽 zl_hw_sat.js 讀 hiwin_sat/）
 /* 金翠榜上方切換：「高勝率」（分點大買後的勝率排行，data/hiwin/hiwin.json）和「飆股手」（短期布局後波段漲 30%／50%／一倍的比例，data/hiwin/fly.json），兩個都是 hiwin.yml 每晚算好。
@@ -363,8 +363,8 @@ function drawRecent(keep){
     if(RS.k!==k){RS.k=k;RS.d=d0}else if(RS.d===d0)RS.d=-d0;else RS.k=null;drawRecent()};
   const cx=document.querySelector('#flCn .rcc');if(cx)cx.onclick=()=>{RF={};rcSave();drawRecent()};
 }
-
+// 12/29：盤中熱度重算後（cls-live）重畫熱門族群標籤；原本這行放在 startFly 外面，找不到 drawGroup，標籤一直停在收盤資料
+document.addEventListener('cls-live',()=>{const t=document.getElementById('flCn');if(t&&t.offsetParent&&D)try{drawGroup()}catch(e){console.warn(e)}});
 }
-document.addEventListener('cls-live',()=>{const t=document.getElementById('flCn');if(t&&t.offsetParent)try{drawGroup()}catch(e){console.warn(e)}});
 const want=location.hash.slice(1)||localStorage.getItem('zl_tab');if(mine[want]&&!(NOHW&&want==='hw'))show(want);
 })();

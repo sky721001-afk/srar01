@@ -429,7 +429,11 @@ async function liveIndex(){
   }catch(e){}
 }
 const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
-function closeBack(){LIVE=false;if(window.Cls&&Cls.liveClose)Cls.liveClose();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
+// 12/29：收盤後股價已經是今天、但熱門族群（theme_site）還是昨天的那段時間，熱度改用 cls.js autoLive 照今天最後報價繼續算，不退回昨天
+const clsToday=()=>window.Cls&&String(Cls.date||'').replace(/\D/g,'')===tpeNow().d.replace(/\D/g,'');
+function heatAfter(){if(!window.Cls)return;if(clsToday()){if(Cls.liveClose)Cls.liveClose();}else if(Cls.autoLive)Cls.autoLive();}
+document.addEventListener('cls-live',()=>{if(D&&!LIVE)try{head();pers();table();}catch(e){console.warn(e)}});
+function closeBack(){LIVE=false;heatAfter();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
 async function liveTick(){
   await liveIndex();
   const codes=D.rows.filter(r=>r.lpc!=null).map(r=>r.c),bs=[],Qs={};
@@ -488,12 +492,12 @@ if(window.DispMarks)DispMarks.load().then(()=>{if(D)table();});
 if(window.CBTag)CBTag.load().then(()=>{if(D)table();});
 if(window.HiWin)HiWin.load().then(()=>{if(D)table();});   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 const t=Math.floor(Date.now()/60000),get=f=>fetch(BASE+f+'?t='+t,{cache:'no-cache'}).then(r=>{if(!r.ok)throw f+' '+r.status;return r.json()});
-Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('theme_site.json').catch(()=>null))]).then(([Z,R,T])=>{D=merge(Z,R);if(window.Z4)D.rows.forEach(r=>Z4.map[r.c]=r.s);if(T)applyTheme(T);render();if(typeof LiveFeed!=='undefined')liveLoop();})
+Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('theme_site.json').catch(()=>null))]).then(([Z,R,T])=>{D=merge(Z,R);if(window.Z4)D.rows.forEach(r=>Z4.map[r.c]=r.s);if(T)applyTheme(T);render();if(typeof LiveFeed!=='undefined'){liveLoop();if(!liveWindow())heatAfter();}})
   .catch(e=>{$('upd').textContent='資料讀不到，稍後重新整理看看（'+e+'）';});
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=33"></script>
+<script src="zl_hw.js?v=34"></script>
 <script src="geomap.js?v=5"></script>
 <script src="zl_geo.js?v=25"></script>
 <script src="notefold.js?v=4"></script>
