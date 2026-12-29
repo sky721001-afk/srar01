@@ -986,9 +986,9 @@ function draw(){
       if(!t)tb=`<div class="nod">這天以前還沒有集保資料（從 ${esc(TD[0].d.slice(2))} 起）</div>`;
       else{const pv=TD[TD.indexOf(t)-1];th=`<span class="hdt" title="集保股權分散表的資料日（每週五公布）">${esc(t.d.slice(5))} 週</span>`;
         const rr=(lab,col,f,n,z)=>{const d=pv?f(t)-f(pv):null;return `<div class="tr"><i><s style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${col};margin-right:5px;vertical-align:1px;opacity:.85"></s>${lab}</i><b style="color:${col}">${f(t).toFixed(2)}</b><span class="ch ${d==null?'z':d>0?'up':d<0?'dn':'z'}">${d==null?'':(d>0?'+':'')+d.toFixed(2)}</span><span class="det">${fmt(n)}人${z!=null?' · '+fmt(z)+'張':''}</span></div>`};
-        tb=`<div class="tb"><div class="tr"><i>股東</i><b style="color:${TDC.p}">${fmt(t.p)}</b><span class="ch ${t.dp==null?'z':t.dp<0?'up':t.dp>0?'dn':'z'}">${t.dp!=null?sgn(t.dp):''}</span><span class="det">人</span></div>`
+        tb=`<div class="tb"><div class="tr"><i>股東</i><b style="color:${TDC.p}">${fmt(t.p)}<small>人</small></b><span class="ch ${t.dp==null?'z':t.dp<0?'up':t.dp>0?'dn':'z'}">${t.dp!=null?sgn(t.dp):''}</span><span></span></div>`
           +rr('400張',TDC.l4,r=>r.r4,t.b4,t.s4)+rr('1000張',TDC.l10,r=>r.r10,t.b10,t.s10)+`</div>`}}
-    const c3=`<div class="hc hc3" title="集保股權分散表，每週一筆。股東人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率，後面是比上週增減；滑鼠移到這張卡會顯示大戶人數和張數"><div class="hh"><em>集保大戶</em>${th}</div>${tb}</div>`;
+    const c3=`<div class="hc hc3"><div class="hh"><em title="集保股權分散表，每週一筆。股東人數變少＝籌碼往大戶集中（紅），變多＝分散給散戶（綠）；400張、1000張＝大戶持有率，後面是比上週增減；滑鼠移到這張卡會顯示大戶人數和張數">集保大戶</em>${th}</div>${tb}</div>`;
     $('ohlc').innerHTML=c1+c2+c3};steady('ohlc');steady('hki');
 }
 function idx(e){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(geo.n-1,Math.floor((e.clientX-r.left-PAD.l)/geo.bw)))}
