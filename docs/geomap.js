@@ -2,7 +2,7 @@
    資料：data/geo/branch.csv、company.csv、branch_track.json、tw_county.json（雲端每月更新座標，每晚更新紀錄） */
 (function(){
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/geo/';
-const G={br:{},co:{},track:{},skill:{},nearR:{},outline:null,ready:null,
+const G={br:{},est:{},co:{},track:{},skill:{},nearR:{},outline:null,ready:null,
   rule:{minLot:10,minShare:1,maxSell:10,minDays:3,radius:70,minSize:3}};
 function csv(t){const L=t.replace(/^\ufeff/,'').trim().split(/\r?\n/);const h=L.shift().split(',');
   return L.map(l=>{const v=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===','&&!q){v.push(cur);cur='';continue}cur+=ch}v.push(cur);const o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
@@ -11,7 +11,8 @@ G.load=function(){
   if(G.ready)return G.ready;
   G.ready=Promise.all([get('branch.csv'),get('company.csv'),get('branch_track.json',1),get('tw_county.json',1),get('branch_skill.json',1),get('near_r.json',1)]).then(([b,c,t,o,sk,nr])=>{
     if(sk&&sk.br)G.skill=sk.br;if(nr){G.wide=new Set(nr._wide||[]);delete nr._wide;G.bv=nr._bv||{};delete nr._bv;G.nearR=nr}
-    if(b)for(const r of csv(b))if(r.lat)G.br[r['分點']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址']};
+    // 沒有門牌地址、用地名估的位置：不算地緣、不上地圖（12/30 使用者「估的不算」），只在表上給約略公里數
+    if(b)for(const r of csv(b))if(r.lat)(r['對應']==='地名'?G.est:G.br)[r['分點']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址']};
     if(c)for(const r of csv(c))if(r.lat)G.co[r['代號']]={lat:+r.lat,lng:+r.lng,p:+r['精度']||3,a:r['地址'],n:r['名稱']};
     if(t&&t.br)G.track=t.br;
     G.outline=o;return G;
@@ -22,6 +23,7 @@ const R=Math.PI/180;
 G.km=function(a,b){if(!a||!b)return null;const dl=(b.lat-a.lat)*R,dn=(b.lng-a.lng)*R;
   const h=Math.sin(dl/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin(dn/2)**2;return 6371*2*Math.asin(Math.sqrt(h))};
 G.dist=function(code,name){return G.km(G.co[code],G.br[name])};
+G.distEst=function(code,name){return G.km(G.co[code],G.est[name])};
 G.kmTxt=function(d,approx){if(d==null)return '';const s=d<10?d.toFixed(1):Math.round(d)+'';return (approx?'~':'')+s+'km'};
 /* 分點本事：[大買次數, 20日賺, 20日平均, 布局次數, 大噴, 高勝率排行上, 飆股手排行上] → {hw,fly,few,txt} */
 G.wide=new Set();G.bv={};

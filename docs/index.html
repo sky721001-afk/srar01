@@ -732,6 +732,7 @@ function gName(n,net){
       const ks=GEO.ks||[],px=ks.length?ks.reduce((t,k)=>t+k.c,0)/ks.length:0,cn=GeoBr.conc(n,net||0,ks.length,px);
       const sk=near&&n.includes('-')&&cn>=1?dhOf(n):null;
       if(sk)tag=(window.Badge?Badge('g',`地緣高手：公司附近＋${sk.zh?'戰':''}${sk.zh&&sk.lb?'、':''}${sk.lb?'在這檔低買高賣':''}；這段買超約佔它總買進 ${cn.toFixed(1)}%`,null,1):`<span class="dhk">地緣高手</span>`)+`${sk.lb&&!sk.zh?`<span class="fyk" title="在這檔低買高賣：${sk.lb[0]} 趟有結果、${sk.lb[1]} 趟賣在成本上面，平均 ${sk.lb[2]>0?'+':''}${sk.lb[2]}%">${sk.lb[0]}趟 ${sk.lb[2]>0?'+':''}${Math.round(sk.lb[2])}%</span>`:''}`}}
+  if(!km&&window.GeoBr&&code&&GeoBr.est){const e=GeoBr.distEst(code,n);if(e!=null)km=`<span class="km" title="沒有門牌地址，用分點名稱的地名估的位置，不算地緣">${GeoBr.kmTxt(e,1)}</span>`}
   return dot+esc(n)+km+stTag(n)+tag;
 }
 function knownOf(g){
