@@ -1,14 +1,14 @@
-name: 庫藏股每晚更新（潛龍鏡庫藏股標記）
-# 公開資訊觀測站買回自己公司股份彙總表 → data/tsb/tsb.csv，再算潛龍鏡標記 data/tsb/marks/。只寫 data/tsb/。
+name: 潛龍鏡事件每晚更新（庫藏股、處置、法說會、營收創高、季EPS創高）
+# 庫藏股：公開資訊觀測站買回彙總表 → data/tsb/；處置、法說會歷史 → data/ev/；再算潛龍鏡標記。只寫 data/tsb/ 和 data/ev/。
 on:
   workflow_dispatch:
     inputs:
-      marks:
-        description: "也算標記（1=要）"
+      from:
+        description: "處置、法說會回補起日 YYYY/MM/DD（空白＝最近）"
         required: false
-        default: "1"
+        default: ""
   schedule:
-    - cron: "55 12 * * 1-5"   # 台灣時間平日 20:55
+    - cron: "55 12 * * 1-5"   # 台灣時間平日 20:55（月營收 18:37、財報、處置公告都已出）
 permissions:
   contents: write
 concurrency:
@@ -17,31 +17,42 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            /tsb.py
-            /tsb_marks.py
+            /*.py
+            /requirements.txt
             /data/tsb/
+            /data/ev/
+            /data/rev/
+            /data/finance_20*.csv
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests
-      - run: python -u tsb.py
-      - name: 標記（要分點檔，只抓庫藏股期間的日子）
-        if: github.event.inputs.marks != '0' && hashFiles('tsb_marks.py') != ''
+      - run: pip install -q -r requirements.txt
+      - name: 庫藏股
+        run: python -u tsb.py
+      - name: 庫藏股標記＋推估執行分點（只抓庫藏股期間需要的分點檔）
         run: python -u tsb_marks.py --fetch-branch
+      - name: 處置、法說會歷史
+        env:
+          FROM: ${{ inputs.from }}
+        run: |
+          if [ -n "$FROM" ]; then python -u ev_fetch.py --from "$FROM"; else python -u ev_fetch.py; fi
+      - name: 事件標記
+        if: always()
+        run: python -u ev_marks.py
       - name: 存回 GitHub
         if: always()
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/tsb 2>/dev/null || exit 0
+          git add data/tsb data/ev 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
-          git commit -m "tsb nightly"
+          git commit -m "events nightly"
           for i in 1 2 3 4 5 6; do
             git pull --rebase -X theirs && git push && exit 0
             git rebase --abort 2>/dev/null || true
