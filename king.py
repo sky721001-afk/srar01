@@ -157,7 +157,8 @@ class King:
                 summ.append([bn, len(rows), len(sold), win,
                              round(float(np.mean([r[10] for r in sold])), 1) if sold else None,
                              round(sum(r[15] for r in rows), 1), round(sum(r[16] for r in rows), 1),
-                             rows[0][2] if rows else None, i])
+                             rows[0][2] if rows else None, i,
+                             sum(1 for r in sold if r[10] >= 100)])
             with open(f"{od}/t/{i:02d}.json", "w", encoding="utf-8") as f:
                 json.dump({"cols": cols, "br": out}, f, ensure_ascii=False, separators=(",", ":"))
         summ.sort(key=lambda r: -r[5])
@@ -171,7 +172,7 @@ class King:
                        if (kept := {c: v for c, v in m.items() if _mx(v) >= RECENT_MIN})}
         with open(f"{od}/king.json", "w", encoding="utf-8") as f:
             json.dump({"updated": datetime.now().strftime("%Y/%m/%d %H:%M"), "date": self.latest,
-                       "cols": ["分點", "趟數", "已賣趟數", "賺的趟數", "平均已實現%", "已實現損益萬", "未實現損益萬", "最近一趟", "分檔"],
+                       "cols": ["分點", "趟數", "已賣趟數", "賺的趟數", "平均已實現%", "已實現損益萬", "未實現損益萬", "最近一趟", "分檔", "破倍趟數"],
                        "rows": summ, "cap": {c: int(v) for c, v in self.cap.items()},
                        "names": {c: self.names.get(c, "") for m in self.recent.values() for c in m}},
                       f, ensure_ascii=False, separators=(",", ":"))
