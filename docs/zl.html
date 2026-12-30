@@ -192,7 +192,7 @@ tbody tr:focus-visible td{background:#1f2630;outline:none}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-const VER='12/21-1';
+const VER='12/30 布局表乖離盤中';
 const THEME=true;   // 12/17 起預設用新分類（細產業＋題材）；舊分類版在 zl_oldclass.html
 const $=id=>document.getElementById(id);
 const fmt=(v,d)=>{if(v==null||isNaN(v))return '';const s=Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0+)?$/.test(s)?s.slice(1):s;};
@@ -433,7 +433,7 @@ const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
 const clsToday=()=>window.Cls&&String(Cls.date||'').replace(/\D/g,'')===tpeNow().d.replace(/\D/g,'');
 function heatAfter(){if(!window.Cls)return;if(clsToday()){if(Cls.liveClose)Cls.liveClose();}else if(Cls.autoLive)Cls.autoLive();}
 document.addEventListener('cls-live',()=>{if(D&&!LIVE)try{head();pers();table();}catch(e){console.warn(e)}});
-function closeBack(){LIVE=false;heatAfter();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();}
+function closeBack(){LIVE=false;heatAfter();D.rows.forEach(r=>{Object.assign(r,r.z0);if(window.CBTag&&CBTag.price)CBTag.price(r.c,null);});render();window.ZLB=null;document.dispatchEvent(new Event('zl-live'));}
 async function liveTick(){
   await liveIndex();
   const codes=D.rows.filter(r=>r.lpc!=null).map(r=>r.c),bs=[],Qs={};
@@ -456,6 +456,8 @@ async function liveTick(){
     if(window.CBTag&&CBTag.price)CBTag.price(r.c,px);
   }
   LT=t.t;LSRC=st.source==='RTD'?'RTD':'鉅亨';LN=n;
+  // 12/30：盤中乖離給布局表（zl_hw.js）用，和這張表同一個即時值
+  window.ZLB={};for(const r of D.rows)if(r.lpc!=null&&r.b!=null)window.ZLB[r.c]=r.b;document.dispatchEvent(new Event('zl-live'));
   // 12/28 上線（備份 zl_prehot.html）：熱門族群／產業熱度盤中重算，和飛龍策同一份門檻、同一批股票（high_live_ref.json），排名一樣；最快 20 秒一次
   if(window.Cls&&Cls.liveQ&&(first||Date.now()-HEATT>20000)){HEATT=Date.now();
     const R=Cls.liveRef||await Cls.loadRef();
@@ -497,7 +499,7 @@ Promise.all([get('zl_web.json'),get('rs_web.json'),(window.Cls?Cls.load():get('t
 }
 </script>
 <script src="leapalert.js?v=5"></script>
-<script src="zl_hw.js?v=35"></script>
+<script src="zl_hw.js?v=36"></script>
 <script src="geomap.js?v=5"></script>
 <script src="zl_geo.js?v=33nokw"></script>
 <script src="notefold.js?v=4"></script>

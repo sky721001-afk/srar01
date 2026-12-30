@@ -379,7 +379,8 @@ def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, 
     hi/lo 取最近 N 個交易日（含最新價量日）的收盤，沒成交的日子沿用前一個收盤；歷史不足 N 天的給 null。
     每檔 [名稱, 市場, 主產業, 產業標籤, 熱度, 昨收, hi100, lo100, hi1y, lo1y, 5日均量, 主5, 主10, 主20, 乖離,
           近19日創100高次數, 近19日創100低次數, 營收創高, 內部人, 設質, 被投資, CB, 處置, 近240日最高收盤,
-          hi2年, hi5年, hi歷史]（後三個：現價 >= 就是創 2年／5年／歷史新高；算不出來是 null）"""
+          hi2年, hi5年, hi歷史, s19]（hi2年～hi歷史：現價 >= 就是創 2年／5年／歷史新高；算不出來是 null。
+          s19 = 最近 19 個交易日收盤加總（含最新價量日），盤中 20MA = (s19 + 現價) ÷ 20，乖離跟著即時價動；不足 19 天 null）"""
     lth = lth or {}
     if len(cal) < 2:
         return
@@ -389,6 +390,7 @@ def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, 
         win = T.tail(w)
         ok = len(win) >= w
         th[key] = (win.max() if ok else None, win.min() if ok else None)
+    s19 = filled[cal[-19:]].sum(axis=1, min_count=19).round(2) if len(cal) >= 19 else None
     h19 = flags["hi100"].tail(19).sum()
     l19 = flags["lo100"].tail(19).sum()
     tagmap = {}
@@ -416,7 +418,7 @@ def write_live_ref(last, cal, filled, close, flags, n, tag, avg5, z5, z10, z20, 
                   clean(p12.get(c)) if c in p12 and p12.get(c) != 0 else None,
                   clean(rel["被投資"].get(c)) if c in rel.index else None,
                   cb.get(c), disp.get(c), g(hi1y_px, c),
-                  g(lth.get("T"), c), g(lth.get("F"), c), g(lth.get("A"), c)]
+                  g(lth.get("T"), c), g(lth.get("F"), c), g(lth.get("A"), c), g(s19, c)]
     with open(LIVE_REF, "w", encoding="utf-8") as fh:
         json.dump({"date": last, "ref": ref, "tagmap": tagmap, "rev_ath": rev_ath(rev)}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"已寫入 {LIVE_REF}：{len(ref)} 檔（{last} 收盤後的門檻，給下一個交易日盤中用）", flush=True)
