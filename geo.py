@@ -397,6 +397,18 @@ def main():
             branch_rows.append({"分點": n, "代號": code, "地址": brks[code]["地址"], "對應": how})
         elif n in seen:
             miss.append(n)
+    # 證交所表上寫「同上」的分點：用券商官網的地址（data/geo/branch_fix.csv，人工從官網抄的）
+    fix = {}
+    if os.path.exists(f"{OUT}/branch_fix.csv"):
+        with open(f"{OUT}/branch_fix.csv", encoding="utf-8") as f:
+            fix = {r["分點"]: r["地址"] for r in csv.DictReader(f) if r.get("地址")}
+    for r in branch_rows:
+        if r["分點"] in fix:
+            r["地址"], r["對應"] = fix[r["分點"]], "官網"
+    have_fix = {r["分點"] for r in branch_rows}
+    for n in [n for n in miss if n in fix and n not in have_fix]:
+        branch_rows.append({"分點": n, "代號": dj.get(n, ""), "地址": fix[n], "對應": "官網"})
+        miss.remove(n)
     # 沒有營業廳的分點（地址寫「免設」「無」「同上」）：跟收掉的分點一樣用名稱裡的地名，標成約略
     # 表上寫「同上」的列，排序跟原表不同，看不出是哪一列，也一樣用地名
     no_addr = [r for r in branch_rows if not re.search(r"[路街號段巷]", r["地址"])]
