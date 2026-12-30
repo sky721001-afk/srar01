@@ -56,6 +56,9 @@ jobs:
           if [ -n "${{ github.event.inputs.codes }}" ]; then ARGS="$ARGS --codes ${{ github.event.inputs.codes }}"; fi
           fi
           python -u finance.py $ARGS
+      - name: 潛龍鏡財報面板（每檔季報＋月營收創高）
+        if: always()
+        run: python -u fin_stock.py
       - name: 存回 GitHub
         if: always()
         run: |

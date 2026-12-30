@@ -48,6 +48,10 @@ jobs:
       - name: 潛龍鏡營收副圖（每檔月營收）
         if: always()
         run: python -u revenue_stock.py --src "${{ github.event.inputs.out || 'data' }}"
+      - name: 潛龍鏡財報面板（每檔季報＋月營收創高）
+        if: always()
+        run: |
+          if [ "${{ github.event.inputs.out || 'data' }}" = "data" ]; then python -u fin_stock.py; fi
       - name: 存回 GitHub
         if: always()
         run: |
