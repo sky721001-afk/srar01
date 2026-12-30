@@ -129,14 +129,9 @@ def fetch_brokers():
         if not (ck and nk and ak):
             log(f"券商 {label}：欄位對不上，跳過")
             continue
-        prev = ""
         for r in rows:
             c = str(r[ck]).strip().upper()
             a = clean_space(r[ak])
-            if a in ("同上", "仝上") and prev:      # 表上寫「同上」＝和上一列同一個地址
-                log(f"  {c} {clean_space(r[nk])} 地址寫同上 → {prev}")
-                a = prev
-            prev = a
             if c:
                 out[c] = {"名稱": clean_space(r[nk]), "地址": a, "類別": label}
         log(f"券商 {label}：{len(rows)} 筆，欄位 {keys}，例：{rows[0]}")
@@ -391,8 +386,9 @@ def main():
             branch_rows.append({"分點": n, "代號": code, "地址": brks[code]["地址"], "對應": how})
         elif n in seen:
             miss.append(n)
-    # 沒有營業廳的分點（地址寫「免設」「無」）：跟收掉的分點一樣用名稱裡的地名，標成約略
-    no_addr = [r for r in branch_rows if not re.search(CITY, clean_addr(r["地址"]))]
+    # 沒有營業廳的分點（地址寫「免設」「無」「同上」）：跟收掉的分點一樣用名稱裡的地名，標成約略
+    # 表上寫「同上」的列，排序跟原表不同，看不出是哪一列，也一樣用地名
+    no_addr = [r for r in branch_rows if not re.search(r"[路街號段巷]", r["地址"])]
     if no_addr:
         log(f"地址不是地址的分點：{[(r['分點'], r['地址']) for r in no_addr]}")
         branch_rows = [r for r in branch_rows if r not in no_addr]
