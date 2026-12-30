@@ -61,7 +61,7 @@ def geo_km(recent):
         print("geo_km 讀不到地址檔：", e)
         return {}
     bp = {r.分點: (float(r.lat), float(r.lng), int(any(t in str(r.地址) for t in ("台北市", "臺北市", "新北市"))))
-          for r in b.itertuples() if r.lat == r.lat and r.lng == r.lng}
+          for r in b.itertuples() if r.lat == r.lat and r.lng == r.lng and getattr(r, "對應", "") != "地名"}   # 估的位置不算
     cp = {r.代號: (float(r.lat), float(r.lng)) for r in c.itertuples() if r.lat == r.lat and r.lng == r.lng}
     try:   # 每家公司的地緣半徑（group_scan.py 算的：最近第 10 家分點的距離，3～15 公里）
         nr = {k: v for k, v in json.load(open("data/geo/near_r.json", encoding="utf-8")).items() if not k.startswith("_")}

@@ -103,6 +103,7 @@ print("偷吃紀錄", len(ep), f"{time.time()-t0:.0f}s")
 if os.environ.get("EP_DUMP"):
     ep.to_pickle(os.environ["EP_DUMP"])
 b_ = pd.read_csv("data/geo/branch.csv", dtype=str); b_ = b_[b_["lat"].notna() & (b_["lat"] != "")]
+b_ = b_[b_["對應"] != "地名"] if "對應" in b_.columns else b_   # 用地名估的位置不算（12/30 使用者「估的不算」）
 c_ = pd.read_csv("data/geo/company.csv", dtype=str); c_ = c_[c_["lat"].notna() & (c_["lat"] != "")]
 bc = {r.分點: (float(r.lat), float(r.lng)) for r in b_.itertuples()}; cc = {r.代號: (float(r.lat), float(r.lng)) for r in c_.itertuples()}
 def km(a, z):

@@ -105,6 +105,9 @@ def load_k(first):
 def load_geo():
     b = pd.read_csv(f"{OUT}/branch.csv", dtype=str, encoding="utf-8")
     b = b[b["lat"].notna() & (b["lat"] != "")]
+    # 用地名估的位置（沒有門牌地址的分點）不算地緣（12/30 使用者「估的不算」）
+    if "對應" in b.columns:
+        b = b[b["對應"] != "地名"]
     bc = {r.分點: (float(r.lat), float(r.lng)) for r in b.itertuples()}
     c = pd.read_csv(f"{OUT}/company.csv", dtype=str, encoding="utf-8")
     c = c[c["lat"].notna() & (c["lat"] != "")]
