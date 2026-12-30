@@ -60,6 +60,42 @@ td.nw .cpl{margin:2px 4px 2px 0}
 .fchip{display:none;align-items:center;gap:6px;color:#ffd75e;border:1px solid #e8b931;background:#2a2410;border-radius:16px;padding:2px 4px 2px 11px}
 .fchip button{font:inherit;background:#e8b93133;border:0;color:#ffd75e;border-radius:50%;width:20px;height:20px;cursor:pointer;line-height:1}
 .nwbox{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:0 0 14px}.nwbox summary{cursor:pointer;font-weight:700;font-size:15px;color:#d9b866}.nwbox summary small{color:var(--mute);font-weight:400;font-size:12px;margin-left:10px}.nwbox summary span{font-weight:400}.nwlist{margin-top:8px;display:grid;gap:8px}.nwr{display:grid;grid-template-columns:8.5em 10.5em 1fr;gap:10px;font-size:13px;border-top:1px solid #1d232b;padding-top:7px}.nwr .c{color:var(--cyan);font-weight:700}.nwr .c span{color:var(--ink);font-weight:400;margin-left:6px}.nwr .k{color:#d9b866}.nwr .k i{font-style:normal;color:var(--mute);font-size:12px;display:block}.nwr .a{color:var(--mute);line-height:1.6}.nwr .a a{color:#9fb6cf;text-decoration:none}.nwr .a a:hover{text-decoration:underline}.nwall{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--mute);text-decoration:none}.nwall:hover{color:#d9b866}
+
+.vsw{display:flex;gap:6px;margin:0 0 12px}
+.vsw button{font:inherit;font-size:13.5px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:16px;padding:3px 14px;cursor:pointer}
+.vsw button:hover{color:#c5ccd4;border-color:#3a424d}
+.vsw button.on{color:#d9b866;border-color:#5a4a22;background:#17140c}
+.rtools{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px;color:var(--mute)}
+.rtools input{font:inherit;font-size:13px;width:56px;text-align:center;background:var(--pan);color:#c5ccd4;border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.rnw.off{opacity:.4}
+#rseg{display:inline-flex;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#rseg button{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;padding:3px 12px;cursor:pointer}
+#rseg button.on{color:#d9b866;background:#17140c}
+#rinfo{font-size:12.5px;color:#6c7682}#rinfo .rwarn{color:#a08548}
+#rsmall{display:block;font-size:12px;color:#5f6b78;margin-top:6px}
+#rtab th{white-space:nowrap}
+#rtab td{font-variant-numeric:tabular-nums;vertical-align:middle;padding:6px 12px}
+#rtab tr.rr{cursor:pointer}#rtab tr.rr:hover td{background:#171c22}
+#rtab td.rk{color:#5f6b78;width:36px;text-align:right}
+#rtab td.rg{color:#c5ccd4;white-space:nowrap}#rtab .ar{color:#5f6b78;font-size:11px;margin-right:6px}
+#rtab td.rp{color:#c9a75a;white-space:nowrap;width:110px}
+.rbar{display:inline-block;vertical-align:middle;width:44px;height:3px;margin-left:8px;background:#1f252c;border-radius:2px;overflow:hidden}.rbar i{display:block;height:100%;background:#8a7140;opacity:.6}
+#rtab td.rc{color:#aab3be;white-space:nowrap}#rtab td.rc i{font-style:normal;color:#6c7682}#rtab td.rc i.rt{color:#4f5965;font-size:12px}
+#rtab td.ra{color:#a08548;text-align:center;width:48px}
+#rtab td.rs{width:90px;line-height:0}
+#rtab td.rst{color:#9aa4b0;white-space:nowrap;font-size:13px;width:70px}#rtab td.rst i{font-style:normal;color:#4f5965}
+#rtab td.rn2{color:#6c7682;font-size:12.5px}
+#rtab tr.op td{background:#151a20}
+#rtab tr.rx td{background:#12161b;padding:4px 12px 12px;border-top:0}
+.rlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;font-size:13px}
+.rlist div{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid #1b2026;padding:3px 0;white-space:nowrap;overflow:hidden}
+.rlist a{color:#c5ccd4;text-decoration:none;min-width:7.5em}.rlist a:hover{color:#d9b866}.rlist a span{color:#6c7682;margin-right:5px;font-size:12px}
+.rlist em{font-style:normal;color:#6c7682;font-size:12px}.rlist em b{font-weight:400}.rlist em b.u{color:#c46a62}.rlist em b.d{color:#4f9e77}.rlist em i{font-style:normal}
+.rtg{display:inline-block;min-width:2.1em;text-align:center;font-size:11.5px;line-height:1.5;color:#9fb0c2;background:rgba(120,150,180,.10);border:1px solid rgba(120,150,180,.22);border-radius:999px;padding:0 6px;font-variant-numeric:tabular-nums}
+.rtg.hi{color:#b9a988;background:rgba(201,167,90,.08);border-color:rgba(201,167,90,.22)}
+.rtg.ath{color:#d6b46a;background:rgba(201,167,90,.13);border-color:rgba(201,167,90,.35)}
+.rpn{white-space:nowrap;margin-right:12px}.rpn .rtg{margin-left:5px;font-size:11px;min-width:1.9em}.rmore{font-style:normal;color:#4f5965}
+@media(max-width:900px){.rlist{grid-template-columns:1fr}#rtab td.rn2,#rtab th.rn2{display:none}}
 </style>
 </head>
 <body>
@@ -69,6 +105,8 @@ td.nw .cpl{margin:2px 4px 2px 0}
   <nav class="nav"><a href="./"><img class="ni" src="img/ic_lens.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">潛龍鏡</a><a href="cb.html"><img class="ni" src="img/ic_cb.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">CB專區</a><a href="high.html"><img class="ni" src="img/ic_wing.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">飛龍策</a><a href="rs.html"><img class="ni" src="img/ic_rs.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">相對強勢</a><a href="zl.html"><img class="ni" src="img/ic_zl.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">金翠榜</a><a href="themes.html" class="on"><img class="ni" src="img/ic_themes.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">題材表</a><a href="us.html"><img class="ni" src="img/ic_us.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">美股創高</a><a href="disp.html"><img class="ni" src="img/ic_disp.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">處置</a><a href="leap.html"><img class="ni" src="img/ic_leap.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">或躍在淵</a><a href="insider.html"><img class="ni" src="img/ic_foot.png" alt="" width="20" height="20" style="vertical-align:-5px;margin-right:3px">大人蹤</a></nav>
 </div></header>
 <main>
+<div class="vsw" id="vsw"><button data-v="t" class="on">題材熱度</button><button data-v="r">營收創高</button></div>
+<div id="tview">
 <p data-fold class="intro">每檔一個<b>細產業</b>（富邦產業併成固定 150 個），加上好幾個<b>題材</b>（FinLab 公開概念股清單），每天收盤後自動更新。題材裡有股票今天創 100 日新高就亮 🔥，數字是創高檔數。點任何細產業或題材只看那個，再點一次或按 ✕ 取消。營收比重只當參考。<b style="color:#d9b866;font-weight:400">虛線金字</b>是新聞找到的候選題材（創新高和漲停股近 30 天至少 2 篇、2 家報導，3 個不同日子都過門檻就自動轉正式），點下面「新聞候選題材」看每個候選的文章。</p>
 <details class="nwbox" id="nwbox"><summary>新聞候選題材 <span id="nwcnt"></span><small>創新高、漲停和相對強勢前 30 名近 30 天新聞標題找到；同一題材 3 個不同日子都過門檻就自動升成正式題材</small></summary><div id="nwlist" class="nwlist">讀取中…</div><a class="nwall" href="theme_news.html">全部紀錄（含文章也證實已有、沒過門檻的）→</a></details>
 <div class="panels">
@@ -85,6 +123,19 @@ td.nw .cpl{margin:2px 4px 2px 0}
 </div>
 <table><thead><tr><th>股票</th><th>細產業＋題材</th><th class="mx">營收比重（參考）</th></tr></thead><tbody id="tb"></tbody></table>
 <button class="lnk more" id="more" hidden>再顯示 300 檔</button>
+</div>
+<section id="rview" hidden>
+<div class="rtools">
+  <span id="rseg"><button data-g="fine">細產業</button><button data-g="ind">官方產業</button><button data-g="th">題材</button></span>
+  <span class="rnw">創 <input id="rn" type="number" min="2" max="400" value="12"> 個月新高</span>
+  <button class="lnk" id="rath">歷史新高</button>
+  <span>每組至少 <input id="rmin" type="number" min="1" max="200" value="5"> 家</span>
+  <span id="rinfo">讀取中…</span>
+</div>
+<p data-fold class="intro">每家公司看<b>最新一個月</b>的月營收，比前面連續 N 個月都高就算創 N 個月新高（N 自己填，預設 12）；按「歷史新高」改看比資料裡全部月份都高的。每個產業算創高家數佔已公布家數幾成，照佔比排，已公布不到「至少幾家」的不排（細產業預設 5 家，官方產業、題材預設 10 家，避免兩三家就衝第一）。<b>走勢</b>是近 12 個月每月的佔比（每列自己的高低，滑過去看數字），<b>連續前十</b>是從最新月往回數、同樣條件下連續幾個月排進前 10 名，看哪些產業營收一直強。公司旁的數字標籤 = 這個月營收創幾個月新高（13 就是比前 12 個月都高）；金色「歷史」= 上市櫃以來最高。老公司資料只到 2002 年（2013 年改合併營收、口徑有變的從 2012 年起），所以數字最多到那時，滑過標籤看起算年。點產業展開全部公司。分類預設細產業（跟題材表、飛龍策同一套，150 個），也可以切官方產業別（上市、上櫃合併）或題材；都是用現在的分類回看過去。月營收每天 18:37 更新，每月 1~15 號公布期一天多更新幾次，還沒公布完時數字會變。</p>
+<table id="rtab"><thead><tr><th>#</th><th id="rth">產業</th><th>佔比</th><th>創高／已公布</th><th>歷史</th><th>近12月走勢</th><th>連續前十</th><th class="rn2">創高公司</th></tr></thead><tbody id="rtb"></tbody></table>
+<span id="rsmall"></span>
+</section>
 </main>
 <script src="live/feed.js?v=8"></script>
 <script src="cls.js?v=18"></script>
@@ -152,6 +203,16 @@ $('more').onclick=()=>{SHOW+=300;render()};
   if(window.Cls&&Cls.S&&Cls.S[c]&&((Cls.S[c][2]||[]).includes(t)||Cls.S[c][1]===t))return;
   rows.push(`<div class="nwr"><div class="c">${c}<span>${E(o.n)}</span></div><div class="k">${E(t)}<i>${v.n} 篇・${v.src.length} 家・第 ${v.days||1}/3 天</i></div><div class="a">${v.ex.map(a=>`${E(a[0].slice(5))} ${E(a[1])}　<a href="${E(a[3])}" target="_blank" rel="noopener">${E(a[2])}</a>`).join('<br>')}</div></div>`);}));
  document.getElementById('nwcnt').textContent=rows.length?`（${rows.length}）`:'';el.innerHTML=rows.join('')||'目前沒有候選';});})();
+</script>
+<script src="revhi.js?v=5"></script>
+<script>
+(function(){const V=new URLSearchParams(location.search).get('v');
+ function show(v){document.querySelectorAll('#vsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.getElementById('tview').hidden=v==='r';document.getElementById('rview').hidden=v!=='r';
+  const u=new URL(location.href);if(v==='r')u.searchParams.set('v','rev');else u.searchParams.delete('v');history.replaceState(null,'',u);
+  if(v==='r')RevHi.start();}
+ document.getElementById('vsw').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+ if(V==='rev')show('r');})();
 </script>
 <script src="leapalert.js?v=5"></script>
 <script src="notefold.js?v=4"></script>
