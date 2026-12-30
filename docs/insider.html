@@ -186,7 +186,7 @@ Top10.searchUI(document.getElementById("t10s"));
 // 頁面最上面的切換：內部人｜十大股東（選過的記在這台電腦）
 (function(){const M=document.getElementById('mode'),q=document.querySelector('.qbar'),b=document.getElementById('body'),t=document.getElementById('t10s'),notes=document.querySelectorAll('main > .note');
   const pp=document.getElementById('pps');let ppDone=false;
-  function set(m){M.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const ins=m==='ins';const sh=(e,v)=>{e.style.display=v?'':'none'};sh(q,ins);sh(b,ins);notes.forEach(n=>sh(n,ins));t.hidden=false;sh(t,m==='t10');pp.hidden=false;sh(pp,m==='pp');if(m==='pp'&&!ppDone){ppDone=true;PPTrack.show(pp)}if(m==='t10'){const i=t.querySelector('input');i&&i.focus()}try{localStorage.setItem('ins_mode',m)}catch(e){}}
+  function set(m){M.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const ins=m==='ins';const sh=(e,v)=>{e.style.display=v?'':'none'};sh(q,ins);sh(b,ins);notes.forEach(n=>sh(n,ins));t.hidden=false;sh(t,m==='t10');pp.hidden=false;sh(pp,m==='pp');if(m==='pp'&&!ppDone){ppDone=true;PPTrack.show(pp)}if(m==='t10'){const i=t.querySelector('input');i&&i.focus()}if(ins)requestAnimationFrame(()=>{try{if(doc)render()}catch(e){}});   // 12/30 從私募／十大股東切回來重畫六張圖（藏起來時寬度是 0，圖會空白）try{localStorage.setItem('ins_mode',m)}catch(e){}}
   M.querySelectorAll('button').forEach(x=>x.onclick=()=>set(x.dataset.m));
   set(new URLSearchParams(location.search).has('pp')?'pp':(()=>{try{return localStorage.getItem('ins_mode')||'ins'}catch(e){return 'ins'}})());})();
 </script>
