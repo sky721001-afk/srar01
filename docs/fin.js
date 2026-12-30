@@ -141,9 +141,8 @@ function render(){if(!OPEN)return;const qs=vQ();
     // 年增率線
     // 年增率線學 CB 轉換價值線：門檻以上青色、以下暗灰（在門檻那條線上切開）；門檻畫一條很淡的虛線
     const yth=yy(YTH);if(yth>PAD.t&&yth<PAD.t+PH){g.save();g.strokeStyle='rgba(79,195,217,.18)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(yth)+.5);g.lineTo(w-PR,Math.round(yth)+.5);g.stroke();g.restore()}
-    // 年增 100 = 強力動能：比門檻虛線亮一點的虛線，尾端小字（刻度到不了 100 就不畫）
-    const y100=yy(100);if(y100>PAD.t&&y100<PAD.t+PH){g.save();g.strokeStyle='rgba(120,214,232,.42)';g.setLineDash([5,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(y100)+.5);g.lineTo(w-PR,Math.round(y100)+.5);g.stroke();g.restore();
-      g.font='10px "Noto Sans TC",sans-serif';g.fillStyle='rgba(120,214,232,.6)';g.textAlign='right';g.textBaseline='bottom';g.fillText('年增100 強力動能',w-PR-4,y100-2)}
+    // 年增 100 = 強力動能：比門檻虛線亮一點的虛線，不寫字（使用者：不要上字；刻度到不了 100 就不畫）
+    const y100=yy(100);if(y100>PAD.t&&y100<PAD.t+PH){g.save();g.strokeStyle='rgba(120,214,232,.42)';g.setLineDash([5,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(y100)+.5);g.lineTo(w-PR,Math.round(y100)+.5);g.stroke();g.restore()}
     for(const[a,b,col,al]of[[-1e4,yth,C.yoy,.85],[yth,1e4,C.yoyD,.9]]){g.save();g.beginPath();g.rect(0,a,w,b-a);g.clip();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();g.restore()}
     if(slot>=7){ms.forEach((m,i)=>{if(m.yoy==null)return;g.globalAlpha=m.yoy>=YTH?.85:.9;g.fillStyle=m.yoy>=YTH?C.yoy:C.yoyD;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()});g.globalAlpha=1}
     g.font=`10px ${MONO}`;const need=g.measureText('00.00').width+4;if(slot*2>=need)labs(g,items,slot,10);
