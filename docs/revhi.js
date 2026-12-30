@@ -42,9 +42,9 @@
   }
   function tag(c,v){
     const L=D.months.length-1;
-    if(v<0){if((D.s[c][2]||[]).includes(L))return '<span class="rtg ath">歷史</span>';
-      return `<span class="rtg dh" title="資料裡最早只到這年，從這時起都沒這麼高">自${Math.floor(back(D.months[L],-v-1)/100)+1911}最高</span>`;}
-    return `<span class="rtg">創${v}月</span>`;
+    if(v<0&&(D.s[c][2]||[]).includes(L))return '<span class="rtg ath" title="上市櫃以來最高">歷史</span>';
+    const n=Math.abs(v);
+    return `<span class="rtg${n>=36?' hi':''}" title="${v<0?`資料裡全部 ${n} 個月最高（資料從 ${Math.floor(back(D.months[L],n-1)/100)+1911} 年起）`:`創 ${n} 個月新高`}">${n}</span>`;
   }
   const pc=x=>x==null?'<i>—</i>':`<b class="${x>0?'u':x<0?'d':''}">${x>0?'+':''}${x.toFixed(1)}</b>`;
   function render(){
@@ -71,7 +71,7 @@
         `<td class="rc">${o.h}<i>／${o.r}</i>${tot>o.r?`<i class="rt">（共${tot}）</i>`:''}</td>`+
         `<td class="ra">${ath?ath:''}</td><td class="rs">${spark(ps,D.months.slice(1))}</td>`+
         `<td class="rst">${st>=2?`連 ${st>=D.months.length?st+'+':st} 月`:st===1?'<i>1 月</i>':''}</td>`+
-        `<td class="rn2">${cs.slice(0,4).map(c=>esc(nm(c)||c)).join('、')}${cs.length>4?' …':''}</td></tr>`+
+        `<td class="rn2">${cs.slice(0,3).map(c=>`<span class="rpn">${esc(nm(c)||c)}${tag(c,D.s[c][1][L])}</span>`).join('')}${cs.length>3?'<i class="rmore">…</i>':''}</td></tr>`+
         (op?`<tr class="rx"><td></td><td colspan="7"><div class="rlist">${cs.map(c=>{const v=D.s[c];
           return `<div><a href="./#${c}"><span>${c}</span>${esc(nm(c))}</a>${tag(c,v[1][L])}<em>${v[3]!=null?v[3].toFixed(v[3]>=100?0:1)+'億':''}</em><em>月 ${pc(v[4])}</em><em>年 ${pc(v[5])}</em></div>`}).join('')}</div></td></tr>`:'');
     }).join(''):`<tr><td colspan="8" class="empty">這個條件下沒有產業有創高公司</td></tr>`;
