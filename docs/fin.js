@@ -41,7 +41,7 @@ function mk(){
   ov.innerHTML=`<div class="finbox" role="dialog" aria-label="財報">
   <div class="finhd"><b id="fint"></b><span class="finseg" id="finqr" title="季資料（EPS、毛利率、營益率）顯示多長"><button data-r="20">5年</button><button data-r="40">10年</button><button data-r="all">全部</button></span><span class="fsu" id="finsu"></span><button class="finx" id="finx" aria-label="關閉" title="關閉（Esc）">×</button></div>
   <div id="finbody"></div>
-  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅前和 EPS 正負號不同時（稅把正負翻過來），業外改用每股換算、剩下算業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子上的「創歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比），「12月高」＝比前 11 個月都高；沒到 12 個月新高不標。綠線是年增率（左邊刻度）。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
+  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子上的「創歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比），「12月高」＝比前 11 個月都高；沒到 12 個月新高不標。綠線是年增率（左邊刻度）。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
 </div>`;
   document.body.appendChild(ov);
   const tip=document.createElement('div');tip.id='fintip';tip.hidden=true;document.body.appendChild(tip);

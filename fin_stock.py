@@ -33,18 +33,16 @@ def main():
             ino = nop = None
             if pd.notna(op) and pd.notna(pre):
                 op = float(op); pre = float(pre); xo = pre - op
-                if eps != 0 and pre != 0 and sgn(pre) == sgn(eps):
-                    k = eps / pre
-                    ino, nop = k * op, k * xo
-                    if pd.notna(net) and net and sgn(net) == sgn(eps):
-                        kprev = eps / float(net)
-                else:
-                    k2 = None
-                    if pd.notna(net) and net and eps and sgn(float(net)) == sgn(eps):
-                        k2 = eps / float(net); kprev = k2
-                    k2 = k2 if k2 is not None else kprev
-                    if k2 is not None:
-                        nop = xo * k2; ino = eps - nop
+                k = None
+                if pd.notna(net) and float(net) != 0 and eps != 0 and sgn(float(net)) == sgn(eps):
+                    k = eps / float(net); kprev = k
+                k = k if k is not None else kprev
+                if k is not None:
+                    tr = float(net) / pre if pd.notna(net) and pre != 0 else None
+                    if tr is None or not (0 < tr <= 1.2):
+                        tr = 1.0                      # 稅把正負翻過來或稅率怪：業外不打稅，稅全算在業內
+                    nop = xo * k * tr
+                    ino = eps - nop
             def f(x, d=2):
                 return "" if x is None or pd.isna(x) else round(float(x), d)
             rows.append([code, r.季序, f(eps), f(ino), f(nop), f(r.毛利率), f(r.營益率), f(r.營收, 0), f(r.稅後淨利, 0)])
