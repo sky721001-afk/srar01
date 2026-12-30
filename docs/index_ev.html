@@ -244,7 +244,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
     <div class="cvw"><canvas id="cv"></canvas><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
-    <p data-fold class="hint">K線和成交量之間有一排暗色小點是「事件」：暗金＝私募（宣布、訂價、繳款），暗橘＝處置開始（空心圈＝處置結束），暗玫瑰＝月營收創 12 個月以上新高，暗藍＝單季 EPS 創 8 季以上新高，暗綠＝法說會；營收和 EPS 標在法定最晚公布日（營收次月 10 日；EPS Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31）。小點下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。K線和成交量之間的暗色小點是其他「事件」：暗橘＝處置開始（空心圈＝處置結束），暗藍＝單季 EPS 創 8 季以上新高（標在法定最晚公布日：Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31），暗綠＝法說會。小點下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -391,7 +391,7 @@ function ppUI(){const b=$('ppb');if(b){b.classList.toggle('on',PPON);const t=$('
 const ppEv=()=>ppFor===code?(PPM.get(code.slice(0,2))||{})[code]||[]:[];
 const ppSpan=k=>{const ds=BARD.get(k.d)||[k.d];return[ds.reduce((a,b)=>a<b?a:b),ds.reduce((a,b)=>a>b?a:b)]};
 function ppBar(data,d){if(!d)return -1;const n=data.length;if(!n||d<ppSpan(data[0])[0]||d>ppSpan(data[n-1])[1])return -1;for(let i=0;i<n;i++)if(ppSpan(data[i])[1]>=d)return i;return -1}
-function drawPP(data,x,kh){if(!PPON)return;const ev=ppEv();if(!ev.length)return;const marks=new Map();
+function drawPP(data,x,kh){if(!evOn('pp'))return;const ev=ppEv();if(!ev.length)return;const marks=new Map();
   for(const e of ev){const ia=ppBar(data,e.a),iy=ppBar(data,e.y);
     if(ia>=0){const m=marks.get(ia)||{};m.a=true;m.weak=(m.weak!==false)&&!e.y;marks.set(ia,m)}
     if(iy>=0){const m=marks.get(iy)||{};m.y=true;marks.set(iy,m)}
@@ -413,9 +413,9 @@ function ppCard(hk){if(!evOn('pp')||!hk)return '';const [s0,s1]=ppSpan(hk),inb=d
 
 // ===== 事件（收納）：私募、庫藏股、處置、營收創高、EPS創高、法說會 =====
 // 一個「事件」鈕全部收起／打開（chipk_ev），▾ 裡各自勾選（chipk_evs）；舊的「私募 開/關」設定沿用
-const EVT=[['pp','私募','#a8935a'],['tsb','庫藏股','#8f7fb8'],['dp','處置','#b07a4a'],['rv','營收創高','#a0606a'],['eps','EPS創高','#5a8fb0'],['cf','法說會','#7f9a6a']];
+const EVT=[['pp','私募','#a8935a'],['tsb','庫藏股','#8f7fb8'],['dp','處置','#b07a4a'],['eps','EPS創高','#5a8fb0'],['cf','法說會','#7f9a6a']];
 const EVC=Object.fromEntries(EVT.map(([k,,c])=>[k,c])),EVN={pp:'私募',tsb:'庫藏股',dp:'處置',dpe:'處置結束',rv:'營收創高',eps:'EPS創高',cf:'法說會'};
-let EVON=true,EVS={pp:true,tsb:true,dp:true,rv:true,eps:true,cf:true};
+let EVON=true,EVS={pp:true,tsb:true,dp:true,eps:true,cf:true};
 try{EVON=localStorage.getItem('chipk_ev')!=='0';const s=JSON.parse(localStorage.getItem('chipk_evs')||'null');if(s)Object.assign(EVS,s);else if(localStorage.getItem('chipk_ppmk')==='0')EVS.pp=false}catch(e){}
 const evOn=k=>EVON&&!!EVS[k],evAny=()=>EVON&&EVT.some(([k])=>EVS[k]);
 const EVG=()=>evAny()?20:10;   // 開事件時，K線和量之間多留一點：新聞菱形 +4、事件小點 +10、庫藏股細條 +15～+18
@@ -426,7 +426,7 @@ async function loadEV(c){evFor='';const nn=c.slice(0,2);if(!EVM.has(nn)){const t
 const tsbEv=()=>tsFor===code?(TSM.get(code.slice(0,2))||{})[code]||[]:[];
 const evData=()=>evFor===code?(EVM.get(code.slice(0,2))||{})[code]||{}:{};
 function evUI(){const b=$('evb');if(b){b.classList.toggle('on',EVON);$('evst').textContent=EVON?'開':'關'}
-  const p=$('evp');if(p&&!p.dataset.built){p.dataset.built=1;p.innerHTML=EVT.map(([k,n,c])=>`<label><input type="checkbox" data-ev="${k}"><i class="${k==='tsb'?'ln':''}" style="background:${c}"></i>${n}</label>`).join('')+'<div class="ft">游標移到小點看內容</div>'}
+  const p=$('evp');if(p&&!p.dataset.built){p.dataset.built=1;p.innerHTML=EVT.map(([k,n,c])=>`<label><input type="checkbox" data-ev="${k}"><i class="${k==='tsb'||k==='pp'?'ln':''}" style="background:${c}"></i>${n}</label>`).join('')+'<div class="ft">游標移到小點看內容</div>'}
   document.querySelectorAll('#evp input[data-ev]').forEach(x=>{x.checked=!!EVS[x.dataset.ev];x.disabled=!EVON;x.parentElement.style.opacity=EVON?1:.45})}
 // 庫藏股：預定買回期間在K線和量之間畫一條暗紫細條；游標在期間內，整段淡淡亮起
 function drawTSB(data,x,kh,bw,vb){if(!evOn('tsb'))return;const ev=tsbEv(),n=data.length;if(!ev.length||!n)return;const f=ppSpan(data[0])[0],l=ppSpan(data[n-1])[1];
@@ -444,10 +444,8 @@ function drawTSB(data,x,kh,bw,vb){if(!evOn('tsb'))return;const ev=tsbEv(),n=data
       ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';const t='買回上限 '+px(e.hi),tw=ctx.measureText(t).width,tx=Math.min(x0+w-tw-2,geo.W-PAD.r-tw-2);
       ctx.fillStyle='rgba(160,148,200,.6)';ctx.fillText(t,tx,yy-3);ctx.restore()}}}
 function evMarks(data){const mk=new Map(),add=(i,t)=>{if(i<0)return;const a=mk.get(i)||[];if(!a.includes(t))a.push(t);mk.set(i,a)};
-  if(evOn('pp'))for(const e of ppEv()){add(ppBar(data,e.a),'pp');add(ppBar(data,e.p),'pp');add(ppBar(data,e.y),'pp')}
   const m=evData();
   if(evOn('dp'))for(const[a,b]of m.dp||[]){add(ppBar(data,a),'dp');add(ppBar(data,b),'dpe')}
-  if(evOn('rv'))for(const[d]of m.rv||[])add(ppBar(data,d),'rv');
   if(evOn('eps'))for(const[d]of m.eps||[])add(ppBar(data,d),'eps');
   if(evOn('cf'))for(const[d]of m.cf||[])add(ppBar(data,d),'cf');
   return mk}
@@ -470,11 +468,10 @@ function tsbCard(hk){if(!evOn('tsb')||!hk)return '';const[s0,s1]=ppSpan(hk),e=ts
   return CD('庫藏股',EVC.tsb,cells,e.px?'價格是原始價，沒有還原':'',l2)}
 function evCard(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),inb=d=>d>=s0&&d<=s1,m=evData(),out=[];
   if(evOn('dp'))for(const[a,b,,mi,nth]of m.dp||[]){if(inb(a))out.push(['處置',`${evmd(a)}~${evmd(b)}${mi?`，${mi} 分鐘撮合`:''}${nth>1?`，第 ${nth} 次`:''}`]);if(inb(b))out.push(['處置結束',evmd(b)])}
-  if(evOn('rv'))for(const[d,ym,n,yy]of m.rv||[])if(inb(d))out.push(['營收創高',`${+ym.slice(5)}月營收創 ${n} 個月新高${yy!=null?`，年增 ${(yy>0?'+':'')+d1(yy)}`:''}`]);
   if(evOn('eps'))for(const[d,q,v,n]of m.eps||[])if(inb(d))out.push(['EPS創高',`${q} 單季 EPS ${v}，${n?`創 ${n} 季新高`:'資料內最高'}`]);
   if(evOn('cf'))for(const[d,t]of m.cf||[])if(inb(d))out.push(['法說會',`${evmd(d)}${t?' '+t:''}`]);
-  if(!out.length)return '';const hasD=out.some(([k])=>k==='營收創高'||k==='EPS創高');
-  return CD('事件','#7d828c',out.map(([k,v])=>SC(k,`<b class="v">${esc(v)}</b>`)),hasD?'營收、EPS 標在法定最晚公布日':'')}
+  if(!out.length)return '';const hasD=out.some(([k])=>k==='EPS創高');
+  return CD('事件','#7d828c',out.map(([k,v])=>SC(k,`<b class="v">${esc(v)}</b>`)),hasD?'EPS 標在法定最晚公布日':'')}
 // 前15大分點表：統計區間碰到庫藏股期間，推估幫公司下單的分點後面加一個暗紫虛框「庫」
 function tsbTag(n){if(!evOn('tsb')||!TSBR)return '';const e=tsbEv().find(e=>e.br&&e.br[0]===n&&e.s<=TSBR[1]&&e.e>=TSBR[0]);if(!e)return '';
   const t=e.br[2]?`${evmd(e.s)}~${evmd(e.e)} 公司在買回庫藏股（還在執行）。這個分點是以前幾次推估幫公司下單的那家，這段也在買`:`${evmd(e.s)}~${evmd(e.e)} 公司申報買回 ${fmt(e.b)} 張，這個分點同期淨買 ${fmt(e.br[1])} 張，很可能是幫公司下單的分點`;
@@ -1083,6 +1080,7 @@ function draw(){
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
     ctx.textAlign='left';ctx.font='11px JetBrains Mono,ui-monospace,monospace'};
   mark(0,n-1,'#a6aab1');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
+  drawPP(data,x,kh);
   drawEV(data,x,kh);
   drawLines(W,kh,x,y);
   // 每排畫選取區間的累計線（白線，從區間第一天 0 開始），上方各寫一行累計
