@@ -7,10 +7,11 @@ const cache=new Map();
 const get=p=>{if(!cache.has(p))cache.set(p,fetch(BASE+p).then(r=>r.ok?r.text():null).catch(()=>null));return cache.get(p)};
 const LS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let YTH=+LS('fin_yth','20');if(!isFinite(YTH))YTH=20;
 let CODE='',NAME='',OPEN=false,Q=[],M=[],QR=LS('fin_qr','all'),MR=LS('fin_mr','48'),hovQ=-1,hovM=-1,seq=0;
 const C={grid:'#171a1f',zero:'#2b2f36',axis:'#5a5f68',lab:'#8a8f97',xl:'#5d626b',
   ino:'#a98c3e',nop:'#4f8f8c',eps1:'#8d7a4a',gm:'#4f83b0',gmF:'rgba(79,131,176,.13)',om:'#58a06a',omF:'rgba(88,160,106,.13)',
-  yoy:'#8c9fb3',ath:'#c4a35a',y12:'#76828e',hov:'rgba(160,170,185,.07)'};
+  yoy:'#4fc3d9',yoyD:'#5b626c',ath:'#c4a35a',y12:'#76828e',hov:'rgba(160,170,185,.07)'};
 // 營收柱子和潛龍鏡「營收」副圖同一套顏色：比上月增加暗紅、減少暗綠、創一年以上新高暗金
 const RVC={up:'rgba(160,82,76,.5)',upH:'rgba(190,100,92,.72)',dn:'rgba(78,128,98,.5)',dnH:'rgba(96,156,120,.72)',hi:'rgba(176,144,84,.62)',hiH:'rgba(206,170,100,.85)'};
 const MONO='"JetBrains Mono",ui-monospace,Consolas,monospace';
@@ -28,7 +29,7 @@ const css=`
 .finp{position:relative;border:1px solid #191c21;border-radius:10px;background:linear-gradient(#111216,#0d0e11);margin-top:8px}
 .finp h4{margin:0;position:absolute;left:0;right:0;top:5px;text-align:center;font:500 13px "Noto Sans TC",sans-serif;color:#8a8f97;letter-spacing:.14em;pointer-events:none}
 .finp h4 i{font-style:normal;font-size:11px;letter-spacing:.04em;color:#5d626b;margin-left:10px}.finp h4 s{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px;text-decoration:none}
-.finp .fpr{position:absolute;right:10px;top:4px;z-index:1}
+.finp .fpr{position:absolute;right:10px;top:4px;z-index:1;display:flex;align-items:center;gap:10px}.finp .fyt{font-size:11.5px;color:#6b7079;display:inline-flex;align-items:center;gap:4px}.finp .fyt i{display:inline-block;width:12px;height:2px;background:#4fc3d9;opacity:.85;vertical-align:middle}.finp .fyt input{width:34px;height:22px;font:600 11.5px ${MONO};background:transparent;border:1px solid #23262c;border-radius:5px;color:#a6aab1;text-align:center;padding:0;outline:none}.finp .fyt input:focus{border-color:rgba(201,166,90,.35)}
 .finp canvas{display:block;width:100%}
 .finmsg{padding:40px;text-align:center;color:#5d626b}
 #fintip{position:fixed;z-index:51;pointer-events:none;background:#14161a;border:1px solid #2a2d33;border-radius:8px;padding:6px 10px;font:12px/1.6 ${MONO};color:#90949b;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
@@ -43,7 +44,7 @@ function mk(){
   ov.innerHTML=`<div class="finbox" role="dialog" aria-label="財報">
   <div class="finhd"><b id="fint"></b><span class="finseg" id="finqr" title="季資料（EPS、毛利率、營益率）顯示多長"><button data-r="20">5年</button><button data-r="40">10年</button><button data-r="all">全部</button></span><span class="fsu" id="finsu"></span><button class="finx" id="finx" aria-label="關閉" title="關閉（Esc）">×</button></div>
   <div id="finbody"></div>
-  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子底下那排小標籤：數字＝這個月營收創幾個月新高（13 就是比前 12 個月都高，36 個月以上淡金色），金色「歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比）；沒到 12 個月新高不標。月份太密時只畫小色塊，游標移上去看數字。柱子顏色和潛龍鏡「營收」副圖一樣：比上月增加暗紅、減少暗綠、創一年以上新高暗金。灰藍線是年增率（左邊刻度）。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
+  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子底下那排小標籤：數字＝這個月營收創幾個月新高（13 就是比前 12 個月都高，36 個月以上淡金色），金色「歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比）；沒到 12 個月新高不標。月份太密時只畫小色塊，游標移上去看數字。柱子顏色和潛龍鏡「營收」副圖一樣：比上月增加暗紅、減少暗綠、創一年以上新高暗金。細線是年增率（左邊刻度），學 CB 轉換價值線：高於門檻（預設 20，右上小框可以改，記在這台電腦）畫青色、低於畫暗灰，門檻那條是很淡的虛線。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
 </div>`;
   document.body.appendChild(ov);
   const tip=document.createElement('div');tip.id='fintip';tip.hidden=true;document.body.appendChild(tip);
@@ -82,7 +83,8 @@ async function load(){
   body.innerHTML=`<div class="finp" id="fpe"><h4>EPS(元)<s style="background:${C.ino}"></s><i style="margin-left:0">業內</i><s style="background:${C.nop}"></s><i style="margin-left:0">業外</i></h4><canvas id="fce"></canvas></div>
 <div class="finp" id="fpg"><h4>毛利率</h4><canvas id="fcg"></canvas></div>
 <div class="finp" id="fpo"><h4>營益率</h4><canvas id="fco"></canvas></div>
-<div class="finp" id="fpr"><h4>營收<i>億元　柱子：比上月增暗紅、減暗綠、創一年以上新高暗金　灰藍線＝年增率</i></h4><span class="finseg fpr" id="finmr" title="月營收顯示多長"><button data-r="24">2年</button><button data-r="48">4年</button><button data-r="120">10年</button><button data-r="all">全部</button></span><canvas id="fcr"></canvas></div>`;
+<div class="finp" id="fpr"><h4>營收<i>億元　柱子：比上月增暗紅、減暗綠、創一年以上新高暗金</i></h4><div class="fpr"><label class="fyt" title="年增率線：高於這個數字畫青色，低於畫暗灰（記在這台電腦）"><i></i>年增 ≥<input id="finyth" inputmode="decimal" maxlength="5" aria-label="年增率亮色門檻">亮</label><span class="finseg" id="finmr" title="月營收顯示多長"><button data-r="24">2年</button><button data-r="48">4年</button><button data-r="120">10年</button><button data-r="all">全部</button></span></div><canvas id="fcr"></canvas></div>`;
+  {const yi=document.getElementById('finyth');yi.value=YTH;let tm;yi.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{const v=parseFloat(yi.value);if(isFinite(v)&&v>-100&&v<1000){YTH=v;SS('fin_yth',String(v));render()}},250)})}
   document.getElementById('finmr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MR=b.dataset.r;SS('fin_mr',MR);segUI();render()});
   ['fce','fcg','fco'].forEach(id=>hookQ(document.getElementById(id)));hookM(document.getElementById('fcr'));
   segUI();render();
@@ -137,10 +139,12 @@ function render(){if(!OPEN)return;const qs=vQ();
       const on=hovM===i,c=m.hi?(on?RVC.hiH:RVC.hi):m.up?(on?RVC.upH:RVC.up):(on?RVC.dnH:RVC.dn);g.fillStyle=c;g.fillRect(X(i)-bw/2,y0,bw,Math.max(1,y1-y0));
       items.push({x:X(i),y:y0,up:true,s:fr(v),c:hovM===i?'#b9bdc4':null})});
     // 年增率線
-    g.strokeStyle=C.yoy;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();
-    if(slot>=7){g.fillStyle=C.yoy;ms.forEach((m,i)=>{if(m.yoy==null)return;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()})}
+    // 年增率線學 CB 轉換價值線：門檻以上青色、以下暗灰（在門檻那條線上切開）；門檻畫一條很淡的虛線
+    const yth=yy(YTH);if(yth>PAD.t&&yth<PAD.t+PH){g.save();g.strokeStyle='rgba(79,195,217,.18)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(yth)+.5);g.lineTo(w-PR,Math.round(yth)+.5);g.stroke();g.restore()}
+    for(const[a,b,col,al]of[[-1e4,yth,C.yoy,.85],[yth,1e4,C.yoyD,.9]]){g.save();g.beginPath();g.rect(0,a,w,b-a);g.clip();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();g.restore()}
+    if(slot>=7){ms.forEach((m,i)=>{if(m.yoy==null)return;g.globalAlpha=m.yoy>=YTH?.85:.9;g.fillStyle=m.yoy>=YTH?C.yoy:C.yoyD;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()});g.globalAlpha=1}
     g.font=`10px ${MONO}`;const need=g.measureText('00.00').width+4;if(slot*2>=need)labs(g,items,slot,10);
-    if(slot>=30){g.font=`10px ${MONO}`;g.fillStyle='#74859a';g.textAlign='left';g.textBaseline='bottom';ms.forEach((m,i)=>{if(m.yoy!=null&&i%2===0)g.fillText(m.yoy.toFixed(1),X(i)+3,yy(m.yoy)-3)})}
+    if(slot>=30){g.font=`10px ${MONO}`;g.textAlign='left';g.textBaseline='bottom';ms.forEach((m,i)=>{g.fillStyle=m.yoy>=YTH?'rgba(79,195,217,.7)':'#5d636c';if(m.yoy!=null&&i%2===0)g.fillText(m.yoy.toFixed(1),X(i)+3,yy(m.yoy)-3)})}
     // 創高標籤：柱子底下自己一排（不碰年增率線和數字），小膠囊寫「創幾個月新高」的數字，歷史＝金色「歷史」；太擠時只畫小色塊，滑過看數字
     const ly=h-PB+LN/2+1;g.textBaseline='middle';g.textAlign='center';
     const pill=(x,txt,st)=>{g.font=`10px ${txt==='歷史'?'"Noto Sans TC",sans-serif':MONO}`;const tw=g.measureText(txt).width,pw=Math.max(tw+(slot>=tw+10?9:5),15),ph=13;
