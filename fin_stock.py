@@ -90,7 +90,7 @@ def monthly(src):
                 if n == i - i0 + 1 and full and first > start and n >= 12:
                     tag = "A"
                 elif n >= 12:
-                    tag = "Y"
+                    tag = str(n)
             y = "" if pd.isna(yoy[i]) else f"{float(yoy[i]):g}"
             out.setdefault(code[:2], []).append(f"{code},{ym[i]},{int(round(rev[i]))},{y},{tag}")
     od = os.path.join(src, "fin")

@@ -41,7 +41,7 @@ function mk(){
   ov.innerHTML=`<div class="finbox" role="dialog" aria-label="財報">
   <div class="finhd"><b id="fint"></b><span class="finseg" id="finqr" title="季資料（EPS、毛利率、營益率）顯示多長"><button data-r="20">5年</button><button data-r="40">10年</button><button data-r="all">全部</button></span><span class="fsu" id="finsu"></span><button class="finx" id="finx" aria-label="關閉" title="關閉（Esc）">×</button></div>
   <div id="finbody"></div>
-  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子上的「創歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比），「12月高」＝比前 11 個月都高；沒到 12 個月新高不標。綠線是年增率（左邊刻度）。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
+  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子底下那排小標籤：數字＝這個月營收創幾個月新高（13 就是比前 12 個月都高，36 個月以上淡金色），金色「歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比）；沒到 12 個月新高不標。月份太密時只畫小色塊，游標移上去看數字。綠線是年增率（左邊刻度）。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
 </div>`;
   document.body.appendChild(ov);
   const tip=document.createElement('div');tip.id='fintip';tip.hidden=true;document.body.appendChild(tip);
@@ -125,22 +125,27 @@ function render(){if(!OPEN)return;const qs=vQ();
       items.push({x:cx,y:v>=0?y0:y1,up:v>=0,s:v.toFixed(1),c:hovQ===i?'#b9bdc4':null})});
     labs(g,items,G.slot,10);qs.forEach((x,i)=>{if(!x.hof)xlab(g,x.half?G.x(i)-G.slot/2:G.x(i),h,x.half?`${Math.floor(x.q/10)}.H${x.q%10===2?1:2}`:qLab(x.q),hovQ===i)})}
   // ===== 營收 =====
-  cv=document.getElementById('fcr');{const ms=vM(),PR=54;const[g,w,h]=setup(cv,244),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5);
-    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const anyTag=ms.some(m=>m.hi);const rt=ticks(0,rmax*(anyTag?1.55:1.3),4),yr=v=>PAD.t+(rt.hi-v)/(rt.hi-rt.lo)*(h-PAD.t-PAD.b);
-    const yo=ms.map(m=>m.yoy),oky=yo.filter(v=>v!=null);let ylo=Math.min(0,...oky),yhi=Math.max(0,...oky);const ysp=(yhi-ylo)||1;const yt=ticks(ylo-ysp*.08,yhi+ysp*.25,4),yy=v=>PAD.t+(yt.hi-v)/(yt.hi-yt.lo)*(h-PAD.t-PAD.b);
+  cv=document.getElementById('fcr');{const ms=vM(),PR=54,LN=18;const[g,w,h]=setup(cv,244),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5),PB=PAD.b+LN,PH=h-PAD.t-PB;
+    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const rt=ticks(0,rmax*1.3,4),yr=v=>PAD.t+(rt.hi-v)/(rt.hi-rt.lo)*PH;
+    const yo=ms.map(m=>m.yoy),oky=yo.filter(v=>v!=null);let ylo=Math.min(0,...oky),yhi=Math.max(0,...oky);const ysp=(yhi-ylo)||1;const yt=ticks(ylo-ysp*.08,yhi+ysp*.25,4),yy=v=>PAD.t+(yt.hi-v)/(yt.hi-yt.lo)*PH;
     frame(g,w,h,yt,yy,PR);g.textAlign='left';g.fillStyle=C.axis;g.font=`10.5px ${MONO}`;for(const v of rt.t)g.fillText(fmtT(v,rt.st),w-PR+6,yr(v));
-    const fr=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);const bw=Math.max(2,slot*.62),items=[],tags=[];
-    ms.forEach((m,i)=>{if(hovM===i){g.fillStyle=C.hov;g.fillRect(X(i)-slot/2,PAD.t,slot,h-PAD.t-PAD.b)}const v=rv[i];if(v==null)return;const y0=yr(v),y1=yr(0);
+    const fr=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);const bw=Math.max(2,slot*.62),items=[];
+    ms.forEach((m,i)=>{if(hovM===i){g.fillStyle=C.hov;g.fillRect(X(i)-slot/2,PAD.t,slot,PH+LN)}const v=rv[i];if(v==null)return;const y0=yr(v),y1=yr(0);
       const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,C.rvT);gr.addColorStop(1,C.rv);g.fillStyle=gr;g.fillRect(X(i)-bw/2,y0,bw,Math.max(1,y1-y0));
-      items.push({x:X(i),y:y0,up:true,s:fr(v),c:hovM===i?'#b9bdc4':null});if(m.hi)tags.push({i,y:y0,a:m.hi==='A'})});
+      items.push({x:X(i),y:y0,up:true,s:fr(v),c:hovM===i?'#b9bdc4':null})});
     // 年增率線
     g.strokeStyle=C.yoy;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();
     if(slot>=7){g.fillStyle=C.yoy;ms.forEach((m,i)=>{if(m.yoy==null)return;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()})}
     g.font=`10px ${MONO}`;const need=g.measureText('00.00').width+4;if(slot*2>=need)labs(g,items,slot,10);
     if(slot>=30){g.font=`10px ${MONO}`;g.fillStyle='#7f9a5c';g.textAlign='left';g.textBaseline='bottom';ms.forEach((m,i)=>{if(m.yoy!=null&&i%2===0)g.fillText(m.yoy.toFixed(1),X(i)+3,yy(m.yoy)-3)})}
-    // 創高標籤：在柱子（和數字）上面，太擠時上下錯開
-    const off0=slot*2>=need?(slot<need?24:13):2;g.font='10px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='bottom';const tw=g.measureText('12月高').width+4;let lastX=-1e9,alt=0;
-    for(const t of tags){const x=X(t.i);alt=x-lastX<tw?alt^1:0;lastX=x;g.fillStyle=t.a?C.ath:C.y12;g.fillText(t.a?'創歷史':'12月高',x,t.y-off0-alt*11)}
+    // 創高標籤：柱子底下自己一排（不碰年增率線和數字），小膠囊寫「創幾個月新高」的數字，歷史＝金色「歷史」；太擠時只畫小色塊，滑過看數字
+    const ly=h-PB+LN/2+1;g.textBaseline='middle';g.textAlign='center';
+    const pill=(x,txt,st)=>{g.font=`10px ${txt==='歷史'?'"Noto Sans TC",sans-serif':MONO}`;const tw=g.measureText(txt).width,pw=Math.max(tw+9,17),ph=13;
+      if(pw>slot-1){const mw=Math.max(2,Math.min(slot*.6,6));g.fillStyle=st.b2;g.fillRect(x-mw/2,ly-3,mw,6);return}
+      g.beginPath();const r=ph/2,x0=x-pw/2,y0=ly-ph/2;g.moveTo(x0+r,y0);g.arcTo(x0+pw,y0,x0+pw,y0+ph,r);g.arcTo(x0+pw,y0+ph,x0,y0+ph,r);g.arcTo(x0,y0+ph,x0,y0,r);g.arcTo(x0,y0,x0+pw,y0,r);g.closePath();
+      g.fillStyle=st.bg;g.fill();g.strokeStyle=st.bd;g.lineWidth=1;g.stroke();g.fillStyle=st.c;g.fillText(txt,x,ly+.5)};
+    const ST={ath:{c:'#d6b46a',bg:'rgba(201,167,90,.13)',bd:'rgba(201,167,90,.35)',b2:'rgba(201,167,90,.55)'},hi:{c:'#b9a988',bg:'rgba(201,167,90,.08)',bd:'rgba(201,167,90,.22)',b2:'rgba(201,167,90,.38)'},n:{c:'#9fb0c2',bg:'rgba(120,150,180,.10)',bd:'rgba(120,150,180,.22)',b2:'rgba(120,150,180,.45)'}};
+    ms.forEach((m,i)=>{if(!m.hi)return;if(m.hi==='A')pill(X(i),'歷史',ST.ath);else{const n=+m.hi;if(n>=12)pill(X(i),String(n),n>=36?ST.hi:ST.n)}});
     const lstep=slot>=13?1:Math.ceil(13/slot);ms.forEach((m,i)=>{if((ms.length-1-i)%lstep===0)xlab(g,X(i),h,mLab(m.m),hovM===i)})}
 }
 function tipAt(e,html){const t=document.getElementById('fintip');t.innerHTML=html;t.hidden=false;const r=t.getBoundingClientRect();let x=e.clientX+16,y=e.clientY+14;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-12;t.style.left=x+'px';t.style.top=y+'px'}
@@ -155,7 +160,7 @@ function hookQ(cv){cv.addEventListener('mousemove',e=>{const qs=vQ(),r=cv.getBou
 function hookM(cv){cv.addEventListener('mousemove',e=>{const ms=vM(),r=cv.getBoundingClientRect(),slot=(r.width-PAD.l-54)/Math.max(ms.length,1),i=Math.floor((e.clientX-r.left-PAD.l)/slot);
     if(i<0||i>=ms.length){if(hovM!==-1){hovM=-1;render()}document.getElementById('fintip').hidden=true;return}
     if(i!==hovM){hovM=i;render()}const m=ms[i];
-    tipAt(e,`<b>${mLab(m.m)}</b>${m.hi?`　<span style="color:${m.hi==='A'?C.ath:C.y12};font-family:'Noto Sans TC',sans-serif">${m.hi==='A'?'創歷史新高':'創12個月以上新高'}</span>`:''}<br><i>營收</i><b>${m.rev==null?'—':(m.rev/1e5).toFixed(2)}</b> 億　<i>年增率</i>${sg(m.yoy,1)}`)});
+    tipAt(e,`<b>${mLab(m.m)}</b>${m.hi?`　<span style="color:${m.hi==='A'?C.ath:C.y12};font-family:'Noto Sans TC',sans-serif">${m.hi==='A'?'創歷史新高':`創 ${m.hi} 個月新高`}</span>`:''}<br><i>營收</i><b>${m.rev==null?'—':(m.rev/1e5).toFixed(2)}</b> 億　<i>年增率</i>${sg(m.yoy,1)}`)});
   cv.addEventListener('mouseleave',()=>{hovM=-1;document.getElementById('fintip').hidden=true;render()})}
 window.FinPanel={set(c,n){const ch=c!==CODE;CODE=c;NAME=n||'';if(OPEN&&ch)load();else if(OPEN)document.getElementById('fint').innerHTML=`${esc(CODE)} ${esc(NAME)}<em>財報</em>`},open,close};
 function bind(){const b=document.getElementById('finb');if(b&&!b.dataset.fin){b.dataset.fin=1;b.addEventListener('click',()=>OPEN?close():open())}}
