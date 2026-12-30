@@ -200,17 +200,17 @@ const ALL=()=>[...D.jail,...D.out];
 const JAIL=()=>D.jail.filter(r=>r.e>=sessions().today||r.e>=D.date&&!sessions().isToday);
 
 const TABS={
-  jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>JAIL(),dl:()=>{const j=JAIL(),n=j.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${j.length-n}`}},
-  today:{t:'今天出關',c:'var(--gold)',rows:()=>ALL().filter(r=>r.out===sessions().today)},
-  tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow):[]}},
+  jail:{t:'處置坐牢中',c:'var(--up)',rows:()=>JAIL().map(lvJ),dl:()=>{const j=JAIL(),n=j.filter(r=>r.rep).length;return `累犯 ${n} · 初犯 ${j.length-n}`}},
+  today:{t:'今天出關',c:'var(--gold)',rows:()=>ALL().filter(r=>r.out===sessions().today).map(lvJ)},
+  tomorrow:{t:'明天出關',c:'var(--cyan)',rows:()=>{const s=sessions();return s.tomorrow?ALL().filter(r=>r.out===s.tomorrow).map(lvJ):[]}},
   warn:{t:'快處置名單',c:'#ffb44d',rows:()=>warnRows(),dl:()=>{if(LV){const M=Object.values(liveMust()),s=M.filter(x=>x.st==='sure'),n=M.filter(x=>x.st==='now');if(s.length||n.length)return [s.length?'確定必關 '+s.map(x=>x.n).join('、'):'',n.length?'照現價會關 '+n.map(x=>x.n).join('、'):''].filter(Boolean).join(' · ');}const m=D.warn.filter(r=>r.st==='必關股'),q=D.warn.filter(r=>r.st==='量到必關');return m.length||q.length?[m.length?'必關 '+m.map(r=>r.n).join('、'):'',q.length?'量到必關 '+q.map(r=>r.n).join('、'):''].filter(Boolean).join(' · '):'再被列注意一次就處置';}},
   f1:{t:'第一款門檻',c:'var(--vio)',rows:()=>F1().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F1().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'明天收盤到門檻就列注意'}},
   f6:{t:'第六款門檻',c:'#5ec8ff',rows:()=>F6(),dl:()=>{const g=F6().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'本益比、淨值比、週轉率一起看'}},
   f3:{t:'第三款門檻',c:'#ff8fb1',rows:()=>F3().filter(r=>DIR==='all'||r.dir===DIR),dl:()=>{const g=F3().filter(r=>r.disp&&r.disp.length);return g.length?'列了就處置 '+g.map(r=>r.n).join('、'):'價和量都到才列注意'}},
 };
-const F3=()=>(D.f3||[]).map(liveRow);
-const F6=()=>(D.f6||[]).map(liveRow);
-const F1=()=>(D.f1||[]).map(liveRow);
+const F3=()=>(D.f3||[]).map(r=>lvP(liveRow(r),r));
+const F6=()=>(D.f6||[]).map(r=>lvP(liveRow(r),r));
+const F1=()=>(D.f1||[]).map(r=>lvP(liveRow(r),r));
 const F1BY=()=>Object.fromEntries(F1().map(r=>[r.c,r]));
 
 function tiles(){
@@ -471,11 +471,19 @@ function nearList(M){
   }
   const seen={};return out.sort((a,b)=>a.sc-b.sc).filter(x=>!seen[x.c]&&(seen[x.c]=1)).slice(0,10);
 }
+// 12/30 上線（備份 disp_prelivestat.html）：盤中價量欄位用現價重算——收盤漲跌、成交量、量比、位階、月斜、處置期間累幅、出關後漲跌。
+// disp_web.json 每檔 lv = [最近19天收盤加總, 平方加總, 最近20天加總, 最近5天均量]：盤中 20MA = (s19+現價)/20，標準差同樣把現價當第 20 天，月斜 = 20MA ÷ 昨天的 20MA − 1。
+function lvS(r){const q=LV&&LV.q[r.c];if(!q||!(q.p>0)||!(r.px>0))return null;const p=q.p,o={},v=q.v!=null?Math.floor(q.v):null,L=r.lv;
+  o.px=p;o.chg=q.pc!=null?r2(q.pc):r2((p/r.px-1)*100);if(v!=null&&v>0){o.vol=v;if(L&&L[3]>0)o.vr=r2(v/L[3]);}
+  if(L){const ma=(L[0]+p)/20,va=(L[1]+p*p)/20-ma*ma,sd=Math.sqrt(Math.max(va,0));o.pos=sd>0?Math.round(5*(p-ma)/sd):0;o.slope=Math.round((ma/(L[2]/20)-1)*1000)/10;o.ma20=r2(ma);}
+  const k=p/r.px,sc=x=>x==null?x:Math.round(((1+x/100)*k-1)*1000)/10;o.cum=sc(r.cum);o.after=sc(r.after);return o;}
+const lvJ=r=>{const o=lvS(r);if(!o)return r;if(r.dcum!=null)delete o.cum;return Object.assign({},r,o);};   // 已出關的處置期間累幅不動，出關後跟著現價
+const lvP=(o,r)=>{const x=lvS(r);return x?Object.assign(o,{pos:x.pos,slope:x.slope,vr:x.vr??o.vr}):o;};
 function warnRows(){
   if(!LV)return D.warn;
   const M=liveMust();
   return D.warn.map(r=>{
-    const q=LV.q[r.c],o=q&&q.p>0?Object.assign({},r,{px:q.p,chg:q.pc!=null?r2(q.pc):r.chg,vol:q.v!=null?Math.floor(q.v):r.vol}):r,m=M[r.c];
+    const x=lvS(r),o=x?Object.assign({},r,x,{cum:r.cum,after:r.after}):r,m=M[r.c];
     if(!m||r.st==='必關股')return o;
     if(r.jail)return Object.assign({},o,{was:r.st,st:m.st==='sure'?'處置中・確定延關':'處置中・照現價延關',why:m.hits.map(h=>h.k+(h.L.sure?' 跌停也會列':` 現價過門檻 ${h.r.price}`)).join('；')});
     return Object.assign({},o,{was:r.st,st:m.st==='sure'?'確定必關':'照現價會關',why:m.hits.map(h=>h.k+(h.L.sure?(h.r.vneed!=null?' 跌停也過價、量已到':' 跌停也會列'):` 現價過門檻 ${h.r.price}`)).join('；')});
@@ -507,7 +515,7 @@ async function liveTick(){
   if(!liveOn()){if(LV){LV=null;render();}return;}
   lvBusy=true;
   try{
-    const codes=[...new Set([...(D.f1||[]),...(D.f3||[]),...(D.f6||[]),...D.warn].map(r=>r.c))],Q={};
+    const codes=[...new Set([...(D.f1||[]),...(D.f3||[]),...(D.f6||[]),...D.warn,...ALL()].map(r=>r.c))],Q={};
     for(let i=0;i<codes.length;i+=200){try{const r=await LiveFeed.quotes(codes.slice(i,i+200));for(const d of r.data)if(d&&d.p!=null)Q[d.c]=d;}catch(e){}}
     const st=LiveFeed.check(),t=tpeNow();
     let newest=0;for(const c in Q)if(Q[c].t>newest)newest=Q[c].t;

@@ -129,6 +129,8 @@ def main():
             o["pos"] = int(round(5 * (cl[-1] - ma) / sd)) if sd > 0 else 0
             o["slope"] = r1((ma / ma0 - 1) * 100)
             o["ma20"] = r1(ma, 2)
+            # 盤中重算用（disp.html）：最近 19 天收盤加總、平方加總、最近 20 天加總、最近 5 天均量
+            o["lv"] = [r1(cl[-19:].sum(), 2), r1((cl[-19:] ** 2).sum(), 2), r1(w.sum(), 2), r1(vol[-5:].mean(), 1)]
         o["_dates"], o["_cl"], o["_vol"] = list(g["日期"].values), cl, vol
         if code in nb.index:
             r = nb.loc[code]
@@ -237,7 +239,7 @@ def main():
         st = stats(r["c"])
         if st:
             cl = st.pop("_cl"); st.pop("_dates"); st.pop("_vol")
-            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "slope", "ind", "ma20", "m5", "m10")})
+            r.update({k: st.get(k) for k in ("px", "chg", "vol", "vr", "pos", "slope", "ind", "ma20", "m5", "m10", "lv")})
             r["sp"] = [r1(x, 2) for x in cl[-12:]]
         r["n"] = names.get(r["c"])
         r["warn"] = wst.get(r["c"])
