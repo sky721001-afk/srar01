@@ -321,13 +321,19 @@ def geocode_place(name, cache):
     return cache[key]
 
 
+def retry_old(addr, cache):
+    """舊地名當初查不到，現在會先換成新名稱，要重查一次"""
+    c = cache.get(addr)
+    if not c or c.get("lat") or c.get("查詢") == "x":
+        return False
+    t = clean_space(addr).translate(FW).replace("台", "臺").replace("巿", "市")
+    return new_admin(t) != t
+
+
 def geocode(addr, cache):
     if addr in cache:                      # 查過的（包括查不到的）不再查
-        c = cache[addr]
-        # 例外：舊地名當初查不到，現在會先換成新名稱，重查一次
-        t = clean_space(addr).translate(FW).replace("台", "臺").replace("巿", "市")
-        if c.get("lat") or new_admin(t) == t:
-            return c
+        if not retry_old(addr, cache):
+            return cache[addr]
     lv_all = addr_levels(addr)
     must = ""
     m = re.match(CITY + DIST, clean_addr(addr))
@@ -338,7 +344,7 @@ def geocode(addr, cache):
         if p:
             cache[addr] = {"地址": addr, "lat": f"{p[0]:.6f}", "lng": f"{p[1]:.6f}", "精度": str(lv), "查詢": q}
             return cache[addr]
-    cache[addr] = {"地址": addr, "lat": "", "lng": "", "精度": "", "查詢": ""}
+    cache[addr] = {"地址": addr, "lat": "", "lng": "", "精度": "", "查詢": "x"}
     return cache[addr]
 
 
@@ -403,7 +409,7 @@ def main():
 
     cache = load_cache()
     todo = [r["地址"] for r in branch_rows + list(comps.values())
-            if r["地址"] and r["地址"] not in cache]
+            if r["地址"] and (r["地址"] not in cache or retry_old(r["地址"], cache))]
     todo = list(dict.fromkeys(todo))
     # 先查分點（數量少、每檔股票都用得到），再查公司
     log(f"要查座標的新地址：{len(todo)}")
