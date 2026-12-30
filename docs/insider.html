@@ -321,6 +321,7 @@ let LPX=null,LPS='';
   (async function go(){
     let gap=60000;
     try{const t=tp();
+      if(!['Sat','Sun'].includes(t.wd)&&t.m>=9*60&&!(code&&doc))gap=3000;   // 資料還沒載好：3 秒後再看，不要等一分鐘
       if(typeof LiveFeed!=='undefined'&&code&&doc&&!['Sat','Sun'].includes(t.wd)&&t.m>=9*60){gap=10000;
         const r=await LiveFeed.quotes([code]),q=(r.data||[]).find(x=>x&&x.c===code);
         const ok=q&&q.p>0&&q.t&&dayOf(q.t)===t.d&&(q.v||0)>0,sig=ok?code+':'+q.p:'';
