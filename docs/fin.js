@@ -143,8 +143,8 @@ function render(){if(!OPEN)return;const qs=vQ();
     if(slot>=30){g.font=`10px ${MONO}`;g.fillStyle='#74859a';g.textAlign='left';g.textBaseline='bottom';ms.forEach((m,i)=>{if(m.yoy!=null&&i%2===0)g.fillText(m.yoy.toFixed(1),X(i)+3,yy(m.yoy)-3)})}
     // 創高標籤：柱子底下自己一排（不碰年增率線和數字），小膠囊寫「創幾個月新高」的數字，歷史＝金色「歷史」；太擠時只畫小色塊，滑過看數字
     const ly=h-PB+LN/2+1;g.textBaseline='middle';g.textAlign='center';
-    const pill=(x,txt,st)=>{g.font=`10px ${txt==='歷史'?'"Noto Sans TC",sans-serif':MONO}`;const tw=g.measureText(txt).width,pw=Math.max(tw+9,17),ph=13;
-      if(pw>slot-1){const mw=Math.max(2,Math.min(slot*.6,6));g.fillStyle=st.b2;g.fillRect(x-mw/2,ly-3,mw,6);return}
+    const pill=(x,txt,st)=>{g.font=`10px ${txt==='歷史'?'"Noto Sans TC",sans-serif':MONO}`;const tw=g.measureText(txt).width,pw=Math.max(tw+(slot>=tw+10?9:5),15),ph=13;
+      if(pw>slot+1){const mw=Math.max(2,Math.min(slot*.6,6));g.fillStyle=st.b2;g.fillRect(x-mw/2,ly-3,mw,6);return}
       g.beginPath();const r=ph/2,x0=x-pw/2,y0=ly-ph/2;g.moveTo(x0+r,y0);g.arcTo(x0+pw,y0,x0+pw,y0+ph,r);g.arcTo(x0+pw,y0+ph,x0,y0+ph,r);g.arcTo(x0,y0+ph,x0,y0,r);g.arcTo(x0,y0,x0+pw,y0,r);g.closePath();
       g.fillStyle=st.bg;g.fill();g.strokeStyle=st.bd;g.lineWidth=1;g.stroke();g.fillStyle=st.c;g.fillText(txt,x,ly+.5)};
     const ST={ath:{c:'#d6b46a',bg:'rgba(201,167,90,.13)',bd:'rgba(201,167,90,.35)',b2:'rgba(201,167,90,.55)'},hi:{c:'#b9a988',bg:'rgba(201,167,90,.08)',bd:'rgba(201,167,90,.22)',b2:'rgba(201,167,90,.38)'},n:{c:'#9fb0c2',bg:'rgba(120,150,180,.10)',bd:'rgba(120,150,180,.22)',b2:'rgba(120,150,180,.45)'}};
