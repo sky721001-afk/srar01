@@ -13,7 +13,7 @@ const C={grid:'#171a1f',zero:'#2b2f36',axis:'#5a5f68',lab:'#8a8f97',xl:'#5d626b'
   rv:'rgba(96,150,104,.55)',rvT:'rgba(120,176,126,.75)',yoy:'#93ad66',ath:'#c4a35a',y12:'#76828e',hov:'rgba(160,170,185,.07)'};
 const MONO='"JetBrains Mono",ui-monospace,Consolas,monospace';
 const css=`
-#finov{position:fixed;inset:0;z-index:50;background:rgba(4,5,7,.72);overflow:auto;padding:58px 16px 30px}
+#finov{position:fixed;inset:0;z-index:50;background:rgba(4,5,7,.72);overflow:auto;padding:14px 16px 20px}
 #finov[hidden]{display:none}
 .finbox{max-width:1560px;margin:0 auto;background:#0c0d10;border:1px solid #1d2025;border-radius:14px;padding:12px 18px 14px;color:#90949b;font:13px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif}
 .finhd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
@@ -101,7 +101,7 @@ function geoQ(w,n){const W=w-PAD.l-PAD.r,slot=W/Math.max(n,1);return{slot,x:i=>P
 function render(){if(!OPEN)return;const qs=vQ();
   // ===== EPS =====
   let cv=document.getElementById('fce');if(!cv)return;
-  {const[g,w,h]=setup(cv,232),G=geoQ(w,qs.length);let lo=0,hi=0;
+  {const[g,w,h]=setup(cv,220),G=geoQ(w,qs.length);let lo=0,hi=0;
     const segs=qs.map(x=>{const v=x.v;if(!v||v.eps==null)return null;const a=v.ino,b=v.nop;
       if(a==null||b==null)return{one:v.eps,top:Math.max(0,v.eps),bot:Math.min(0,v.eps)};
       let pos=0,neg=0;const s=[];for(const[val,col]of[[a,C.ino],[b,C.nop]]){if(val>=0){s.push([pos,pos+val,col]);pos+=val}else{s.push([neg,neg+val,col]);neg+=val}}return{s,top:pos,bot:neg}});
@@ -116,7 +116,7 @@ function render(){if(!OPEN)return;const qs=vQ();
     labs(g,items,G.slot,10);
     qs.forEach((x,i)=>{if(!x.hof)xlab(g,x.half?G.x(i)-G.slot/2:G.x(i),h,x.half?`${Math.floor(x.q/10)}.H${x.q%10===2?1:2}`:qLab(x.q),hovQ===i)})}
   // ===== 毛利率、營益率 =====
-  for(const[id,key,stroke,fill]of[['fcg','gm',C.gm,C.gmF],['fco','om',C.om,C.omF]]){cv=document.getElementById(id);const[g,w,h]=setup(cv,192),G=geoQ(w,qs.length);
+  for(const[id,key,stroke,fill]of[['fcg','gm',C.gm,C.gmF],['fco','om',C.om,C.omF]]){cv=document.getElementById(id);const[g,w,h]=setup(cv,170),G=geoQ(w,qs.length);
     const vals=qs.map(x=>x.v?x.v[key]:null),ok=vals.filter(v=>v!=null);let lo=Math.min(0,...ok),hi=Math.max(0,...ok);const sp=(hi-lo)||1;
     const yt=ticks(lo-sp*.1,hi+sp*.16,4),y=v=>PAD.t+(yt.hi-v)/(yt.hi-yt.lo)*(h-PAD.t-PAD.b);frame(g,w,h,yt,y);const items=[];
     qs.forEach((x,i)=>{if(hovQ===i){g.fillStyle=C.hov;g.fillRect(G.x(i)-G.slot/2,PAD.t,G.slot,h-PAD.t-PAD.b)}const v=vals[i];if(x.hof||v==null)return;
@@ -125,8 +125,8 @@ function render(){if(!OPEN)return;const qs=vQ();
       items.push({x:cx,y:v>=0?y0:y1,up:v>=0,s:v.toFixed(1),c:hovQ===i?'#b9bdc4':null})});
     labs(g,items,G.slot,10);qs.forEach((x,i)=>{if(!x.hof)xlab(g,x.half?G.x(i)-G.slot/2:G.x(i),h,x.half?`${Math.floor(x.q/10)}.H${x.q%10===2?1:2}`:qLab(x.q),hovQ===i)})}
   // ===== 營收 =====
-  cv=document.getElementById('fcr');{const ms=vM(),PR=54;const[g,w,h]=setup(cv,252),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5);
-    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const rt=ticks(0,rmax*1.32,4),yr=v=>PAD.t+(rt.hi-v)/(rt.hi-rt.lo)*(h-PAD.t-PAD.b);
+  cv=document.getElementById('fcr');{const ms=vM(),PR=54;const[g,w,h]=setup(cv,244),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5);
+    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const anyTag=ms.some(m=>m.hi);const rt=ticks(0,rmax*(anyTag?1.55:1.3),4),yr=v=>PAD.t+(rt.hi-v)/(rt.hi-rt.lo)*(h-PAD.t-PAD.b);
     const yo=ms.map(m=>m.yoy),oky=yo.filter(v=>v!=null);let ylo=Math.min(0,...oky),yhi=Math.max(0,...oky);const ysp=(yhi-ylo)||1;const yt=ticks(ylo-ysp*.08,yhi+ysp*.25,4),yy=v=>PAD.t+(yt.hi-v)/(yt.hi-yt.lo)*(h-PAD.t-PAD.b);
     frame(g,w,h,yt,yy,PR);g.textAlign='left';g.fillStyle=C.axis;g.font=`10.5px ${MONO}`;for(const v of rt.t)g.fillText(fmtT(v,rt.st),w-PR+6,yr(v));
     const fr=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);const bw=Math.max(2,slot*.62),items=[],tags=[];
