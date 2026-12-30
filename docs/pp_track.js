@@ -65,8 +65,32 @@
     });
   }
 
+  // 12/30 上線（備份 pp_track_prelive.js）：盤中現價、離私募價、宣布日至今、繳款日至今跟著即時報價（雲端給的是昨收：now），最快 15 秒重畫一次
+  let LP = {}, lpAt = 0, lpSig = '';
+  const lvp = c => { const p = LP[c]; return p > 0 ? p : null };
+  const sc = (v, k) => v == null ? v : Math.round(((1 + v / 100) * k - 1) * 1000) / 10;
+  const lvU = u => { const p = lvp(u.c); return p && u.now > 0 ? Object.assign({}, u, { now: p }) : u };
+  const lvT = t => { const p = lvp(t.c); if (!p || !(t.now > 0)) return t; const k = p / t.now; return Object.assign({}, t, { now: p, vs: sc(t.vs, k), sa: sc(t.sa, k), sp: sc(t.sp, k) }) };
+  const tpe = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' }).formatToParts(new Date()).map(x => [x.type, x.value])); return { d: `${p.year}-${p.month}-${p.day}`, m: (+p.hour % 24) * 60 + +p.minute, wd: p.weekday } };
+  const dayOf = s => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(s * 1000));
+  function liveLoop(el) {
+    (async function go() {
+      let gap = 60000;
+      try {
+        const t = tpe();
+        if (typeof LiveFeed !== 'undefined' && D && !['Sat', 'Sun'].includes(t.wd) && t.m >= 9 * 60 && el.offsetParent) {
+          gap = 15000;
+          const codes = [...new Set([...(D.upcoming || []), ...(D.tracked || [])].map(x => x.c))], P = {};
+          for (let i = 0; i < codes.length; i += 200) { try { const r = await LiveFeed.quotes(codes.slice(i, i + 200)); for (const q of r.data) if (q && q.p > 0 && q.t && dayOf(q.t) === t.d && (q.v || 0) > 0) P[q.c] = q.p } catch (e) { } }
+          const sig = Object.keys(P).sort().map(c => c + ':' + P[c]).join('|');
+          if (sig !== lpSig) { lpSig = sig; LP = P; render(el) }
+        }
+      } catch (e) { console.warn(e); gap = 20000 }
+      setTimeout(go, gap);
+    })();
+  }
   function upcoming(el) {
-    const U = D.upcoming || [];
+    const U = (D.upcoming || []).map(lvU);
     const recent = u => (Date.now() - new Date(u.ann)) / 864e5 <= 90;
     const isHot = u => u.st !== '已通過' || (u.grp && u.grp.length && recent(u));
     const hot = U.filter(isHot), wait = U.filter(u => !isHot(u));
@@ -90,7 +114,7 @@
   }
 
   function tracked(el) {
-    const T = D.tracked || [];
+    const T = (D.tracked || []).map(lvT);
     const want = t => F === 'fam' ? t.fam >= 50 : F === 'low' ? t.low : F === 'chair' ? t.chair : true;
     const L = T.filter(want);
     let h = `<h3>近 3 年自家人私募<small>${T.length} 筆，繳款日新的在上面；點一列看潛龍鏡</small></h3>
@@ -118,7 +142,7 @@
 <b>怎麼用：</b>自家人案（董事長、家人、自家公司認購）在繳款日附近進場，看「剛繳款」暗金標；集團案（上市櫃公司認購或入主）在宣布日進場，看「剛公告」，繳款後常常已經漲完。已經漲 50% 的不追。都是小部位、抱 1～3 年，家族淨買暗金色的優先，出現「家族在賣」就留意。
 <b>名單：</b>公開資訊觀測站私募資料查詢的普通股私募，近 3 年繳款、認購人有自家人才列：申報表關係欄寫董事長、董監、經理人、大股東、法人股東、關係人；或法人應募人在經濟部商工登記的負責人、董監，名字對上這檔的內部人（申報表寫「無關係」也算，例如 4979 華星光 2021 年的誼虹科技＝董事長簡惠敏的公司）。外人認購的不列。商工登記是現在的登記，不是當年。
 <b>家族淨買：</b>內部人申報裡這些自家人（含配偶、未成年子女、利用他人名義）加上自家公司，從繳款前 6 個月到最新申報月，在集中市場的淨買張數；≥50 張顯示暗金色。最近 3 個申報月合計淨賣就標「家族在賣」。內部人申報是每月一次、次月 15 日前公布，會晚一個多月。
-<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。<b>宣布日、宣布日至今：</b>宣布日是董事會通過私募的日子，暗藍是有繳款的、暗紫是還沒繳款的，和潛龍鏡 K 線上的標記同色；宣布日至今是從那天收盤買到現在的報酬（還原價），和繳款日至今並排對照。<b>繳款日至今：</b>從繳款日收盤買到現在的報酬（還原價）；繳款日一字鎖漲停買不到，就從第一個買得到的日子算。
+<b>盤中：</b>現價、離私募價、宣布日至今、繳款日至今跟著即時報價（約 15 秒一次），家族淨買、申報還是盤後的。<b>私募價：</b>換成還原價（除權息、減資、變更面額），滑鼠停在數字上看原始私募價。<b>宣布日、宣布日至今：</b>宣布日是董事會通過私募的日子，暗藍是有繳款的、暗紫是還沒繳款的，和潛龍鏡 K 線上的標記同色；宣布日至今是從那天收盤買到現在的報酬（還原價），和繳款日至今並排對照。<b>繳款日至今：</b>從繳款日收盤買到現在的報酬（還原價）；繳款日一字鎖漲停買不到，就從第一個買得到的日子算。
 <b>回測（2017 起、一字漲停買不到就順延、還原價）：</b>自家人認購＋家族在市場淨買 50 張以上，申報公布後買進：3 年內曾翻倍 66%、抱 3 年中位 +40%、勝率 69%（42 筆），但抱 1 年勝率不到五成；自家人認購不管家族有沒有買，抱 3 年勝率 61%；外人認購 49%。對照：2017 年後隨便一檔 20 元以下的股票，抱 3 年勝率 75%。銅板重注（繳款時股價 <20、市值 <20 億、金額 > 市值 30%，再加董事長認購）繳款日買：一年內翻倍 30%、抱 3 年勝率 69%；等創 100 日新高才買、漲 50% 才追都比較差。集團案（2017 起 176 筆）：宣布日買一年內翻倍 21%、抱 1 年勝率 56%；等到繳款日才買只剩 12%、41%。這是長線小部位，常常要等，成交量也小。
 </p>`);
     el.querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { location.href = tr.dataset.a ? './#' + tr.dataset.c + '@' + tr.dataset.a + '-' + (tr.dataset.b || D.run) : './#' + tr.dataset.c });
@@ -129,7 +153,7 @@
     if (!document.getElementById('ppcss')) { const s = document.createElement('style'); s.id = 'ppcss'; s.textContent = css; document.head.appendChild(s) }
     el.innerHTML = '<div class="em">讀取私募資料中…</div>';
     let step = '讀取';
-    try { const r = await fetch(RAW + '?t=' + Math.floor(Date.now() / 60000)); step = '解析 ' + r.status; D = await r.json(); step = '顯示'; el.classList.add('pp'); render(el) }
+    try { const r = await fetch(RAW + '?t=' + Math.floor(Date.now() / 60000)); step = '解析 ' + r.status; D = await r.json(); step = '顯示'; el.classList.add('pp'); render(el); if (!el._lv) { el._lv = 1; liveLoop(el) } }
     catch (e) { el.innerHTML = '<div class="em">私募資料讀不到（' + esc(step) + '：' + esc(e && e.message) + '）</div>'; console.error(e) }
   }
   window.PPTrack = { show };

@@ -140,7 +140,7 @@ function stat(p,doc,mset){
   const s={name:p.n,roles:p.r,company:!!p.co,months:mon,buyLots,sellLots,net:buyLots-sellLots,buyMonths,
     avgCost:costN?costW/costN:null,avgSell:sellN?sellW/sellN:null,ret,hit6:hitN?hitY/hitN*100:null,dd,
     low:lowN?lowW/lowN*100:null,sell6:S6[1]?S6[0]/S6[1]:null,score:null,
-    avgCostAdj:costN?costA/costN:null,avgSellAdj:sellN?sellA/sellN:null,unreal,openPct:bSh?Math.max(0,Math.min(100,openSh/bSh*100)):0,trip,real,realCost:mSh?mCost/mSh:null,realSell:mSh?tProc/mSh:null,realLots:mLots,preLots:Math.max(0,Math.round(sellLots-mLots)),soldPct:bSh?Math.min(100,mSh/bSh*100):0,sellAfter:M6[1]?M6[0]/M6[1]:null,sellHigh:HI[1]?HI[0]/HI[1]*100:null,
+    avgCostAdj:costN?costA/costN:null,avgSellAdj:sellN?sellA/sellN:null,unreal,openPct:bSh?Math.max(0,Math.min(100,openSh/bSh*100)):0,trip,real,realCost:mSh?mCost/mSh:null,realSell:mSh?tProc/mSh:null,realLots:mLots,_op:[openSh,openCost,tCost,tProc],preLots:Math.max(0,Math.round(sellLots-mLots)),soldPct:bSh?Math.min(100,mSh/bSh*100):0,sellAfter:M6[1]?M6[0]/M6[1]:null,sellHigh:HI[1]?HI[0]/HI[1]*100:null,
     accounts:[...new Set(p.e.filter(e=>mset.has(e[0])).map(e=>e[1]))]};
   if(buyLots>=10){
     const tripPt=trip===null?25:trip<0?clamp(15*(1+trip/30),0,15):15+35*Math.min(trip,100)/100;
@@ -167,5 +167,8 @@ function people(doc,ms){
   return doc.p.map(p=>stat(p,doc,mset)).filter(s=>s.months.length)
     .sort((a,b)=>(b.score??-1)-(a.score??-1)||b.buyLots-a.buyLots||b.sellLots-a.sellLots);
 }
-window.Insider={load,index,months,people,ymAdd,ymText,adjDoc,v:3};
+// 12/30：盤中用現價重算未實現、整趟（評分還是照收盤算，不跟著盤中跳）；px 是今天的現價（還原基準＝最新價，所以直接比）
+function live(s,px){if(!s||!s._op||!(px>0))return s;const [oSh,oC,tC,tP]=s._op;
+  s.unreal=oSh>1e-6?(px/(oC/oSh)-1)*100:s.unreal;s.trip=tC>0?(tP+oSh*px-tC)/tC*100:s.trip;return s}
+window.Insider={load,index,months,people,ymAdd,ymText,adjDoc,live,v:4};
 })();

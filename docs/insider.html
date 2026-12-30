@@ -177,9 +177,10 @@ tr.det td{padding:0;background:#101317;border-bottom:1px solid var(--line)}
   </p>
 </main>
 <div id="tip"></div>
-<script src="insider_v3.js?v=3"></script>
+<script src="live/feed.js?v=7"></script>
+<script src="insider_v3.js?v=4"></script>
 <script src="top10.js?v=7"></script>
-<script src="pp_track.js?v=12"></script>
+<script src="pp_track.js?v=13"></script>
 <script>
 Top10.searchUI(document.getElementById("t10s"));
 // 頁面最上面的切換：內部人｜十大股東（選過的記在這台電腦）
@@ -289,7 +290,7 @@ function lots2(v){return `<b class="${sgn(v)}">${v>0?'+':''}${fmt(v)||0}</b> 張
 
 const RANK={a:4,b:3,c:2,d:1,n:0,s:-1};
 function key(s,k){switch(k){case'rate':return RANK[s.rating.c];case'r1':return s.ret[1];case'r3':return s.ret[3];case'r6':return s.ret[6];case'r12':return s.ret[12];case'unrealK':return s.buyLots<=0?null:s.unreal===null?-1e9:s.unreal;default:return s[k]}}
-function drawPeople(ppl,ms){allPpl=ppl;
+function drawPeople(ppl,ms){allPpl=ppl;PMS=ms;if(LPX&&LPX.c===code&&Insider.live)ppl.forEach(s=>Insider.live(s,LPX.p));
   let rows=showAll?ppl:ppl.filter(s=>s.buyLots>0);   // 法人（投資公司）也列出來：常常是真正的大買家
   if(!rows.length&&ppl.length)rows=ppl;
   rows=rows.slice().sort((a,b)=>{const x=key(a,sortKey),y=key(b,sortKey);if(x===y)return b.buyLots-a.buyLots;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return sortAsc?x-y:y-x});
@@ -311,17 +312,32 @@ function drawPeople(ppl,ms){allPpl=ppl;
     tr.onclick=t;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
   tb.querySelectorAll('tr.det canvas').forEach(cv=>{const s=rows.find(r=>r.name===cv.dataset.n);if(s)drawPerson(cv,ms,s)});
 }
-let allPpl=[];
+let allPpl=[],PMS=null;
+// 12/30 上線（備份 insider_prelive.html）：盤中這檔的現價（今天有成交才算），未實現、整趟、最新價對成本跟著動；評分照收盤，不跟著跳
+let LPX=null,LPS='';
+(function lpLoop(){
+  const tp=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return {d:`${p.year}-${p.month}-${p.day}`,m:(+p.hour%24)*60+ +p.minute,wd:p.weekday}};
+  const dayOf=s=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s*1000));
+  (async function go(){
+    let gap=60000;
+    try{const t=tp();
+      if(typeof LiveFeed!=='undefined'&&code&&doc&&!['Sat','Sun'].includes(t.wd)&&t.m>=9*60){gap=10000;
+        const r=await LiveFeed.quotes([code]),q=(r.data||[]).find(x=>x&&x.c===code);
+        const ok=q&&q.p>0&&q.t&&dayOf(q.t)===t.d&&(q.v||0)>0,sig=ok?code+':'+q.p:'';
+        if(sig!==LPS){LPS=sig;LPX=ok?{c:code,p:q.p}:null;if(PMS&&document.querySelector('#pt tbody'))drawPeople(Insider.people(doc,PMS),PMS)}}
+    }catch(e){console.warn(e);gap=20000}
+    setTimeout(go,gap)})();
+})();
 function facts(s){
   const ms=s.months.filter(m=>m.net);if(!ms.length)return '';
-  const last=ms[ms.length-1],latest=doc.cl[doc.to];
+  const last=ms[ms.length-1],lv=LPX&&LPX.c===code?LPX.p:null,latest=lv||doc.cl[doc.to];
   const amt=s.months.reduce((a,m)=>a+(m.net>0&&doc.cl[m.ym]?m.net*doc.cl[m.ym]/10:0),0);
   const bm=s.months.filter(m=>m.net>0).map(m=>m.ym);
   const tog=bm.filter(ym=>allPpl.some(o=>o!==s&&!o.company&&o.months.some(m=>m.ym===ym&&m.net>0))).length;
-  const la=doc._ca&&doc._ca[doc._last],vs=s.avgCostAdj&&la?(la/s.avgCostAdj-1)*100:null;   // 對成本用還原價
+  const la=lv||(doc._ca&&doc._ca[doc._last]),vs=s.avgCostAdj&&la?(la/s.avgCostAdj-1)*100:null;   // 對成本用還原價
   const it=[];
   if(amt)it.push(`<span>買進金額約<b>${fmt(Math.round(amt))}</b> 萬元</span>`);
-  if(vs!==null)it.push(`<span>最新價 ${price(latest)} 對成本<b class="${sgn(vs)}">${vs>0?'+':''}${vs.toFixed(1)}</b></span>`);
+  if(vs!==null)it.push(`<span>${lv?'現價':'最新價'} ${price(latest)} 對成本<b class="${sgn(vs)}">${vs>0?'+':''}${vs.toFixed(1)}</b></span>`);
   if(bm.length)it.push(`<span>和其他高層同月買進<b>${tog} / ${bm.length}</b> 個月</span>`);
   it.push(`<span>最近動作<b>${ymT(last.ym)} <span class="${sgn(last.net)}">${last.net>0?'+':''}${fmt(last.net)}</span> 張</b></span>`);
   return `<div class="pts">${it.join('')}</div>`;
