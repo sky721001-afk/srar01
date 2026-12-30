@@ -14,8 +14,8 @@
 欄位：代號, 分點, 買進, 賣出（單位：張；買賣超＝買進−賣出，網頁自己算）
 股票清單同 margin.py：最新 data/price_YYYY.csv 的 4 碼個股。
 """
-import argparse, glob, os, random, re, time
-from collections import defaultdict
+import argparse, glob, hashlib, os, random, re, statistics, threading, time
+from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pandas as pd
@@ -24,6 +24,7 @@ from bs4 import BeautifulSoup
 
 # 先抓富邦；富邦連不上或一直錯誤時，改抓康和（同一套 MoneyDJ 頁面，2026/12/16 比對過數字完全一樣，見 source_check.py）
 HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
+HOSTS_FUBON = HOSTS[0]
 URL_LATEST = "{host}/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
 URL_DATE = "{host}/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -31,6 +32,15 @@ COLS = ["代號", "分點", "買進", "賣出"]
 WORKERS = 8           # 同時抓幾檔（可用 --workers 改）
 DELAY = (0.1, 0.4)
 SKIP_WORDS = ("合計", "平均", "券商", "買進", "賣出", "買超", "賣超", "名稱")
+
+# 康和備援（2026/12/30 加）：富邦平常一頁 0.3 秒左右，12/30 晚上慢到 15 秒以上，2000 檔抓了 74 分鐘。
+# 每次向富邦要資料都記下花了幾秒；最近 SLOW_N 次的中位數超過 SLOW_SEC 秒，這一輪剩下的股票就改先抓康和（富邦變備援）。
+# 抓「最近一日」時，康和頁面的日期要和富邦已抓到的最新日期一樣才收，康和還沒更新到今天的那檔改回富邦抓，不會把今天漏掉。
+SLOW_SEC = 3.0
+SLOW_N = 24
+_lock = threading.Lock()
+_fubon_secs = deque(maxlen=SLOW_N)
+_state = {"switched": False, "fubon_day": "", "host_count": Counter(), "slow_sec": SLOW_SEC}
 
 
 def stock_codes():
@@ -91,12 +101,40 @@ def has_date(html, date):
     return f"{y}/{int(m):02d}/{int(d):02d}" in html
 
 
+def note_speed(host, secs, res, date):
+    """記富邦的速度和它給的最新日期；太慢就切到康和先抓。"""
+    if host != HOSTS_FUBON:
+        return
+    with _lock:
+        if res is not None and not date and res[0] and res[0] != "日期不符" and res[0] > _state["fubon_day"]:
+            _state["fubon_day"] = res[0]
+        _fubon_secs.append(secs)
+        if (not _state["switched"] and len(_fubon_secs) >= SLOW_N
+                and statistics.median(_fubon_secs) > _state["slow_sec"]):
+            _state["switched"] = True
+            print(f"*** 富邦太慢（最近 {SLOW_N} 次中位數 {statistics.median(_fubon_secs):.1f} 秒），"
+                  f"剩下的改先抓康和，富邦當備援", flush=True)
+
+
 def fetch(code, date):
-    """富邦抓不到（連不上或一直回錯誤）才換康和；--host concords 時反過來，先康和再富邦（回補用，分散兩邊的負擔）。"""
-    for host in HOSTS:
+    """富邦抓不到（連不上或一直回錯誤）才換康和；--host concords 時反過來，先康和再富邦（回補用，分散兩邊的負擔）。
+    富邦太慢時（見 SLOW_SEC）自動改成先康和。"""
+    hosts = list(HOSTS)
+    if _state["switched"] and hosts[0] == HOSTS_FUBON:
+        hosts.reverse()
+    for host in hosts:
+        t = time.time()
         res = fetch_from(host, code, date)
-        if res is not None:
-            return res
+        note_speed(host, time.time() - t, res, date)
+        if res is None:
+            continue
+        # 最近一日模式：康和的日期比富邦舊（康和還沒更新到今天），這檔改問下一家
+        if (not date and host != HOSTS_FUBON and _state["fubon_day"]
+                and res[0] and res[0] != "日期不符" and res[0] < _state["fubon_day"] and host != hosts[-1]):
+            continue
+        with _lock:
+            _state["host_count"]["康和" if host != HOSTS_FUBON else "富邦"] += 1
+        return res
     return None
 
 
@@ -197,7 +235,9 @@ def main():
     ap.add_argument("--dry", action="store_true", help="只抓不存（試跑用）")
     ap.add_argument("--since", default="", help="配合 --list-missing：列出這天（YYYY-MM-DD）以後所有沒抓齊的日子")
     ap.add_argument("--host", default="fubon", choices=["fubon", "concords"], help="先抓哪一家（另一家當備援）")
+    ap.add_argument("--slow-sec", type=float, default=SLOW_SEC, help="富邦中位數超過幾秒就改先抓康和（測試用可調小）")
     a = ap.parse_args()
+    _state["slow_sec"] = a.slow_sec
     if a.index:
         write_index()
         return
@@ -256,13 +296,16 @@ def main():
 
     for day, rows in by_day.items():
         if a.dry:
-            print(f"（試跑不存）{day}：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
+            h = hashlib.md5("\n".join(",".join(map(str, r)) for r in sorted(rows)).encode()).hexdigest()[:12]
+            print(f"（試跑不存）{day}：{len({r[0] for r in rows})} 檔、{len(rows)} 列，內容指紋 {h}", flush=True)
             continue
         save(day, rows)
         print(f"已寫入 data/branch/{day[:4]}/{day[5:7]}{day[8:]}/：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
     if by_day and not a.dry:
         write_index()
     print(f"完成：成功 {ok}、無資料 {empty}（其中日期不符 {wrong}）、失敗 {len(fail)}，用 {time.time() - t0:.0f} 秒", flush=True)
+    src = "、".join(f"{k} {v} 檔" for k, v in _state["host_count"].items())
+    print(f"資料來源：{src or '無'}" + ("（中途因富邦太慢改先抓康和）" if _state["switched"] else ""), flush=True)
     if fail:
         print("失敗代號：", ",".join(fail[:50]))
 

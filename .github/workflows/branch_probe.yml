@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       dates:
-        description: "日期（逗號隔開 YYYY-MM-DD）"
+        description: "日期（逗號隔開 YYYY-MM-DD；填 latest＝最近一日）"
         required: true
         default: "2024-06-14,2024-01-15,2023-12-18"
       limit:
@@ -24,6 +24,10 @@ on:
         description: "先抓哪一家（fubon 或 concords）"
         required: false
         default: "fubon"
+      slow_sec:
+        description: "富邦中位數超過幾秒就改先抓康和（測康和備援可填 0.01）"
+        required: false
+        default: "3"
 
 permissions:
   contents: read
@@ -53,9 +57,11 @@ jobs:
         run: |
           for D in $(echo "${{ inputs.dates }}" | tr ',' ' '); do
             echo "===== $D ====="
+            DATE_ARG="--date $D"
+            if [ "$D" = "latest" ]; then DATE_ARG=""; fi
             if [ -n "${{ inputs.codes }}" ]; then
-              python -u branch.py --date "$D" --codes "${{ inputs.codes }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --dry || true
+              python -u branch.py $DATE_ARG --codes "${{ inputs.codes }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --slow-sec "${{ inputs.slow_sec }}" --dry || true
             else
-              python -u branch.py --date "$D" --limit "${{ inputs.limit }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --dry || true
+              python -u branch.py $DATE_ARG --limit "${{ inputs.limit }}" --workers "${{ inputs.workers }}" --host "${{ inputs.host }}" --slow-sec "${{ inputs.slow_sec }}" --dry || true
             fi
           done
