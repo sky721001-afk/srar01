@@ -298,7 +298,8 @@ def geocode_place(name, cache):
     if key in cache and (cache[key].get("lat") or cache[key].get("查詢") == "x"):
         return cache[key]
     p = None
-    for q in (name + "區", name + "市", name + "鎮", name + "鄉", name):
+    nm = name.replace("台", "臺")
+    for q in (name + "區", name):
         wait = 1.1 - (time.time() - _last[0])
         if wait > 0:
             time.sleep(wait)
@@ -310,6 +311,10 @@ def geocode_place(name, cache):
         except Exception:
             d = []
         for x in d:
+            # 第一段名稱要真的有這個地名（避免「台南」對到臺中市南區、「板新」對到臺東）；不要村里
+            first = x.get("display_name", "").split(",")[0].replace("台", "臺")
+            if nm not in first or x.get("addresstype") in ("village", "hamlet", "neighbourhood"):
+                continue
             if x.get("addresstype") in PLACE_TYPES or x.get("type") == "administrative":
                 p = (float(x["lat"]), float(x["lon"]), q)
                 break
@@ -446,6 +451,21 @@ def main():
 
     crows = [attach(r) for r in sorted(comps.values(), key=lambda x: x["代號"])]
     brows = [attach(r) for r in branch_rows]
+    # 上次有真地址座標、這次卻只剩地名或沒有座標的分點（例如證交所表上名稱變了對不到）：沿用上次
+    prev = {}
+    if os.path.exists(f"{OUT}/branch.csv"):
+        with open(f"{OUT}/branch.csv", encoding="utf-8") as f:
+            prev = {r["分點"]: r for r in csv.DictReader(f)}
+    kept = []
+    for i, r in enumerate(brows):
+        o = prev.get(r["分點"])
+        if o and o.get("lat") and o.get("對應") != "地名" and (not r.get("lat") or r.get("對應") == "地名"):
+            brows[i] = o
+            kept.append(r["分點"])
+    have = {r["分點"] for r in brows}
+    gone = [o for n, o in prev.items() if n not in have and o.get("lat")]
+    brows += gone
+    log(f"沿用上次座標：{kept}；這次沒出現、保留上次的：{[o['分點'] for o in gone]}")
     if crows:
         write_csv(f"{OUT}/company.csv", crows, ["代號", "名稱", "市場", "地址", "lat", "lng", "精度"])
     if brows:
