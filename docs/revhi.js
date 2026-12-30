@@ -6,9 +6,11 @@
   const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/rev_high.json';
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let D=null,OPEN={},CFG={g:'ind',n:12,ath:false,min:10};
-  try{Object.assign(CFG,JSON.parse(localStorage.getItem('revhi')||'{}'))}catch(e){}
-  const save=()=>{try{localStorage.setItem('revhi',JSON.stringify(CFG))}catch(e){}};
+  let D=null,OPEN={},CFG={g:'fine',n:12,ath:false,mins:{fine:5,ind:10,th:10}};
+  try{const o=JSON.parse(localStorage.getItem('revhi2')||'{}');Object.assign(CFG,o);CFG.mins=Object.assign({fine:5,ind:10,th:10},o.mins||{});}catch(e){}
+  const save=()=>{try{localStorage.setItem('revhi2',JSON.stringify(CFG))}catch(e){}};
+  const MIN=()=>CFG.mins[CFG.g]||5;
+  const GN={fine:'細產業',ind:'產業',th:'題材'};
   const ym=m=>`${Math.floor(m/100)+1911}/${String(m%100).padStart(2,'0')}`;
   const back=(m,k)=>{let y=Math.floor(m/100),mo=m%100,t=y*12+mo-1-k;return Math.floor(t/12)*100+t%12+1};
   const hit=v=>v!=null&&(CFG.ath?v<0:Math.abs(v)>=CFG.n);
@@ -16,7 +18,8 @@
   function groups(){
     const G={};
     Object.entries(D.s).forEach(([c,v])=>{
-      const ks=CFG.g==='ind'?[D.ind[v[0]]||v[0]]:((window.Cls&&Cls.S&&Cls.S[c])?(Cls.S[c][2]||[]):[]);
+      const s=(window.Cls&&Cls.S&&Cls.S[c])||null;
+      const ks=CFG.g==='ind'?[D.ind[v[0]]||v[0]]:CFG.g==='fine'?(s&&s[1]?[s[1]]:[]):(s?(s[2]||[]):[]);
       ks.forEach(k=>(G[k]=G[k]||[]).push(c));});
     return G;
   }
@@ -24,7 +27,7 @@
   function month(G,k){
     const R={};
     Object.entries(G).forEach(([g,cs])=>{let r=0,h=0;cs.forEach(c=>{const v=D.s[c][1][k];if(v!=null){r++;if(hit(v))h++;}});
-      R[g]={r,h,p:r?h/r*100:0,ok:r>=CFG.min};});
+      R[g]={r,h,p:r?h/r*100:0,ok:r>=MIN()};});
     const rk=Object.keys(R).filter(g=>R[g].ok&&R[g].h>0).sort((a,b)=>R[b].p-R[a].p||R[b].h-R[a].h);
     rk.forEach((g,i)=>R[g].rank=i+1);
     return R;
@@ -55,7 +58,7 @@
     document.querySelectorAll('#rseg button').forEach(b=>b.classList.toggle('on',b.dataset.g===CFG.g));
     const rows=Object.keys(cur).filter(g=>cur[g].rank).sort((a,b)=>cur[a].rank-cur[b].rank);
     const small=Object.keys(cur).filter(g=>!cur[g].ok&&cur[g].h>0).length;
-    $('rth').textContent=CFG.g==='ind'?'產業':'題材';
+    $('rth').textContent=GN[CFG.g];$('rmin').value=MIN();
     $('rtb').innerHTML=rows.length?rows.map(g=>{
       const o=cur[g],cs=G[g].filter(c=>hit(D.s[c][1][L])),ath=cs.filter(c=>(D.s[c][2]||[]).includes(L)).length;
       let st=0;for(let k=L;k>=0;k--){if(M[k][g]&&M[k][g].rank&&M[k][g].rank<=10)st++;else break;}
@@ -72,15 +75,15 @@
         (op?`<tr class="rx"><td></td><td colspan="7"><div class="rlist">${cs.map(c=>{const v=D.s[c];
           return `<div><a href="./#${c}"><span>${c}</span>${esc(nm(c))}</a>${tag(c,v[1][L])}<em>${v[3]!=null?v[3].toFixed(v[3]>=100?0:1)+'億':''}</em><em>月 ${pc(v[4])}</em><em>年 ${pc(v[5])}</em></div>`}).join('')}</div></td></tr>`:'');
     }).join(''):`<tr><td colspan="8" class="empty">這個條件下沒有產業有創高公司</td></tr>`;
-    $('rsmall').textContent=small?`另有 ${small} 個${CFG.g==='ind'?'產業':'題材'}已公布不到 ${CFG.min} 家，沒列進排名`:'';
+    $('rsmall').textContent=small?`另有 ${small} 個${GN[CFG.g]}已公布不到 ${MIN()} 家，沒列進排名`:'';
   }
   function bind(){
     $('rseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;CFG.g=b.dataset.g;save();render();};
     $('rn').oninput=()=>{const v=parseInt($('rn').value,10);if(v>=2&&v<=400){CFG.n=v;save();render();}};
-    $('rmin').oninput=()=>{const v=parseInt($('rmin').value,10);if(v>=1&&v<=200){CFG.min=v;save();render();}};
+    $('rmin').oninput=()=>{const v=parseInt($('rmin').value,10);if(v>=1&&v<=200){CFG.mins[CFG.g]=v;save();render();}};
     $('rath').onclick=()=>{CFG.ath=!CFG.ath;save();render();};
     $('rtb').onclick=e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr.rr');if(!tr)return;const k=CFG.g+'|'+tr.dataset.g;OPEN[k]=!OPEN[k];render();};
-    $('rn').value=CFG.n;$('rmin').value=CFG.min;
+    $('rn').value=CFG.n;$('rmin').value=MIN();
   }
   let started=false;
   window.RevHi={start(){if(started){render();return}started=true;bind();
