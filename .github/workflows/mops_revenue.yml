@@ -52,6 +52,10 @@ jobs:
         if: always()
         run: |
           if [ "${{ github.event.inputs.out || 'data' }}" = "data" ]; then python -u fin_stock.py; fi
+      - name: 題材表營收創高排行
+        if: always()
+        run: |
+          if [ "${{ github.event.inputs.out || 'data' }}" = "data" ]; then python -u rev_high.py; fi
       - name: 存回 GitHub
         if: always()
         run: |
