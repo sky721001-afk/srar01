@@ -92,7 +92,7 @@ td.nw .cpl{margin:2px 4px 2px 0}
 .rlist a{color:#c5ccd4;text-decoration:none;min-width:7.5em}.rlist a:hover{color:#d9b866}.rlist a span{color:#6c7682;margin-right:5px;font-size:12px}
 .rlist em{font-style:normal;color:#6c7682;font-size:12px}.rlist em b{font-weight:400}.rlist em b.u{color:#c46a62}.rlist em b.d{color:#4f9e77}.rlist em i{font-style:normal}
 .rtg{font-size:11.5px;color:#8a93a0;border:1px solid #2c3540;border-radius:999px;padding:0 7px}
-.rtg.ath{color:#c9a75a;border-color:#5a4a22}.rtg.dh{color:#8f8466;border-color:#3a3424}
+.rtg.ath{color:#c9a75a;border-color:#5a4a22}.rtg.dh{color:#7d7560;border-color:transparent;padding:0 2px}
 @media(max-width:900px){.rlist{grid-template-columns:1fr}#rtab td.rn2,#rtab th.rn2{display:none}}
 </style>
 </head>
@@ -127,7 +127,7 @@ td.nw .cpl{margin:2px 4px 2px 0}
   <span id="rseg"><button data-g="ind">官方產業</button><button data-g="th">題材</button></span>
   <span class="rnw">創 <input id="rn" type="number" min="2" max="400" value="12"> 個月新高</span>
   <button class="lnk" id="rath">歷史新高</button>
-  <span>產業至少 <input id="rmin" type="number" min="1" max="200" value="10"> 家</span>
+  <span>每組至少 <input id="rmin" type="number" min="1" max="200" value="10"> 家</span>
   <span id="rinfo">讀取中…</span>
 </div>
 <p data-fold class="intro">每家公司看<b>最新一個月</b>的月營收，比前面連續 N 個月都高就算創 N 個月新高（N 自己填，預設 12）；按「歷史新高」改看比資料裡全部月份都高的。每個產業算創高家數佔已公布家數幾成，照佔比排，已公布不到「至少幾家」的產業不排（預設 10 家，避免兩三家就衝第一）。<b>走勢</b>是近 12 個月每月的佔比（每列自己的高低，滑過去看數字），<b>連續前十</b>是從最新月往回數、同樣條件下連續幾個月排進前 10 名，看哪些產業營收一直強。點產業展開公司：金框「歷史」= 上市櫃以來每個月都看得到、這個月最高；「自YYYY最高」= 老公司資料只從那年開始（2002 年起，2013 年改合併營收、口徑有變的從 2012 年起）。產業是官方產業別（上市、上櫃合併），也可以切成題材；兩種都是用現在的分類回看過去。月營收每天 18:37 更新，每月 1~15 號公布期一天多更新幾次，還沒公布完時數字會變。</p>
@@ -202,7 +202,7 @@ $('more').onclick=()=>{SHOW+=300;render()};
   rows.push(`<div class="nwr"><div class="c">${c}<span>${E(o.n)}</span></div><div class="k">${E(t)}<i>${v.n} 篇・${v.src.length} 家・第 ${v.days||1}/3 天</i></div><div class="a">${v.ex.map(a=>`${E(a[0].slice(5))} ${E(a[1])}　<a href="${E(a[3])}" target="_blank" rel="noopener">${E(a[2])}</a>`).join('<br>')}</div></div>`);}));
  document.getElementById('nwcnt').textContent=rows.length?`（${rows.length}）`:'';el.innerHTML=rows.join('')||'目前沒有候選';});})();
 </script>
-<script src="revhi.js?v=2"></script>
+<script src="revhi.js?v=3"></script>
 <script>
 (function(){const V=new URLSearchParams(location.search).get('v');
  function show(v){document.querySelectorAll('#vsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
