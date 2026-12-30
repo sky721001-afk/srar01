@@ -130,7 +130,7 @@ def fetch_brokers():
             log(f"券商 {label}：欄位對不上，跳過")
             continue
         for r in rows:
-            c = str(r[ck]).strip().upper()
+            c = str(r[ck]).strip()   # 代號分大小寫（永豐金 9A9G 天母、9A9g 內湖），不能轉大寫
             a = clean_space(r[ak])
             if c:
                 out[c] = {"名稱": clean_space(r[nk]), "地址": a, "類別": label}
@@ -151,7 +151,7 @@ def fetch_dj_names():
             if len(pairs) > 100:
                 m = {}
                 for code, name in pairs:
-                    m.setdefault(name.strip(), code.upper())
+                    m.setdefault(name.strip(), code)   # 分大小寫
                 log(f"MoneyDJ 券商清單 {h}{p}：{len(m)} 個名稱，例：{list(m.items())[:5]}")
                 return m
             log(f"  {h}{p} 內容看不懂（{len(pairs)} 組），前 200 字：{t[:200]!r}")
