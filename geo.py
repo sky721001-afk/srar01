@@ -129,10 +129,16 @@ def fetch_brokers():
         if not (ck and nk and ak):
             log(f"券商 {label}：欄位對不上，跳過")
             continue
+        prev = ""
         for r in rows:
             c = str(r[ck]).strip().upper()
+            a = clean_space(r[ak])
+            if a in ("同上", "仝上") and prev:      # 表上寫「同上」＝和上一列同一個地址
+                log(f"  {c} {clean_space(r[nk])} 地址寫同上 → {prev}")
+                a = prev
+            prev = a
             if c:
-                out[c] = {"名稱": clean_space(r[nk]), "地址": clean_space(r[ak]), "類別": label}
+                out[c] = {"名稱": clean_space(r[nk]), "地址": a, "類別": label}
         log(f"券商 {label}：{len(rows)} 筆，欄位 {keys}，例：{rows[0]}")
     return out
 
@@ -186,12 +192,32 @@ DIST = r"(.{1,3}?區|.{1,3}?[鄉鎮市])"
 CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 
 
+# 證交所券商地址有不少還是改制前的舊名（例如「彰化縣員林鎮」2015 年起是員林市、
+# 「台中縣沙鹿鎮」2010 年起是臺中市沙鹿區），地圖查不到舊名，先換成現在的名稱
+OLD_COUNTY = {"臺北縣": "新北市", "臺中縣": "臺中市", "臺南縣": "臺南市", "高雄縣": "高雄市", "桃園縣": "桃園市"}
+OLD_TOWN = {"彰化縣員林鎮": "彰化縣員林市", "苗栗縣頭份鎮": "苗栗縣頭份市", "新竹縣竹北鄉": "新竹縣竹北市"}
+
+
+def new_admin(a):
+    for o, n in OLD_TOWN.items():
+        a = a.replace(o, n)
+    m = re.search(r"(臺北縣|臺中縣|臺南縣|高雄縣|桃園縣)([^區]{1,3}?)[鄉鎮市]", a)
+    if m:
+        a = a[:m.start()] + OLD_COUNTY[m.group(1)] + m.group(2) + "區" + a[m.end():]
+    # 縣名改了、鄉鎮市沒改（例如「新北市三重市」）
+    m = re.search(r"(新北市|臺中市|臺南市|高雄市|桃園市)([^區市縣]{1,3}?)[鄉鎮市](?!場|集|政|府|民|中|區)", a)
+    if m and not re.match(r"[^區]{1,3}?區", a[m.end(1):]):
+        a = a[:m.end(1)] + m.group(2) + "區" + a[m.end():]
+    return a
+
+
 def clean_addr(a):
     a = clean_space(a).translate(FW)
     a = re.sub(r"^\d{3,6}", "", a)                 # 郵遞區號
     a = re.sub(r"^(中華民國|臺灣省|台灣省|台灣|臺灣)", "", a)
     a = re.sub(r"[（(].*?[)）]", "", a)
     a = a.replace("台", "臺").replace("巿", "市")
+    a = new_admin(a)
     a = re.sub(r"(\d+)之\d+號", r"\1號", a)
     a = re.sub(r"號.*$", "號", a)                  # 樓層、室、之幾 都不要
     m = re.search(CITY, a)
@@ -274,10 +300,10 @@ PLACE_TYPES = {"city", "town", "suburb", "village", "municipality", "county", "q
 def geocode_place(name, cache):
     """收掉的分點沒有地址：用分點名稱裡的地名（例如「元大-三峽」的三峽）查鄉鎮區中心"""
     key = "地名:" + name
-    if key in cache:
+    if key in cache and (cache[key].get("lat") or cache[key].get("查詢") == "x"):
         return cache[key]
     p = None
-    for q in (name + "區", name):
+    for q in (name + "區", name + "市", name + "鎮", name + "鄉", name):
         wait = 1.1 - (time.time() - _last[0])
         if wait > 0:
             time.sleep(wait)
@@ -294,14 +320,19 @@ def geocode_place(name, cache):
                 break
         if p:
             break
+    # 查不到記「x」，下次就不再查
     cache[key] = {"地址": key, "lat": f"{p[0]:.6f}" if p else "", "lng": f"{p[1]:.6f}" if p else "",
-                  "精度": "3" if p else "", "查詢": p[2] if p else ""}
+                  "精度": "3" if p else "", "查詢": p[2] if p else "x"}
     return cache[key]
 
 
 def geocode(addr, cache):
     if addr in cache:                      # 查過的（包括查不到的）不再查
-        return cache[addr]
+        c = cache[addr]
+        # 例外：舊地名當初查不到，現在會先換成新名稱，重查一次
+        t = clean_space(addr).translate(FW).replace("台", "臺").replace("巿", "市")
+        if c.get("lat") or new_admin(t) == t:
+            return c
     lv_all = addr_levels(addr)
     must = ""
     m = re.match(CITY + DIST, clean_addr(addr))
@@ -348,7 +379,7 @@ def main():
     for c, b in brks.items():
         by_norm.setdefault(norm_brk(b["名稱"]), c)
     names = sorted(seen | set(dj))
-    branch_rows, miss = [], []
+    branch_rows, miss, code_of = [], [], {}
     for n in names:
         code = dj.get(n)
         how = "代號"
@@ -356,9 +387,16 @@ def main():
             code = by_norm.get(norm_brk(n))
             how = "名稱"
         if code and code in brks:
+            code_of[n] = code
             branch_rows.append({"分點": n, "代號": code, "地址": brks[code]["地址"], "對應": how})
         elif n in seen:
             miss.append(n)
+    # 沒有營業廳的分點（地址寫「免設」「無」）：跟收掉的分點一樣用名稱裡的地名，標成約略
+    no_addr = [r for r in branch_rows if not re.search(CITY, clean_addr(r["地址"]))]
+    if no_addr:
+        log(f"地址不是地址的分點：{[(r['分點'], r['地址']) for r in no_addr]}")
+        branch_rows = [r for r in branch_rows if r not in no_addr]
+        miss += [r["分點"] for r in no_addr]
     hq_like = [n for n in miss if "-" not in n]
     place_try = [n for n in miss if "-" in n and len(n.split("-", 1)[1]) >= 2]
     log(f"分點對到地址：{len(branch_rows)}；repo 裡出現過但對不到：{len(miss)}，例：{miss[:40]}")
@@ -394,7 +432,7 @@ def main():
             break
         g = geocode_place(n.split("-", 1)[1], cache)
         key = g["地址"]
-        branch_rows.append({"分點": n, "代號": dj.get(n, ""), "地址": key, "對應": "地名"})
+        branch_rows.append({"分點": n, "代號": dj.get(n, "") or code_of.get(n, ""), "地址": key, "對應": "地名"})
         placed += bool(g.get("lat"))
     save_cache(cache)
     log(f"沒有地址的分點用地名查：{len(place_try)} 個，查到 {placed}；總公司名稱對不到：{hq_like}")
