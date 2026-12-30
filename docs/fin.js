@@ -44,7 +44,7 @@ function mk(){
   ov.innerHTML=`<div class="finbox" role="dialog" aria-label="財報">
   <div class="finhd"><b id="fint"></b><span class="finseg" id="finqr" title="季資料（EPS、毛利率、營益率）顯示多長"><button data-r="20">5年</button><button data-r="40">10年</button><button data-r="all">全部</button></span><span class="fsu" id="finsu"></span><button class="finx" id="finx" aria-label="關閉" title="關閉（Esc）">×</button></div>
   <div id="finbody"></div>
-  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子底下那排小標籤：數字＝這個月營收創幾個月新高（13 就是比前 12 個月都高，36 個月以上淡金色），金色「歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比）；沒到 12 個月新高不標。月份太密時只畫小色塊，游標移上去看數字。柱子顏色和潛龍鏡「營收」副圖一樣：比上月增加暗紅、減少暗綠、創一年以上新高暗金。細線是年增率（左邊刻度），學 CB 轉換價值線：高於門檻（預設 20，右上小框可以改，記在這台電腦）畫青色、低於畫暗灰，門檻那條是很淡的虛線。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
+  <details class="finnote"><summary>說明</summary><p>單位：EPS 元、毛利率和營益率是百分比數字（30.0 代表 30%）、營收億元。季別用民國年，例如 115.3Q；月份 115/10。<br>EPS 一條柱子分兩段：暗金＝業內（本業），暗青＝業外。拆法：把單季 EPS 按「營業利益：營業外收支」佔稅前淨利的比例分（稅和少數股權視為同比例），兩段加起來就是 EPS。業內虧、業外賺（或反過來）時，一段往上一段往下，頂上數字仍是 EPS。稅把正負翻過來時（例如虧損還繳稅），業外不打稅，稅的影響全算在業內。<br>以前只出半年報的季別（例如興櫃時期），一條柱子跨兩季寬、顏色較淡，數字是半年合計。<br>營收柱子底下那排小標籤：數字＝這個月營收創幾個月新高（13 就是比前 12 個月都高，36 個月以上淡金色），金色「歷史」＝比這檔看得到的所有月份都高（2002 年起；上市櫃前就有資料的老公司不標歷史，2012 年前後營收口徑不同的只從 2012 年比）；沒到 12 個月新高不標。月份太密時只畫小色塊，游標移上去看數字。柱子顏色和潛龍鏡「營收」副圖一樣：比上月增加暗紅、減少暗綠、創一年以上新高暗金。細線是年增率（左邊刻度），學 CB 轉換價值線：高於門檻（預設 20，右上小框可以改，記在這台電腦）畫青色、低於畫暗灰，門檻那條是很淡的虛線；年增 100 那條亮一點的青色虛線代表強力動能。<br>游標移到柱子上看完整數字。資料：季報每季公布月份每天更新，月營收每天更新。</p></details>
 </div>`;
   document.body.appendChild(ov);
   const tip=document.createElement('div');tip.id='fintip';tip.hidden=true;document.body.appendChild(tip);
@@ -141,6 +141,9 @@ function render(){if(!OPEN)return;const qs=vQ();
     // 年增率線
     // 年增率線學 CB 轉換價值線：門檻以上青色、以下暗灰（在門檻那條線上切開）；門檻畫一條很淡的虛線
     const yth=yy(YTH);if(yth>PAD.t&&yth<PAD.t+PH){g.save();g.strokeStyle='rgba(79,195,217,.18)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(yth)+.5);g.lineTo(w-PR,Math.round(yth)+.5);g.stroke();g.restore()}
+    // 年增 100 = 強力動能：比門檻虛線亮一點的虛線，尾端小字（刻度到不了 100 就不畫）
+    const y100=yy(100);if(y100>PAD.t&&y100<PAD.t+PH){g.save();g.strokeStyle='rgba(120,214,232,.42)';g.setLineDash([5,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(y100)+.5);g.lineTo(w-PR,Math.round(y100)+.5);g.stroke();g.restore();
+      g.font='10px "Noto Sans TC",sans-serif';g.fillStyle='rgba(120,214,232,.6)';g.textAlign='right';g.textBaseline='bottom';g.fillText('年增100 強力動能',w-PR-4,y100-2)}
     for(const[a,b,col,al]of[[-1e4,yth,C.yoy,.85],[yth,1e4,C.yoyD,.9]]){g.save();g.beginPath();g.rect(0,a,w,b-a);g.clip();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();g.restore()}
     if(slot>=7){ms.forEach((m,i)=>{if(m.yoy==null)return;g.globalAlpha=m.yoy>=YTH?.85:.9;g.fillStyle=m.yoy>=YTH?C.yoy:C.yoyD;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()});g.globalAlpha=1}
     g.font=`10px ${MONO}`;const need=g.measureText('00.00').width+4;if(slot*2>=need)labs(g,items,slot,10);
