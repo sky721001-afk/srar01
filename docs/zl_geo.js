@@ -86,7 +86,7 @@ function hotBtns(){const el=$('gHotB');if(!el||!window.Cls||!Cls.fineHeat)return
   el.innerHTML=(Cls.liveT?`<span title="盤中用即時報價重算的熱度（每 20 秒）：今天創 100 日新高家數 → 漲停家數 → 平均漲幅" style="font-size:10.5px;color:#5d6672;margin-right:8px;cursor:help">盤中 ${Cls.liveT}</span>`:'')+(fi.length?`<span class="hk">產業</span>`+fi.map(t=>{const w=Cls.why?Cls.why('產業',t):{c:'',s:''};return `<span class="cpl${w.c}${on('產業',t)}" data-cf="產業|${esc(t)}" title="熱門產業${w.s?'：'+w.s:''}・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`}).join(''):'')+(th.length?`<span class="hk">題材</span>`+th.map(t=>{const w=Cls.why?Cls.why('題材',t):{c:Cls.HOT[t]?' hot':'',s:''};return `<span class="cpl${w.c}${on('題材',t)}" data-cf="題材|${esc(t)}" title="熱門題材${w.s?'：'+w.s:''}・點一下只看${esc(t)}，再點一次取消">${esc(t)}</span>`}).join(''):'');}
 function render(){
   $('gSp').classList.toggle('on',S.sp);$('gGrp').hidden=true;$('gSpCold').hidden=!S.sp;$('gSpCold').classList.toggle('on',!!S.spCold);$('gGrp').classList.toggle('on',S.grp);$('gFlt').style.display=S.sp?'none':'contents';$('gW').parentNode.style.display=S.sp?'none':'';
-  document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display=S.sp?'none':'');
+  document.querySelectorAll('#geoSec .cards2').forEach(x=>x.style.display='none');   // 12-30 使用者「拿掉」績效王：底下績效王＋我的追蹤兩張卡不顯示（程式和 data/geo/king 保留；舊版 zl_geo_prekwoff.js）
   $('gtb').classList.toggle('sp',!!S.sp);if(S.sp)return renderSp();
   if(!RN){$('gn').textContent='資料還沒準備好（雲端第一次計算中）';$('gtb').innerHTML='';return}
   document.querySelectorAll('#gW button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.w));
@@ -229,8 +229,7 @@ function folCard(){const el=$('gBtCard');if(!el)return;
 }
 function cards(){
   // 左：績效王（data/geo/king/），右：我的追蹤
-  kwCard();
-  folCard();
+  // 12-30 績效王拿掉：不再畫 kwCard()/folCard()
   if(!S.sp)$('gNote').innerHTML=RN?`在地伏龍 = 公司附近的分點（最近 10 家分點那個距離，3～15 公里；南部公司一律 20 公里，台南高雄住來住去也算），這段期間在這檔買超 ≥ ${RN.rule.min_lot||10} 張；上面「買超佔量 ≥」可以再篩每家分點的買超至少佔同期成交量幾 %。總公司分點（名字沒有「-」的）、法人專戶和隔日衝分點不算。<br>
     地緣高手 = 這些附近分點裡，又在這檔是「戰」（偷吃 3 趟以上都賣在成本上面、平均 ≥ 15%），或在這檔低買高賣過（2 趟以上有結果、賣在成本上面的趟數比較多、平均報酬 ≥ 10%）。名字前綠皇冠＝地緣高手，香檳金框寫它在這檔的趟數和平均報酬。有地緣高手在買的股票永遠排在最前面，點欄位排序只在同一層裡排。<br>
     地緣買超 = 這些附近分點期間合計買超佔公司發行張數的 %，大股本的股票不會因為張數多就排前面。低買高賣 = 這檔的地緣高手過去在這檔賣在成本上面的趟數／有結果的趟數，和平均報酬。現價比他們均價 = 最新收盤比這些分點期間內的買進均價（每天收盤 × 買進張數加權，價格已還原），滑過數字看同期間股價漲跌。離公司 = 最近那家分點到公司登記地址的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap。點一列打開地圖和累計買超圖。`:'';

@@ -511,7 +511,8 @@ if(window.HolderBr)HolderBr.load().then(hbMark);
 function hbMark(){if(!window.HolderBr)return;document.querySelectorAll('#tb tr,#ts tr').forEach(tr=>{const td=tr.children[1],b=tr.querySelector('input[data-b]');if(!td||!b||td.querySelector('.hbt'))return;const h=HolderBr.brHtml(b.dataset.b,code);if(!h)return;const hw=td.querySelector('.hwt');hw?hw.insertAdjacentHTML('beforebegin',h):td.insertAdjacentHTML('beforeend',h);});}
 // 分點表：高勝率分點名稱旁的「高」（hiwin.js 晚到時補上）
 // 金翠榜績效王「追蹤」的分點：名字旁小小暗金「追」（記在這台電腦 zl_kw_follow）
-function kwTag(n){try{if(!kwTag.s||kwTag.t!==Date.now()>>10){kwTag.s=new Set(JSON.parse(localStorage.getItem('zl_kw_follow')||'[]'));kwTag.t=Date.now()>>10}}catch(e){kwTag.s=new Set()}return kwTag.s.has(n)?'<span class="kwfo" title="你在金翠榜績效王追蹤這家分點">追</span>':''}
+function kwTag(n){return '';   // 12-30 績效王拿掉，「追」標不再顯示（舊版 index_prekwoff.html）
+try{if(!kwTag.s||kwTag.t!==Date.now()>>10){kwTag.s=new Set(JSON.parse(localStorage.getItem('zl_kw_follow')||'[]'));kwTag.t=Date.now()>>10}}catch(e){kwTag.s=new Set()}return kwTag.s.has(n)?'<span class="kwfo" title="你在金翠榜績效王追蹤這家分點">追</span>':''}
 function hwMark(){if(!window.HiWin)return;document.querySelectorAll('#tb tr,#ts tr').forEach(tr=>{const td=tr.children[1],b=tr.querySelector('input[data-b]');if(!td||!b||td.querySelector('.hwt'))return;td.insertAdjacentHTML('beforeend',HiWin.brHtml(b.dataset.b));});}   // 股名旁「高」標籤（hiwin.js，高勝率分點）
 
 async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
