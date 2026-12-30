@@ -130,19 +130,19 @@ function render(){if(!OPEN)return;const qs=vQ();
       items.push({x:cx,y:v>=0?y0:y1,up:v>=0,s:v.toFixed(1),c:hovQ===i?'#b9bdc4':null})});
     labs(g,items,G.slot,10);qs.forEach((x,i)=>{if(!x.hof)xlab(g,x.half?G.x(i)-G.slot/2:G.x(i),h,x.half?`${Math.floor(x.q/10)}.H${x.q%10===2?1:2}`:qLab(x.q),hovQ===i)})}
   // ===== 營收 =====
-  cv=document.getElementById('fcr');{const ms=vM(),PR=54,LN=18;const[g,w,h]=setup(cv,244),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5),PB=PAD.b+LN,PH=h-PAD.t-PB;
-    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const rt=ticks(0,rmax*1.3,4),yr=v=>PAD.t+(rt.hi-v)/(rt.hi-rt.lo)*PH;
-    const yo=ms.map(m=>m.yoy),oky=yo.filter(v=>v!=null);let ylo=Math.min(0,...oky),yhi=Math.max(0,...oky);const ysp=(yhi-ylo)||1;const yt=ticks(ylo-ysp*.08,yhi+ysp*.25,4),yy=v=>PAD.t+(yt.hi-v)/(yt.hi-yt.lo)*PH;
-    frame(g,w,h,yt,yy,PR);g.textAlign='left';g.fillStyle=C.axis;g.font=`10.5px ${MONO}`;for(const v of rt.t)g.fillText(fmtT(v,rt.st),w-PR+6,yr(v));
+  cv=document.getElementById('fcr');{const ms=vM(),PR=54,LN=18;const[g,w,h]=setup(cv,244),W=w-PAD.l-PR,slot=W/Math.max(ms.length,1),X=i=>PAD.l+slot*(i+.5),PB=PAD.b+LN,PT=PAD.t+12,PH=h-PT-PB;
+    const rv=ms.map(m=>m.rev==null?null:m.rev/1e5),okr=rv.filter(v=>v!=null),rmax=Math.max(...okr,0)||1;const rt=ticks(0,rmax*1.3,4),yr=v=>PT+(rt.hi-v)/(rt.hi-rt.lo)*PH;
+    const yo=ms.map(m=>m.yoy),oky=yo.filter(v=>v!=null);let ylo=Math.min(0,...oky),yhi=Math.max(0,...oky);const ysp=(yhi-ylo)||1;const yt=ticks(ylo-ysp*.08,yhi+ysp*.25,4),yy=v=>PT+(yt.hi-v)/(yt.hi-yt.lo)*PH;
+    frame(g,w,h,yt,yy,PR);g.font='10.5px "Noto Sans TC",sans-serif';g.fillStyle='#5d626b';g.textBaseline='bottom';g.textAlign='right';g.fillText('年增',PAD.l-6,PT-6);g.textAlign='left';g.fillText('億',w-PR+6,PT-6);g.font=`10.5px ${MONO}`;g.textBaseline='middle';g.textAlign='left';g.fillStyle=C.axis;g.font=`10.5px ${MONO}`;for(const v of rt.t)g.fillText(fmtT(v,rt.st),w-PR+6,yr(v));
     const fr=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);const bw=Math.max(2,slot*.62),items=[];
-    ms.forEach((m,i)=>{if(hovM===i){g.fillStyle=C.hov;g.fillRect(X(i)-slot/2,PAD.t,slot,PH+LN)}const v=rv[i];if(v==null)return;const y0=yr(v),y1=yr(0);
+    ms.forEach((m,i)=>{if(hovM===i){g.fillStyle=C.hov;g.fillRect(X(i)-slot/2,PT,slot,PH+LN)}const v=rv[i];if(v==null)return;const y0=yr(v),y1=yr(0);
       const on=hovM===i,c=m.hi?(on?RVC.hiH:RVC.hi):m.up?(on?RVC.upH:RVC.up):(on?RVC.dnH:RVC.dn);g.fillStyle=c;g.fillRect(X(i)-bw/2,y0,bw,Math.max(1,y1-y0));
       items.push({x:X(i),y:y0,up:true,s:fr(v),c:hovM===i?'#b9bdc4':null})});
     // 年增率線
     // 年增率線學 CB 轉換價值線：門檻以上青色、以下暗灰（在門檻那條線上切開）；門檻畫一條很淡的虛線
-    const yth=yy(YTH);if(yth>PAD.t&&yth<PAD.t+PH){g.save();g.strokeStyle='rgba(79,195,217,.18)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(yth)+.5);g.lineTo(w-PR,Math.round(yth)+.5);g.stroke();g.restore()}
+    const yth=yy(YTH);if(yth>PT&&yth<PT+PH){g.save();g.strokeStyle='rgba(79,195,217,.18)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(yth)+.5);g.lineTo(w-PR,Math.round(yth)+.5);g.stroke();g.restore()}
     // 年增 100 = 強力動能：比門檻虛線亮一點的虛線，不寫字（使用者：不要上字；刻度到不了 100 就不畫）
-    const y100=yy(100);if(y100>PAD.t&&y100<PAD.t+PH){g.save();g.strokeStyle='rgba(120,214,232,.42)';g.setLineDash([5,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(y100)+.5);g.lineTo(w-PR,Math.round(y100)+.5);g.stroke();g.restore()}
+    const y100=yy(100);if(y100>PT&&y100<PT+PH){g.save();g.strokeStyle='rgba(120,214,232,.42)';g.setLineDash([5,4]);g.lineWidth=1;g.beginPath();g.moveTo(PAD.l,Math.round(y100)+.5);g.lineTo(w-PR,Math.round(y100)+.5);g.stroke();g.restore()}
     for(const[a,b,col,al]of[[-1e4,yth,C.yoy,.85],[yth,1e4,C.yoyD,.9]]){g.save();g.beginPath();g.rect(0,a,w,b-a);g.clip();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();let pen=false;ms.forEach((m,i)=>{if(m.yoy==null){pen=false;return}const px=X(i),py=yy(m.yoy);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true}});g.stroke();g.restore()}
     if(slot>=7){ms.forEach((m,i)=>{if(m.yoy==null)return;g.globalAlpha=m.yoy>=YTH?.85:.9;g.fillStyle=m.yoy>=YTH?C.yoy:C.yoyD;g.beginPath();g.arc(X(i),yy(m.yoy),slot>=14?2:1.4,0,7);g.fill()});g.globalAlpha=1}
     g.font=`10px ${MONO}`;const need=g.measureText('00.00').width+4;if(slot*2>=need)labs(g,items,slot,10);
