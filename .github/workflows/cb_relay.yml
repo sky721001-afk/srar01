@@ -1,31 +1,52 @@
 name: CB 盤中轉接
 on:
   schedule:
-    # 台北 08:45 平日，跑到 13:35 自己停。GitHub 排程常晚到或漏跑（12/29 整個早上沒啟動），
-    # 所以每 30 分鐘再補一次；已經有一個在跑時，後來的會排隊、等前一個 13:35 結束後一啟動就自己停
+    # 台北 08:45 平日，跑到 13:35 自己停。GitHub 排程常晚到或漏跑（12/29、12/30 早上都沒啟動），
+    # 所以排很多個「冷門分鐘」再補；已經有一個在跑時，後來的會排隊、等前一個 13:35 結束後一啟動就自己停
+    - cron: "38 0 * * 1-5"
     - cron: "45 0 * * 1-5"
+    - cron: "53 0 * * 1-5"
+    - cron: "4 1 * * 1-5"
     - cron: "15 1 * * 1-5"
+    - cron: "27 1 * * 1-5"
     - cron: "45 1 * * 1-5"
+    - cron: "58 1 * * 1-5"
     - cron: "15 2 * * 1-5"
     - cron: "45 2 * * 1-5"
     - cron: "15 3 * * 1-5"
     - cron: "45 3 * * 1-5"
     - cron: "15 4 * * 1-5"
+  # 12/30 加：早上 08:07 主力、08:17 分點這兩個流程每天都有準時跑完，跑完順便叫醒盤中轉接（備援，排程沒啟動也能開）
+  workflow_run:
+    workflows: ["每日抓取主力買賣超", "抓取分點資料（籌碼K）"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       gap: {description: "幾秒一輪", default: "30"}
-      minutes: {description: "最多跑幾分鐘", default: "300"}
+      minutes: {description: "最多跑幾分鐘", default: "325"}
 concurrency: {group: cb-relay, cancel-in-progress: false}   # 不砍正在跑的那個
 jobs:
   relay:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 340
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # 只在台北平日 08:00–13:35 之間真的跑（晚上被叫醒、週六、收盤後排隊的，直接結束）；手動啟動不擋
+      - id: gate
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          from datetime import datetime, timezone, timedelta
+          t = datetime.now(timezone(timedelta(hours=8)))
+          print("go=1" if t.weekday() < 5 and (8, 0) <= (t.hour, t.minute) <= (13, 35) else "go=0")
+          EOF
+      - if: steps.gate.outputs.go == '1' || github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.go == '1' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q requests
-      - run: python live/cb_relay.py --gap "${{ inputs.gap || 30 }}" --minutes "${{ inputs.minutes || 300 }}"
+      - if: steps.gate.outputs.go == '1' || github.event_name == 'workflow_dispatch'
+        run: pip install -q requests
+      - if: steps.gate.outputs.go == '1' || github.event_name == 'workflow_dispatch'
+        run: python live/cb_relay.py --gap "${{ inputs.gap || 30 }}" --minutes "${{ inputs.minutes || 325 }}"
         env:
           FIREBASE_URL: https://srar01-live-default-rtdb.asia-southeast1.firebasedatabase.app
           FIREBASE_SECRET: ${{ secrets.FIREBASE_SECRET }}
