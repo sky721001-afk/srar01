@@ -6,7 +6,7 @@
   const RAW='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/rev_high.json';
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let D=null,OPEN={},CFG={g:'ind',n:12,ath:false,min:5};
+  let D=null,OPEN={},CFG={g:'ind',n:12,ath:false,min:10};
   try{Object.assign(CFG,JSON.parse(localStorage.getItem('revhi')||'{}'))}catch(e){}
   const save=()=>{try{localStorage.setItem('revhi',JSON.stringify(CFG))}catch(e){}};
   const ym=m=>`${Math.floor(m/100)+1911}/${String(m%100).padStart(2,'0')}`;
@@ -29,12 +29,13 @@
     rk.forEach((g,i)=>R[g].rank=i+1);
     return R;
   }
-  function spark(ps,mx){
-    const W=78,H=18;if(!mx)mx=1;
+  function spark(ps,ms){
+    const W=78,H=18,mx=Math.max(10,...ps.filter(p=>p!=null));
     const pts=ps.map((p,i)=>p==null?null:[i*(W-4)/(ps.length-1)+2,H-2-(p/mx)*(H-4)]);
     let d='',on=false;pts.forEach(q=>{if(!q){on=false;return}d+=(on?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);on=true;});
     const L=pts[pts.length-1];
-    return `<svg class="rsp" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="none" stroke="#a08548" stroke-opacity=".55" stroke-width="1.3"/>${L?`<circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="1.8" fill="#c9a75a" fill-opacity=".8"/>`:''}</svg>`;
+    const tt=ps.map((p,i)=>`${ms[i]%100}月 ${p==null?'—':p.toFixed(1)}`).join('　');
+    return `<svg class="rsp" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>${tt}</title><path d="${d}" fill="none" stroke="#a08548" stroke-opacity=".55" stroke-width="1.3"/>${L?`<circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="1.8" fill="#c9a75a" fill-opacity=".8"/>`:''}</svg>`;
   }
   function tag(c,v){
     const L=D.months.length-1;
@@ -54,7 +55,6 @@
     document.querySelectorAll('#rseg button').forEach(b=>b.classList.toggle('on',b.dataset.g===CFG.g));
     const rows=Object.keys(cur).filter(g=>cur[g].rank).sort((a,b)=>cur[a].rank-cur[b].rank);
     const small=Object.keys(cur).filter(g=>!cur[g].ok&&cur[g].h>0).length;
-    let mx=0;rows.forEach(g=>M.slice(1).forEach(m=>{if(m[g]&&m[g].ok)mx=Math.max(mx,m[g].p)}));
     $('rth').textContent=CFG.g==='ind'?'產業':'題材';
     $('rtb').innerHTML=rows.length?rows.map(g=>{
       const o=cur[g],cs=G[g].filter(c=>hit(D.s[c][1][L])),ath=cs.filter(c=>(D.s[c][2]||[]).includes(L)).length;
@@ -66,8 +66,8 @@
       return `<tr class="rr${op?' op':''}" data-g="${esc(g)}"><td class="rk">${o.rank}</td><td class="rg"><span class="ar">${op?'▾':'▸'}</span>${esc(g)}</td>`+
         `<td class="rp">${o.p.toFixed(1)}<span class="rbar"><i style="width:${Math.min(100,o.p).toFixed(0)}%"></i></span></td>`+
         `<td class="rc">${o.h}<i>／${o.r}</i>${tot>o.r?`<i class="rt">（共${tot}）</i>`:''}</td>`+
-        `<td class="ra">${ath?ath:''}</td><td class="rs">${spark(ps,mx)}</td>`+
-        `<td class="rst">${st>=2?`連 ${st>=D.months.length?st+'+':st} 月`:st===1?'<i>本月</i>':''}</td>`+
+        `<td class="ra">${ath?ath:''}</td><td class="rs">${spark(ps,D.months.slice(1))}</td>`+
+        `<td class="rst">${st>=2?`連 ${st>=D.months.length?st+'+':st} 月`:st===1?'<i>1 月</i>':''}</td>`+
         `<td class="rn2">${cs.slice(0,4).map(c=>esc(nm(c)||c)).join('、')}${cs.length>4?' …':''}</td></tr>`+
         (op?`<tr class="rx"><td></td><td colspan="7"><div class="rlist">${cs.map(c=>{const v=D.s[c];
           return `<div><a href="./#${c}"><span>${c}</span>${esc(nm(c))}</a>${tag(c,v[1][L])}<em>${v[3]!=null?v[3].toFixed(v[3]>=100?0:1)+'億':''}</em><em>月 ${pc(v[4])}</em><em>年 ${pc(v[5])}</em></div>`}).join('')}</div></td></tr>`:'');
