@@ -47,12 +47,21 @@ function nearR(){if(!RN)return null;const p=+S.pct||0,k=RN.updated+'|'+p;if(nrK=
 const isHi=r=>!!(r.dh&&r.dh.some(x=>x[10]||x[11]));
 // 低買高賣：這檔的地緣高手過去在這檔的戰績（戰或低買高賣，取趟數合計）
 function hiRec(r){let n=0,w=0,s=0,k=0;(r.dh||[]).forEach(x=>{const v=x[11]||x[10];if(!v)return;n+=v[0];w+=v[1];if(v[2]!=null){s+=v[2]*v[0];k+=v[0]}});return n?{n,w,avg:k?s/k:null}:null}
+// 12/30 上線（備份 zl_geo_prelive.js）：盤中價格類欄位用現價重算（zl.html 每輪報價寫 window.ZLP 現價、window.ZLB 乖離）。
+// 雲端給的是昨天收盤（close，還原價基準＝最新收盤）算好的值，盤中換算：同期漲跌、現價比均價、離高點、離月線；累計買超和分點數字還是盤後。
+function liveG(r){const p=window.ZLP&&window.ZLP[r.c];if(!(p>0)||!(r.close>0))return r;const k=p/r.close,o=Object.assign({},r);
+  const sc=v=>v==null?null:Math.round(((1+v/100)*k-1)*1000)/10;o.chg=sc(r.chg);o.gr=sc(r.gr);
+  if(r.hi!=null){const H=r.close/(1+r.hi/100);o.hi=Math.round((p/Math.max(H,p)-1)*1000)/10}
+  const b=window.ZLB&&window.ZLB[r.c];if(b!=null)o.ma=b;return o}
+function liveS(r){const p=window.ZLP&&window.ZLP[r.c];if(!(p>0)||!(r.cost>0))return r;return Object.assign({},r,{now:Math.round((p/r.cost-1)*1000)/10})}
+const zb=c=>window.ZLB&&window.ZLB[c]!=null?window.ZLB[c]:ZB?ZB[c]:null;
 function rows(){
   if(!RN)return [];const RR=nearR();if(!RR)return [];let a;
   if(S.w==='all'){const M=new Map();['20','40','60'].forEach(w=>(RR.rank[w]||[]).forEach(r=>{let m=M.get(r.c);if(!m){m={};M.set(r.c,m)}if(!m[w])m[w]=r;}));
     a=[...M.values()].map(m=>{const ws=['20','40','60'].filter(w=>m[w]),top=Math.max(...ws.map(w=>m[w].tier||0)),W=['40','60','20'].find(w=>m[w]&&(m[w].tier||0)===top);return Object.assign({},m[W],{W,ws})});
     a.sort((x,y)=>y.ws.length-x.ws.length||(y.tier||0)-(x.tier||0)||((y.cap||0)-(x.cap||0)));}
   else a=(RR.rank[S.w]||[]).slice();
+  a=a.map(liveG);
   if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.quiet)a=a.filter(r=>r.chg!=null&&Math.abs(r.chg)<=10&&r.ma!=null&&r.ma<=10);
   if(S.dh)a=a.filter(isHi);
@@ -121,11 +130,11 @@ function spGroups(){if(SP._g||!window.Cls||!Cls.S)return;const cnt={};
 // 還沒漲用的 20MA 乖離：讀主力排行同一份 zl_web.json（只在按下還沒漲時讀）
 let ZB=null,zbP=null;
 function loadZB(){if(zbP)return;zbP=fetch('https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/zl_web.json?t='+t).then(r=>r.json()).then(j=>{ZB={};(j.rows||[]).forEach(z=>ZB[z.c]=z.b);render()}).catch(()=>{ZB={};render()})}
-function spRows(){spGroups();let a=(SP&&SP.rows||[]).slice();
+function spRows(){spGroups();let a=(SP&&SP.rows||[]).map(liveS);
   if(window.Cls&&Cls.flt)a=a.filter(r=>Cls.match(r.c));
   if(S.grp){a=a.filter(r=>r.g>=2);if(!S.spk)a.sort((x,y)=>(y.g-x.g)||(x.gl<y.gl?-1:x.gl>y.gl?1:0)||(+y.d.replace(/\D/g,'')-+x.d.replace(/\D/g,'')))}
   if(S.spCold){if(!ZB){loadZB();return []}
-    a=a.filter(r=>r.now!=null&&Math.abs(r.now)<=10&&ZB[r.c]!=null&&ZB[r.c]<=10)}
+    a=a.filter(r=>r.now!=null&&Math.abs(r.now)<=10&&zb(r.c)!=null&&zb(r.c)<=10)}
   if(Q){const q=Q.toLowerCase();a=a.filter(r=>(r.c+r.n+r.b).toLowerCase().includes(q))}
   if(ZPRE&&!S.spk&&!S.grp)a.sort((x,y)=>(y.avg||0)-(x.avg||0));   // 預覽：最強的在最上面
   if(S.spk&&SPK[S.spk]){const f=SPK[S.spk];a.sort((x,y)=>{const u=f(x),v=f(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*S.spd})}
@@ -142,7 +151,7 @@ function renderSp(){
     <td>${r.lot.toLocaleString()}<small class="dim" style="display:block;font-size:11px">${r.cost}</small></td>
     <td>${sg(r.now,1)}</td><td>${r.n20==null?'<span class="dim">—</span>':sg(r.n20)}</td>
     <td>${r.km==null?'<span class="dim">—</span>':`<span style="color:${r.km<=10?'#f3c35b':'#c5ccd6'}"${r.via?` title="離大股東 ${r.via} 登記地址"`:''}>${f1(r.km)}${r.via?'<small class="dim">股</small>':''}</span>`}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有符合的</td></tr>')+'</tbody>';
-  $('gNote').innerHTML=(ZPRE?`百戰之師 = 潛龍鏡標「戰」的分點：在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，分點離公司 ≤ 15 公里（外資、總公司不算），價格已還原除權息、減資`:`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」）`)+`，而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>點細產業或題材小圓標只看那一群。<br>尚未發動 = 現價比這次偷吃的成本在 ±10 以內，而且收盤離 20MA 乖離 ≤ 10（乖離和飛龍策一樣）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。${ZPRE?'預設照平均報酬高到低排':'預設照成立日新到舊排'}，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「${ZW}」。`;
+  $('gNote').innerHTML=(ZPRE?`百戰之師 = 潛龍鏡標「戰」的分點：在這檔偷吃 3 趟以上每次都賣在成本上面、平均 ≥ 15%；或 4 趟以上最多輸 1 趟、平均 ≥ 15%，分點離公司 ≤ 15 公里（外資、總公司不算），價格已還原除權息、減資`:`百戰之師 = 某家分點在這檔「偷吃」過 2 次以上、多數高賣（潛龍鏡分點名字旁標「專」）`)+`，而它在這檔最新一次偷吃還沒有結果，也就是還抱著、還沒賣掉一半。偷吃 = 40 個交易日內買超 ≥ 10 張且 ≥ 成交量 1%、幾乎不賣、買 3 天以上；120 天內賣掉一半就算結束。隔日衝分點不列。<br>點細產業或題材小圓標只看那一群。<br>尚未發動 = 現價比這次偷吃的成本在 ±10 以內，而且離 20MA 乖離 ≤ 10（乖離和飛龍策一樣，盤中用現價）。<br>平均報酬 = 它在這檔過去每次偷吃的報酬（只算抱著的期間）。現價比成本 = 最新收盤比這次偷吃的成本（盤中用現價）。近20日 = 它最近 20 個交易日在這檔的買賣超（只算進前 15 大的日子）。這次偷吃成立日 = 條件剛好成立的那天，成本是它前 40 個交易日的買進均價。${ZPRE?'預設照平均報酬高到低排':'預設照成立日新到舊排'}，點欄位標題可以排序。點一列到潛龍鏡，選取這次偷吃的 40 個交易日到今天，分點表裡這家分點會標「${ZW}」。`;
 }
 function detail(r){
   return `<tr class="gx"><td colspan="11"><div class="wrapx"><div><canvas class="mp" id="gxm"></canvas><div class="lg"><span style="color:#f3c35b">★</span> 公司　<span style="color:#f0443a">●</span> 地緣分點（大小＝買超張數，虛線連到公司）</div></div>
@@ -235,5 +244,7 @@ function cards(){
     地緣買超 = 這些附近分點期間合計買超佔公司發行張數的 %，大股本的股票不會因為張數多就排前面。低買高賣 = 這檔的地緣高手過去在這檔賣在成本上面的趟數／有結果的趟數，和平均報酬。現價比他們均價 = 最新收盤比這些分點期間內的買進均價（每天收盤 × 買進張數加權，價格已還原），滑過數字看同期間股價漲跌。離公司 = 最近那家分點到公司登記地址的距離（金字 = 10 公里內），地址轉座標用 OpenStreetMap。點一列打開地圖和累計買超圖。`:'';
 }
 document.addEventListener('cls-live',()=>{const s=$('geoSec');if(!s||s.hidden)return;try{if(open==null)render();else hotBtns()}catch(e){console.warn(e)}});
+// 12/30：盤中報價更新（zl.html 送 zl-live）→ 價格類欄位跟著動，最快 5 秒重畫一次；打開明細時不重畫
+let GLT=0,GLP=null;document.addEventListener('zl-live',()=>{if(GLP)return;GLP=setTimeout(()=>{GLP=null;GLT=Date.now();const s=$('geoSec');if(!s||s.hidden||open!=null)return;try{render()}catch(e){console.warn(e)}},Math.max(0,5000-(Date.now()-GLT)))});
 {const h=location.hash.slice(1),t0=localStorage.getItem('zl_tab');if(h==='lm'||h==='geo')show(h);else if(!h&&(t0==='lm'||t0==='geo'))show(t0);}
 })();
