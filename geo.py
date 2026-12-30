@@ -404,6 +404,12 @@ def main():
         log(f"地址不是地址的分點：{[(r['分點'], r['地址']) for r in no_addr]}")
         branch_rows = [r for r in branch_rows if r not in no_addr]
         miss += [r["分點"] for r in no_addr]
+    # 對不到的分點，印出證交所表上名稱有同一個地名的列，方便人工對照
+    for n in miss:
+        if "-" in n:
+            pl = n.split("-", 1)[1][:2]
+            cand = [(c, b["名稱"], b["地址"][:24]) for c, b in brks.items() if pl and pl in b["名稱"]]
+            log(f"  對不到 {n}（{dj.get(n, '')}）：證交所表上有「{pl}」的 {cand[:6]}")
     hq_like = [n for n in miss if "-" not in n]
     place_try = [n for n in miss if "-" in n and len(n.split("-", 1)[1]) >= 2]
     log(f"分點對到地址：{len(branch_rows)}；repo 裡出現過但對不到：{len(miss)}，例：{miss[:40]}")
