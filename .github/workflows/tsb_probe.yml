@@ -1,0 +1,26 @@
+name: 庫藏股資料來源試抓（只測不存）
+# 找公開資訊觀測站庫藏股頁面與查詢方式；只印結果，不寫任何 data 檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: "頁面代碼（空白分隔）"
+        required: false
+        default: "t35sc09"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            probe
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python -u probe/tsb_probe.py ${{ github.event.inputs.args }}
