@@ -250,6 +250,59 @@ def fetch_from(host, code, date):
     return None
 
 
+def _read_json(path):
+    try:
+        import json
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def priority_order(codes):
+    """2026/12/31 使用者選的抓取順序（抓不滿全部時，重要的先抓到；不多抓任何一頁）：
+    1) 有戰、飆、地緣高手標記的股票（zhan.json、fly_tags.json 的布局／事件、tags.json、地緣高手）
+    2) 金翠榜前段（5 日主力買超最大的 150 檔）和飛龍策創新高清單
+    3) 當天成交金額大的
+    4) 其他
+    自選股存在各人的瀏覽器裡，雲端看不到，所以不在裡面。"""
+    is_code = lambda c: isinstance(c, str) and re.fullmatch(r"[1-9]\d{3}", c)
+    t1 = set()
+    z = _read_json("data/hiwin/zhan.json") or {}
+    t1 |= {c for c in (z.get("st") or {}) if is_code(c)}
+    t1 |= {r.get("c") for r in (z.get("rows") or []) if isinstance(r, dict) and is_code(r.get("c"))}
+    f = _read_json("data/hiwin/fly_tags.json") or {}
+    for v in (f.get("lay") or {}).values():
+        t1 |= {c for c in v if is_code(c)}
+    t1 |= {e[1] for e in (f.get("ev") or []) if isinstance(e, list) and len(e) > 1 and is_code(e[1])}
+    t = _read_json("data/hiwin/tags.json") or {}
+    for v in (t.get("tags") or {}).values():
+        t1 |= {c for c in v if is_code(c)}
+    g = _read_json("data/geo/spec_now.json")
+    if isinstance(g, dict):
+        t1 |= {c for c in g if is_code(c)}
+    t2 = set()
+    zl = _read_json("data/zl_web.json") or {}
+    rows = [r for r in (zl.get("rows") or []) if isinstance(r, dict) and r.get("s")]
+    rows.sort(key=lambda r: -(r["s"][0] or 0))
+    t2 |= {r["c"] for r in rows[:150] if is_code(r.get("c"))}
+    hw = _read_json("data/high_web.json") or {}
+    t2 |= {r.get("c") for r in (hw.get("rows") or []) if isinstance(r, dict) and is_code(r.get("c"))}
+    value = {}
+    try:
+        paths = sorted(p for p in glob.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
+        df = pd.read_csv(paths[-1], usecols=["日期", "代號", "收", "成交股數"], dtype={"代號": str}, encoding="utf-8-sig")
+        df = df[df["日期"] == df["日期"].max()]
+        value = dict(zip(df["代號"], pd.to_numeric(df["收"], errors="coerce").fillna(0) * pd.to_numeric(df["成交股數"], errors="coerce").fillna(0)))
+    except Exception:
+        pass
+    tier = lambda c: 0 if c in t1 else 1 if c in t2 else 2
+    out = sorted(codes, key=lambda c: (tier(c), -value.get(c, 0), c))
+    n1 = sum(1 for c in codes if c in t1); n2 = sum(1 for c in codes if c not in t1 and c in t2)
+    print(f"抓取順序：戰／飆／地緣 {n1} 檔 → 金翠榜／創新高 {n2} 檔 → 其他 {len(codes) - n1 - n2} 檔（依成交金額大到小）", flush=True)
+    return out
+
+
 def save(day, rows):
     """day: YYYY/MM/DD。每個前兩碼一個檔，同檔裡同一檔股票重抓會整批覆蓋。"""
     y, m, d = day.split("/")
@@ -401,6 +454,8 @@ def main():
     if not _state["primary"]:
         print("三家都試抓不成功，這一輪先不抓，交給下一輪排程", flush=True)
         return
+    if not date and not a.codes:
+        codes = priority_order(codes)
     print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {host_name(primary_host())}", flush=True)
 
     by_day = defaultdict(list)
