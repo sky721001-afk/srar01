@@ -1,0 +1,35 @@
+name: 官方融資融券試抓（只比對不存）
+
+# 證交所＋櫃買的官方融資融券，和已存的（富邦抓的）同一天比對，只印結果，不寫任何檔案。
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "日期（逗號隔開 YYYY-MM-DD）"
+        required: true
+        default: "2026-12-29"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/branch/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 比對
+        run: |
+          for D in $(echo "${{ inputs.dates }}" | tr ',' ' '); do
+            python -u margin_official.py --date "$D" --probe || true
+            python -u margin_official.py --date "$D" --compare || true
+          done
