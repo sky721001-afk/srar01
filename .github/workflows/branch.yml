@@ -26,6 +26,10 @@ on:
         description: "同時抓幾檔（預設 8）"
         required: false
         default: "8"
+      host:
+        description: "先抓哪一家（fubon 或 concords；富邦卡住時手動補跑填 concords）"
+        required: false
+        default: "fubon"
 
 permissions:
   contents: write
@@ -55,6 +59,7 @@ jobs:
           if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
           if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
           if [ -n "${{ github.event.inputs.workers }}" ]; then ARGS="$ARGS --workers ${{ github.event.inputs.workers }}"; fi
+          if [ -n "${{ github.event.inputs.host }}" ]; then ARGS="$ARGS --host ${{ github.event.inputs.host }}"; fi
           python -u branch.py $ARGS
       - name: 主力副圖補洞（分點加總補爬蟲漏抓的日子，data/zlh/fill.csv；失敗不影響分點）
         run: python -u zl_hist.py
