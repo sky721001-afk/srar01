@@ -67,7 +67,7 @@ section{background:var(--pan);padding:16px 18px}
 .pk button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0 6px;line-height:1.6}
 .pk button.clr{color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
 .pk button:hover{color:#fff}
-#subinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 8px;margin-top:8px;font:12px/1.7 var(--mono);color:var(--mute);min-height:20px}#subinfo b{font-weight:500}.cd{border:1px solid #1e2126;border-left:2px solid color-mix(in srgb,var(--k) 50%,transparent);border-radius:7px;background:#0e1013;padding:3px 10px 3px 9px;min-width:0}.cd .l1,.cd .l2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;color:#a6aab1}.cd .cap{font:11px/1.55 "Noto Sans TC",sans-serif;color:color-mix(in srgb,var(--k) 75%,#777);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-radius:999px;padding:0 8px;letter-spacing:.04em}.cd .c{white-space:nowrap}.cd .c i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:6px}.cd .nt{margin-left:auto;color:#4c5158;font:11px/1.7 "Noto Sans TC",sans-serif;white-space:nowrap}.cd .dim{color:#5d626b;font:11.5px "Noto Sans TC",sans-serif}.cd b.v{color:#c3c7cd}.cd b.up{color:#b39a62}.cd b.dn{color:#6a9a9a}.cd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}.cd .nm{font-family:"Noto Sans TC",sans-serif}
+#subinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));grid-auto-rows:50px;gap:6px 8px;margin-top:8px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#23262c transparent;font:12px/1.7 var(--mono);color:var(--mute);min-height:20px}#subinfo b{font-weight:500}.cd{border:1px solid #1e2126;border-left:2px solid color-mix(in srgb,var(--k) 50%,transparent);border-radius:7px;background:#0e1013;padding:3px 10px 3px 9px;min-width:0}.cd .l1,.cd .l2{display:flex;align-items:baseline;flex-wrap:nowrap;gap:0 14px;color:#a6aab1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cd{height:50px;box-sizing:border-box;overflow:hidden}.cd .l2>.dim{overflow:hidden;text-overflow:ellipsis}.cd .cap{font:11px/1.55 "Noto Sans TC",sans-serif;color:color-mix(in srgb,var(--k) 75%,#777);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-radius:999px;padding:0 8px;letter-spacing:.04em}.cd .c{white-space:nowrap}.cd .c i{font:11.5px "Noto Sans TC",sans-serif;font-style:normal;color:#6b7079;margin-right:6px}.cd .nt{margin-left:auto;color:#4c5158;font:11px/1.7 "Noto Sans TC",sans-serif;white-space:nowrap}.cd .dim{color:#5d626b;font:11.5px "Noto Sans TC",sans-serif}.cd b.v{color:#c3c7cd}.cd b.up{color:#b39a62}.cd b.dn{color:#6a9a9a}.cd .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}.cd .nm{font-family:"Noto Sans TC",sans-serif}
 canvas{display:block;width:100%;height:560px;touch-action:none;cursor:crosshair;margin-top:4px}
 .hint{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.7}
 .hk{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2)}
@@ -546,11 +546,13 @@ let TFOLD=false;try{TFOLD=localStorage.getItem('chipk_tfold')==='1'}catch(e){}
 const mob=()=>matchMedia('(max-width:600px)').matches,RH=()=>mob()?78:96,CH=()=>mob()?200:260;
 // 整張圖塞進一個螢幕高：K線大約維持原高，剩下的高度讓打開的副圖平分（集保、比對K線分多一點）；開得多就各自變矮，少就變高
 // 太矮看不清楚時（每排最矮 FMIN）K線先讓一點，還不夠才讓頁面往下捲；手機版照舊
-const FMIN=70,FPREF=88,FMAX=420,KMIN=300,fwt=m=>m==='cmp'||m==='td'?1.3:1;
+const FMIN=60,FPREF=84,FMAX=420,KMIN=280,fwt=m=>m==='cmp'||m==='td'?1.3:1;
 // 一打開（不用捲）整塊就塞進視窗：可用高度＝視窗高 − K線圖在頁面上的起點（上面的標題、資訊卡、副圖按鈕、摘要卡都算進去）
 // K線原本高度優先；副圖每排至少 FPREF 才夠看，不夠時 K線先讓（最矮 KMIN），再不夠才讓頁面往下捲；手機版照舊
-function lay(){if(mob())return null;const top=cv?cv.getBoundingClientRect().top+scrollY:0;
-  const T=Math.max(560,innerHeight-top-22),k0=420+(TFOLD?44:0),r={};
+// 摘要卡區固定高度：副圖每排一格＋事件卡一格，游標進出（多了可轉換、私募、庫藏股卡）高度都不變；放不下就在卡區裡捲動
+function fixSI(){const el=$('subinfo');if(!el||mob()){if(el)el.style.height='';return}const w=el.clientWidth||cv.clientWidth;if(!w)return;const cols=Math.max(1,Math.floor((w+8)/338)),n=subs.length+1,rows=Math.ceil(n/cols),h=rows*50+(rows-1)*6+'px';if(el.style.height!==h){el.style.height=h;el.style.minHeight=''}}
+function lay(){if(mob())return null;fixSI();const top=cv?cv.getBoundingClientRect().top+scrollY:0;
+  const T=Math.max(500,innerHeight-top-20),k0=420+(TFOLD?44:0),r={};
   if(!subs.length)return{k:k0,r};const sw=subs.reduce((t,m)=>t+fwt(m),0);
   const k=Math.round(Math.min(k0,Math.max(KMIN,T-sw*FPREF)));let u=Math.min(FMAX,Math.max(FMIN,(T-k)/sw)),sum=0;
   for(const m of subs){r[m]=Math.floor(u*fwt(m));sum+=r[m]}if(u>FMIN&&u<FMAX)r[subs.at(-1)]+=Math.max(0,T-k-sum);DBG(innerHeight,top,T,k,u);return{k,r}}
@@ -1145,7 +1147,6 @@ function draw(){
   }
   {const ec=evCard(hk);if(ec)infos.unshift(ec);const tc=tsbCard(hk);if(tc)infos.unshift(tc);const pc=ppCard(hk);if(pc)infos.unshift(pc);const vc=cvCard(hk);if(vc)infos.unshift(vc)}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
-  steady('subinfo');
   {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
   ctx.fillStyle='#7d828c';
   for(let i=0;i<n;i+=Math.ceil(n/5)){const tx=x(i)-22;if(tx>W-PAD.r-80)continue;ctx.fillText(data[i].d.slice(2),Math.max(PAD.l,tx),H-6)}
