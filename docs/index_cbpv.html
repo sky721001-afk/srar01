@@ -292,7 +292,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 <script>
 {
 const BASE='https://raw.githubusercontent.com/sky721001-afk/srar01/main/data/';
-if(!location.hash)history.replaceState(null,'','#2528');   // 預覽：預設開皇普（兩檔 CB、都有重設）
+if(!location.hash)history.replaceState(null,'','#2727');   // 預覽：預設開王品（CB 價平附近、重設 4 次）
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -484,14 +484,15 @@ const cvDay=k=>{const d=(BARD.get(k.d)||[k.d]).at(-1);return cvDM.get(d)||k};let
 const cvRGB=()=>{const h=EVC.cv.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).join(',')};
 function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.length;if(!ev.length||!n)return;const rgb=cvRGB(),labs=[];if(cvDA!==allD||cvDM.size!==allD.length){cvDA=allD;cvDM=new Map(allD.map(k=>[k.d,k]))}
   ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,geo.W-PAD.l-PAD.r,kh);ctx.clip();ctx.lineWidth=1;
-  for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0;
+  for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0,lastS=0;
     ctx.strokeStyle=`rgba(${rgb},${on?.85:e.live?.6:.32})`;ctx.setLineDash([4,3]);ctx.beginPath();
     for(let i=0;i<n;i++){const k=data[i],v=cvAt(e,ppSpan(k)[1]);if(v==null){last=null;continue}
       const kd=cvDay(k),f=adjOn&&kd.c0?kd.c/kd.c0:1,yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
       if(last===i-1&&pyy!=null){ctx.lineTo(x0,pyy);if(yy!==pyy)ctx.lineTo(x0,yy)}else ctx.moveTo(x0,yy);
-      ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v}
+      ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v;lastS=v*f}
     ctx.stroke();ctx.setLineDash([]);
-    if(lastI>=0)labs.push({i:lastI,y:pyy,t:(e.live?'轉換價 ':e.n+' ')+px(lastV),on,live:e.live})}
+    if(lastI>=0){const up=lastS>geo.hi,dn=lastS<geo.lo;if(!e.live&&(up||dn))continue;   // 線在畫面外：貼上緣／下緣寫字加箭頭，知道轉換價在哪
+      labs.push({i:lastI,y:up?PAD.t+13:dn?PAD.t+kh-4:pyy,t:(e.live?'轉換價 ':e.n+' ')+px(lastV)+(up?' ↑':dn?' ↓':''),on,live:e.live})}}
   ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';labs.sort((a,b)=>a.y-b.y);let py=-1e9;
   for(const L of labs){const tw=ctx.measureText(L.t).width,tx=Math.min(PAD.l+(L.i+1)*bw-tw-2,geo.W-PAD.r-tw-2);let ty=L.y-3;if(ty<py+12)ty=py+12;py=ty;
     ctx.fillStyle=`rgba(${rgb},${L.on?.95:L.live?.78:.42})`;ctx.fillText(L.t,Math.max(PAD.l+2,tx),ty)}
