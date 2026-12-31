@@ -44,6 +44,8 @@ EP_W, EP_GAP, EP_H = 40, 40, 120
 HALL_MIN = 30.0     # 戰績簿門檻：之後 60 日最高漲幅（使用者 12/20 定 30%）
 OUT = "data/geo"
 WOUT = os.environ.get("GEO_OUT", OUT)        # 預覽：寫到別的資料夾（讀還是 data/geo）
+GROUP_ON = os.environ.get("GROUP_ON") == "1"   # 12/31 使用者不用「同一組人」：預設不找群組（在地伏龍照算）；要再找設 GROUP_ON=1
+KING_ON = os.environ.get("KING_ON") == "1"     # 12/31 績效王網頁已拿掉：預設不算；要再算設 KING_ON=1
 ANCHOR = os.environ.get("ANCHOR") == "1"     # 1＝地緣也算離十大法人股東／相連公司登記地址最近的（data/geo/anchors.json，最新年報）
 
 
@@ -281,6 +283,8 @@ def main():
 
     # 績效王（king.py）：每個分點每一趟的已實現／未實現＋最近幾天大買
     try:
+        if not KING_ON:
+            raise RuntimeError("KING_ON 沒開，績效王不算")
         import king
         try:
             _dtk = set(json.load(open("data/hiwin/tags.json", encoding="utf-8")).get("dt", []))
@@ -430,7 +434,7 @@ def main():
         if excl:   # 總公司（名字沒有「-」）、法人專戶、隔日衝分點不算
             idx = [i for i in idx if "-" in d["bn"][i] and "法人" not in d["bn"][i] and d["bn"][i] not in dt_]
         info = dict(vol=wV, cand=[d["bn"][i] for i in idx])
-        if len(idx) < MIN_SIZE:
+        if len(idx) < MIN_SIZE or not GROUP_ON:
             return [], info
         co = [bc.get(d["bn"][i]) for i in idx]
         out = []

@@ -101,12 +101,13 @@ def main():
     if args.codes:
         pri = [c.strip() for c in args.codes.split(",") if c.strip()]
     else:
-        try:
-            g = json.load(open("data/geo/group_rank.json", encoding="utf-8"))
-            for rows in g["rank"].values():
-                pri += [r["c"] for r in rows]
-        except Exception:
-            pass
+        for fn in ("group_rank.json", "group_near.json"):   # 12/31 同組群組不算了，在地伏龍（group_near）也排前面
+            try:
+                g = json.load(open(f"data/geo/{fn}", encoding="utf-8"))
+                for rows in g["rank"].values():
+                    pri += [r["c"] for r in rows]
+            except Exception:
+                pass
     pri = [c for c in dict.fromkeys(pri) if c in names]
     today = datetime.now(TW).strftime("%Y/%m/%d")
     pri = [c for c in pri if state.get(c) != today]
