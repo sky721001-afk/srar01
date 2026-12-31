@@ -485,16 +485,16 @@ const cvRGB=()=>{const h=EVC.cv.replace('#','');return[0,2,4].map(i=>parseInt(h.
 function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.length;if(!ev.length||!n)return;const rgb=cvRGB(),labs=[];if(cvDA!==allD||cvDM.size!==allD.length){cvDA=allD;cvDM=new Map(allD.map(k=>[k.d,k]))}
   ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,geo.W-PAD.l-PAD.r,kh);ctx.clip();ctx.lineWidth=1;
   for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0;
-    ctx.strokeStyle=`rgba(${rgb},${on?.85:.6})`;ctx.setLineDash([4,3]);ctx.beginPath();
+    ctx.strokeStyle=`rgba(${rgb},${on?.85:e.live?.6:.32})`;ctx.setLineDash([4,3]);ctx.beginPath();
     for(let i=0;i<n;i++){const k=data[i],v=cvAt(e,ppSpan(k)[1]);if(v==null){last=null;continue}
       const kd=cvDay(k),f=adjOn&&kd.c0?kd.c/kd.c0:1,yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
       if(last===i-1&&pyy!=null){ctx.lineTo(x0,pyy);if(yy!==pyy)ctx.lineTo(x0,yy)}else ctx.moveTo(x0,yy);
       ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v}
     ctx.stroke();ctx.setLineDash([]);
-    if(lastI>=0)labs.push({i:lastI,y:pyy,t:'轉換價 '+px(lastV),on})}
+    if(lastI>=0)labs.push({i:lastI,y:pyy,t:(e.live?'轉換價 ':e.n+' ')+px(lastV),on,live:e.live})}
   ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';labs.sort((a,b)=>a.y-b.y);let py=-1e9;
   for(const L of labs){const tw=ctx.measureText(L.t).width,tx=Math.min(PAD.l+(L.i+1)*bw-tw-2,geo.W-PAD.r-tw-2);let ty=L.y-3;if(ty<py+12)ty=py+12;py=ty;
-    ctx.fillStyle=`rgba(${rgb},${L.on?.95:.78})`;ctx.fillText(L.t,Math.max(PAD.l+2,tx),ty)}
+    ctx.fillStyle=`rgba(${rgb},${L.on?.95:L.live?.78:.42})`;ctx.fillText(L.t,Math.max(PAD.l+2,tx),ty)}
   ctx.restore()}
 function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv().filter(e=>cvAt(e,d)!=null);if(!hit.length)return '';
   return hit.slice(0,3).map(e=>{const v=cvAt(e,d),kd=cvDay(hk),c0=kd.c0||kd.c,r=c0/v*100;
