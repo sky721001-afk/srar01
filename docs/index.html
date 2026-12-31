@@ -508,12 +508,12 @@ function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv
 
 // 事件併進新聞那一行（使用者 12-31「併進新聞行」）：暗灰小字一行，太長收成「…」，滑鼠移上去看完整內容；卡片區不用多留空格
 // 每種事件一個固定寬度的格子（這檔有資料的種類才留，順序固定），游標移動時字只在自己的格子裡換，不會左右跳
-const EVW={cv:210,pp:150,tsb:190,dp:150,eps:160,cf:150};
+const EVW={cv:210,pp:150,tsb:170,dp:150,eps:160,cf:150};
 function evSlots(){const md=evData(),t=[];if(evOn('pp')&&ppEv().length)t.push('pp');if(evOn('tsb')&&tsbEv().length)t.push('tsb');for(const k of['dp','eps','cf'])if(evOn(k)&&md[k]&&md[k].length)t.push(k);return t}
 function evLine(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),d=s1,inb=x=>x&&x>=s0&&x<=s1,G={},cur={v:''},out={push:x=>(G[cur.v]=G[cur.v]||[]).push(x)},it=(k,col,txt,tip)=>{cur.v={'可轉換':'cv','私募':'pp','庫藏股':'tsb','處置':'dp','處置結束':'dp','EPS創高':'eps','法說會':'cf'}[k];out.push(`<span title="${esc(tip||txt)}"><em style="color:${col}">${k}</em>${esc(txt)}</span>`)};
   if(evOn('pp'))for(const e of ppEv().filter(e=>inb(e.a)||inb(e.p)||inb(e.y)).slice(0,2)){const st=inb(e.y)?'繳款':inb(e.p)?'訂價':'宣布';
     it('私募',EVC.pp,`${st}${e.x?' '+px(e.x):''}${e.s?' '+fmt(e.s)+'張':''}`,`私募 宣布 ${evmd(e.a)}${e.p?' 訂價 '+evmd(e.p):''}${e.y?' 繳款 '+evmd(e.y):' 未繳款'}${e.x?' 私募價 '+px(e.x)+'（原始價）':''}${e.s?' '+fmt(e.s)+' 張':''}${e.w?'\n'+e.w:''}`)}
-  if(evOn('tsb')){const e=tsbEv().find(e=>e.s<=s1&&e.e>=s0);if(e)it('庫藏股',EVC.tsb,`${evmd(e.s)}~${evmd(e.e)} ${fmt(e.q)}張${e.b!=null?' 執行'+d1(e.r):' 執行中'}`,`庫藏股 ${evmd(e.s)}~${evmd(e.e)} 預定 ${fmt(e.q)} 張，價格 ${px(e.lo)}~${px(e.hi)}${e.b!=null?`，實際買回 ${fmt(e.b)} 張，執行率 ${d1(e.r)}`:'，執行中'}${e.br?`\n推估下單分點：${e.br[0]}（推估，不是公告）`:''}`)}
+  if(evOn('tsb')){const e=tsbEv().find(e=>e.s<=s1&&e.e>=s0);if(e)it('庫藏股',EVC.tsb,`${evmd(e.s)}~${evmd(e.e)}`,`庫藏股 ${evmd(e.s)}~${evmd(e.e)} 預定 ${fmt(e.q)} 張，價格 ${px(e.lo)}~${px(e.hi)}${e.b!=null?`，實際買回 ${fmt(e.b)} 張，執行率 ${d1(e.r)}`:'，執行中'}${e.br?`\n推估下單分點：${e.br[0]}（推估，不是公告）`:''}`)}
   const m=evData();
   if(evOn('dp'))for(const[a,b,,mi,nth]of m.dp||[]){if(inb(a))it('處置',EVC.dp,`${evmd(a)}~${evmd(b)}${mi?` ${mi}分`:''}${nth>1?` 第${nth}次`:''}`);if(inb(b))it('處置結束',EVC.dp,evmd(b))}
   if(evOn('eps'))for(const[x,q,v,n]of m.eps||[])if(inb(x))it('EPS創高',EVC.eps,`${q} ${v}${n?` ${n}季新高`:''}`,`${q} 單季 EPS ${v}，${n?`創 ${n} 季新高`:'資料內最高'}（標在法定最晚公布日）`);
