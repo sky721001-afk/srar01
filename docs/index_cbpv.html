@@ -490,7 +490,7 @@ function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.lengt
   for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0,lastS=0;
     ctx.strokeStyle=`rgba(${rgb},${on?.85:e.live?.6:.32})`;ctx.setLineDash([4,3]);ctx.beginPath();
     for(let i=0;i<n;i++){const k=data[i],v=cvAt(e,ppSpan(k)[1]);if(v==null){last=null;continue}
-      const f=cvSegF(e,cvIx(e,ppSpan(k)[1])),yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
+      const kd=cvDay(k),f=adjOn&&kd.c0?kd.c/kd.c0:1,yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
       if(last===i-1&&pyy!=null){ctx.lineTo(x0,pyy);if(yy!==pyy)ctx.lineTo(x0,yy)}else ctx.moveTo(x0,yy);
       ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v;lastS=v*f}
     ctx.stroke();ctx.setLineDash([]);
@@ -504,7 +504,7 @@ function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv
   return hit.slice(0,3).map(e=>{const v=cvAt(e,d),kd=cvDay(hk),c0=kd.c0||kd.c,r=c0/v*100;
     const cells=[SC('',`<b class="v">${esc(e.id)} ${esc(e.n)}</b>`),SC('轉換價',`<b style="color:${EVC.cv}">${px(v)}</b>`),SC('股價÷轉換價',`<b class="${r>=100?'up':'v'}">${d1(r)}</b>`),e.live?'':DIM(`${evmd(e.e)} 下市`)];
     const hs=e.st.map(([a,p],i)=>`${i?' → ':''}${evmd(a)} <b style="color:${EVC.cv};font-weight:500">${px(p)}</b>`).join('');
-    return CD('可轉換',EVC.cv,cells,'轉換價是原始價',[`<span class="dim">${e.st.length>1?'轉換價紀錄（重設、除權息調整）：':'發行轉換價：'}${hs}</span>`])}).join('')}
+    return CD('可轉換',EVC.cv,cells,adjOn?'卡上是原始價；還原模式的線換成和K線同一把尺，除權息時轉換價沒跟著調，線會跳一下':'轉換價是原始價',[`<span class="dim">${e.st.length>1?'轉換價紀錄（重設、除權息調整）：':'發行轉換價：'}${hs}</span>`])}).join('')}
 // 前15大分點表：統計區間碰到庫藏股期間，推估幫公司下單的分點後面加一個暗紫虛框「庫」
 function tsbTag(n){if(!evOn('tsb')||!TSBR)return '';const e=tsbEv().find(e=>e.br&&e.br[0]===n&&e.s<=TSBR[1]&&e.e>=TSBR[0]);if(!e)return '';
   const t=e.br[2]?`${evmd(e.s)}~${evmd(e.e)} 公司在買回庫藏股（還在執行）。這個分點是以前幾次推估幫公司下單的那家，這段也在買`:`${evmd(e.s)}~${evmd(e.e)} 公司申報買回 ${fmt(e.b)} 張，這個分點同期淨買 ${fmt(e.br[1])} 張，很可能是幫公司下單的分點`;
