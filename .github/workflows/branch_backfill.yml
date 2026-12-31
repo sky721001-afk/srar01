@@ -15,7 +15,7 @@ on:
       workers:
         description: "同時抓幾檔（預設 8）"
         required: false
-        default: "8"
+        default: "2"
       host:
         description: "先抓哪一家（concords＝康和、fubon＝富邦）"
         required: false
@@ -45,7 +45,7 @@ jobs:
       - name: 逐日回補並存檔
         run: |
           SINCE="${{ github.event.inputs.since }}"; SINCE="${SINCE:-$(TZ=Asia/Taipei date -d '3 years ago' +%F)}"
-          WORKERS="${{ github.event.inputs.workers }}"; WORKERS="${WORKERS:-8}"
+          WORKERS="${{ github.event.inputs.workers }}"; WORKERS="${WORKERS:-2}"   # 2026/12/31 起慢慢抓，預設 2 條線
           HOST="${{ github.event.inputs.host }}"; HOST="${HOST:-concords}"
           MAXD="${{ github.event.inputs.max_days }}"; MAXD="${MAXD:-0}"
           git config user.name "bot"

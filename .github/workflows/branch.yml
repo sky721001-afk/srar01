@@ -33,9 +33,9 @@ on:
         required: false
         default: "yes"
       workers:
-        description: "同時抓幾檔（預設 8）"
+        description: "同時抓幾檔（預設 2，慢慢抓才不會被擋）"
         required: false
-        default: "8"
+        default: "2"
       host:
         description: "先抓哪一家（fubon、concords 或 cathay；其他家當備援）"
         required: false
@@ -51,7 +51,7 @@ concurrency:
 jobs:
   branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150   # 慢速抓約 40 分鐘，加上等資料更新、被拒時的暫停
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

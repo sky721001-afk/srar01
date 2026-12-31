@@ -31,8 +31,10 @@ URL_LATEST = "{host}/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
 URL_DATE = "{host}/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 COLS = ["代號", "分點", "買進", "賣出"]
-WORKERS = 8           # 同時抓幾檔（可用 --workers 改）
-DELAY = (0.1, 0.4)
+# 2026/12/31 使用者：「抓慢一點 別讓他們擋了」→ 預設改成 2 條線、每條線抓完一檔停 1.5～2.5 秒
+# （全部約每秒 0.9 檔，2000 檔約 40 分鐘；以前 8 條線、停 0.1～0.4 秒，約 5 分鐘抓完但會被擋）
+WORKERS = 2           # 同時抓幾檔（可用 --workers 改）
+DELAY = (1.5, 2.5)
 SKIP_WORDS = ("合計", "平均", "券商", "買進", "賣出", "買超", "賣超", "名稱")
 
 # 康和備援（2026/12/30 加）：富邦平常一頁 0.3 秒左右，12/30 晚上慢到 15 秒以上，2000 檔抓了 74 分鐘。
@@ -234,6 +236,11 @@ def fetch_from(host, code, date):
                 time.sleep(2 + i * 3)
                 continue
             html = r.content.decode("cp950", errors="ignore")
+            if not date and "最後更新日" not in html:
+                # 正常頁面一定有「最後更新日」；沒有＝對方給了空白頁或錯誤頁（12/31 國泰抓 100 多頁後就這樣），當作被拒
+                gate_refused(host, "空白頁")
+                time.sleep(2 + i * 3)
+                continue
             if date and not has_date(html, date):
                 return ("日期不符", [], None)
             gate_ok(host)
@@ -389,7 +396,7 @@ def main():
             # 剩沒幾檔多半是當天沒交易／沒資料的，不值得再去敲門
             print("缺的不到 40 檔（多半是當天沒交易的），不用再抓", flush=True)
             return
-
+    if a.limit and not a.codes and a.limit < len(codes):
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
     print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {host_name(primary_host())}", flush=True)
