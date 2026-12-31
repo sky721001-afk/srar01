@@ -325,10 +325,10 @@ ZL_ENOUGH = 1900   # 分點流程存到這麼多檔就算齊了
 def main():
     stocks = get_stock_list()
     results, todo = from_branch_job(stocks)
-    if len(todo) <= 120:
-        # 缺的多半是當天沒交易的，不再去敲門
-        print(f"缺的 {len(todo)} 檔不另外抓", flush=True)
-        todo = []
+    # 2026/12/31 使用者：慢慢抓、不要被擋 → 缺的不自己去富邦／康和再抓一次，等分點流程（慢慢抓、會一路補到深夜／隔天早上）
+    # 存好後，下一輪主力流程（22:23、隔天 08:07）就會補上。
+    print(f"缺的 {len(todo)} 檔不另外抓，等分點流程補", flush=True)
+    todo = []
     total = len(todo)
     _deadline[0] = time.time() + SELF_MAX_MIN * 60
     print(f"自己抓 {total} 檔，同時抓 {WORKERS} 檔", flush=True)
@@ -360,7 +360,8 @@ def main():
         eg = "；".join(f"{c} → {r}" for c, r in samples[key])
         print(f"歷史網址沒成功的原因：{key} × {n} 檔（例：{eg}）", flush=True)
     if not results:
-        raise SystemExit("沒有抓到任何資料，結束（不寫檔）")
+        print("分點流程還沒有今天的主力買賣超，這輪先不寫檔（後面的價量、網頁步驟照常跑）", flush=True)
+        return
 
     counts = Counter(d for s in results.values() for d in s)
     all_dates = sorted(counts)

@@ -51,7 +51,7 @@ concurrency:
 jobs:
   branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 150   # 慢速抓約 40 分鐘，加上等資料更新、被拒時的暫停
+    timeout-minutes: 340   # 慢慢抓：被拒就停 5～30 分鐘再更慢地抓，一輪最多跑 270 分鐘（GitHub 上限 360）
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

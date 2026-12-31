@@ -109,14 +109,17 @@ def has_date(html, date):
     return f"{y}/{int(m):02d}/{int(d):02d}" in html
 
 
-# 被拒先停（2026/12/31 加）：12/31 晚上富邦、康和都在我們抓了 80～100 頁後開始拒絕。
-# 正在抓的那家連續被拒 REFUSE_STREAK 次：另一家還能用就換另一家先抓；兩家都在拒絕，就全部一起停 PAUSES[k] 秒，
-# 之後每頁多等一點（放慢）再試。停過 len(PAUSES) 次還是被拒，這輪就收工，存已經抓到的，剩下的交給下一輪排程補。
-# 不換機器、不硬衝。
+# 被拒先停（2026/12/31 加，使用者：「那就慢慢抓」）：這一輪那家連續被拒 REFUSE_STREAK 次，就全部一起停 PAUSES[k] 秒，
+# 之後每頁多等 1 秒（最多多等 MAX_EXTRA 秒）再繼續，寧可抓到深夜也不硬衝。不換家、不換機器。
+# 那家長時間完全不給（連續 DEAD_PAUSES 次停完一回來就又被拒、中間一檔都沒抓到），或停滿 len(PAUSES) 次，
+# 或這輪跑到 MAX_MINUTES，就收工：存已經抓到的，缺的交給下一輪排程（20:47、22:47、隔天 08:17）補。
 REFUSE_STREAK = 6
-PAUSES = [60, 180, 300, 600]
+PAUSES = [300, 600, 900, 1200, 1800, 1800, 1800, 1800]
+MAX_EXTRA = 8.0
+DEAD_PAUSES = 4
+MAX_MINUTES = 270
 _gate = defaultdict(lambda: {"streak": 0, "refusing": False, "why": Counter()})
-_pace = {"until": 0.0, "pauses": 0, "extra": 0.0, "stop": False}
+_pace = {"until": 0.0, "pauses": 0, "extra": 0.0, "stop": False, "ok_since": 0, "dry": 0, "deadline": 0.0}
 
 
 def host_name(host):
@@ -147,6 +150,7 @@ def gate_wait():
 
 def gate_ok(host):
     with _lock:
+        _pace["ok_since"] += 1
         _gate[host]["streak"] = 0
         _gate[host]["refusing"] = False
 
@@ -162,18 +166,21 @@ def gate_refused(host, why):
             return
         g["streak"] = 0
         g["refusing"] = True
-        if _pace["pauses"] >= len(PAUSES):
+        _pace["dry"] = _pace["dry"] + 1 if _pace["ok_since"] == 0 and _pace["pauses"] else 0
+        _pace["ok_since"] = 0
+        if _pace["pauses"] >= len(PAUSES) or _pace["dry"] >= DEAD_PAUSES:
             _pace["stop"] = True
-            print(f"*** {host_name(host)}還在拒絕，已經停過 {len(PAUSES)} 次，這輪先收工，剩下的交給下一輪排程", flush=True)
+            why = f"已經停過 {_pace['pauses']} 次" if _pace["dry"] < DEAD_PAUSES else f"連續 {DEAD_PAUSES} 次停完一檔都沒給"
+            print(f"*** {host_name(host)}還在拒絕（{why}），這輪先收工，缺的交給下一輪排程", flush=True)
             return
         sec = PAUSES[_pace["pauses"]]
         _pace["pauses"] += 1
         _pace["until"] = time.time() + sec
-        _pace["extra"] = min(3.0, _pace["extra"] + 0.5)
+        _pace["extra"] = min(MAX_EXTRA, _pace["extra"] + 1.0)
         for h in HOSTS:
             _gate[h]["refusing"] = False   # 停完每家都再給一次機會
         print(f"*** {host_name(host)}連續被拒（{dict(g['why'])}），"
-              f"全部先停 {sec} 秒，之後每頁多等 {_pace['extra']:.1f} 秒", flush=True)
+              f"全部先停 {sec // 60} 分鐘，之後每頁多等 {_pace['extra']:.0f} 秒", flush=True)
 
 
 def note_speed(host, secs, res, date):
@@ -211,6 +218,11 @@ def pick_host(first):
 
 def fetch(code, date):
     """只向這一輪選好的那一家抓（見 pick_host）。"""
+    if _pace["deadline"] and time.time() > _pace["deadline"] and not _pace["stop"]:
+        with _lock:
+            if not _pace["stop"]:
+                _pace["stop"] = True
+                print(f"*** 這輪已經跑了 {MAX_MINUTES} 分鐘，先收工，缺的交給下一輪排程", flush=True)
     if _pace["stop"]:
         return None
     host = primary_host()
@@ -458,8 +470,20 @@ def main():
         codes = priority_order(codes)
     print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {host_name(primary_host())}", flush=True)
 
+    _pace["deadline"] = t0 + MAX_MINUTES * 60
     by_day = defaultdict(list)
     net_day = defaultdict(dict)
+    saved_upto = defaultdict(int)   # 每 200 檔先存一次，萬一這輪被中斷，已抓到的不會白費
+
+    def checkpoint():
+        if a.dry:
+            return
+        for d0, rows0 in by_day.items():
+            if len(rows0) > saved_upto[d0]:
+                save(d0, rows0[saved_upto[d0]:])
+                saved_upto[d0] = len(rows0)
+            if net_day.get(d0):
+                save_net(d0, net_day[d0])
     ok, empty, fail, shown, wrong = 0, 0, [], 0, 0
     with ThreadPoolExecutor(a.workers) as ex:
         futs = {ex.submit(fetch, c, date): c for c in codes}
@@ -489,6 +513,8 @@ def main():
                         print("  買超前3：" + "、".join(f"{n} {b - s:+d}" for n, b, s in top[:3]), flush=True)
                         print("  賣超前3：" + "、".join(f"{n} {b - s:+d}" for n, b, s in top[::-1][:3]), flush=True)
             n = ok + empty + len(fail)
+            if n % 200 == 0:
+                checkpoint()
             if n % 100 == 0:
                 print(f"  進度 {n}/{len(codes)}（成功 {ok}、無資料 {empty}、失敗 {len(fail)}，已用 {time.time() - t0:.0f} 秒）", flush=True)
 
@@ -497,7 +523,8 @@ def main():
             h = hashlib.md5("\n".join(",".join(map(str, r)) for r in sorted(rows)).encode()).hexdigest()[:12]
             print(f"（試跑不存）{day}：{len({r[0] for r in rows})} 檔、{len(rows)} 列，內容指紋 {h}", flush=True)
             continue
-        save(day, rows)
+        if len(rows) > saved_upto[day]:
+            save(day, rows[saved_upto[day]:])
         if net_day.get(day):
             n = save_net(day, net_day[day])
             print(f"主力買賣超（合計買超−合計賣超）存到 data/zl_day/{day.replace('/', '')}.csv：共 {n} 檔", flush=True)
