@@ -668,7 +668,7 @@ let liveBusy=false;
 async function liveK(){
   if(liveBusy||!code||!allD.length||typeof LiveFeed==='undefined')return;
   const t=tpeNowK();
-  if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60||t.m>15*60))return;
+  if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60))return;   // 12/31 收盤後到晚上資料進來前，繼續用今天最後報價（CB 標籤價內外和飛龍策同步）
   const last=allD.at(-1);if(!last.live&&last.d>=t.d)return;   // 盤後資料已經有今天
   liveBusy=true;const c=code;
   try{
