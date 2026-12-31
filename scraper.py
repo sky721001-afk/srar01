@@ -4,6 +4,7 @@ v3：多條線同時抓、即時顯示進度、整數輸出；改用歷史資料
 """
 import os
 import re
+import subprocess
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -22,7 +23,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 SERIES_URL = "{host}/Z/ZC/ZCO/CZCO.DJBCD?A={code}"  # 主力進出比較圖的資料（約 45 個交易日）
 INCLUDE_OTC = True    # 是否連上櫃股票一起抓（不要上櫃就改成 False）
 START_CODE = "1101"
-WORKERS = 10           # 同時抓幾檔（想更保守就改成 3，想更快改成 8）
+WORKERS = 4            # 同時抓幾檔（2026/12/31 起只在分點流程沒抓齊時才自己抓，放慢成 4 條線）
 SLEEP_SEC = 0.2       # 每條線抓完一檔後的停頓
 TIMEOUT = 15          # 單次請求最久等幾秒
 
@@ -211,6 +212,12 @@ def parse_series(text, today):
 
 
 def fetch_series(code):
+    if _deadline[0] and time.time() > _deadline[0]:
+        return {}, "none", "時間到"
+    return _fetch_series(code)
+
+
+def _fetch_series(code):
     """先用歷史資料網址（一次拿到好幾十天）；失敗就退回抓當天網頁。
     富邦連不上或一直回錯誤時，換康和再試一次。
     回傳 ({日期: 淨買超}, 來源, 失敗原因)，來源是 'series'、'page' 或 'none'。"""
@@ -248,17 +255,90 @@ def fetch_series(code):
     return {}, "none", reason
 
 
+ZL_DAY = "data/zl_day/{d}.csv"   # 分點流程（branch.py）同一頁順便存的主力買賣超：代號,主力
+
+
+def latest_trading_day():
+    """價量檔最後一天（盤後股價早場 16:20 左右就有今天）。"""
+    import glob as _g
+    files = sorted(p for p in _g.glob("data/price_*.csv") if re.fullmatch(r"price_\d{4}\.csv", os.path.basename(p)))
+    if not files:
+        return ""
+    last = ""
+    with open(files[-1], encoding="utf-8-sig") as f:
+        for line in f:
+            d = line[:10]
+            if re.fullmatch(r"\d{4}/\d{2}/\d{2}", d) and d > last:
+                last = d
+    return last
+
+
+def read_zl_day(day, from_remote=False):
+    """讀分點流程存的當天主力買賣超；from_remote 時先 git fetch 看 GitHub 上最新的（分點流程可能剛存）。回傳 {代號: 主力}。"""
+    path = ZL_DAY.format(d=day.replace("/", ""))
+    text = None
+    if from_remote:
+        try:
+            subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", "main"], check=True, timeout=120)
+            text = subprocess.run(["git", "show", f"FETCH_HEAD:{path}"], capture_output=True, text=True,
+                                  timeout=60).stdout
+        except Exception as e:
+            print(f"  看 GitHub 上的 {path} 失敗：{e}", flush=True)
+    elif os.path.exists(path):
+        text = open(path, encoding="utf-8").read()
+    out = {}
+    for line in (text or "").splitlines()[1:]:
+        c, _, v = line.partition(",")
+        try:
+            out[c.strip()] = int(v)
+        except ValueError:
+            pass
+    return out
+
+
+def from_branch_job(stocks):
+    """2026/12/31 起：主力買賣超直接用分點流程那一輪抓到的同一頁（data/zl_day），不再自己去富邦／康和重抓一次，
+    少一半的請求、也比較不會被擋。分點流程還沒存好就每 2 分鐘看一次，最多等 WAIT_MIN 分鐘；
+    等不到才自己抓（只抓還沒有的股票）。回傳 (results, 還要自己抓的股票)。"""
+    day = latest_trading_day()
+    if not day:
+        return {}, stocks
+    want = {c for c, _ in stocks}
+    zl = read_zl_day(day)
+    end = time.time() + WAIT_MIN * 60
+    while len(zl) < ZL_ENOUGH and time.time() < end:
+        print(f"分點流程還沒存好 {day} 的主力買賣超（現在 {len(zl)} 檔），2 分鐘後再看", flush=True)
+        time.sleep(120)
+        zl = read_zl_day(day, from_remote=True) or zl
+    results = {c: {day: v} for c, v in zl.items() if c in want}
+    rest = [(c, n) for c, n in stocks if c not in zl]
+    print(f"{day}：分點流程那一輪已有 {len(results)} 檔主力買賣超，還缺 {len(rest)} 檔", flush=True)
+    return results, rest
+
+
+WAIT_MIN = 30      # 最多等分點流程幾分鐘
+SELF_MAX_MIN = 25  # 自己抓最多抓幾分鐘（被擋時不要一直敲、也不要拖到後面的步驟）
+_deadline = [0.0]
+ZL_ENOUGH = 1900   # 分點流程存到這麼多檔就算齊了
+
+
 def main():
     stocks = get_stock_list()
-    total = len(stocks)
-    print(f"共 {total} 檔，同時抓 {WORKERS} 檔", flush=True)
+    results, todo = from_branch_job(stocks)
+    if len(todo) <= 120:
+        # 缺的多半是當天沒交易的，不再去敲門
+        print(f"缺的 {len(todo)} 檔不另外抓", flush=True)
+        todo = []
+    total = len(todo)
+    _deadline[0] = time.time() + SELF_MAX_MIN * 60
+    print(f"自己抓 {total} 檔，同時抓 {WORKERS} 檔", flush=True)
 
-    results, source = {}, Counter()
+    source = Counter()
     reasons, samples = Counter(), {}
     done = 0
     start = time.time()
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futures = {pool.submit(fetch_series, code): code for code, _ in stocks}
+        futures = {pool.submit(fetch_series, code): code for code, _ in todo}
         for fut in as_completed(futures):
             code = futures[fut]
             s, src_kind, reason = fut.result()
@@ -270,7 +350,7 @@ def main():
                 if len(samples[key]) < 3:
                     samples[key].append((code, reason))
             if s:
-                results[code] = s
+                results[code] = {**results.get(code, {}), **s}
             done += 1
             if done % 100 == 0 or done == total:
                 print(f"進度 {done}/{total}，已用 {int(time.time() - start)} 秒", flush=True)

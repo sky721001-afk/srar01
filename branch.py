@@ -23,8 +23,10 @@ import requests
 from bs4 import BeautifulSoup
 
 # 先抓富邦；富邦連不上或一直錯誤時，改抓康和（同一套 MoneyDJ 頁面，2026/12/16 比對過數字完全一樣，見 source_check.py）
-HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
+# 2026/12/31 加國泰（使用者給的 djinfo.cathaysec.com.tw，同一套 MoneyDJ 頁面）當第三家備援
+HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com", "https://djinfo.cathaysec.com.tw"]
 HOSTS_FUBON = HOSTS[0]
+HOST_KEYS = {"fubon": HOSTS[0], "concords": HOSTS[1], "cathay": HOSTS[2]}
 URL_LATEST = "{host}/z/zc/zco/zco_{code}.djhtm"                  # 最近一日
 URL_DATE = "{host}/z/zc/zco/zco.djhtm?a={code}&e={d}&f={d}"       # 自訂起訖日（起＝訖＝同一天）
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -82,6 +84,10 @@ def parse_page(html):
     m = re.search(r"最後更新日[：:]\s*(\d{4}/\d{2}/\d{2})", text)
     day = m.group(1) if m else None
 
+    bm = re.search(r"合計買超張數\s*([\d,]+)", text)
+    sm = re.search(r"合計賣超張數\s*([\d,]+)", text)
+    net = int(bm.group(1).replace(",", "")) - int(sm.group(1).replace(",", "")) if bm and sm else None
+
     rows = {}
     for tr in soup.find_all("tr"):
         cells = [c.get_text(strip=True).replace("\xa0", "") for c in tr.find_all("td", recursive=False)]
@@ -92,13 +98,87 @@ def parse_page(html):
             if is_name(cells[i]) and all(num(cells[i + k]) is not None for k in (1, 2, 3)):
                 b, s = num(cells[i + 1]), num(cells[i + 2])
                 rows.setdefault(cells[i], (int(b), int(s)))
-    return day, [(n, b, s) for n, (b, s) in rows.items()]
+    return day, [(n, b, s) for n, (b, s) in rows.items()], net
 
 
 def has_date(html, date):
     """指定日期模式：頁面上要出現這一天（YYYY/MM/DD），才算富邦真的給了那天的資料。"""
     y, m, d = date.split("-")
     return f"{y}/{int(m):02d}/{int(d):02d}" in html
+
+
+# 被拒先停（2026/12/31 加）：12/31 晚上富邦、康和都在我們抓了 80～100 頁後開始拒絕。
+# 正在抓的那家連續被拒 REFUSE_STREAK 次：另一家還能用就換另一家先抓；兩家都在拒絕，就全部一起停 PAUSES[k] 秒，
+# 之後每頁多等一點（放慢）再試。停過 len(PAUSES) 次還是被拒，這輪就收工，存已經抓到的，剩下的交給下一輪排程補。
+# 不換機器、不硬衝。
+REFUSE_STREAK = 6
+PAUSES = [60, 180, 300, 600]
+_gate = defaultdict(lambda: {"streak": 0, "refusing": False, "why": Counter()})
+_pace = {"until": 0.0, "pauses": 0, "extra": 0.0, "stop": False}
+
+
+def host_name(host):
+    return "富邦" if "fubon" in host else "康和" if "concords" in host else "國泰"
+
+
+def primary_host():
+    return _state.get("primary") or HOSTS[0]
+
+
+def host_order():
+    """先抓主要那家，其他照 HOSTS 順序當備援（一檔一次只問一家，不同時抓多家）。"""
+    first = primary_host()
+    return [first] + [h for h in HOSTS if h != first]
+
+
+def gate_wait():
+    while True:
+        with _lock:
+            wait = _pace["until"] - time.time()
+            extra = _pace["extra"]
+        if wait <= 0:
+            break
+        time.sleep(min(wait, 15))
+    if extra:
+        time.sleep(extra)
+
+
+def gate_ok(host):
+    with _lock:
+        _gate[host]["streak"] = 0
+        _gate[host]["refusing"] = False
+
+
+def gate_refused(host, why):
+    with _lock:
+        g = _gate[host]
+        g["why"][why] += 1
+        if _pace["stop"] or _pace["until"] > time.time():
+            return
+        g["streak"] += 1
+        if g["streak"] < REFUSE_STREAK:
+            return
+        g["streak"] = 0
+        g["refusing"] = True
+        ok_hosts = [h for h in host_order() if not _gate[h]["refusing"]]
+        if host == primary_host() and ok_hosts:
+            _state["primary"] = ok_hosts[0]
+            print(f"*** {host_name(host)}連續被拒（{dict(g['why'])}），改先抓{host_name(ok_hosts[0])}", flush=True)
+            return
+        if ok_hosts:
+            return          # 只有備援那家在拒絕，主要那家還好，照常抓
+        if _pace["pauses"] >= len(PAUSES):
+            _pace["stop"] = True
+            print(f"*** 每一家都還在拒絕，已經停過 {len(PAUSES)} 次，這輪先收工，剩下的交給下一輪排程", flush=True)
+            return
+        sec = PAUSES[_pace["pauses"]]
+        _pace["pauses"] += 1
+        _pace["until"] = time.time() + sec
+        _pace["extra"] = min(3.0, _pace["extra"] + 0.5)
+        for h in HOSTS:
+            _gate[h]["refusing"] = False   # 停完每家都再給一次機會
+        print(f"*** 每一家都在拒絕（{ {host_name(h): dict(_gate[h]['why']) for h in HOSTS} }），"
+              f"全部先停 {sec} 秒，之後每頁多等 {_pace['extra']:.1f} 秒", flush=True)
 
 
 def note_speed(host, secs, res, date):
@@ -112,6 +192,8 @@ def note_speed(host, secs, res, date):
         if (not _state["switched"] and len(_fubon_secs) >= SLOW_N
                 and statistics.median(_fubon_secs) > _state["slow_sec"]):
             _state["switched"] = True
+            if primary_host() == HOSTS_FUBON:
+                _state["primary"] = HOSTS[1]
             print(f"*** 富邦太慢（最近 {SLOW_N} 次中位數 {statistics.median(_fubon_secs):.1f} 秒），"
                   f"剩下的改先抓康和，富邦當備援", flush=True)
 
@@ -119,10 +201,10 @@ def note_speed(host, secs, res, date):
 def fetch(code, date):
     """富邦抓不到（連不上或一直回錯誤）才換康和；--host concords 時反過來，先康和再富邦（回補用，分散兩邊的負擔）。
     富邦太慢時（見 SLOW_SEC）自動改成先康和。"""
-    hosts = list(HOSTS)
-    if _state["switched"] and hosts[0] == HOSTS_FUBON:
-        hosts.reverse()
+    hosts = host_order()
     for host in hosts:
+        if _pace["stop"]:
+            return None
         t = time.time()
         res = fetch_from(host, code, date)
         note_speed(host, time.time() - t, res, date)
@@ -133,7 +215,7 @@ def fetch(code, date):
                 and res[0] and res[0] != "日期不符" and res[0] < _state["fubon_day"] and host != hosts[-1]):
             continue
         with _lock:
-            _state["host_count"]["康和" if host != HOSTS_FUBON else "富邦"] += 1
+            _state["host_count"][host_name(host)] += 1
         return res
     return None
 
@@ -142,16 +224,22 @@ def fetch_from(host, code, date):
     url = URL_DATE.format(host=host, code=code, d=date) if date else URL_LATEST.format(host=host, code=code)
     time.sleep(random.uniform(*DELAY))
     for i in range(3):
+        if _pace["stop"]:
+            return None
+        gate_wait()
         try:
             r = requests.get(url, headers=HEADERS, timeout=30)
             if r.status_code != 200:
+                gate_refused(host, f"HTTP {r.status_code}")
                 time.sleep(2 + i * 3)
                 continue
             html = r.content.decode("cp950", errors="ignore")
             if date and not has_date(html, date):
-                return ("日期不符", [])
+                return ("日期不符", [], None)
+            gate_ok(host)
             return parse_page(html)
-        except requests.RequestException:
+        except requests.RequestException as e:
+            gate_refused(host, type(e).__name__)
             time.sleep(2 + i * 3)
     return None
 
@@ -169,6 +257,29 @@ def save(day, rows):
             g = pd.concat([old[~old["代號"].isin(g["代號"])], g], ignore_index=True)
         g = g.sort_values(["代號", "買進"], ascending=[True, False])
         g.to_csv(p, index=False, encoding="utf-8")   # 不加 BOM，網頁讀比較單純
+
+
+def save_net(day, nets):
+    """day: YYYY/MM/DD；nets: {代號: 主力買賣超}。存 data/zl_day/YYYYMMDD.csv（代號,主力），
+    每日主力買賣超流程（scraper.py）直接用這個檔，不必再去富邦／康和把同一頁抓一次。同檔已有的股票會被新抓的覆蓋。"""
+    os.makedirs("data/zl_day", exist_ok=True)
+    p = f"data/zl_day/{day.replace('/', '')}.csv"
+    old = {}
+    if os.path.exists(p):
+        for line in open(p, encoding="utf-8").read().splitlines()[1:]:
+            c, _, v = line.partition(",")
+            if c and v:
+                old[c] = v
+    old.update({c: str(v) for c, v in nets.items()})
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        f.write("代號,主力\n" + "".join(f"{c},{old[c]}\n" for c in sorted(old)))
+    return len(old)
+
+
+def latest_trading_day():
+    """最新的交易日（價量檔最後一天，盤後股價早場 16:20 左右就有今天）。"""
+    days = trading_days()
+    return days[-1] if days else ""
 
 
 def trading_days():
@@ -234,15 +345,16 @@ def main():
     ap.add_argument("--index", action="store_true")
     ap.add_argument("--dry", action="store_true", help="只抓不存（試跑用）")
     ap.add_argument("--since", default="", help="配合 --list-missing：列出這天（YYYY-MM-DD）以後所有沒抓齊的日子")
-    ap.add_argument("--host", default="fubon", choices=["fubon", "concords"], help="先抓哪一家（另一家當備援）")
+    ap.add_argument("--host", default="fubon", choices=list(HOST_KEYS), help="先抓哪一家（其他家當備援）")
+    ap.add_argument("--only-missing", action="store_true",
+                    help="最近一日模式：今天已經存好的股票不再抓，只補缺的（全部都有就直接結束）")
     ap.add_argument("--slow-sec", type=float, default=SLOW_SEC, help="富邦中位數超過幾秒就改先抓康和（測試用可調小）")
     a = ap.parse_args()
     _state["slow_sec"] = a.slow_sec
     if a.index:
         write_index()
         return
-    if a.host == "concords":
-        HOSTS.reverse()
+    _state["primary"] = HOST_KEYS[a.host]
     if a.list_missing or a.since:
         list_missing(a.list_missing, a.since)
         return
@@ -258,12 +370,32 @@ def main():
         codes = codes_on(f"{int(y)}/{int(m):02d}/{int(d):02d}")
     else:
         codes = stock_codes()
-    if a.limit and not a.codes and a.limit < len(codes):
+    if a.only_missing and not date and not a.codes:
+        day0 = latest_trading_day()
+        have = set()
+        if day0:
+            y0, m0, d0 = day0.split("/")
+            for p in glob.glob(f"data/branch/{y0}/{m0}{d0}/*.csv"):
+                have |= set(pd.read_csv(p, usecols=["代號"], dtype=str, encoding="utf-8")["代號"])
+            zp = f"data/zl_day/{y0}{m0}{d0}.csv"
+            if os.path.exists(zp):   # 沒有主力合計的也要補抓（12/31 以前存的分點沒有這個檔）
+                have &= set(pd.read_csv(zp, usecols=["代號"], dtype=str, encoding="utf-8")["代號"])
+            else:
+                have = set()
+        before = len(codes)
+        codes = [c for c in codes if c not in have]
+        print(f"只補缺的：{day0} 已存 {before - len(codes)} 檔，還要抓 {len(codes)} 檔", flush=True)
+        if len(codes) <= 40:
+            # 剩沒幾檔多半是當天沒交易／沒資料的，不值得再去敲門
+            print("缺的不到 40 檔（多半是當天沒交易的），不用再抓", flush=True)
+            return
+
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
-    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {HOSTS[0]}", flush=True)
+    print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {host_name(primary_host())}", flush=True)
 
     by_day = defaultdict(list)
+    net_day = defaultdict(dict)
     ok, empty, fail, shown, wrong = 0, 0, [], 0, 0
     with ThreadPoolExecutor(a.workers) as ex:
         futs = {ex.submit(fetch, c, date): c for c in codes}
@@ -273,7 +405,7 @@ def main():
             if res is None:
                 fail.append(c)
             else:
-                day, rows = res
+                day, rows, net = res
                 if day == "日期不符":
                     wrong += 1
                     rows = []
@@ -284,6 +416,8 @@ def main():
                 else:
                     ok += 1
                     by_day[day].extend((c, n, b, s) for n, b, s in rows)
+                    if net is not None:
+                        net_day[day][c] = net
                     if shown < 3:   # 印幾檔出來，方便和富邦網頁對照
                         shown += 1
                         top = sorted(rows, key=lambda r: r[1] - r[2], reverse=True)
@@ -300,11 +434,19 @@ def main():
             print(f"（試跑不存）{day}：{len({r[0] for r in rows})} 檔、{len(rows)} 列，內容指紋 {h}", flush=True)
             continue
         save(day, rows)
+        if net_day.get(day):
+            n = save_net(day, net_day[day])
+            print(f"主力買賣超（合計買超−合計賣超）存到 data/zl_day/{day.replace('/', '')}.csv：共 {n} 檔", flush=True)
         print(f"已寫入 data/branch/{day[:4]}/{day[5:7]}{day[8:]}/：{len({r[0] for r in rows})} 檔、{len(rows)} 列", flush=True)
     if by_day and not a.dry:
         write_index()
     print(f"完成：成功 {ok}、無資料 {empty}（其中日期不符 {wrong}）、失敗 {len(fail)}，用 {time.time() - t0:.0f} 秒", flush=True)
     src = "、".join(f"{k} {v} 檔" for k, v in _state["host_count"].items())
+    for host, g in _gate.items():
+        if g["why"]:
+            print(f"{host_name(host)} 被拒紀錄：{dict(g['why'])}", flush=True)
+    if _pace["pauses"]:
+        print(f"每家都拒絕時一起停過 {_pace['pauses']} 次" + ("，最後先收工" if _pace["stop"] else ""), flush=True)
     print(f"資料來源：{src or '無'}" + ("（中途因富邦太慢改先抓康和）" if _state["switched"] else ""), flush=True)
     if fail:
         print("失敗代號：", ",".join(fail[:50]))

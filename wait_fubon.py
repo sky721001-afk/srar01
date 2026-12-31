@@ -7,7 +7,7 @@ import argparse, glob, os, re, sys, time
 from datetime import datetime, timedelta, timezone
 import requests
 
-HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com"]
+HOSTS = ["https://fubon-ebrokerdj.fbs.com.tw", "https://concords.moneydj.com", "https://djinfo.cathaysec.com.tw"]
 URL = "{host}/z/zc/zco/zco_{code}.djhtm"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 PROBE = ["2330", "2317", "2454"]
