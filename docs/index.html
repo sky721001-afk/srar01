@@ -170,7 +170,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .gcard .ft button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
 .gcard .ft button:hover{color:var(--ink)}
 .gnone{font-size:12.5px;color:var(--mute);margin:8px 2px}
-#evnl{display:flex;align-items:baseline;height:24px;overflow:hidden;gap:0 12px}#evl{flex:0 1 auto;max-width:68%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/24px var(--mono);color:#7d828c;padding-left:11px}#evl:empty{display:none}#evl em{font:11px/24px "Noto Sans TC",sans-serif;font-style:normal;letter-spacing:.06em;margin-right:5px}#evl .sp{color:#3d4249;margin:0 8px}#evnl #newsl{flex:1 1 0;min-width:0}#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
+#evnl{display:flex;align-items:baseline;height:24px;overflow:hidden;gap:0 12px}#evl{flex:0 0 46%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/24px var(--mono);color:#7d828c;padding-left:11px}#evnl:not(.on) #evl{display:none}#evl em{font:11px/24px "Noto Sans TC",sans-serif;font-style:normal;letter-spacing:.06em;margin-right:5px}#evl .sp{color:#3d4249;margin:0 8px}#evnl #newsl{flex:1 1 0;min-width:0}#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
 #newsl b{color:#b39148;font-weight:600;font-family:var(--mono);margin-right:6px}
 #newsl a{color:#90949b;text-decoration:none}#newsl a:hover{color:#b8bbc1;text-decoration:underline}
 #newsl i{font-style:normal;color:#5d636d;margin:0 8px}
@@ -1159,7 +1159,8 @@ function draw(){
       ?CD('分點進出',KC.br,[`<span class="c nm" style="color:#c3c7cd">${[...pk].map(esc).join('、')}</span>`],'',[SC('區間累計買賣超',UD(cum,'張')),SC('買賣比',`買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`)])
       :CD(SUBN[R.m],KC[R.m]||'#6b7079',[SC('區間累計買賣超',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'白線＝區間累計'));
   }
-  {const el=$('evl'),h=evLine(hk);if(el.innerHTML!==h)el.innerHTML=h}
+  // 這檔有任何事件資料，事件那半行就固定留著（寬度不隨游標變），新聞永遠從同一個位置開始，字不會跳
+  {const md=evData(),has=EVON&&!!(cvEv().length||ppEv().length||tsbEv().length||(md.dp&&md.dp.length)||(md.eps&&md.eps.length)||(md.cf&&md.cf.length));$('evnl').classList.toggle('on',has);const el=$('evl'),h=has?evLine(hk):'';if(el.innerHTML!==h)el.innerHTML=h}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
   ctx.fillStyle='#7d828c';
