@@ -365,12 +365,15 @@ function applyAdj(){const ev=adjOn?(ADJ[code]||[]):[];let j=ev.length,f=1,g=1;SF
   regroup();
   const b=$('adjb');if(b){b.textContent=adjOn?'還原':'原始';b.classList.toggle('on',adjOn)}}
 let names={},shares={},brDays=new Set(),lastBr='',firstBr='';
-const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.csv')]).then(([n,c,b])=>{
+const meta=Promise.all([get('k/names.csv'),get('capital.csv'),get('branch/index.csv'),get('branch/status.json')]).then(([n,c,b,st])=>{
   if(n)for(const r of parseCSV(n))names[r['代號']]=r['名稱'];
   if(c)for(const r of parseCSV(c))shares[r['代號']]=+r['發行張數'];
   if(b)for(const r of parseCSV(b)){brDays.add(r['日期']);lastBr=r['日期']}
   const ds=[...brDays].sort();firstBr=ds[0]||'';
-  $('upd').textContent=ds.length?`資料庫 ${ds[0]} 起（${ds.length}天）`:'分點資料讀不到';$('upd').title=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'';
+  $('upd').textContent=ds.length?`資料庫 ${ds[0]} 起（${ds.length}天）`:'分點資料讀不到';
+  // 慢慢抓還沒抓齊時（branch_ready.py 寫的 status.json），日期旁暗灰小字「12/31 抓到 N/全部」
+  try{const S=st?JSON.parse(st):null;if(S&&!S.done&&S.saved>0){const sp=document.createElement('span');sp.style.cssText='opacity:.55;margin-left:6px';
+    sp.textContent=`${S.date.slice(5)} 抓到 ${S.saved}/${S.total}`;sp.title=`今天的前15還在慢慢抓（不硬抓才不會被擋），抓齊之前布局表、戰、飆、在地伏龍先用前一天的；最後檢查 ${S.checked}`;$('upd').appendChild(sp)}}catch(e){}$('upd').title=ds.length?`分點資料 ${ds[0]} ~ ${ds.at(-1)}，共 ${ds.length} 天，每天自動更新`:'';
 });
 
 // 集保股權分散表：每週一筆（總股東人數、400／1000 張以上大戶人數與持股比），data/tdcc/前兩碼.csv

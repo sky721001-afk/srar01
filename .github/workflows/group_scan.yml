@@ -43,8 +43,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: 今天前15還沒抓齊就先不算地緣（頁面日期維持前一天）
+        id: gate
+        run: python -u branch_ready.py
+        continue-on-error: true
       - name: 地緣偷吃群組
-        if: ${{ github.event.inputs.skip_scan != 'yes' }}
+        if: ${{ github.event.inputs.skip_scan != 'yes' && steps.gate.outputs.ready != 'false' }}
         run: python -u group_scan.py
       - name: 個股新聞日期
         if: ${{ github.event.inputs.news_minutes != '0' }}

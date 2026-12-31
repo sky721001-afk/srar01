@@ -72,6 +72,10 @@ jobs:
           if [ -n "${{ github.event.inputs.host }}" ]; then ARGS="$ARGS --host ${{ github.event.inputs.host }}"; fi
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.only_missing }}" = "yes" ]; then ARGS="$ARGS --only-missing"; fi
           python -u branch.py $ARGS
+      - name: 今天前15抓齊了沒（寫 data/branch/status.json，網頁顯示「抓到 N/全部」）
+        if: always()
+        run: python -u branch_ready.py
+        continue-on-error: true
       - name: 主力副圖補洞（分點加總補爬蟲漏抓的日子，data/zlh/fill.csv；失敗不影響分點）
         run: python -u zl_hist.py
         continue-on-error: true
