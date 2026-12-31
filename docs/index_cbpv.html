@@ -480,6 +480,9 @@ let CVM=new Map(),cvFor='';
 async function loadCV(c){cvFor='';const nn=c.slice(0,2);if(!CVM.has(nn)){const t=await get(`cb/marks/${nn}.json`);let m={};try{m=t?JSON.parse(t):{}}catch(e){}CVM.set(nn,m)}if(c!==code)return;cvFor=c;draw()}
 const cvEv=()=>cvFor===code?(CVM.get(code.slice(0,2))||{})[code]||[]:[];
 const cvAt=(e,d)=>{if(d<e.st[0][0]||d>e.e)return null;let v=null;for(const[a,p]of e.st){if(a>d)break;v=p}return v};
+const cvIx=(e,d)=>{let j=-1;e.st.forEach(([a],i)=>{if(a<=d)j=i});return j};
+// 還原模式：每一階用「那一階最後一天」的還原比例，線維持乾淨的階梯（只在轉換價變動時換階），最新一階和K線完全同一把尺
+function cvSegF(e,j){if(!adjOn)return 1;const end=j+1<e.st.length?e.st[j+1][0]:e.e;let lo=0,hi=allD.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(allD[m].d<end||(j+1>=e.st.length&&allD[m].d<=end)){r=m;lo=m+1}else hi=m-1}const k=r>=0?allD[r]:null;return k&&k.c0?k.c/k.c0:1}
 const cvDay=k=>{const d=(BARD.get(k.d)||[k.d]).at(-1);return cvDM.get(d)||k};let cvDM=new Map(),cvDA=null;   // 週月K用那段最後一天的日K取原始收盤和還原比例
 const cvRGB=()=>{const h=EVC.cv.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).join(',')};
 function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.length;if(!ev.length||!n)return;const rgb=cvRGB(),labs=[];if(cvDA!==allD||cvDM.size!==allD.length){cvDA=allD;cvDM=new Map(allD.map(k=>[k.d,k]))}
@@ -487,7 +490,7 @@ function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.lengt
   for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0,lastS=0;
     ctx.strokeStyle=`rgba(${rgb},${on?.85:e.live?.6:.32})`;ctx.setLineDash([4,3]);ctx.beginPath();
     for(let i=0;i<n;i++){const k=data[i],v=cvAt(e,ppSpan(k)[1]);if(v==null){last=null;continue}
-      const kd=cvDay(k),f=adjOn&&kd.c0?kd.c/kd.c0:1,yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
+      const f=cvSegF(e,cvIx(e,ppSpan(k)[1])),yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
       if(last===i-1&&pyy!=null){ctx.lineTo(x0,pyy);if(yy!==pyy)ctx.lineTo(x0,yy)}else ctx.moveTo(x0,yy);
       ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v;lastS=v*f}
     ctx.stroke();ctx.setLineDash([]);
