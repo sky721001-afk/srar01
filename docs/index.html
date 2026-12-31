@@ -237,14 +237,14 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <button type="button" id="tgl" class="tgl" title="收起／展開均線和畫線（記在這台電腦）"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>均線・畫線</span></button>
       <div class="sub mas" id="mas">均線<input data-i="0" inputmode="numeric" aria-label="均線1"><input data-i="1" inputmode="numeric" aria-label="均線2"><input data-i="2" inputmode="numeric" aria-label="均線3"><input data-i="3" inputmode="numeric" aria-label="均線4"></div>
       <div class="sub drw" id="drw" title="在K線上畫線：點工具後在圖上點位置，Esc 取消">畫線<span class="seg"><button type="button" data-t="tr" title="趨勢線：點兩個點，往右延伸">趨勢線</button><button type="button" data-t="hl" title="平行線：在圖上點一下，整張圖畫一條水平線，標出價位">平行線</button><button type="button" data-t="eq" title="等幅滿足：先點兩個價位量距離，再點頸線，從頸線往上或往下畫滿足價；旁邊的格子填要畫幾倍">等幅</button></span><span class="eqn" title="等幅畫到幾倍（1～5，預設 1）"><input id="eqn" inputmode="numeric" maxlength="1" aria-label="等幅倍數">倍</span><span class="seg"><button type="button" data-t="er" title="擦除：點一下圖上的線就刪掉">擦除</button></span><button type="button" id="dclr" hidden title="清掉這檔畫的全部線">清除</button></div>
-      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="rv" title="月營收：每個月的柱子橫跨那個月的K棒，比上月增加暗紅、減少暗綠，創一年新高（比前 11 個月都高）暗金">營收</button><button type="button" data-m="cmp">比對K線</button></span><span id="evw"><span class="seg tdseg"><button type="button" id="evb" title="K線上的事件標記（私募、庫藏股、處置、EPS創高、法說會、新聞），點一下全部收起或打開（記在這台電腦）">事件 <span id="evst">開</span></button><button type="button" id="evm" aria-label="選擇要顯示的事件" aria-expanded="false" title="選擇要顯示哪幾種事件">▾</button></span><div id="evp" hidden></div></span><span class="seg tdseg finw"><button type="button" id="finb" title="財報：EPS（業內／業外）、毛利率、營益率、月營收，一頁四排">財報</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
+      <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="rv" title="月營收：每個月的柱子橫跨那個月的K棒，比上月增加暗紅、減少暗綠，創一年新高（比前 11 個月都高）暗金">營收</button><button type="button" data-m="cmp">比對K線</button></span><span id="evw"><span class="seg tdseg"><button type="button" id="evb" title="K線上的事件標記（私募、庫藏股、處置、EPS創高、法說會、可轉換、新聞），點一下全部收起或打開（記在這台電腦）">事件 <span id="evst">開</span></button><button type="button" id="evm" aria-label="選擇要顯示的事件" aria-expanded="false" title="選擇要顯示哪幾種事件">▾</button></span><div id="evp" hidden></div></span><span class="seg tdseg finw"><button type="button" id="finb" title="財報：EPS（業內／業外）、毛利率、營益率、月營收，一頁四排">財報</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
     </div>
     <span id="subinfo"></span>
     <span id="newsl"></span>
     <div class="cvw"><canvas id="cv"></canvas><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
-    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。K線和成交量之間的暗色小點是其他「事件」：暗橘＝處置開始（空心圈＝處置結束），暗藍＝單季 EPS 創 8 季以上新高（標在法定最晚公布日：Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31），暗綠＝法說會；再下面一排更淡的細點是那天有新聞（游標移上去，新聞列會顯示標題）。最下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。K線和成交量之間的暗色小點是其他「事件」：暗橘＝處置開始（空心圈＝處置結束），暗藍＝單季 EPS 創 8 季以上新高（標在法定最晚公布日：Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31），暗綠＝法說會；再下面一排更淡的細點是那天有新聞（游標移上去，新聞列會顯示標題）。最下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。「可轉換」是細虛線畫這檔可轉換債的轉換價，重設或除權息調整就跟著往下一階，尾端小字寫目前轉換價，有好幾檔 CB 就各一條；游標移到線上那段，上面多一張卡寫是哪一檔 CB、股價÷轉換價和轉換價紀錄。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -413,9 +413,9 @@ function ppCard(hk){if(!evOn('pp')||!hk)return '';const [s0,s1]=ppSpan(hk),inb=d
 
 // ===== 事件（收納）：私募、庫藏股、處置、EPS創高、法說會 =====
 // 一個「事件」鈕全部收起／打開（chipk_ev），▾ 裡各自勾選（chipk_evs）；舊的「私募 開/關」設定沿用
-const EVT=[['pp','私募','#a8935a'],['tsb','庫藏股','#8f7fb8'],['dp','處置','#b07a4a'],['eps','EPS創高','#5a8fb0'],['cf','法說會','#7f9a6a'],['nw','新聞','#8a826c']];
+const EVT=[['pp','私募','#a8935a'],['tsb','庫藏股','#8f7fb8'],['dp','處置','#b07a4a'],['eps','EPS創高','#5a8fb0'],['cf','法說會','#7f9a6a'],['cv','可轉換','#7f8fa6'],['nw','新聞','#8a826c']];
 const EVC=Object.fromEntries(EVT.map(([k,,c])=>[k,c])),EVN={pp:'私募',tsb:'庫藏股',dp:'處置',dpe:'處置結束',rv:'營收創高',eps:'EPS創高',cf:'法說會'};
-let EVON=true,EVS={pp:true,tsb:true,dp:true,eps:true,cf:true,nw:true};
+let EVON=true,EVS={pp:true,tsb:true,dp:true,eps:true,cf:true,cv:true,nw:true};
 try{EVON=localStorage.getItem('chipk_ev')!=='0';const s=JSON.parse(localStorage.getItem('chipk_evs')||'null');if(s)Object.assign(EVS,s);else if(localStorage.getItem('chipk_ppmk')==='0')EVS.pp=false}catch(e){}
 const evOn=k=>EVON&&!!EVS[k],evAny=()=>EVON&&EVT.some(([k])=>EVS[k]);
 const EVG=()=>evAny()?20:10;   // 開事件時，K線和量之間多留一點：事件小點 +5、新聞小點 +11、庫藏股細條 +15～+18（間距平均）
@@ -426,7 +426,7 @@ async function loadEV(c){evFor='';const nn=c.slice(0,2);if(!EVM.has(nn)){const t
 const tsbEv=()=>tsFor===code?(TSM.get(code.slice(0,2))||{})[code]||[]:[];
 const evData=()=>evFor===code?(EVM.get(code.slice(0,2))||{})[code]||{}:{};
 function evUI(){const b=$('evb');if(b){b.classList.toggle('on',EVON);$('evst').textContent=EVON?'開':'關'}
-  const p=$('evp');if(p&&!p.dataset.built){p.dataset.built=1;p.innerHTML=EVT.map(([k,n,c])=>`<label><input type="checkbox" data-ev="${k}"><i class="${k==='tsb'||k==='pp'?'ln':''}" style="background:${c}"></i>${n}</label>`).join('')+'<div class="ft">游標移到小點看內容</div>'}
+  const p=$('evp');if(p&&!p.dataset.built){p.dataset.built=1;p.innerHTML=EVT.map(([k,n,c])=>`<label><input type="checkbox" data-ev="${k}"><i class="${k==='tsb'||k==='pp'||k==='cv'?'ln':''}" data-sw="${k}" style="background:${c}"></i>${n}</label>`).join('')+'<div class="ft">游標移到小點看內容</div>'}
   document.querySelectorAll('#evp input[data-ev]').forEach(x=>{x.checked=!!EVS[x.dataset.ev];x.disabled=!EVON;x.parentElement.style.opacity=EVON?1:.45})}
 // 庫藏股：預定買回期間在K線和量之間畫一條暗紫細條；游標在期間內，整段淡淡亮起
 function drawTSB(data,x,kh,bw,vb){if(!evOn('tsb'))return;const ev=tsbEv(),n=data.length;if(!ev.length||!n)return;const f=ppSpan(data[0])[0],l=ppSpan(data[n-1])[1];
@@ -472,6 +472,38 @@ function evCard(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),inb=d=>d>=s0
   if(evOn('cf'))for(const[d,t]of m.cf||[])if(inb(d))out.push(['法說會',`${evmd(d)}${t?' '+t:''}`]);
   if(!out.length)return '';const hasD=out.some(([k])=>k==='EPS創高');
   return CD('事件','#7d828c',out.map(([k,v])=>SC(k,`<b class="v">${esc(v)}</b>`)),hasD?'EPS 標在法定最晚公布日':'')}
+
+// ===== 可轉換：發行中（和以前）的 CB 轉換價虛線，重設就跟著變（階梯）=====
+// data/cb/marks/前兩碼.json（cb_marks.py，櫃買轉換公司債看板每日快照）；轉換價是原始價，還原模式下乘那根K棒的還原比例，和K線同一把尺
+let CVM=new Map(),cvFor='';
+async function loadCV(c){cvFor='';const nn=c.slice(0,2);if(!CVM.has(nn)){const t=await get(`cb/marks/${nn}.json`);let m={};try{m=t?JSON.parse(t):{}}catch(e){}CVM.set(nn,m)}if(c!==code)return;cvFor=c;draw()}
+const cvEv=()=>cvFor===code?(CVM.get(code.slice(0,2))||{})[code]||[]:[];
+const cvAt=(e,d)=>{if(d<e.st[0][0]||d>e.e)return null;let v=null;for(const[a,p]of e.st){if(a>d)break;v=p}return v};
+const cvIx=(e,d)=>{let j=-1;e.st.forEach(([a],i)=>{if(a<=d)j=i});return j};
+// 還原模式：每一階用「那一階最後一天」的還原比例，線維持乾淨的階梯（只在轉換價變動時換階），最新一階和K線完全同一把尺
+function cvSegF(e,j){if(!adjOn)return 1;const end=j+1<e.st.length?e.st[j+1][0]:e.e;let lo=0,hi=allD.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(allD[m].d<end||(j+1>=e.st.length&&allD[m].d<=end)){r=m;lo=m+1}else hi=m-1}const k=r>=0?allD[r]:null;return k&&k.c0?k.c/k.c0:1}
+const cvDay=k=>{const d=(BARD.get(k.d)||[k.d]).at(-1);return cvDM.get(d)||k};let cvDM=new Map(),cvDA=null;   // 週月K用那段最後一天的日K取原始收盤和還原比例
+const cvRGB=()=>{const h=EVC.cv.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).join(',')};
+function drawCV(data,x,kh,bw){if(!evOn('cv'))return;const ev=cvEv(),n=data.length;if(!ev.length||!n)return;const rgb=cvRGB(),labs=[];if(cvDA!==allD||cvDM.size!==allD.length){cvDA=allD;cvDM=new Map(allD.map(k=>[k.d,k]))}
+  ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,geo.W-PAD.l-PAD.r,kh);ctx.clip();ctx.lineWidth=1;
+  for(const e of ev){const on=hover>=0&&cvAt(e,ppSpan(data[hover])[1])!=null;let last=null,pyy=null,lastI=-1,lastV=0,lastS=0;
+    ctx.strokeStyle=`rgba(${rgb},${on?.85:e.live?.6:.32})`;ctx.setLineDash([4,3]);ctx.beginPath();
+    for(let i=0;i<n;i++){const k=data[i],v=cvAt(e,ppSpan(k)[1]);if(v==null){last=null;continue}
+      const kd=cvDay(k),f=adjOn&&kd.c0?kd.c/kd.c0:1,yy=Math.round(geo.y(v*f))+.5,x0=PAD.l+i*bw;
+      if(last===i-1&&pyy!=null){ctx.lineTo(x0,pyy);if(yy!==pyy)ctx.lineTo(x0,yy)}else ctx.moveTo(x0,yy);
+      ctx.lineTo(x0+bw,yy);last=i;pyy=yy;lastI=i;lastV=v;lastS=v*f}
+    ctx.stroke();ctx.setLineDash([]);
+    if(lastI>=0){const up=lastS>geo.hi,dn=lastS<geo.lo;if(!e.live&&(up||dn))continue;   // 線在畫面外：貼上緣／下緣寫字加箭頭，知道轉換價在哪
+      labs.push({i:lastI,y:up?PAD.t+13:dn?PAD.t+kh-4:pyy,t:(e.live?'轉換價 ':e.n+' ')+px(lastV)+(up?' ↑':dn?' ↓':''),on,live:e.live})}}
+  ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';labs.sort((a,b)=>a.y-b.y);let py=-1e9;
+  for(const L of labs){const tw=ctx.measureText(L.t).width,tx=Math.min(PAD.l+(L.i+1)*bw-tw-2,geo.W-PAD.r-tw-2);let ty=L.y-3;if(ty<py+12)ty=py+12;py=ty;
+    ctx.fillStyle=`rgba(${rgb},${L.on?.95:L.live?.78:.42})`;ctx.fillText(L.t,Math.max(PAD.l+2,tx),ty)}
+  ctx.restore()}
+function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv().filter(e=>cvAt(e,d)!=null);if(!hit.length)return '';
+  return hit.slice(0,3).map(e=>{const v=cvAt(e,d),kd=cvDay(hk),c0=kd.c0||kd.c,r=c0/v*100;
+    const cells=[SC('',`<b class="v">${esc(e.id)} ${esc(e.n)}</b>`),SC('轉換價',`<b style="color:${EVC.cv}">${px(v)}</b>`),SC('股價÷轉換價',`<b class="${r>=100?'up':'v'}">${d1(r)}</b>`),e.live?'':DIM(`${evmd(e.e)} 下市`)];
+    const hs=e.st.map(([a,p],i)=>`${i?' → ':''}${evmd(a)} <b style="color:${EVC.cv};font-weight:500">${px(p)}</b>`).join('');
+    return CD('可轉換',EVC.cv,cells,adjOn?'卡上是原始價；還原模式的線換成和K線同一把尺，除權息時轉換價沒跟著調，線會跳一下':'轉換價是原始價',[`<span class="dim">${e.st.length>1?'轉換價紀錄（重設、除權息調整）：':'發行轉換價：'}${hs}</span>`])}).join('')}
 // 前15大分點表：統計區間碰到庫藏股期間，推估幫公司下單的分點後面加一個暗紫虛框「庫」
 function tsbTag(n){if(!evOn('tsb')||!TSBR)return '';const e=tsbEv().find(e=>e.br&&e.br[0]===n&&e.s<=TSBR[1]&&e.e>=TSBR[0]);if(!e)return '';
   const t=e.br[2]?`${evmd(e.s)}~${evmd(e.e)} 公司在買回庫藏股（還在執行）。這個分點是以前幾次推估幫公司下單的那家，這段也在買`:`${evmd(e.s)}~${evmd(e.e)} 公司申報買回 ${fmt(e.b)} 張，這個分點同期淨買 ${fmt(e.br[1])} 張，很可能是幫公司下單的分點`;
@@ -599,7 +631,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   msg('');
   recent=[c,...recent.filter(x=>x!==c)].slice(0,8);
   try{localStorage.setItem('chipk_recent',JSON.stringify(recent))}catch(e){}
-  showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);loadTd(c);loadRv(c);loadPP(c);loadTSB(c);loadEV(c);
+  showRecent();brMap=new Map();loadIns(c);loadNews(c);loadSt(c);loadTd(c);loadRv(c);loadPP(c);loadTSB(c);loadEV(c);loadCV(c);
   if(subs.includes('br'))setTimeout(loadViewBr,0);
   if(PEND&&PEND.c===c){const a=PEND.a,b=PEND.b,bs=PEND.brs;PEND=null;if(bs&&bs.length){savePicks(new Set(bs));renderPicks();if(!subs.includes('br'))toggleSub('br',true)}if(selRange(a,b))return}
   setLast(curN(20));setTimeout(liveK,0);
@@ -1081,6 +1113,7 @@ function draw(){
     ctx.fillText(px(data[hI].h),cl(x(hI)),y(data[hI].h)-4);ctx.fillText(px(data[lI].l),cl(x(lI)),y(data[lI].l)+12);
     ctx.textAlign='left';ctx.font='11px JetBrains Mono,ui-monospace,monospace'};
   mark(0,n-1,'#a6aab1');if(b>=0&&(a>0||b<n-1))mark(a,b,'#ffb020');
+  drawCV(data,x,kh,bw);
   drawPP(data,x,kh);
   drawEV(data,x,kh);
   drawLines(W,kh,x,y);
@@ -1110,7 +1143,7 @@ function draw(){
       ?CD('分點進出',KC.br,[`<span class="c nm" style="color:#c3c7cd">${[...pk].map(esc).join('、')}</span>`],'',[SC('區間累計買賣超',UD(cum,'張')),SC('買賣比',`買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`)])
       :CD(SUBN[R.m],KC[R.m]||'#6b7079',[SC('區間累計買賣超',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'白線＝區間累計'));
   }
-  {const ec=evCard(hk);if(ec)infos.unshift(ec);const tc=tsbCard(hk);if(tc)infos.unshift(tc);const pc=ppCard(hk);if(pc)infos.unshift(pc)}
+  {const ec=evCard(hk);if(ec)infos.unshift(ec);const tc=tsbCard(hk);if(tc)infos.unshift(tc);const pc=ppCard(hk);if(pc)infos.unshift(pc);const vc=cvCard(hk);if(vc)infos.unshift(vc)}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   steady('subinfo');
   {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
@@ -1264,6 +1297,7 @@ $('tgl').addEventListener('click',()=>{TFOLD=!TFOLD;try{localStorage.setItem('ch
 evUI();
 $('evb').addEventListener('click',()=>{EVON=!EVON;try{localStorage.setItem('chipk_ev',EVON?'1':'0')}catch(e){}evUI();draw();if(all.length)calc()});
 $('evm').addEventListener('click',e=>{e.stopPropagation();const p=$('evp');p.hidden=!p.hidden;$('evm').setAttribute('aria-expanded',String(!p.hidden));evUI()});
+
 $('evp').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ev;if(!k)return;EVS[k]=e.target.checked;try{localStorage.setItem('chipk_evs',JSON.stringify(EVS))}catch(x){}draw();if(k==='tsb'&&all.length)calc()});
 document.addEventListener('click',e=>{const p=$('evp');if(p&&!p.hidden&&!$('evw').contains(e.target)){p.hidden=true;$('evm').setAttribute('aria-expanded','false')}});
 document.querySelectorAll('#tdw button[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.t;TDS.has(t)?TDS.delete(t):TDS.add(t);try{localStorage.setItem('chipk_tdshow',[...TDS].join(','))}catch(e){}tdUI();draw()}));
