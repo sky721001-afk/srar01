@@ -105,7 +105,7 @@ function render(){
   $('gn').textContent=RN?`${RN.date} · ${a.length} 檔，地緣高手在買 ${a.filter(isHi).length} 檔`:'讀取中…';
   const head=`<thead><tr><th class="nos">#</th><th class="l nos">股票</th><th class="l nos">地緣分點<small>公司附近、這段期間買超；皇冠＝地緣高手</small></th>${th('net','地緣買超','佔股本 %')}${th('share','佔量比')}${th('dmin','離公司','km')}${th('trk','低買高賣','地緣高手在這檔')}${th('gr','現價比他們均價','他們期間買進均價')}${th('ma','離月線')}${th('hi','離高點')}<th class="nos l">累計買超 vs 股價</th></tr></thead>`;
   $('gtb').innerHTML=head+'<tbody>'+a.map((r,i)=>{
-    const jt=r.jt?`<small class="${r.same?'same':''}" title="${esc((r.jt[1]||[]).join('、'))}">${r.same?'同集團＋同組分點 · ':''}${esc(r.jt[0]||'相關：'+(r.jt[1]||[]).slice(0,3).join('、'))}</small>`:'';
+    const jt=r.jt?`<small class="${r.same?'same':''}" title="${esc((r.jt[1]||[]).join('、'))}">${esc(r.jt[0]||'相關：'+(r.jt[1]||[]).slice(0,3).join('、'))}</small>`:'';
     const hr=hiRec(r);
     return `<tr data-i="${i}" tabindex="0"><td class="rk">${i+1}</td><td class="l nm"><b>${esc(r.c)} ${esc(r.n)}</b>${window.Cls&&Cls.selfTag?Cls.selfTag(r.c):''}${r.ws?`<span class="wk" title="在 ${r.ws.join('、')} 日上榜；這列的數字用 ${r.W} 日">${['20','40','60'].map(w=>`<i class="${r.ws.includes(w)?'y':''}">${w}</i>`).join('')}</span>`:''}${window.Z4?Z4.tag(r.c):''}${window.HiWin?HiWin.html(r.c):''}${jt}${window.Cls?`<div style="font-size:12px;color:#b4bcc7;margin-top:2px;white-space:nowrap">${Cls.indHtml(r.c)} ${Cls.pills(r.c,1)}</div>`:''}</td>
       <td class="gm dh">${dhCell(r)}</td>

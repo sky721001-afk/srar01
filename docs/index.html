@@ -719,7 +719,7 @@ async function calc(){
   const st=[['區間漲跌',d1(chg),chg>=0?'up':'dn'],['區間成交量',fmt(r.vol)+' 張',''],['周轉率',sh?d1(r.vol/sh*100):'—',''],
     ['買超前15合計',sgn(r.sb)+' 張','up'],['賣超前15合計',sgn(r.ss)+' 張','dn'],['籌碼集中',d1(r.conc)+`<em class="${dir[1]}">${dir[0]}</em>`,r.conc>=0?'up':'dn']];
   $('stats').innerHTML=st.map(([k,v,c])=>`<div class="stat"><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
-  GEO.groups=window.GeoBr&&GeoBr.ready?GeoBr.groups(ks.map((k,i)=>({d:k.d,v:k.v,br:brs[i]}))):[];
+  GEO.groups=[];   // 12/31 同一組人拿掉（使用者不用這策略）
   GEO.ks=ks;GEO.r=r;
   TSBR=[ks[0].d0||ks[0].d,ks.at(-1).d];
   const pk=picks();
@@ -805,19 +805,7 @@ function geoPanel(){
   $('gsum').innerHTML=co?`${d1(NK)} km 內 ${near.length} 家${dhs.length?` · <span style="color:#ff5d52;font-weight:700">地緣高手 ${dhs.map(x=>esc(x.n)).join('、')}</span>`:''}${GEO.nearU?'':'（這家公司附近最近 10 家分點的距離，可以自己改）'}`:'';
   geoMap();
   const ks=GEO.ks,lab=ks.length?[ks[0].d.slice(2),ks.at(-1).d.slice(2)]:null;
-  if(!GEO.groups.length){$('gcards').innerHTML=`<p class="gnone">這段期間沒有找到「同一組人」：要 3 家以上、彼此 ${GeoBr.rule.radius} 公里內、只買不賣（賣出 ≤ 買進的 ${GeoBr.rule.maxSell}%）、各自買超 ≥ ${GeoBr.rule.minLot} 張且 ≥ 成交量 ${GeoBr.rule.minShare}%、買超 ≥ ${GeoBr.rule.minDays} 天。</p>`}
-  else{
-    $('gcards').innerHTML=GEO.groups.map((g,gi)=>{const col=GeoBr.colors[gi%4],kn=knownOf(g);
-      const dists=g.mem.map(t=>GeoBr.dist(code,t.n)).filter(d=>d!=null);
-      const tr=g.tn?`低買高賣 <span class="v">${g.tw}/${g.tn}</span>（${d1(g.tw/g.tn*100)}）`:'低買高賣 還沒有紀錄';
-      return `<div class="gcard" data-g="${gi}"><div class="t"><b style="color:${col}">● ${g.area} ${g.mem.length} 家</b>${kn?`<span class="kn">${esc(kn.name)}</span>`:''}
-        <span>合計 <span class="v up">${sgn(g.net)}</span> 張</span><span>佔量 <span class="v">${d1(g.share)}</span></span><span>同步 <span class="v">${g.sync}</span> 天</span>
-        ${dists.length?`<span>離公司 <span class="v">${GeoBr.kmTxt(Math.min(...dists))}～${GeoBr.kmTxt(Math.max(...dists))}</span></span>`:''}<span>${tr}</span></div>
-        <div class="m">${g.mem.map(t=>`${esc(t.n)} <span class="up">${sgn(t.b-t.s)}</span>`).join('、')}</div>
-        <canvas data-c="${gi}"></canvas>
-        <div class="ft"><span><span style="color:${col}">━</span> 這組累計買超　<span style="color:#c5ccd6">━</span> 股價</span><button type="button" data-pick="${gi}">勾選這組看副圖</button></div></div>`}).join('');
-    document.querySelectorAll('#gcards canvas').forEach(cv2=>{const g=GEO.groups[+cv2.dataset.c];GeoBr.drawCurve(cv2,g.cum,ks.map(k=>k.c),lab,GeoBr.colors[+cv2.dataset.c%4])});
-  }
+  $('gcards').innerHTML='';
   newsList();stPanel();
 }
 async function loadNews(c){
@@ -1351,7 +1339,7 @@ $('gmap').addEventListener('pointermove',e=>{const h=GeoBr.hitTest($('gmap'),e);
   $('gtip').innerHTML=`<span class="${h.r.net>0?'up':'dn'}">${esc(h.r.n)} ${sgn(h.r.net)} 張</span>${d!=null?' · 離公司 '+GeoBr.kmTxt(d,b.p>=3):''} · ${esc(b.a||'')}`});
 $('gcards').addEventListener('click',e=>{const b=e.target.closest('button[data-pick]');if(!b)return;const g=GEO.groups[+b.dataset.pick];
   savePicks(new Set(g.mem.map(t=>t.n)));if(!subs.includes('br'))toggleSub('br',true);else{loadViewBr();draw()}calc()});
-GeoBr.load().then(()=>fetch(BASE+'geo/known_groups.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])).then(k=>{(k||[]).forEach(x=>KNOWN.push(x));if(code&&all.length)calc()});
+GeoBr.load().then(()=>{if(code&&all.length)calc()});
 addEventListener('resize',()=>{if(GEO.r)geoPanel()});}
 const ro=new ResizeObserver(()=>{const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h;draw()});ro.observe(cv);
 nUI();
