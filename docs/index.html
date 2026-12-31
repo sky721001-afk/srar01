@@ -170,7 +170,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .gcard .ft button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
 .gcard .ft button:hover{color:var(--ink)}
 .gnone{font-size:12.5px;color:var(--mute);margin:8px 2px}
-#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
+#evnl{display:flex;align-items:baseline;height:24px;overflow:hidden;gap:0 12px}#evl{flex:0 1 auto;max-width:68%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/24px var(--mono);color:#7d828c;padding-left:11px}#evl:empty{display:none}#evl em{font:11px/24px "Noto Sans TC",sans-serif;font-style:normal;letter-spacing:.06em;margin-right:5px}#evl .sp{color:#3d4249;margin:0 8px}#evnl #newsl{flex:1 1 0;min-width:0}#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
 #newsl b{color:#b39148;font-weight:600;font-family:var(--mono);margin-right:6px}
 #newsl a{color:#90949b;text-decoration:none}#newsl a:hover{color:#b8bbc1;text-decoration:underline}
 #newsl i{font-style:normal;color:#5d636d;margin:0 8px}
@@ -240,11 +240,11 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
       <div class="sub">副圖<span class="seg"><button type="button" data-m="zl">主力</button><button type="button" data-m="br">分點進出</button><button type="button" data-m="fx">外資</button><button type="button" data-m="it">投信</button><button type="button" data-m="mg">融資</button><button type="button" data-m="td" title="集保股權分散表：每週總股東人數和大戶持股比">集保</button><button type="button" data-m="rv" title="月營收：每個月的柱子橫跨那個月的K棒，比上月增加暗紅、減少暗綠，創一年新高（比前 11 個月都高）暗金">營收</button><button type="button" data-m="cmp">比對K線</button></span><span id="evw"><span class="seg tdseg"><button type="button" id="evb" title="K線上的事件標記（私募、庫藏股、處置、EPS創高、法說會、可轉換、新聞），點一下全部收起或打開（記在這台電腦）">事件 <span id="evst">開</span></button><button type="button" id="evm" aria-label="選擇要顯示的事件" aria-expanded="false" title="選擇要顯示哪幾種事件">▾</button></span><div id="evp" hidden></div></span><span class="seg tdseg finw"><button type="button" id="finb" title="財報：EPS（業內／業外）、毛利率、營益率、月營收，一頁四排">財報</button></span><span id="cmpw" hidden><input id="cmpc" placeholder="加權、櫃買或股號" autocomplete="off" aria-label="比對的股號"><button type="button" class="q" data-q="加權">加權</button><button type="button" class="q" data-q="櫃買">櫃買</button></span><span id="tdw" hidden title="大戶持有率線：點一下隱藏或顯示那一條（記在這台電腦）">大戶<span class="seg tdseg"><button type="button" data-t="400"><i class="tdk" style="background:#c47a3e"></i>400張</button><button type="button" data-t="1000"><i class="tdk" style="background:#4e9db0"></i>1000張</button></span></span></div>
     </div>
     <span id="subinfo"></span>
-    <span id="newsl"></span>
+    <div id="evnl"><span id="evl"></span><span id="newsl"></span></div>
     <div class="cvw"><canvas id="cv"></canvas><div class="zbtn" id="zbtn"><button type="button" data-z="out" title="拉遠：K棒變多"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="in" title="放大：K棒變少"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5 14 14"/></svg></button><button type="button" data-z="end" title="回到最新"><svg viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button></div></div>
     <div class="zbar" id="zbar" hidden><i id="zth"></i></div>
     <div class="msg" id="msg" hidden></div>
-    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。K線和成交量之間的暗色小點是其他「事件」：暗橘＝處置開始（空心圈＝處置結束），暗藍＝單季 EPS 創 8 季以上新高（標在法定最晚公布日：Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31），暗綠＝法說會；再下面一排更淡的細點是那天有新聞（游標移上去，新聞列會顯示標題）。最下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。「可轉換」是細虛線畫這檔可轉換債的轉換價，重設或除權息調整就跟著往下一階，尾端小字寫目前轉換價，有好幾檔 CB 就各一條；游標移到線上那段，上面多一張卡寫是哪一檔 CB、股價÷轉換價和轉換價紀錄。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
+    <p data-fold class="hint">K線上暗藍細虛線是私募宣布日，暗紫細虛線是宣布了但未繳款，暗青綠細虛線是訂價日，暗金細虛線是繳款日；游標移到那根K棒，上面會多一張卡寫私募價、張數和誰認購。K線和成交量之間的暗色小點是其他「事件」：暗橘＝處置開始（空心圈＝處置結束），暗藍＝單季 EPS 創 8 季以上新高（標在法定最晚公布日：Q1 5/15、Q2 8/14、Q3 11/14、Q4 隔年 3/31），暗綠＝法說會；再下面一排更淡的細點是那天有新聞（游標移上去，新聞列會顯示標題）。最下面的暗紫細條是庫藏股的預定買回期間（較淡＝還在執行），開頭有小空心圓；還在執行或游標移進期間時，主圖多一條淡紫虛線標預定買回價格上限，游標移進期間整段會淡淡亮起，上面多一張卡寫預定張數、價格區間、實際買回張數、執行率和推估下單分點；右邊分點表裡後面有暗紫虛框「庫」的，是推估幫公司買庫藏股的分點（期間淨買接近公司申報張數，推估，不是公告）。「可轉換」是細虛線畫這檔可轉換債的轉換價，重設或除權息調整就跟著往下一階，尾端小字寫目前轉換價，有好幾檔 CB 就各一條。游標所在那根K棒有事件（可轉換、私募、庫藏股、處置、EPS創高、法說會），會和新聞排在K線上方同一行暗灰小字，太長收成「…」，滑鼠移到那幾個字上看完整內容（可轉換的轉換價紀錄也在這裡）。游標移到小點那根K棒才會寫字。副圖那排的「事件」可以一鍵收起，旁邊 ▾ 可以勾要哪幾種。<br>滑鼠滾輪可以放大縮小K線（以游標為中心），放大後底下的細捲軸可以左右拖，右上「還原」回到原本範圍。在K線上拖曳選一段期間，或點一根K棒看單日，右邊會重算這段期間的前15大分點。K線底下有灰色細線<i></i>的日子才有分點資料。右上「顯示」可以切換圖上看半年、1年、2年或3年（再按一次回到自動）。均線格子填天數，留空就不畫。副圖可以點好幾個，一個一排，按鈕上的數字是順序；「比對K線」可以輸入大盤或另一檔股票。白色數字是畫面裡的最高、最低價，琥珀色是選取區間的。副圖白線是選取區間的累計買賣超，尾端寫著累計張數；「分點進出」的白線是勾選分點的庫存（從畫面第一天有分點資料起累加，只算進前15大的日子），尾端寫目前庫存，琥珀色字是畫面裡庫存最高的那天；琥珀色虛線左邊的日子還沒有分點資料。「融資」副圖的柱子是每天融資增減，藍線是融資餘額，紫色點線是融券餘額。</p>
     <div class="hk" id="hk" hidden>
       <div class="hkh"><b>高手經理人買賣點</b><small>申報是月資料，點放在該月最後一個交易日，和上面K線同一條時間軸</small></div>
       <p class="hkw" id="hkw"></p>
@@ -504,6 +504,19 @@ function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv
     const cells=[SC('',`<b class="v">${esc(e.id)} ${esc(e.n)}</b>`),SC('轉換價',`<b style="color:${EVC.cv}">${px(v)}</b>`),SC('股價÷轉換價',`<b class="${r>=100?'up':'v'}">${d1(r)}</b>`),e.live?'':DIM(`${evmd(e.e)} 下市`)];
     const hs=e.st.map(([a,p],i)=>`${i?' → ':''}${evmd(a)} <b style="color:${EVC.cv};font-weight:500">${px(p)}</b>`).join('');
     return CD('可轉換',EVC.cv,cells,adjOn?'卡上是原始價；還原模式的線換成和K線同一把尺，除權息時轉換價沒跟著調，線會跳一下':'轉換價是原始價',[`<span class="dim">${e.st.length>1?'轉換價紀錄（重設、除權息調整）：':'發行轉換價：'}${hs}</span>`])}).join('')}
+
+// 事件併進新聞那一行（使用者 12-31「併進新聞行」）：暗灰小字一行，太長收成「…」，滑鼠移上去看完整內容；卡片區不用多留空格
+function evLine(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),d=s1,inb=x=>x&&x>=s0&&x<=s1,out=[],it=(k,col,txt,tip)=>out.push(`<span title="${esc(tip||txt)}"><em style="color:${col}">${k}</em>${esc(txt)}</span>`);
+  if(evOn('cv'))for(const e of cvEv()){const v=cvAt(e,d);if(v==null)continue;const kd=cvDay(hk),r=(kd.c0||kd.c)/v*100;
+    it('可轉換',EVC.cv,`${e.n} ${px(v)}（${d1(r)}%）`,`${e.id} ${e.n} 轉換價 ${px(v)}，股價÷轉換價 ${d1(r)}%（原始價）\n轉換價紀錄：`+e.st.map(([a,p])=>`${evmd(a)} ${px(p)}`).join(' → ')+(e.live?'':`\n${evmd(e.e)} 下市`))}
+  if(evOn('pp'))for(const e of ppEv().filter(e=>inb(e.a)||inb(e.p)||inb(e.y)).slice(0,2)){const st=inb(e.y)?'繳款':inb(e.p)?'訂價':'宣布';
+    it('私募',EVC.pp,`${st}${e.x?' '+px(e.x):''}${e.s?' '+fmt(e.s)+'張':''}`,`私募 宣布 ${evmd(e.a)}${e.p?' 訂價 '+evmd(e.p):''}${e.y?' 繳款 '+evmd(e.y):' 未繳款'}${e.x?' 私募價 '+px(e.x)+'（原始價）':''}${e.s?' '+fmt(e.s)+' 張':''}${e.w?'\n'+e.w:''}`)}
+  if(evOn('tsb')){const e=tsbEv().find(e=>e.s<=s1&&e.e>=s0);if(e)it('庫藏股',EVC.tsb,`${evmd(e.s)}~${evmd(e.e)} ${fmt(e.q)}張${e.b!=null?' 執行'+d1(e.r):' 執行中'}`,`庫藏股 ${evmd(e.s)}~${evmd(e.e)} 預定 ${fmt(e.q)} 張，價格 ${px(e.lo)}~${px(e.hi)}${e.b!=null?`，實際買回 ${fmt(e.b)} 張，執行率 ${d1(e.r)}`:'，執行中'}${e.br?`\n推估下單分點：${e.br[0]}（推估，不是公告）`:''}`)}
+  const m=evData();
+  if(evOn('dp'))for(const[a,b,,mi,nth]of m.dp||[]){if(inb(a))it('處置',EVC.dp,`${evmd(a)}~${evmd(b)}${mi?` ${mi}分`:''}${nth>1?` 第${nth}次`:''}`);if(inb(b))it('處置結束',EVC.dp,evmd(b))}
+  if(evOn('eps'))for(const[x,q,v,n]of m.eps||[])if(inb(x))it('EPS創高',EVC.eps,`${q} ${v}${n?` ${n}季新高`:''}`,`${q} 單季 EPS ${v}，${n?`創 ${n} 季新高`:'資料內最高'}（標在法定最晚公布日）`);
+  if(evOn('cf'))for(const[x,t]of m.cf||[])if(inb(x))it('法說會',EVC.cf,`${evmd(x)}${t?' '+t:''}`);
+  return out.join('<span class="sp">·</span>')}
 // 前15大分點表：統計區間碰到庫藏股期間，推估幫公司下單的分點後面加一個暗紫虛框「庫」
 function tsbTag(n){if(!evOn('tsb')||!TSBR)return '';const e=tsbEv().find(e=>e.br&&e.br[0]===n&&e.s<=TSBR[1]&&e.e>=TSBR[0]);if(!e)return '';
   const t=e.br[2]?`${evmd(e.s)}~${evmd(e.e)} 公司在買回庫藏股（還在執行）。這個分點是以前幾次推估幫公司下單的那家，這段也在買`:`${evmd(e.s)}~${evmd(e.e)} 公司申報買回 ${fmt(e.b)} 張，這個分點同期淨買 ${fmt(e.br[1])} 張，很可能是幫公司下單的分點`;
@@ -550,7 +563,7 @@ const FMIN=50,FPREF=84,FMAX=420,KMIN=240,fwt=m=>m==='cmp'||m==='td'?1.3:1;
 // 一打開（不用捲）整塊就塞進視窗：可用高度＝視窗高 − K線圖在頁面上的起點（上面的標題、資訊卡、副圖按鈕、摘要卡都算進去）
 // K線原本高度優先；副圖每排至少 FPREF 才夠看，不夠時 K線先讓（最矮 KMIN），再不夠才讓頁面往下捲；手機版照舊
 // 摘要卡區固定高度：副圖每排一格＋事件卡一格，游標進出（多了可轉換、私募、庫藏股卡）高度都不變；放不下就在卡區裡捲動
-function fixSI(){const el=$('subinfo');if(!el||mob()){if(el)el.style.height='';return}const w=el.clientWidth||cv.clientWidth;if(!w)return;const cols=Math.max(1,Math.floor((w+8)/338)),n=subs.length+(evAny()?1:0)||1,rows=Math.ceil(n/cols),h=rows*50+(rows-1)*6+'px';if(el.style.height!==h){el.style.height=h;el.style.minHeight=''}}
+function fixSI(){const el=$('subinfo');if(!el||mob()){if(el)el.style.height='';return}const w=el.clientWidth||cv.clientWidth;if(!w)return;const cols=Math.max(1,Math.floor((w+8)/338)),n=subs.length,rows=Math.ceil(n/cols),h=rows?rows*50+(rows-1)*6+'px':'0px';if(el.style.height!==h){el.style.height=h;el.style.minHeight=''}}
 function lay(){if(mob())return null;fixSI();const top=cv?cv.getBoundingClientRect().top+scrollY:0;
   const T=Math.max(380,innerHeight-top-20),k0=420+(TFOLD?44:0),r={};
   if(!subs.length)return{k:k0,r};const sw=subs.reduce((t,m)=>t+fwt(m),0);
@@ -1145,7 +1158,7 @@ function draw(){
       ?CD('分點進出',KC.br,[`<span class="c nm" style="color:#c3c7cd">${[...pk].map(esc).join('、')}</span>`],'',[SC('區間累計買賣超',UD(cum,'張')),SC('買賣比',`買${tot?d1(tb/tot*100):'0.0'} 賣${tot?d1(ts/tot*100):'0.0'}`)])
       :CD(SUBN[R.m],KC[R.m]||'#6b7079',[SC('區間累計買賣超',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'白線＝區間累計'));
   }
-  {const ec=evCard(hk);if(ec)infos.unshift(ec);const tc=tsbCard(hk);if(tc)infos.unshift(tc);const pc=ppCard(hk);if(pc)infos.unshift(pc);const vc=cvCard(hk);if(vc)infos.unshift(vc)}
+  {const el=$('evl'),h=evLine(hk);if(el.innerHTML!==h)el.innerHTML=h}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
   ctx.fillStyle='#7d828c';
