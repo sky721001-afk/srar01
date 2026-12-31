@@ -1,4 +1,4 @@
-"""融資融券：全部上市櫃股票（股票清單同 revenue.py：最新 data/price_YYYY.csv 的 4 碼個股，約 2000 檔），富邦 zcn 頁，每檔近 40 個交易日。
+"""（2026/12/31 起改用 margin_official.py 官方版，這支留著當備援）融資融券：全部上市櫃股票（股票清單同 revenue.py：最新 data/price_YYYY.csv 的 4 碼個股，約 2000 檔），富邦 zcn 頁，每檔近 40 個交易日。
 用法：
   python margin.py                  抓全部股票
   python margin.py --limit 20       只抽 20 檔試跑

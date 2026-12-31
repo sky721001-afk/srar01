@@ -7,6 +7,10 @@ on:
     - cron: "37 0 * * 2-6"
   workflow_dispatch:
     inputs:
+      source:
+        description: "official＝證交所＋櫃買官方（預設，一天兩個請求）；fubon＝舊的富邦逐檔抓（備援）"
+        required: false
+        default: "official"
       limit:
         description: "只抽幾檔試跑（0＝全部）"
         required: false
@@ -41,6 +45,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 抓融資融券
         run: |
+          # 2026/12/31 起先抓官方（證交所 MI_MARGN＋櫃買融資融券餘額，最近 5 個交易日，漏掉的日子一起補）；
+          # 12/24、12/29 和富邦抓的逐欄比對過一致。官方抓不到才退回富邦逐檔抓。
+          if [ "${{ github.event.inputs.source }}" != "fubon" ]; then
+            python -u margin_official.py --days 5 && exit 0
+            echo "官方沒抓到，改用富邦逐檔抓"
+          fi
           ARGS=""
           if [ "${{ github.event_name }}" != "schedule" ]; then
             if [ "${{ github.event.inputs.limit }}" != "0" ] && [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
