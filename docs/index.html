@@ -170,7 +170,7 @@ td input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--amb)}
 .gcard .ft button{background:transparent;border:1px solid var(--line2);color:var(--mute);font:500 12px "Noto Sans TC",sans-serif;min-height:26px;padding:0 10px;border-radius:6px}
 .gcard .ft button:hover{color:var(--ink)}
 .gnone{font-size:12.5px;color:var(--mute);margin:8px 2px}
-#evnl{display:flex;align-items:baseline;height:24px;overflow:hidden;gap:0 12px}#evl{flex:0 0 46%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/24px var(--mono);color:#7d828c;padding-left:11px}#evnl:not(.on) #evl{display:none}#evl em{font:11px/24px "Noto Sans TC",sans-serif;font-style:normal;letter-spacing:.06em;margin-right:5px}#evl .sp{color:#3d4249;margin:0 8px}#evnl #newsl{flex:1 1 0;min-width:0}#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
+#evnl{display:flex;align-items:baseline;height:24px;overflow:hidden;gap:0 12px}#evl{flex:0 0 46%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/24px var(--mono);color:#7d828c;padding-left:11px}#evnl:not(.on) #evl{display:none}#evl em{font:11px/24px "Noto Sans TC",sans-serif;font-style:normal;letter-spacing:.06em;margin-right:5px}#evl .sp{color:#3d4249;margin:0 8px}#evl{display:flex;gap:0 10px}#evl .es{flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#evnl #newsl{flex:1 1 0;min-width:0}#newsl{display:block;font:12px/24px var(--mono);color:var(--mute);height:24px;overflow:hidden;margin-top:0}#newsl .r{display:flex;align-items:baseline;gap:0 10px;flex-wrap:nowrap;color:#a6aab1}#newsl .r>em{flex:none;font:11px/24px "Noto Sans TC",sans-serif;color:#555a62;font-style:normal;letter-spacing:.08em;padding-left:11px}#newsl .nd{flex:none;color:#8c7a52}#newsl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Noto Sans TC",sans-serif;font-size:12.5px}
 #newsl b{color:#b39148;font-weight:600;font-family:var(--mono);margin-right:6px}
 #newsl a{color:#90949b;text-decoration:none}#newsl a:hover{color:#b8bbc1;text-decoration:underline}
 #newsl i{font-style:normal;color:#5d636d;margin:0 8px}
@@ -507,7 +507,10 @@ function cvCard(hk){if(!evOn('cv')||!hk)return '';const d=ppSpan(hk)[1],hit=cvEv
     return CD('可轉換',EVC.cv,cells,adjOn?'卡上是原始價；還原模式的線換成和K線同一把尺，除權息時轉換價沒跟著調，線會跳一下':'轉換價是原始價',[`<span class="dim">${e.st.length>1?'轉換價紀錄（重設、除權息調整）：':'發行轉換價：'}${hs}</span>`])}).join('')}
 
 // 事件併進新聞那一行（使用者 12-31「併進新聞行」）：暗灰小字一行，太長收成「…」，滑鼠移上去看完整內容；卡片區不用多留空格
-function evLine(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),d=s1,inb=x=>x&&x>=s0&&x<=s1,out=[],it=(k,col,txt,tip)=>out.push(`<span title="${esc(tip||txt)}"><em style="color:${col}">${k}</em>${esc(txt)}</span>`);
+// 每種事件一個固定寬度的格子（這檔有資料的種類才留，順序固定），游標移動時字只在自己的格子裡換，不會左右跳
+const EVW={cv:210,pp:150,tsb:190,dp:150,eps:160,cf:150};
+function evSlots(){const md=evData(),t=[];if(evOn('cv')&&cvEv().length)t.push('cv');if(evOn('pp')&&ppEv().length)t.push('pp');if(evOn('tsb')&&tsbEv().length)t.push('tsb');for(const k of['dp','eps','cf'])if(evOn(k)&&md[k]&&md[k].length)t.push(k);return t}
+function evLine(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),d=s1,inb=x=>x&&x>=s0&&x<=s1,G={},cur={v:''},out={push:x=>(G[cur.v]=G[cur.v]||[]).push(x)},it=(k,col,txt,tip)=>{cur.v={'可轉換':'cv','私募':'pp','庫藏股':'tsb','處置':'dp','處置結束':'dp','EPS創高':'eps','法說會':'cf'}[k];out.push(`<span title="${esc(tip||txt)}"><em style="color:${col}">${k}</em>${esc(txt)}</span>`)};
   if(evOn('cv'))for(const e of cvEv()){const v=cvAt(e,d);if(v==null)continue;const kd=cvDay(hk),r=(kd.c0||kd.c)/v*100;
     it('可轉換',EVC.cv,`${e.n} ${px(v)}（${d1(r)}%）`,`${e.id} ${e.n} 轉換價 ${px(v)}，股價÷轉換價 ${d1(r)}%（原始價）\n轉換價紀錄：`+e.st.map(([a,p])=>`${evmd(a)} ${px(p)}`).join(' → ')+(e.live?'':`\n${evmd(e.e)} 下市`))}
   if(evOn('pp'))for(const e of ppEv().filter(e=>inb(e.a)||inb(e.p)||inb(e.y)).slice(0,2)){const st=inb(e.y)?'繳款':inb(e.p)?'訂價':'宣布';
@@ -517,7 +520,7 @@ function evLine(hk){if(!EVON||!hk)return '';const[s0,s1]=ppSpan(hk),d=s1,inb=x=>
   if(evOn('dp'))for(const[a,b,,mi,nth]of m.dp||[]){if(inb(a))it('處置',EVC.dp,`${evmd(a)}~${evmd(b)}${mi?` ${mi}分`:''}${nth>1?` 第${nth}次`:''}`);if(inb(b))it('處置結束',EVC.dp,evmd(b))}
   if(evOn('eps'))for(const[x,q,v,n]of m.eps||[])if(inb(x))it('EPS創高',EVC.eps,`${q} ${v}${n?` ${n}季新高`:''}`,`${q} 單季 EPS ${v}，${n?`創 ${n} 季新高`:'資料內最高'}（標在法定最晚公布日）`);
   if(evOn('cf'))for(const[x,t]of m.cf||[])if(inb(x))it('法說會',EVC.cf,`${evmd(x)}${t?' '+t:''}`);
-  return out.join('<span class="sp">·</span>')}
+  return evSlots().map(k=>`<span class="es" style="width:${EVW[k]}px">${(G[k]||[]).join(' ')}</span>`).join('')}
 // 前15大分點表：統計區間碰到庫藏股期間，推估幫公司下單的分點後面加一個暗紫虛框「庫」
 function tsbTag(n){if(!evOn('tsb')||!TSBR)return '';const e=tsbEv().find(e=>e.br&&e.br[0]===n&&e.s<=TSBR[1]&&e.e>=TSBR[0]);if(!e)return '';
   const t=e.br[2]?`${evmd(e.s)}~${evmd(e.e)} 公司在買回庫藏股（還在執行）。這個分點是以前幾次推估幫公司下單的那家，這段也在買`:`${evmd(e.s)}~${evmd(e.e)} 公司申報買回 ${fmt(e.b)} 張，這個分點同期淨買 ${fmt(e.br[1])} 張，很可能是幫公司下單的分點`;
@@ -1160,7 +1163,7 @@ function draw(){
       :CD(SUBN[R.m],KC[R.m]||'#6b7079',[SC('區間累計買賣超',UD(cum,'張')),miss?DIM(`缺 ${miss} 天`):''],'白線＝區間累計'));
   }
   // 這檔有任何事件資料，事件那半行就固定留著（寬度不隨游標變），新聞永遠從同一個位置開始，字不會跳
-  {const md=evData(),has=EVON&&!!(cvEv().length||ppEv().length||tsbEv().length||(md.dp&&md.dp.length)||(md.eps&&md.eps.length)||(md.cf&&md.cf.length));$('evnl').classList.toggle('on',has);const el=$('evl'),h=has?evLine(hk):'';if(el.innerHTML!==h)el.innerHTML=h}
+  {const md=evData(),has=EVON&&!!(cvEv().length||ppEv().length||tsbEv().length||(md.dp&&md.dp.length)||(md.eps&&md.eps.length)||(md.cf&&md.cf.length));$('evnl').classList.toggle('on',has);const el=$('evl'),h=has?evLine(hk):'';if(has){const w=evSlots().reduce((t,k)=>t+EVW[k]+10,11);el.style.flexBasis=Math.min(w,Math.round(el.parentElement.clientWidth*.6))+'px'}if(el.innerHTML!==h)el.innerHTML=h}
   $('subinfo').innerHTML=infos.filter(Boolean).map(t=>t.startsWith('<div')?t:CD('','#6b7079',[t])).join('');
   {const h=H0()+subsH()+'px';if(cv.style.height!==h)cv.style.height=h}
   ctx.fillStyle='#7d828c';
