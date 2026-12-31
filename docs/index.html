@@ -441,7 +441,7 @@ function drawTSB(data,x,kh,bw,vb){if(!evOn('tsb'))return;const ev=tsbEv(),n=data
     const live=!e.y&&i1===n-1&&e.e>=l;
     if((on||live)&&e.hi&&e.hi<=geo.hi&&e.hi>=geo.lo){const yy=Math.round(geo.y(e.hi))+.5;
       ctx.save();ctx.strokeStyle=on?'rgba(143,127,184,.55)':'rgba(143,127,184,.38)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x0+w,yy);ctx.stroke();ctx.setLineDash([]);
-      ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';const t='買回上限 '+px(e.hi),tw=ctx.measureText(t).width,tx=Math.min(x0+w-tw-2,geo.W-PAD.r-tw-2);
+      ctx.font='10.5px JetBrains Mono,ui-monospace,monospace';const t='買回上限 '+px(e.hi)+(on?(e.b!=null?'　執行率 '+d1(e.r):'　執行中'):''),tw=ctx.measureText(t).width,tx=Math.min(x0+w-tw-2,geo.W-PAD.r-tw-2);
       ctx.fillStyle='rgba(160,148,200,.6)';ctx.fillText(t,tx,yy-3);ctx.restore()}}}
 function evMarks(data){const mk=new Map(),add=(i,t)=>{if(i<0)return;const a=mk.get(i)||[];if(!a.includes(t))a.push(t);mk.set(i,a)};
   const m=evData();
