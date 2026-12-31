@@ -162,16 +162,9 @@ def gate_refused(host, why):
             return
         g["streak"] = 0
         g["refusing"] = True
-        ok_hosts = [h for h in host_order() if not _gate[h]["refusing"]]
-        if host == primary_host() and ok_hosts:
-            _state["primary"] = ok_hosts[0]
-            print(f"*** {host_name(host)}連續被拒（{dict(g['why'])}），改先抓{host_name(ok_hosts[0])}", flush=True)
-            return
-        if ok_hosts:
-            return          # 只有備援那家在拒絕，主要那家還好，照常抓
         if _pace["pauses"] >= len(PAUSES):
             _pace["stop"] = True
-            print(f"*** 每一家都還在拒絕，已經停過 {len(PAUSES)} 次，這輪先收工，剩下的交給下一輪排程", flush=True)
+            print(f"*** {host_name(host)}還在拒絕，已經停過 {len(PAUSES)} 次，這輪先收工，剩下的交給下一輪排程", flush=True)
             return
         sec = PAUSES[_pace["pauses"]]
         _pace["pauses"] += 1
@@ -179,7 +172,7 @@ def gate_refused(host, why):
         _pace["extra"] = min(3.0, _pace["extra"] + 0.5)
         for h in HOSTS:
             _gate[h]["refusing"] = False   # 停完每家都再給一次機會
-        print(f"*** 每一家都在拒絕（{ {host_name(h): dict(_gate[h]['why']) for h in HOSTS} }），"
+        print(f"*** {host_name(host)}連續被拒（{dict(g['why'])}），"
               f"全部先停 {sec} 秒，之後每頁多等 {_pace['extra']:.1f} 秒", flush=True)
 
 
@@ -193,33 +186,39 @@ def note_speed(host, secs, res, date):
         _fubon_secs.append(secs)
         if (not _state["switched"] and len(_fubon_secs) >= SLOW_N
                 and statistics.median(_fubon_secs) > _state["slow_sec"]):
-            _state["switched"] = True
-            if primary_host() == HOSTS_FUBON:
-                _state["primary"] = HOSTS[1]
+            _state["switched"] = True   # 只記錄，不再換家
             print(f"*** 富邦太慢（最近 {SLOW_N} 次中位數 {statistics.median(_fubon_secs):.1f} 秒），"
                   f"剩下的改先抓康和，富邦當備援", flush=True)
 
 
+def pick_host(first):
+    """2026/12/31 起每晚只用一家：開跑前從 first 開始依序各試一頁（2330），第一家給正常頁面的就用它抓完這一輪。
+    抓的途中被拒就照「被拒先停」暫停／收工，不換到別家躲限制。"""
+    order = [first] + [h for h in HOSTS if h != first]
+    for host in order:
+        try:
+            r = requests.get(URL_LATEST.format(host=host, code="2330"), headers=HEADERS, timeout=30)
+            html = r.content.decode("cp950", errors="ignore")
+            if r.status_code == 200 and "最後更新日" in html:
+                print(f"這一輪用{host_name(host)}抓", flush=True)
+                return host
+            print(f"{host_name(host)}試抓不成功（HTTP {r.status_code}），試下一家", flush=True)
+        except requests.RequestException as e:
+            print(f"{host_name(host)}連不上（{type(e).__name__}），試下一家", flush=True)
+        time.sleep(3)
+    return None
+
+
 def fetch(code, date):
-    """富邦抓不到（連不上或一直回錯誤）才換康和；--host concords 時反過來，先康和再富邦（回補用，分散兩邊的負擔）。
-    富邦太慢時（見 SLOW_SEC）自動改成先康和。"""
-    hosts = host_order()
-    for host in hosts:
-        if _pace["stop"]:
-            return None
-        t = time.time()
-        res = fetch_from(host, code, date)
-        note_speed(host, time.time() - t, res, date)
-        if res is None:
-            continue
-        # 最近一日模式：康和的日期比富邦舊（康和還沒更新到今天），這檔改問下一家
-        if (not date and host != HOSTS_FUBON and _state["fubon_day"]
-                and res[0] and res[0] != "日期不符" and res[0] < _state["fubon_day"] and host != hosts[-1]):
-            continue
+    """只向這一輪選好的那一家抓（見 pick_host）。"""
+    if _pace["stop"]:
+        return None
+    host = primary_host()
+    res = fetch_from(host, code, date)
+    if res is not None:
         with _lock:
             _state["host_count"][host_name(host)] += 1
-        return res
-    return None
+    return res
 
 
 def fetch_from(host, code, date):
@@ -361,7 +360,6 @@ def main():
     if a.index:
         write_index()
         return
-    _state["primary"] = HOST_KEYS[a.host]
     if a.list_missing or a.since:
         list_missing(a.list_missing, a.since)
         return
@@ -399,6 +397,10 @@ def main():
     if a.limit and not a.codes and a.limit < len(codes):
         step = len(codes) / a.limit
         codes = [codes[int(i * step)] for i in range(a.limit)]
+    _state["primary"] = pick_host(HOST_KEYS[a.host])
+    if not _state["primary"]:
+        print("三家都試抓不成功，這一輪先不抓，交給下一輪排程", flush=True)
+        return
     print(f"本次要抓 {len(codes)} 檔，日期：{a.date or '最近一日'}，同時 {a.workers} 條線，先抓 {host_name(primary_host())}", flush=True)
 
     by_day = defaultdict(list)
@@ -453,7 +455,7 @@ def main():
         if g["why"]:
             print(f"{host_name(host)} 被拒紀錄：{dict(g['why'])}", flush=True)
     if _pace["pauses"]:
-        print(f"每家都拒絕時一起停過 {_pace['pauses']} 次" + ("，最後先收工" if _pace["stop"] else ""), flush=True)
+        print(f"被拒時一起停過 {_pace['pauses']} 次" + ("，最後先收工" if _pace["stop"] else ""), flush=True)
     print(f"資料來源：{src or '無'}" + ("（中途因富邦太慢改先抓康和）" if _state["switched"] else ""), flush=True)
     if fail:
         print("失敗代號：", ",".join(fail[:50]))
