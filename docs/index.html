@@ -619,7 +619,8 @@ const CB_TAG=true;
 // 股名旁的細產業＋題材（共用 cls.js）；點下去跳到題材表，只看那個
 function clsTag(c){if(!window.Cls||!Cls.ind(c))return '';return `<span class="clst">${Cls.indHtml(c,false)}${Cls.pills(c,4)}</span>`}
 if(window.Cls){Cls.chip=false;Cls.onFilter=f=>{Cls.flt=null;if(f)location.href='themes.html?'+(f.k==='題材'?'t=':'i=')+encodeURIComponent(f.v)}}
-function setTitle(){if(!code)return;$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.HiWin?HiWin.html(code):'')+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code);if(window.FinPanel)FinPanel.set(code,names[code]||'')}
+function setTitle(){if(!code)return;if(CB_TAG&&window.CBTag&&CBTag.price&&allD.cc===code&&allD.length&&allD.at(-1).c0>0)CBTag.price(code,allD.at(-1).c0);   // 12/31 CB 標籤價內外用最新一根K棒的收盤（和飛龍策同步，不再停在昨天收盤）
+$('title').innerHTML=esc(code+(names[code]?' '+names[code]:''))+(window.HiWin?HiWin.html(code):'')+(CB_TAG&&window.CBTag?CBTag.html(code):'')+(window.DispMarks?DispMarks.html(code):'')+clsTag(code);if(window.FinPanel)FinPanel.set(code,names[code]||'')}
 if(window.Cls){Cls.load().then(()=>{setTitle();if(Cls.autoLive)Cls.autoLive()});document.addEventListener('cls-live',setTitle)}   // 12/28 上線（備份 index_prehot.html）：題材 🔥 盤中跟著即時報價（和飛龍策同一套）
 if(window.DispMarks)DispMarks.load().then(setTitle);
 if(window.CBTag)CBTag.load().then(setTitle);
@@ -644,7 +645,7 @@ async function load(c){zm=null;if(typeof zUI==='function')zUI();resetSteady();
   if(my!==seq)return;
   all=[];
   for(const t of texts){if(!t)continue;for(const r of parseCSV(t))if(r['代號']===c)all.push({d:r['日期'],o:+r['開'],h:+r['高'],l:+r['低'],c:+r['收'],o0:+r['開'],h0:+r['高'],l0:+r['低'],c0:+r['收'],v:+r['張'],fx:r['外資']===''||r['外資']==null?null:+r['外資'],it:r['投信']===''||r['投信']==null?null:+r['投信'],mg:nz(r['資增']),mgb:nz(r['資餘']),shb:nz(r['券餘']),sh:nz(r['券增'])})}
-  all=all.filter(k=>k.c>0&&k.h>0);allD=all;
+  all=all.filter(k=>k.c>0&&k.h>0);allD=all;allD.cc=c;
   if((PEND&&PEND.c===c)||(jump&&jump.c===c&&jump.d)){if(PER!=='d'){PER='d';perUI()}}
   await adjLoad;if(my!==seq)return;applyAdj();
   setTitle();
@@ -668,7 +669,7 @@ let liveBusy=false;
 async function liveK(){
   if(liveBusy||!code||!allD.length||typeof LiveFeed==='undefined')return;
   const t=tpeNowK();
-  if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60))return;   // 12/31 收盤後到晚上資料進來前，繼續用今天最後報價（CB 標籤價內外和飛龍策同步）
+  if(!LIVEK&&(['Sat','Sun'].includes(t.wd)||t.m<9*60||t.m>15*60))return;
   const last=allD.at(-1);if(!last.live&&last.d>=t.d)return;   // 盤後資料已經有今天
   liveBusy=true;const c=code;
   try{
