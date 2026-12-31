@@ -28,7 +28,11 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -u cb_list.py
         continue-on-error: true      # 清單抓不到就沿用舊的 cb_base.csv，不要影響每日行情
-      - run: python -u cb.py
+      - name: CB 每日行情（2026/12/31 起先用櫃買官方每日檔；沒有今天的檔才退回 MoneyDJ 逐檔抓）
+        run: |
+          python -u cb_hist.py --recent 7 --minutes 15 && python -u cb_official.py && exit 0
+          echo "官方每日檔還沒有今天，改用 MoneyDJ 逐檔抓"
+          python -u cb.py
       - name: CB 每檔彙總
         run: python -u cb_summary.py
         continue-on-error: true      # 彙總出錯也不要影響 CB 行情存檔
