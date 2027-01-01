@@ -20,7 +20,7 @@ BEAM,基因細胞療法,ARKG/GNOM,4.0,簡介
 BGIN,加密貨幣,BKCH,1.4,簡介
 BLSH,加密貨幣,BKCH/BLOK,4.0,簡介
 BMNR,加密貨幣,BKCH,10.2,簡介
-BTDR,加密貨幣,BKCH/WGMI,2.5,簡介
+BTDR,加密貨幣,BKCH/WGMI,2.4,簡介
 BWXT,核能,NLR/NUKZ,5.9,簡介
 CCJ,核能,NLR/NUKZ/URA/URNM,22.2,簡介
 CDNA,基因細胞療法,ARKG/GNOM,3.5,簡介
@@ -64,7 +64,7 @@ HII,資安,FITE,1.0,簡介
 HOOD,加密貨幣,BLOK,3.9,簡介
 HPQ,3D列印,PRNT,4.4,簡介
 HSAI,自駕車,HAIL,2.0,簡介
-HUT,加密貨幣,BKCH/BLOK/WGMI,8.7,簡介
+HUT,加密貨幣,BKCH/BLOK/WGMI,8.5,簡介
 INDI,自駕車,HAIL,1.4,簡介
 IONQ,量子電腦,QTUM,1.2,簡介
 IPGP,機器人,ROBO,1.5,簡介
@@ -94,7 +94,7 @@ NTSK,資安,BUG/HACK,6.0,簡介
 NU,加密貨幣,BLOK,3.1,簡介
 NXT,太陽能,TAN,10.4,簡介
 OII,太空,ROKT,2.6,簡介
-OKLO,核能,NLR/NUKZ/URA,4.4,簡介
+OKLO,核能,NLR/NUKZ/URA,4.3,簡介
 OKTA,資安,BUG/FITE/HACK,6.2,簡介
 ONDS,機器人,ROBO,1.7,簡介
 ONDS,資安,FITE,1.5,簡介
@@ -116,7 +116,7 @@ QS,電動車,IDRV,1.2,簡介
 RBRK,資安,BUG/FITE/HACK,4.7,簡介
 RDW,太空,ROKT/UFO,2.4,簡介
 RDWR,資安,BUG/FITE/HACK,2.8,簡介
-RIOT,加密貨幣,BKCH/BLOK/WGMI,8.2,簡介
+RIOT,加密貨幣,BKCH/BLOK/WGMI,8.3,簡介
 RIVN,電動車,IDRV,4.0,簡介
 RKLB,太空,ARKX/ROKT/UFO,8.9,簡介
 RPD,資安,BUG/FITE/HACK,2.7,簡介
@@ -128,7 +128,7 @@ SEDG,太陽能,TAN,3.4,簡介
 SHLS,太陽能,TAN,3.4,簡介
 SLNH,加密貨幣,WGMI,1.2,簡介
 SMCI,資料中心,DTCR,2.2,簡介
-SMR,核能,NLR/URA,3.3,簡介
+SMR,核能,NLR/URA,3.2,簡介
 SPIR,太空,ROKT,1.8,簡介
 SQM,儲能電池,LIT,3.7,簡介
 SSYS,3D列印,PRNT,3.2,簡介
@@ -146,7 +146,7 @@ VSAT,太空,ROKT/UFO,4.1,簡介
 VSAT,資安,FITE,1.1,簡介
 WRD,自駕車,HAIL,1.4,簡介
 WULF,加密貨幣,BKCH/BLOK/WGMI,5.3,簡介
-XE,核能,NLR/URA,6.0,簡介
+XE,核能,NLR/URA,5.8,簡介
 XMTR,3D列印,PRNT,4.8,簡介
 XPEV,機器人,ROBO,1.7,簡介
 XPEV,自駕車,HAIL,1.8,簡介
