@@ -20,7 +20,7 @@ jobs:
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_T" | tr -d '[:space:]')"
           # 如果貼到的是整行測試指令，取出 Bearer 後面那段金鑰
           case "$CLOUDFLARE_API_TOKEN" in *curl*) echo "has curl";; esac
-          case "$CLOUDFLARE_API_TOKEN" in *Bearer*) echo "has Bearer"; CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_T" | grep -oE 'Bearer[[:space:]]+[A-Za-z0-9_-]+' | head -1 | awk '{print $2}')";; esac
+          case "$CLOUDFLARE_API_TOKEN" in *Bearer*) echo "has Bearer"; CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sed -E 's/.*Bearer([A-Za-z0-9_-]+).*/\1/')";; esac
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_A" | tr -d '[:space:]')"
           DATA_TOKEN="$(printf '%s' "$DATA_T" | tr -d '[:space:]')"
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"; echo "::add-mask::$DATA_TOKEN"
