@@ -1,0 +1,20 @@
+name: Cloudflare 測試版（試搬，只放假檔）
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 部署測試 Worker
+        working-directory: cf/test
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+        run: |
+          npx --yes wrangler@4 deploy > /dev/null 2>&1 && echo "deploy ok" || { echo "deploy failed"; npx --yes wrangler@4 deploy 2>&1 | grep -iE "error|✘" | head -5; exit 1; }
+          printf '%s' "$DATA_TOKEN" | npx --yes wrangler@4 secret put DATA_TOKEN > /dev/null 2>&1 && echo "secret ok" || { echo "secret failed"; exit 1; }
