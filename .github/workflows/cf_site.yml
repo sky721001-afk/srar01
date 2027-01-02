@@ -1,10 +1,12 @@
 name: 新網站部署（Cloudflare，門口只放使用者）
-# docs/ 有改就重新部署一次；網頁裡讀資料的網址改成同網站的 /data/（由 Worker 帶金鑰去私人倉庫拿）。
+# 網頁放在私人倉庫 docs/；改了網頁就手動跑這個（或等每天早上自動跑一次）。
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"      # 台灣 08:00 保險重部署一次
   push:
     branches: [main]
-    paths: ["docs/**", "cf/site/**", ".github/workflows/cf_site.yml"]
-  workflow_dispatch:
+    paths: ["cf/site/**", ".github/workflows/cf_site.yml"]
 concurrency:
   group: cf-site
   cancel-in-progress: true
@@ -14,22 +16,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: _code
           sparse-checkout: |
-            /docs/
             /cf/
+            /.github/
           sparse-checkout-cone-mode: false
+      - name: 私人網頁
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
+            /docs/
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 組網頁（資料網址改成 /data/）
+      - name: 組網頁
         run: |
-          rm -rf cf/site/public && cp -r docs cf/site/public
-          n=$(grep -rl "raw.githubusercontent.com/sky721001-afk/srar01/main/data" cf/site/public | wc -l)
-          grep -rl "raw.githubusercontent.com/sky721001-afk/srar01/main/data" cf/site/public | xargs -r sed -i 's#https://raw.githubusercontent.com/sky721001-afk/srar01/main/data#/data#g'
-          left=$(grep -rl "raw.githubusercontent.com/sky721001-afk/srar01" cf/site/public | wc -l)
-          echo "改了 $n 個檔，剩 $left 個還指向舊網址；網頁共 $(find cf/site/public -type f | wc -l) 個檔"
+          rm -rf _code/cf/site/public && cp -r docs _code/cf/site/public
+          grep -rl "raw.githubusercontent.com/sky721001-afk/srar01/main/data" _code/cf/site/public | xargs -r sed -i 's#https://raw.githubusercontent.com/sky721001-afk/srar01/main/data#/data#g'
+          echo "網頁共 $(find _code/cf/site/public -type f | wc -l) 個檔"
       - name: 部署
-        working-directory: cf/site
+        working-directory: _code/cf/site
         env:
           CF_T: ${{ secrets.CF_API_TOKEN }}
           CF_A: ${{ secrets.CF_ACCOUNT_ID }}
@@ -41,5 +48,4 @@ jobs:
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_A" | tr -d '[:space:]')"
           D="$(printf '%s' "$DATA_T" | tr -d '[:space:]')"; echo "::add-mask::$D"
           npx --yes wrangler@4 deploy > deploy.log 2>&1 && echo "deploy ok" || { echo "deploy failed"; grep -iE "error|code:" deploy.log | head -8; exit 1; }
-          grep -E "workers.dev|Uploaded|assets" deploy.log | head -5
           printf '%s' "$D" | npx --yes wrangler@4 secret put DATA_TOKEN > /dev/null 2>&1 && echo "secret ok" || { echo "secret failed"; exit 1; }

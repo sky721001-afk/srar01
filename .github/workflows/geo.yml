@@ -30,12 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # 只拿最近的分點檔（取分點名稱用），其他分點資料不下載
+          path: _code
           sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
             /*
             !/data/branch/
             /data/branch/2026/12*/
-          sparse-checkout-cone-mode: false
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

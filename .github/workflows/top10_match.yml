@@ -32,7 +32,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: _code
           sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
             /*.py
             /data/index.csv
             /data/index_k.csv
@@ -40,7 +49,7 @@ jobs:
             /data/k/names.csv
             /data/branch/
             /data/hiwin/fly_tags.json
-          sparse-checkout-cone-mode: false
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -56,17 +65,17 @@ jobs:
         run: |
           for h in ${{ inputs.holder }}; do python -u holder_probe.py $h --br 永豐金-內湖 凱基-信義 富邦-新店; done
           git sparse-checkout add /data/k/ && pip install -q pandas numpy
-          python -u fly_holder.py ${{ inputs.holder }} --br 富邦-新店
+          python -u fly_holder.py ${{ inputs.holder }} --br 富邦-新店 > "$RUNNER_TEMP/fly_holder.log" 2>&1
       - if: inputs.holder == '' && inputs.reverse != '是'
         run: python -u top10_match.py ${{ inputs.codes != '' && format('--codes {0}', inputs.codes) || '' }}
       - if: inputs.holder == '' && inputs.codes == '' && inputs.reverse != '是'
-        run: python -u top10_web.py && python -u hb_strict.py
+        run: python -u top10_web.py && python -u hb_strict.py > "$RUNNER_TEMP/hb_strict.log" 2>&1
       - name: 飆股手背後是誰（只在手動 reverse＝是 時跑；網頁已拿掉，名單留檔）
         if: inputs.reverse == '是'
         run: |
-          python -u fly_reverse.py
+          python -u fly_reverse.py > "$RUNNER_TEMP/fly_reverse.log" 2>&1
           git sparse-checkout add /data/k/ && pip install -q pandas numpy
-          python -u fly_trips.py
+          python -u fly_trips.py > "$RUNNER_TEMP/fly_trips.log" 2>&1
       - name: 存回 GitHub
         if: inputs.holder == '' && (inputs.codes == '' || inputs.save == '是')
         run: |

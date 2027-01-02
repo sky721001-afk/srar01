@@ -25,8 +25,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          path: _code
           sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
             /*
             !/data/branch/
             !/data/k/
@@ -35,7 +43,7 @@ jobs:
             /data/k/parchg.csv
             /data/k/corpact_old.csv
             /data/k/parchg_old.csv
-          sparse-checkout-cone-mode: false
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,9 +52,9 @@ jobs:
         if: github.event.inputs.fetch != '0'
         run: python -u corpact_old.py "${{ github.event.inputs.y0 || 2014 }}" "${{ github.event.inputs.y1 || 2023 }}"
       - name: 重做內部人頁資料（含還原因子）
-        run: python -u insider_web.py
+        run: python -u insider_web.py > "$RUNNER_TEMP/insider_web.log" 2>&1
       - name: 飛龍策內部人欄（近一年淨買賣＋逐人明細）
-        run: python -u insider_1y.py
+        run: python -u insider_1y.py > "$RUNNER_TEMP/insider_1y.log" 2>&1
       - name: 飛龍策內部人金色（大人蹤值得跟、近一年還在買）
         run: node insider_follow.js
       - name: 存回 GitHub

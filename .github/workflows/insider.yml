@@ -37,11 +37,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # 分點資料（data/branch，好幾百 MB）這個流程用不到，不下載，跑起來比較快
+          path: _code
           sparse-checkout: |
             /*
-            !/data/branch/
+            !/data/
+            !/docs/
           sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
+            /*
+            !/data/branch/
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

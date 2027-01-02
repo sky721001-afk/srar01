@@ -25,6 +25,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: _code
+          sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
+            /*
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -35,11 +48,11 @@ jobs:
       - if: steps.gate.outputs.ready != 'false'
         run: python -u corpact.py || echo "除權息/減資表沒抓到，用舊的"   # 官方除權息、減資參考價 → data/k/corpact.csv；變更面額 → data/k/parchg.csv
       - if: steps.gate.outputs.ready != 'false'
-        run: python -u hiwin.py
+        run: python -u hiwin.py > "$RUNNER_TEMP/hiwin.log" 2>&1
       - if: steps.gate.outputs.ready != 'false'
-        run: ADJ=1 python -u fly.py      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json；12/23 起價格張數還原除權息、減資、變更面額
+        run: ADJ=1 python -u fly.py > "$RUNNER_TEMP/fly.log" 2>&1      # 飆股手：短期布局後波段漲 30%/50%/一倍的比例，寫 data/hiwin/fly.json；12/23 起價格張數還原除權息、減資、變更面額
       - if: steps.gate.outputs.ready != 'false'
-        run: python -u zhan.py || echo "戰沒算成"   # 「戰」：這檔偷吃 3 次以上全部高賣、平均 ≥10%、離公司 ≤15 公里（價格已還原），寫 data/hiwin/zhan.json
+        run: python -u zhan.py > "$RUNNER_TEMP/zhan.log" 2>&1 || echo "戰沒算成"   # 「戰」：這檔偷吃 3 次以上全部高賣、平均 ≥10%、離公司 ≤15 公里（價格已還原），寫 data/hiwin/zhan.json
       - name: 存回 GitHub
         run: |
           git config user.name "bot"

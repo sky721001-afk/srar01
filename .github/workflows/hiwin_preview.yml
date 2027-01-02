@@ -18,6 +18,19 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: _code
+          sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
+            /*
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -25,12 +38,12 @@ jobs:
       - run: python -u corpact.py
       - name: 沒還原（只印，不存）
         run: |
-          HIWIN_OUT=/tmp/raw python -u hiwin.py
-          HIWIN_OUT=/tmp/raw python -u fly.py
+          HIWIN_OUT=/tmp/raw python -u hiwin.py > "$RUNNER_TEMP/hiwin.log" 2>&1
+          HIWIN_OUT=/tmp/raw python -u fly.py > "$RUNNER_TEMP/fly.log" 2>&1
       - name: 還原後（存到預覽）
         run: |
-          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u hiwin.py
-          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u fly.py
+          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u hiwin.py > "$RUNNER_TEMP/hiwin.log" 2>&1
+          ADJ=1 HIWIN_OUT=data/hiwin_pre python -u fly.py > "$RUNNER_TEMP/fly.log" 2>&1
       - name: 存回 GitHub
         run: |
           git config user.name "bot"

@@ -54,6 +54,19 @@ jobs:
     timeout-minutes: 340   # 慢慢抓：被拒就停 5～30 分鐘再更慢地抓，一輪最多跑 270 分鐘（GitHub 上限 360）
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: _code
+          sparse-checkout: |
+            /*
+            !/data/
+            !/docs/
+          sparse-checkout-cone-mode: false
+      - name: 私人資料工作區（私人資料倉庫＋公開程式碼＋私人演算法）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+          SPARSE: |
+            /*
+        run: bash _code/.github/priv_setup.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
