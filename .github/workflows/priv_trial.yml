@@ -1,0 +1,45 @@
+name: 試搬：私人資料＋私人演算法（只比對，不存）
+# 在私人資料倉庫裡跑，演算法從私人倉庫拿；算完只和公開版的結果比對「一樣／不一樣」，不存回任何地方。
+on:
+  workflow_dispatch:
+    inputs:
+      algo:
+        description: "hiwin（高勝率＋飆股手＋戰）"
+        default: hiwin
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: _code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 準備私人工作區（不印內容）
+        env:
+          DATA_T: ${{ secrets.DATA_TOKEN }}
+        run: |
+          T="$(printf '%s' "$DATA_T" | tr -d '[:space:]')"; echo "::add-mask::$T"
+          git clone -q --depth 1 "https://x-access-token:${T}@github.com/newstar721021-spec/srar-data.git" priv
+          cd priv
+          tar -C ../_code --exclude=./.git --exclude=./data --exclude=./docs -cf - . | tar -xf -
+          cp algo/*.py .
+          pip install -q -r requirements.txt
+          echo "files=$(find data -type f | wc -l)"
+      - name: 跑演算法（輸出寫到檔案，不印在紀錄裡）
+        working-directory: priv
+        run: |
+          case "${{ github.event.inputs.algo }}" in
+            hiwin)
+              python -u hiwin.py > ../run.log 2>&1 || { echo "hiwin 失敗"; tail -3 ../run.log | cut -c1-120; exit 1; }
+              ADJ=1 python -u fly.py >> ../run.log 2>&1 || { echo "fly 失敗"; exit 1; }
+              python -u zhan.py >> ../run.log 2>&1 || { echo "zhan 失敗"; exit 1; }
+              OUT="data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json";;
+          esac
+          for f in $OUT; do
+            if cmp -s "$f" "../_code/$f"; then echo "一樣  $f"; else
+              python3 -c "import json,sys;a=json.load(open(sys.argv[1]));b=json.load(open(sys.argv[2]));print('內容一樣（只差排版）' if a==b else '不一樣', sys.argv[1])" "$f" "../_code/$f" || echo "不一樣 $f"
+            fi
+          done
