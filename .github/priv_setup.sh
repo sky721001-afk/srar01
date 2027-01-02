@@ -6,6 +6,8 @@ set -euo pipefail
 T="$(printf '%s' "${DATA_T:-}" | tr -d '[:space:]')"
 [ -n "$T" ] || { echo "沒有 DATA_TOKEN"; exit 1; }
 echo "::add-mask::$T"
+rl() { curl -s -H "Authorization: Bearer $T" https://api.github.com/rate_limit | python3 -c "import json,sys;c=json.load(sys.stdin)['resources']['core'];print('金鑰讀取額度 剩 %s/%s'%(c['remaining'],c['limit']))" 2>/dev/null || true; }
+rl
 git init -q -b main .
 git remote add origin "https://x-access-token:${T}@github.com/newstar721021-spec/srar-data.git"
 git config core.sparseCheckout true
@@ -16,4 +18,5 @@ git checkout -q -B main origin/main
 git branch -q -u origin/main main
 (cd _code && tar --exclude=./.git --exclude=./.gitignore -cf - .) | tar -xf -
 [ -d algo ] && cp algo/*.py . 2>/dev/null || true
+rl
 echo "私人工作區好了：資料 $(find data -type f 2>/dev/null | wc -l) 個檔"
