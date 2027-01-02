@@ -28,25 +28,22 @@ jobs:
           cp algo/*.py .
           pip install -q -r requirements.txt
           echo "files=$(find data -type f | wc -l)"
-      - name: 跑演算法（輸出寫到檔案，不印在紀錄裡）
-        working-directory: priv
+      - name: 跑演算法（私人版和公開版各算一次，輸出寫到檔案，不印在紀錄裡）
         run: |
+          run_algo() {
+            case "${{ github.event.inputs.algo }}" in
+              hiwin) python -u hiwin.py && ADJ=1 python -u fly.py && python -u zhan.py ;;
+              leap) python -u leap_web.py && python -u leap_cycle.py && python -u lag_web.py ;;
+              insider) python -u insider_web.py ;;
+              geo) python -u group_scan.py ;;
+            esac
+          }
           case "${{ github.event.inputs.algo }}" in
-            hiwin)
-              python -u hiwin.py > ../run.log 2>&1 || { echo "hiwin 失敗"; tail -3 ../run.log | cut -c1-120; exit 1; }
-              ADJ=1 python -u fly.py >> ../run.log 2>&1 || { echo "fly 失敗"; exit 1; }
-              python -u zhan.py >> ../run.log 2>&1 || { echo "zhan 失敗"; exit 1; }
-              OUT="data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json";;
-            leap)
-              python -u leap_web.py > ../run.log 2>&1 || { echo "leap_web 失敗"; exit 1; }
-              python -u leap_cycle.py >> ../run.log 2>&1 || { echo "leap_cycle 失敗"; exit 1; }
-              python -u lag_web.py >> ../run.log 2>&1 || { echo "lag_web 失敗"; exit 1; }
-              OUT="data/leap_web.json data/leap_live.json data/backtest data/lag_web.json";;
-            insider)
-              python -u insider_web.py > ../run.log 2>&1 || { echo "insider_web 失敗"; exit 1; }
-              OUT="data/insider_web";;
-            geo)
-              python -u group_scan.py > ../run.log 2>&1 || { echo "group_scan 失敗"; exit 1; }
-              OUT="data/geo";;
+            hiwin) OUT="data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json";;
+            leap) OUT="data/leap_web.json data/leap_live.json data/backtest data/lag_web.json";;
+            insider) OUT="data/insider_web";;
+            geo) OUT="data/geo";;
           esac
-          python3 ../_code/cf/priv_cmp.py . ../_code $OUT
+          (cd priv && run_algo > ../priv.log 2>&1) || { echo "私人版失敗"; exit 1; }
+          (cd _code && run_algo > ../pub.log 2>&1) || { echo "公開版失敗"; exit 1; }
+          python3 _code/cf/priv_cmp.py priv _code $OUT
