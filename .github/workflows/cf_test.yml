@@ -20,7 +20,12 @@ jobs:
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_T" | tr -d '[:space:]')"
           # 如果貼到的是整行測試指令，取出 Bearer 後面那段金鑰
           case "$CLOUDFLARE_API_TOKEN" in *curl*) echo "has curl";; esac
-          case "$CLOUDFLARE_API_TOKEN" in *Bearer*) echo "has Bearer"; CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sed -E 's/.*Bearer([A-Za-z0-9_-]+).*/\1/')";; esac
+          # 可能的金鑰：整串、curl 前面那段、Bearer 後面那段；挑能看到帳號的那個
+          RAW="$CLOUDFLARE_API_TOKEN"
+          C1="$RAW"; C2="${RAW%%curl*}"; C3="$(printf '%s' "$RAW" | sed -E 's/.*Bearer([A-Za-z0-9_-]+).*/\1/')"
+          i=0; for c in "$C1" "$C2" "$C3"; do i=$((i+1)); [ -n "$c" ] || continue; echo "::add-mask::$c"
+            ok=$(curl -s https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer $c" | jq -r '.success')
+            echo "cand$i len=${#c} accounts_ok=$ok"; if [ "$ok" = true ]; then CLOUDFLARE_API_TOKEN="$c"; fi; done
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_A" | tr -d '[:space:]')"
           DATA_TOKEN="$(printf '%s' "$DATA_T" | tr -d '[:space:]')"
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"; echo "::add-mask::$DATA_TOKEN"
