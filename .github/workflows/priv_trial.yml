@@ -30,6 +30,7 @@ jobs:
           echo "files=$(find data -type f | wc -l)"
       - name: 跑演算法（私人版和公開版各算一次，輸出寫到檔案，不印在紀錄裡）
         run: |
+          export PYTHONHASHSEED=0   # 試搬比對用：固定 Python 集合的排列順序（不然每次跑順序都不同）
           run_algo() {
             case "${{ github.event.inputs.algo }}" in
               hiwin) python -u hiwin.py && ADJ=1 python -u fly.py && python -u zhan.py ;;
