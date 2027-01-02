@@ -10,4 +10,4 @@ binding = "ASSETS"
 run_worker_first = ["/data/*"]
 
 [vars]
-LOCK = "1"
+LOCK = "0"
