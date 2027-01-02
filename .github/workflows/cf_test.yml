@@ -27,5 +27,7 @@ jobs:
           # 只印長度和字元種類，不印內容
           for n in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATA_TOKEN; do v="${!n}"; k=other; [[ "$v" =~ ^[0-9a-f]+$ ]] && k=hex; [[ "$v" =~ ^[A-Za-z0-9_-]+$ ]] && [ $k = other ] && k=token-chars; echo "$n len=${#v} kind=$k"; done
           for u in user/tokens/verify "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify"; do curl -s "https://api.cloudflare.com/client/v4/$u" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -c '{success,errors,status:.result.status}' | sed "s/$CLOUDFLARE_ACCOUNT_ID/ACCT/g"; done
+          curl -s "https://api.cloudflare.com/client/v4/accounts" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -r --arg a "$CLOUDFLARE_ACCOUNT_ID" '"accounts=\(.result|length) match=\([.result[].id]|index($a)!=null) ok=\(.success) err=\(.errors)"'
+          curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -c '{scripts_ok:.success,errors}'
           npx --yes wrangler@4 deploy > /dev/null 2>&1 && echo "deploy ok" || { echo "deploy failed"; npx --yes wrangler@4 whoami 2>&1 | tail -15; npx --yes wrangler@4 deploy 2>&1 | grep -vi "report this error" | tail -25; exit 1; }
           printf '%s' "$DATA_TOKEN" | npx --yes wrangler@4 secret put DATA_TOKEN > /dev/null 2>&1 && echo "secret ok" || { echo "secret failed"; exit 1; }
