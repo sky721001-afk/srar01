@@ -47,6 +47,7 @@ jobs:
           git add data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json data/k/corpact.csv data/k/parchg.csv
           git diff --cached --quiet && exit 0
           git commit -m "update high-win-rate branch ranking"
+          git checkout -- data/branch/status.json 2>/dev/null || true
           for i in 1 2 3; do
             git pull --rebase -X theirs && git push && exit 0
             git rebase --abort 2>/dev/null || true
