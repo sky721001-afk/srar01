@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       algo:
-        description: "hiwin（高勝率＋飆股手＋戰）"
+        description: "hiwin（高勝率＋飆股手＋戰）/ leap（或躍在淵）/ insider（大人蹤）/ geo（在地伏龍）"
         default: hiwin
 jobs:
   trial:
@@ -37,9 +37,16 @@ jobs:
               ADJ=1 python -u fly.py >> ../run.log 2>&1 || { echo "fly 失敗"; exit 1; }
               python -u zhan.py >> ../run.log 2>&1 || { echo "zhan 失敗"; exit 1; }
               OUT="data/hiwin/hiwin.json data/hiwin/tags.json data/hiwin/fly.json data/hiwin/fly_tags.json data/hiwin/zhan.json";;
+            leap)
+              python -u leap_web.py > ../run.log 2>&1 || { echo "leap_web 失敗"; exit 1; }
+              python -u leap_cycle.py >> ../run.log 2>&1 || { echo "leap_cycle 失敗"; exit 1; }
+              python -u lag_web.py >> ../run.log 2>&1 || { echo "lag_web 失敗"; exit 1; }
+              OUT="data/leap_web.json data/leap_live.json data/backtest data/lag_web.json";;
+            insider)
+              python -u insider_web.py > ../run.log 2>&1 || { echo "insider_web 失敗"; exit 1; }
+              OUT="data/insider_web";;
+            geo)
+              python -u group_scan.py > ../run.log 2>&1 || { echo "group_scan 失敗"; exit 1; }
+              OUT="data/geo";;
           esac
-          for f in $OUT; do
-            if cmp -s "$f" "../_code/$f"; then echo "一樣  $f"; else
-              python3 -c "import json,sys;a=json.load(open(sys.argv[1]));b=json.load(open(sys.argv[2]));print('內容一樣（只差排版）' if a==b else '不一樣', sys.argv[1])" "$f" "../_code/$f" || echo "不一樣 $f"
-            fi
-          done
+          python3 ../_code/cf/priv_cmp.py . ../_code $OUT
