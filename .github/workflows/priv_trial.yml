@@ -44,6 +44,9 @@ jobs:
             insider) OUT="data/insider_web";;
             geo) OUT="data/geo";;
           esac
+          if [ "${{ github.event.inputs.algo }}" = insider ]; then   # 試搬比對用：兩邊都固定讀檔順序（原本順序看資料夾，會不一定）
+            for d in priv _code; do sed -i 's/for p in glob.glob("data\/insider_20\*.csv"):/for p in sorted(glob.glob("data\/insider_20*.csv")):/' $d/insider_web.py; grep -c "sorted(glob.glob(\"data/insider_20" $d/insider_web.py; done
+          fi
           (cd priv && run_algo > ../priv.log 2>&1) || { echo "私人版失敗"; exit 1; }
           (cd _code && run_algo > ../pub.log 2>&1) || { echo "公開版失敗"; exit 1; }
           python3 _code/cf/priv_cmp.py priv _code $OUT
