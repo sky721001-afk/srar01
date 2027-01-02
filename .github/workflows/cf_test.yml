@@ -12,9 +12,14 @@ jobs:
       - name: 部署測試 Worker
         working-directory: cf/test
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+          CF_T: ${{ secrets.CF_API_TOKEN }}
+          CF_A: ${{ secrets.CF_ACCOUNT_ID }}
+          DATA_T: ${{ secrets.DATA_TOKEN }}
         run: |
+          # 去掉貼上時多出來的空白或換行
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_T" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_A" | tr -d '[:space:]')"
+          DATA_TOKEN="$(printf '%s' "$DATA_T" | tr -d '[:space:]')"
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"; echo "::add-mask::$DATA_TOKEN"
           npx --yes wrangler@4 deploy > /dev/null 2>&1 && echo "deploy ok" || { echo "deploy failed"; npx --yes wrangler@4 deploy 2>&1 | grep -iE "error|✘" | head -5; exit 1; }
           printf '%s' "$DATA_TOKEN" | npx --yes wrangler@4 secret put DATA_TOKEN > /dev/null 2>&1 && echo "secret ok" || { echo "secret failed"; exit 1; }
